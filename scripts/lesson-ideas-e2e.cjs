@@ -195,7 +195,7 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-guide-helpers] li a').count(), 6);
     });
     await scene(browser, 'phone activity list: one-line cards in the first screen, details on demand, more section folded', { width: 390, height: 800 }, async p => {
-      await p.goto(base + '/games', { waitUntil: 'networkidle' });
+      await p.goto(base + '/games', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
       const first = await p.$eval('[data-game-card]', e => ({ top: e.getBoundingClientRect().top, h: e.getBoundingClientRect().height }));
       assert.ok(first.top < 800, `first card in the first screen (${first.top})`); assert.ok(first.h <= 140, `one-line card (${first.h})`);
       assert.equal(await p.locator('[data-game-card] .card-open').first().isVisible(), false);
@@ -204,8 +204,8 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.locator('[data-hub-more] nav').first().isVisible(), false);
       await p.click('[data-hub-more-toggle]'); assert.ok(await p.locator('[data-hub-more] nav').first().isVisible());
       assert.ok(await noOverflow(p));
-      await p.goto(base + '/games#encyclopedia-title', { waitUntil: 'networkidle' }); assert.ok(await p.locator('#encyclopedia-title').isVisible(), 'an anchor link opens the folded section');
-      await p.click('[data-game-card] .activity-name-link'); await p.waitForURL(/\/play\//);
+      await p.goto(base + '/games#encyclopedia-title', { waitUntil: 'networkidle' }); await p.waitForSelector('#encyclopedia-title', { state: 'visible' });
+      await p.waitForSelector('[data-game-card]'); await p.click('[data-game-card] .activity-name-link'); await p.waitForURL(/\/play\//);
     });
     console.log(JSON.stringify({ passed: 12 }));
   } finally { await browser.close(); }
