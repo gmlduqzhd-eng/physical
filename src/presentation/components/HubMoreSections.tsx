@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ENCYCLOPEDIA } from '../../domain/encyclopedia';
 import { SCREEN } from '../../domain/glossary';
@@ -11,20 +11,24 @@ import '../EntryCards.css';
  * 예전 주소의 자리표(#library-title, #encyclopedia-title, #featured-play-title)는 여기로 내려온다.
  */
 export function HubMoreSections() {
+  // 휴대폰에서는 제목 줄만 보이게 접어 둔다(활동 목록이 먼저). 자리표(#…)로 들어오면 펼친다. 넓은 화면은 늘 펼쳐 있다(CSS).
+  const [open, setOpen] = useState(() => typeof window !== 'undefined' && window.location.hash.length > 1);
   useEffect(() => {
     const reveal = () => {
       let id: string;
       try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
       const target = id ? document.getElementById(id) : null;
       // 활동 목록이 다 그려진 뒤 내려가야 자리가 맞는다.
+      if (target?.closest('[data-hub-more]')) setOpen(true);
       if (target?.closest('[data-hub-more]')) requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView({ block: 'start' })));
     };
     reveal();
     window.addEventListener('hashchange', reveal);
     return () => window.removeEventListener('hashchange', reveal);
   }, []);
-  return <section className="hub-more entry-scope" aria-labelledby="library-title" data-hub-more>
+  return <section className="hub-more entry-scope" aria-labelledby="library-title" data-hub-more data-open={open ? 'yes' : 'no'}>
     <h2 id="library-title">더 찾기</h2>
+    <button type="button" className="hub-more-toggle" aria-expanded={open} onClick={() => setOpen(!open)} data-hub-more-toggle>{open ? '접기' : '수업 도구 · 대백과 · 원리 체험 펼치기'}</button>
     <div><h3 id="hub-tools-title">도구와 다른 방법</h3>
       <nav className="hub-more-grid" aria-labelledby="hub-tools-title">
         <Link to="/tools" data-hub-more-link="tools"><span aria-hidden="true">🧰</span><strong>{SCREEN.tools}</strong><small>타이머 · 모둠 나누기 · 번호 뽑기 · 대진표</small></Link>

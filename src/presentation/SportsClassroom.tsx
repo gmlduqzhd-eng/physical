@@ -89,15 +89,18 @@ function TimeMatch({event,teams,scores,setScores}:{event:SportEvent;teams:number
 
 const LESSON_KEY='physical_sport_lesson_v1';
 /** 종목 연속 차시의 이번 차시 띠: 할 것 3줄과 지켜볼 동작. 돌아보기 단계에서 '마쳤어요'를 누르면 반에 기록하고 다음 차시를 알려 준다. */
-function SeriesBanner({series,lesson,last}:{series:SportSeries;lesson:SeriesLesson;last:boolean}){
+function SeriesBanner({series,lesson,last,mission}:{series:SportSeries;lesson:SeriesLesson;last:boolean;mission:boolean}){
  const classId=currentClassId();
  const [done,setDone]=useState(()=>(readSeries(classId)[series.id]??[]).includes(lesson.no));
+ // 띠는 주로 선생님이 보는 안내라 한 줄로 접어 둔다(TV에서 학생이 볼 단계 내용이 먼저). '오늘의 미션' 단계에서는 규칙을 함께 읽게 펼친다.
+ const [picked,setPicked]=useState<boolean|null>(null);
+ const open=picked??mission;
  const next=series.lessons.find(l=>l.no===lesson.no+1);
  const finish=()=>{writeSeries(classId,markLesson(readSeries(classId),series.id,lesson.no,true));setDone(true);};
- return <aside className="sports-series" aria-label={`${series.name} ${lesson.no}차시`} data-series-banner={lesson.no}>
-  <p className="sports-series-head"><b>{series.icon} {series.name} · {lesson.no}차시</b> {lesson.title}</p>
-  <ul>{lesson.rules.map(r=><li key={r}>{r}</li>)}</ul>
-  <p>👀 지켜볼 동작 · {lesson.watch}</p>
+ return <aside className="sports-series" aria-label={`${series.name} ${lesson.no}차시`} data-series-banner={lesson.no} data-open={open?'yes':'no'}>
+  <button type="button" className="sports-series-head" aria-expanded={open} onClick={()=>setPicked(!open)} data-series-toggle><span><b>{series.icon} {series.name} · {lesson.no}차시</b> {lesson.title}</span><span aria-hidden="true">{open?'▴ 접기':'▾ 할 것 보기'}</span></button>
+  {open&&<><ul>{lesson.rules.map(r=><li key={r}>{r}</li>)}</ul>
+  <p>👀 지켜볼 동작 · {lesson.watch}</p></>}
   {last&&(done
    ?<p className="sports-series-done" role="status" data-series-finished>✅ {lesson.no}차시를 마쳤어요. {next?<Link to={seriesLessonPath(series,next.no)}>다음 차시: {next.no}차시 {next.title} →</Link>:'모든 차시를 마쳤어요!'} <Link to="/week">여러 차시 계획으로</Link></p>
    :<div className="flagship-row"><button type="button" className="primary" onClick={finish} data-series-finish>✅ {lesson.no}차시 마쳤어요</button><span className="sports-muted">{lesson.repeatIf}</span></div>)}
@@ -132,7 +135,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
   <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1><span aria-hidden="true">{event.icon}</span> {event.name} <small>{event.sub}</small></h1>
   {hasDeepDive(event.id)&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}
-  {series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'}/>}
+  {series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>}
   <div className="sports-progress" aria-hidden="true"><span style={{width:`${((stage+1)/LESSON_STAGES.length)*100}%`}}/></div>
   <p className="sports-progress-label" aria-live="polite">{LESSON_STAGES.length}단계 중 {stage+1}단계 · {LESSON_STAGES[stage].label}</p>
   <ol className="sports-stages" aria-label="수업 단계">{LESSON_STAGES.map((s,i)=><li key={s.id}><button aria-current={i===stage?'step':undefined} onClick={()=>setStage(i)}>{i+1}. {s.label}</button></li>)}</ol>

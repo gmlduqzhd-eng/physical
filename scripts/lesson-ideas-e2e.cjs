@@ -86,8 +86,12 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.getAttribute('[data-series-lesson="1"]', 'data-next'), 'yes');
       await p.click('[data-series-go="2"]'); await p.waitForURL(/\/sports\/badminton\?series=badminton-3&lesson=2/);
       assert.match(await p.textContent('[data-series-banner]'), /배드민턴 3차시 · 2차시/);
-      assert.match(await p.textContent('[data-series-banner]'), /지켜볼 동작/);
-      await p.click('.sports-stages li:nth-child(2) button');
+      // 띠는 한 줄로 접혀 있고(학생이 볼 단계 내용이 먼저), '오늘의 미션' 단계에서 저절로 펼쳐진다
+      assert.equal(await p.getAttribute('[data-series-banner]', 'data-open'), 'no');
+      await p.click('[data-series-toggle]'); assert.match(await p.textContent('[data-series-banner]'), /지켜볼 동작/);
+      await p.click('[data-series-toggle]'); assert.equal(await p.getAttribute('[data-series-banner]', 'data-open'), 'no');
+      await p.reload({ waitUntil: 'networkidle' }); await p.click('.sports-stages li:nth-child(2) button');
+      assert.equal(await p.getAttribute('[data-series-banner]', 'data-open'), 'yes', 'opens by itself on the mission stage');
       assert.match(await p.textContent('.sports-filters button[aria-pressed="true"]'), /기본 규칙/);
       await p.click('.sports-stages li:last-child button');
       await p.click('[data-series-finish]');
@@ -190,6 +194,19 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/manual', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-manual-helpers] h4').count(), 6);
       await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-guide-helpers] li a').count(), 6);
     });
-    console.log(JSON.stringify({ passed: 11 }));
+    await scene(browser, 'phone activity list: one-line cards in the first screen, details on demand, more section folded', { width: 390, height: 800 }, async p => {
+      await p.goto(base + '/games', { waitUntil: 'networkidle' });
+      const first = await p.$eval('[data-game-card]', e => ({ top: e.getBoundingClientRect().top, h: e.getBoundingClientRect().height }));
+      assert.ok(first.top < 800, `first card in the first screen (${first.top})`); assert.ok(first.h <= 140, `one-line card (${first.h})`);
+      assert.equal(await p.locator('[data-game-card] .card-open').first().isVisible(), false);
+      const link = await p.$eval('[data-game-card] .activity-name-link', e => e.getBoundingClientRect().height); assert.ok(link >= 44, `name is a full tap target (${link})`);
+      await p.click('[data-game-card] summary'); assert.ok(await p.locator('[data-game-card] .card-open').first().isVisible(), 'details show the open button');
+      assert.equal(await p.locator('[data-hub-more] nav').first().isVisible(), false);
+      await p.click('[data-hub-more-toggle]'); assert.ok(await p.locator('[data-hub-more] nav').first().isVisible());
+      assert.ok(await noOverflow(p));
+      await p.goto(base + '/games#encyclopedia-title', { waitUntil: 'networkidle' }); assert.ok(await p.locator('#encyclopedia-title').isVisible(), 'an anchor link opens the folded section');
+      await p.click('[data-game-card] .activity-name-link'); await p.waitForURL(/\/play\//);
+    });
+    console.log(JSON.stringify({ passed: 12 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
