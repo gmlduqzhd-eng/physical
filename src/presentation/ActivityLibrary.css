@@ -168,3 +168,27 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  .activity-fit-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:48px;width:100%;margin:8px 0}
  .activity-fit[data-open="no"]{display:none}
 }
+/* 휴대폰: 활동 카드를 한 줄짜리로(이름을 누르면 열린다). 설명과 '활동 열기'는 '자세히'를 펼쳤을 때만. */
+.hub-more-toggle{display:none}
+@media(max-width:640px){
+ .flow.activity-tools-scope .catalog-card.catalog-card-compact{padding:8px 12px}
+ .flow.activity-tools-scope .catalog-card-compact .activity-card-top{margin-bottom:0}
+ .flow.activity-tools-scope .catalog-card-compact h3 .activity-name-link{display:flex;align-items:center;min-height:44px}
+ .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-oneline{display:none}
+ .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .card-action:has(>.card-open){display:none}
+ .flow.activity-tools-scope .catalog-card-compact .activity-meta{margin:0;flex:1 1 auto}
+ .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+ .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-card-top{grid-column:1/-1}
+ .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-card-foot{margin:0}
+ /* 맨 위 바로가기와 상황 버튼은 한 줄로(옆으로 밀어 본다) */
+ html[data-design=forest] .activity-library-head .forest-hero-actions{flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px;scrollbar-width:none}
+ html[data-design=forest] .activity-library-head .forest-hero-actions a{flex:none;white-space:nowrap}
+ /* 안내 글과 상황 제목은 화면에서 숨긴다(목록 제목과 버튼 이름으로 충분하다). 화면 낭독기에는 그대로 읽힌다. */
+ .activity-library-head [data-library-lead],.flow.activity-tools-scope .hub-quick-picks h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .flow.activity-tools-scope .hub-quick-picks{padding:8px 10px}
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px;scrollbar-width:none}
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{flex:none}
+ /* '더 찾기'는 접어 둔다 */
+ .hub-more-toggle{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0}
+ .hub-more[data-open="no"]>:not(h2,.hub-more-toggle){display:none}
+}
