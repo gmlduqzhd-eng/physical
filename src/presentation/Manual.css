@@ -31,3 +31,19 @@
 html[data-design=forest] .flow.manual-page button.lesson-game-option,
 .flow.manual-page button.lesson-game-option{display:block;min-width:0;max-width:100%;height:auto;border-radius:14px;white-space:normal;overflow-wrap:anywhere}
 .lesson-game-option p{white-space:normal;overflow-wrap:anywhere;line-height:1.7}
+/* 목차와 접는 주제 칸 */
+.manual-toc{padding:16px;border-radius:var(--ui-radius-2);background:var(--ui-tint);color:var(--ui-ink)}
+.manual-toc>p{margin:0 0 8px;font-weight:800}
+.manual-toc>p small{font-weight:400;color:var(--ui-muted)}
+.manual-toc ol{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px}
+.manual-toc a{display:flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:12px;background:var(--ui-paper);border:1px solid var(--ui-line);color:var(--ui-ink);font-weight:700;text-decoration:none}
+.manual-toc a:hover,.manual-toc a:focus-visible{border-color:var(--ui-action)}
+.manual-toc button{min-height:44px}
+.manual-fold{border:1px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper);scroll-margin-top:12px}
+.manual-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 16px;cursor:pointer;list-style:none}
+.manual-fold>summary::-webkit-details-marker{display:none}
+.manual-fold>summary::after{content:'▾';flex:none;color:var(--ui-muted)}
+.manual-fold[open]>summary::after{content:'▴'}
+.manual-fold>summary h3{margin:0;font-size:var(--ui-text-3,18px);font-weight:800;color:var(--ui-ink)}
+.manual-fold-body{padding:4px 16px 16px}
+.manual-fold-body h3{display:none}

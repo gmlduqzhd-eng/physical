@@ -100,7 +100,7 @@
 .fun-choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
 .fun-choice button{min-height:52px;border-radius:12px;border:2px solid var(--fun-line);background:var(--fun-panel);color:var(--fun-ink);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 10px;min-width:0;overflow-wrap:anywhere;line-height:1.2}
 /* 팀 수 단추: 위는 '3팀', 아래는 팀 이름(청팀·홍팀·황팀). 글자가 단추 밖으로 넘치지 않게 두 줄로 나눈다. */
-.fun-choice button small{font-size:.78em;font-weight:700;opacity:.85}
+.fun-choice button small{font-size:max(.78em,var(--ui-text-1,14px));font-weight:700;opacity:.85}
 .fun-choice button[aria-pressed=true]{border-color:var(--fun-primary);box-shadow:0 0 0 3px var(--fun-primary) inset}
 .fun-check{display:flex;gap:12px;align-items:flex-start;font-weight:700}.fun-check input{width:24px;height:24px;flex-shrink:0;accent-color:var(--fun-primary)}
 .fun-more summary{cursor:pointer;min-height:44px;font-weight:800}.fun-more li{margin:6px 0}
