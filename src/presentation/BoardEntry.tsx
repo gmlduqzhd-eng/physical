@@ -31,7 +31,7 @@ export const BoardEntry = () => {
   };
 
   return (
-    <FlowShell utilities className="board-entry sui-scope" backLabel="홈으로">
+    <FlowShell utilities className="board-entry sui-scope" backLabel="처음으로">
 
       <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl border border-white/20 w-full max-w-sm mx-auto my-8 flex flex-col items-center">
         <Monitor className="w-20 h-20 text-cyan-400 mb-4" />

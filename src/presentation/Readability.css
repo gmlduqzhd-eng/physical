@@ -23,6 +23,8 @@
 
 /* 2) 14px보다 작던 글씨 */
 html body .forest-brand-name small{font-size:14px}
+/* 수업 준비 화면의 로고 아래 글씨도 14px(테마 규칙이 더 강해 위 규칙만으로는 10px로 남았다) */
+html[data-design] body .forest-brand-name small{font-size:14px}
 html body .unified-home footer,html body .unified-home footer :is(p,a){font-size:14px}
 html body :is(.flow.activity-tools-scope,.hub-page) :is(small,em){font-size:max(14px,.8em)}
 html body .activity-meta,html body .activity-meta span:not(.sr-only),html body .activity-situation,html body .activity-situation span{font-size:14px}

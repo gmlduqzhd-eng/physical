@@ -1,6 +1,6 @@
 import {ManualRecordsGuide} from './components/ManualRecordsGuide';
 import {ManualLessonHelpers} from './components/ManualLessonHelpers';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sparkles, Smartphone, Monitor, Users, User, ShieldCheck, Timer, FileText } from 'lucide-react';
 import { AVAILABLE_GAMES as GAMES } from '../domain/gamesData';
@@ -15,9 +15,41 @@ import './Manual.css';
 const representatives = (domain: string, count = 4) => CORE_ACTIVITIES.filter(game => game.domain === domain).slice(0, count);
 const GRADE_BANDS = [['1~2학년', '1~2학년군'], ['3~4학년군', '3~4학년군'], ['5~6학년군', '5~6학년군']] as const;
 
+/** 이용 안내의 주제(목차 순서). */
+const MANUAL_SECTIONS: readonly (readonly [string, string])[] = [
+  ['records', '🗂 우리 반 기록과 여러 차시 계획'],
+  ['helpers', '🧰 수업 중에 바로 쓰는 도구와 안내'],
+  ['curriculum', '📚 교육과정 3대 영역과 활동 수'],
+  ['devices', '📱 기기 지원과 개인·협동 활동 분류'],
+  ['countdown', '⏱ 3초 카운트다운과 같은 진행 방법'],
+  ['tips', '🏃 영역별 대표 활동 수업 팁'],
+  ['expression', '🎭 표현 활동과 유튜브 영상'],
+  ['safety', '⚠️ 교사·학생 필수 안전 수칙'],
+  ['player', '🏆 별명과 내 활동 기록'],
+  ['settings', '⚙️ 상단 이용 설정'],
+];
+/** 접었다 펴는 주제 칸. 제목은 여기 한 번만 보이고, 안쪽의 원래 제목(h3)은 CSS로 숨긴다. */
+function ManualFold({ id, open, onToggle, children }: { id: string; open: boolean; onToggle: (id: string, open: boolean) => void; children: ReactNode }) {
+  const title = MANUAL_SECTIONS.find(([s]) => s === id)?.[1] ?? '';
+  return <details className="manual-fold" id={`manual-${id}`} open={open} onToggle={e => { if (e.currentTarget.open !== open) onToggle(id, e.currentTarget.open); }} data-manual-fold={id}>
+    <summary><h3>{title}</h3></summary>
+    <div className="manual-fold-body">{children}</div>
+  </details>;
+}
+
 export const Manual = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // 주제마다 접어 두고 목차에서 고른 것만 펼친다(전에는 휴대폰에서 화면 15장 길이였다). 자리표(#manual-…)로 들어오면 그 칸을 펼친다.
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const openFold = (id: string) => setOpenIds(prev => new Set(prev).add(id));
+  const toggleFold = (id: string, open: boolean) => setOpenIds(prev => { const next = new Set(prev); if (open) next.add(id); else next.delete(id); return next; });
+  useEffect(() => {
+    const fromHash = () => { const id = window.location.hash.replace(/^#manual-/, ''); if (MANUAL_SECTIONS.some(([s]) => s === id)) { openFold(id); requestAnimationFrame(() => document.getElementById(`manual-${id}`)?.scrollIntoView({ block: 'start' })); } };
+    const all = () => setOpenIds(new Set(MANUAL_SECTIONS.map(([id]) => id)));
+    fromHash(); window.addEventListener('hashchange', fromHash); window.addEventListener('beforeprint', all);
+    return () => { window.removeEventListener('hashchange', fromHash); window.removeEventListener('beforeprint', all); };
+  }, []);
   const [activeTab, setActiveTab] = useState<'manual' | 'lesson'>(searchParams.get('tab') === 'lesson' ? 'lesson' : 'manual');
 
   return (
@@ -45,10 +77,20 @@ export const Manual = () => {
             </p>
           </div>
 
+          <nav className="manual-toc" aria-label="목차" data-manual-toc>
+            <p>목차 <small>제목을 누르면 그 내용이 펼쳐져요</small></p>
+            <ol>{MANUAL_SECTIONS.map(([id,title])=><li key={id}><a href={`#manual-${id}`} onClick={()=>openFold(id)}>{title}</a></li>)}</ol>
+            <button type="button" onClick={()=>setOpenIds(openIds.size===MANUAL_SECTIONS.length?new Set():new Set(MANUAL_SECTIONS.map(([id])=>id)))} data-manual-all>{openIds.size===MANUAL_SECTIONS.length?'모두 접기':'모두 펼치기'}</button>
+          </nav>
+          <ManualFold id="records" open={openIds.has('records')} onToggle={toggleFold}>
           <ManualRecordsGuide/>
+          </ManualFold>
+          <ManualFold id="helpers" open={openIds.has('helpers')} onToggle={toggleFold}>
           <ManualLessonHelpers/>
+          </ManualFold>
 
           {/* 1. 2022 개정 교육과정 3대 영역 및 성취기준 체계 */}
+          <ManualFold id="curriculum" open={openIds.has('curriculum')} onToggle={toggleFold}>
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">1</span>
@@ -99,8 +141,10 @@ export const Manual = () => {
               </div>
             </div>
           </section>
+          </ManualFold>
 
           {/* 2. 기기 및 활동 형태별 분류 필터 안내 */}
+          <ManualFold id="devices" open={openIds.has('devices')} onToggle={toggleFold}>
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">2</span>
@@ -145,8 +189,10 @@ export const Manual = () => {
               </div>
             </div>
           </section>
+          </ManualFold>
 
           {/* 3. 3초 카운트다운과 기기 상관없는 진행 */}
+          <ManualFold id="countdown" open={openIds.has('countdown')} onToggle={toggleFold}>
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">3</span>
@@ -173,8 +219,10 @@ export const Manual = () => {
               </div>
             </div>
           </section>
+          </ManualFold>
 
           {/* 4. 영역별 대표 활동 — 지금 쓰는 핵심 활동에서 자동으로 만든다 */}
+          <ManualFold id="tips" open={openIds.has('tips')} onToggle={toggleFold}>
           <section className="bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-5">
             <div className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">4</span>
@@ -193,8 +241,10 @@ export const Manual = () => {
             </div>
             <button type="button" className="text-sm font-bold text-cyan-300 underline" onClick={() => navigate('/hub')}>활동 전체 둘러보기 →</button>
           </section>
+          </ManualFold>
 
           {/* 5. 표현 활동과 유튜브 영상 연계 수업 */}
+          <ManualFold id="expression" open={openIds.has('expression')} onToggle={toggleFold}>
           <section className="bg-slate-950 p-6 rounded-3xl border border-purple-500/40 space-y-6 shadow-2xl">
             <div className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-sm font-bold border border-purple-500/30">5</span>
@@ -249,8 +299,10 @@ export const Manual = () => {
               })}
             </div>
           </section>
+          </ManualFold>
 
           {/* 6. 안전 및 수업 운영 수칙 */}
+          <ManualFold id="safety" open={openIds.has('safety')} onToggle={toggleFold}>
           <section className="bg-amber-950/30 p-5 sm:p-6 rounded-2xl border border-amber-500/30 space-y-3">
             <h3 className="text-amber-400 font-black flex items-center gap-2 text-sm sm:text-base">
               <ShieldCheck className="w-5 h-5 text-amber-400" /> 교사 및 학생 필수 안전 수칙
@@ -262,8 +314,10 @@ export const Manual = () => {
               <li><strong className="text-amber-300">공간:</strong> 거리는 한 가지 숫자로 정하지 않고, 교실 크기와 활동에 맞춰 팔을 뻗어도 닿지 않는 개인 공간을 먼저 확인해요.</li>
             </ul>
           </section>
+          </ManualFold>
 
           {/* 7. 별명과 개인 활동 기록 */}
+          <ManualFold id="player" open={openIds.has('player')} onToggle={toggleFold}>
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">7</span>
@@ -289,8 +343,10 @@ export const Manual = () => {
               </ul>
             </div>
           </section>
+          </ManualFold>
 
           {/* 8. 라이트/다크 모드 */}
+          <ManualFold id="settings" open={openIds.has('settings')} onToggle={toggleFold}>
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">8</span>
@@ -313,6 +369,7 @@ export const Manual = () => {
               </ul>
             </div>
           </section>
+          </ManualFold>
 
           {/* #10 AI 수업 지도안 생성기 — 별도 탭으로 이동 */}
 
