@@ -9,7 +9,7 @@ const cls = (journey: number, plays = 0) => ({ id: 'default', name: '우리 반'
 
 test('record screens are precached; the whole app is listed for the offline button', () => {
   const cfg = read('vite.config.ts');
-  assert.match(cfg, /WeekPlanPage\|ClassJourney\|ClassProgressPage\|GamePlayPage/);
+  assert.match(cfg, /WeekPlanPage\|ClassJourney\|ClassProgressPage\|GamePlayPage\|SportsClassroom\|SafetyClassroom\|PoolPrepPage/);
   assert.match(cfg, /'sw-all\.json'/);
   const sw = read('public/sw.js');
   assert.match(sw, /const ALL_LIST_URL = '\/sw-all\.json'/);

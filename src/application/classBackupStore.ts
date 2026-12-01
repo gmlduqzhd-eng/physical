@@ -4,11 +4,12 @@ import {CLASS_DATA_KEYS,getRoster,replaceRoster} from './classRosterStore';
 import {noteBackedUp} from './backupMarkStore';
 
 const [PROGRESS,JOURNEY]=CLASS_DATA_KEYS;
+const SERIES=CLASS_DATA_KEYS[3];
 const readJson=(key:string):unknown=>{try{const raw=window.localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch{return null;}};
 
 /** 지금 기기의 모든 반 기록을 보관 파일 글로 만든다. */
 export function exportBackupText(now=new Date()):string{
- return JSON.stringify(buildBackup(getRoster(),id=>({progress:readJson(classStorageKey(PROGRESS,id)),journey:readJson(classStorageKey(JOURNEY,id))}),now.toISOString()));
+ return JSON.stringify(buildBackup(getRoster(),id=>({progress:readJson(classStorageKey(PROGRESS,id)),journey:readJson(classStorageKey(JOURNEY,id)),series:readJson(classStorageKey(SERIES,id))}),now.toISOString()));
 }
 export function downloadBackup(now=new Date()){
  const blob=new Blob([exportBackupText(now)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -25,10 +26,12 @@ export function readBackupText(text:string){
 export function applyBackup(parsed:NonNullable<ReturnType<typeof readBackupText>>):boolean{
  try{
   // 파일에 없는 반의 기록은 지운다(반 목록과 기록이 어긋나지 않게).
-  for(const c of getRoster().classes)if(!parsed.data.has(c.id))[PROGRESS,JOURNEY].forEach(base=>window.localStorage.removeItem(classStorageKey(base,c.id)));
+  for(const c of getRoster().classes)if(!parsed.data.has(c.id))[PROGRESS,JOURNEY,SERIES].forEach(base=>window.localStorage.removeItem(classStorageKey(base,c.id)));
   for(const [id,d] of parsed.data){
    window.localStorage.setItem(classStorageKey(PROGRESS,id),JSON.stringify(d.progress));
    window.localStorage.setItem(classStorageKey(JOURNEY,id),JSON.stringify(d.journey));
+   // 연속 차시 진행: 보관본에 있으면 그대로, 없으면(예전 파일) 지운다.
+   if(Object.keys(d.series).length)window.localStorage.setItem(classStorageKey(SERIES,id),JSON.stringify(d.series));else window.localStorage.removeItem(classStorageKey(SERIES,id));
   }
  }catch{return false;}
  replaceRoster(parsed.roster);
