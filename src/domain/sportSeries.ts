@@ -91,3 +91,9 @@ export function seriesFromQuery(sport:string,seriesId:string|null,lesson:string|
  const l=series?.lessons.find(x=>String(x.no)===lesson);
  return series&&l&&series.sport===sport?{series,lesson:l}:null;
 }
+
+/** 시작한 연속 차시의 진행(학기 정리에 쓴다): 종목 이름과 마친 차시 수. 하나도 안 한 종목은 뺀다. */
+export function seriesStatus(p:SeriesProgress):{id:string;name:string;icon:string;done:number;total:number}[]{
+ return SPORT_SERIES.filter(s=>(p[s.id]??[]).length>0).map(s=>({id:s.id,name:s.name,icon:s.icon,done:(p[s.id]??[]).length,total:s.lessons.length}));
+}
+export const seriesStatusText=(p:SeriesProgress)=>seriesStatus(p).map(s=>`${s.name} ${s.done}/${s.total}차시`).join(' · ');

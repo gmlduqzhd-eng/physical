@@ -45,3 +45,7 @@ html body .unified-home .brand{min-height:44px}
 html body .flow.activity-tools-scope :is(.catalog-card,.catalog-card-compact) :is(.pill,details.activity-card-more>.small,details.activity-card-more>p){font-size:14px}
 html body .unified-home footer .ys-credit{font-size:14px}
 html body .hub-page .hub-catalog-heading p{font-size:14px}
+/* 휴대폰의 활동 고르기 화면(혼자 하기 포함): 맨 위 바로가기와 조건 버튼이 13px로 줄던 것을 14px로 */
+@media(max-width:700px){
+ html[data-design] body .activity-library-head .forest-hero-actions a,html[data-design] body .flow.activity-tools-scope .chips button{font-size:14px}
+}

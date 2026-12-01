@@ -8,6 +8,8 @@ import {parseJourney} from '../../domain/classJourney';
 import {GAMES} from '../../domain/gamesData';
 import {TERM_HEADERS,buildTermSummary,termMeta,termRows} from '../../domain/termSummary';
 import type {ExportTable} from '../../application/documentExport';
+import {readSeries} from '../../application/sportSeriesStore';
+import {seriesStatus,seriesStatusText} from '../../domain/sportSeries';
 
 const BY_ID=new Map(GAMES.map(g=>[g.type,g]));
 const nameOf=(id:string)=>{const g=BY_ID.get(id);return g?`${g.emoji??''} ${g.name}`.trim():id;};
@@ -20,8 +22,10 @@ const domainOf=(id:string)=>BY_ID.get(id)?.domain;
 export function TermSummaryTab({className}:{className:string}){
  const progress=useClassProgress();
  const summary=useMemo(()=>buildTermSummary(progress,parseJourney(readJsonStorage(classStorageKey('physical_class_journey_v1',currentClassId()))),domainOf),[progress]);
- const table=():ExportTable=>({title:`${className} 체육 수업 정리`,fileBase:'체육수업정리',meta:termMeta(summary,className,nameOf),headers:TERM_HEADERS,rows:termRows(summary,nameOf,domainOf)});
- const empty=!summary.plays&&!summary.votes&&!summary.stamps;
+ // 종목 연속 차시에서 마친 차시(반마다). 반을 바꾸면 이 화면이 다시 그려져 새로 읽는다.
+ const series=readSeries(currentClassId()),seriesList=seriesStatus(series);
+ const table=():ExportTable=>({title:`${className} 체육 수업 정리`,fileBase:'체육수업정리',meta:termMeta(summary,className,nameOf,seriesStatusText(series)),headers:TERM_HEADERS,rows:termRows(summary,nameOf,domainOf)});
+ const empty=!summary.plays&&!summary.votes&&!summary.stamps&&!seriesList.length;
  return <section aria-labelledby="cp-term-title" data-tab="term">
   <h2 id="cp-term-title" className="cp-h2">학기 정리</h2>
   <p className="cp-hint">‘{className}’이 TV로 한 수업 기록을 한 장으로 모아요. 인쇄하거나 파일로 받아 평가·학부모 안내 자료에 써요. 학생 개인 기록은 없어요.</p>
@@ -34,6 +38,7 @@ export function TermSummaryTab({className}:{className:string}){
    </dl>
    {summary.domains.length>0&&<p className="cp-term-line"><strong>영역별</strong> {summary.domains.map(d=>`${d.name} ${d.plays}판`).join(' · ')}</p>}
    {summary.loved.length>0&&<p className="cp-term-line"><strong>반응이 좋았던 활동</strong> {summary.loved.map(a=>nameOf(a.id)).join(', ')}</p>}
+   {seriesList.length>0&&<p className="cp-term-line" data-term-series><strong>종목 연속 차시</strong> {seriesList.map(x=>`${x.icon} ${x.name} ${x.done}/${x.total}차시`).join(' · ')}</p>}
    <div className="cp-table-wrap"><table className="cp-table"><thead><tr>{TERM_HEADERS.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
     <tbody>{termRows(summary,nameOf,domainOf).map((r,i)=><tr key={summary.activities[i].id}>{r.map((c,j)=>j===0?<th key={j} scope="row">{c}</th>:<td key={j}>{c}</td>)}</tr>)}</tbody></table></div>
    <div className="cp-share"><button type="button" className="cp-share-btn" onClick={()=>window.print()}>🖨 인쇄하기</button><ExportMenu table={table}/></div>

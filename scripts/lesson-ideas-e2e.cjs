@@ -219,6 +219,9 @@ async function scene(browser, name, viewport, run) {
       const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'series-backup-')), 'backup.json');
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); const p = await ctx.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
       await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.click('[data-series-open="badminton-3"]'); await p.click('[data-series-done="1"]'); await p.click('[data-series-done="2"]');
+      // 학기 정리 한 장에도 연속 차시 진행이 나온다(다른 기록이 없어도)
+      await p.goto(base + '/class-progress?tab=term', { waitUntil: 'networkidle' });
+      assert.match(await p.textContent('[data-term-series]'), /배드민턴 3차시 2\/3차시/);
       await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.click('.class-switcher-toggle');
       const [download] = await Promise.all([p.waitForEvent('download'), p.click('[data-class-backup]')]); await download.saveAs(file);
       assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).classes[0].series, { 'badminton-3': [1, 2] });
