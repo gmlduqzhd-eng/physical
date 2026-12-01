@@ -39,9 +39,12 @@ export function termRows(summary:TermSummary,nameOf:(id:string)=>string,domainOf
  return summary.activities.map(a=>[nameOf(a.id),domainOf(a.id)??'그 밖',a.plays,a.up,a.down]);
 }
 /** 제목 아래 요약 줄([항목, 값]). */
-export function termMeta(summary:TermSummary,className:string,nameOf:(id:string)=>string):[string,string][]{
- return [['반',className],['기간',summary.from?`${summary.from} ~ ${summary.to}`:'기록 없음'],['수업한 날',`${summary.days}일`],['한 판 수',`${summary.plays}판`],
+/** series: 종목 연속 차시 진행 한 줄(없으면 그 줄을 넣지 않는다). */
+export function termMeta(summary:TermSummary,className:string,nameOf:(id:string)=>string,series=''):[string,string][]{
+ const rows:[string,string][]=[['반',className],['기간',summary.from?`${summary.from} ~ ${summary.to}`:'기록 없음'],['수업한 날',`${summary.days}일`],['한 판 수',`${summary.plays}판`],
   ['영역별',summary.domains.length?summary.domains.map(d=>`${d.name} ${d.plays}판`).join(' · '):'-'],
   ['반응이 좋았던 활동',summary.loved.length?summary.loved.map(a=>nameOf(a.id)).join(', '):'-'],
   ['원정 지도 도장',summary.stamps?`${summary.stamps}개 (${summary.stampKinds.map(k=>`${k.label} ${k.count}`).join(', ')})`:'0개']];
+ if(series)rows.push(['종목 연속 차시',series]);
+ return rows;
 }

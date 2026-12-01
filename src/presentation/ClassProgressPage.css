@@ -1,7 +1,7 @@
 .class-progress{display:flex;flex-direction:column;gap:14px;max-width:960px;margin:0 auto}
 .class-progress h1{margin:0}
 .cp-lead,.cp-hint{opacity:.85}
-.cp-hint{font-size:.85rem;margin:0 0 6px}
+.cp-hint{font-size:max(.85rem,14px);margin:0 0 6px}
 .cp-tabs{display:flex;gap:8px;flex-wrap:wrap}
 .cp-tabs button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800;cursor:pointer}
 .cp-tabs button[aria-current=page]{background:#0891b2;border-color:#0891b2;color:#fff}
