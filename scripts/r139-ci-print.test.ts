@@ -14,9 +14,11 @@ test('browser checks run as two jobs, and every command has its own time limit',
   const commands = [...yml.matchAll(/^ +(.*npm run test:[\w:-]+.*)$/gm)].map(m => m[1]);
   assert.equal(commands.length, 7);
   for (const c of commands) assert.match(c, /^timeout --foreground \d+m npm run test:/, c);
+  // 작업 제한이 '설치 제한 + 빌드 여유 + 명령 제한 합'보다 길어야, 멈췄을 때 작업 전체가 아니라 그 명령이 이름과 함께 실패한다.
   const minutes = (text: string) => [...text.matchAll(/timeout --foreground (\d+)m/g)].reduce((a, m) => a + Number(m[1]), 0);
-  assert.ok(minutes(catalog) + 3 <= 25, 'the command limits fit inside the catalog job limit');
-  assert.ok(minutes(screens) <= 20);
+  const limit = (text: string) => Number(text.match(/\n {4}timeout-minutes: (\d+)/)![1]);
+  const install = (text: string) => Number(text.match(/Install browser\n\s+run: npx playwright install --with-deps chromium\n\s+timeout-minutes: (\d+)/)![1]);
+  for (const [name, text] of [['catalog', catalog], ['screens', screens]] as const) assert.ok(install(text) + 3 + minutes(text) <= limit(text), `${name}: ${install(text)} + 3 + ${minutes(text)} <= ${limit(text)}`);
 });
 
 test('the week plan prints as one clean sheet; the term print leaves out the reset button', () => {
