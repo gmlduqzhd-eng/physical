@@ -27,3 +27,15 @@
 .week-series-pick small{color:var(--ui-muted);line-height:1.4}
 .week-series-count{margin-top:4px;padding:2px 10px;border-radius:var(--ui-radius-pill);background:var(--ui-tint);font-size:var(--ui-text-1,14px);font-weight:700}
 .week-series-pick button[aria-pressed="true"] .week-series-count{background:var(--ui-paper)}
+/* 인쇄: 차시 계획(과 펼쳐 둔 연속 차시)만 A4에. 고르는 버튼·안내·머리말은 뺀다 */
+.week-print-meta{display:none}
+@media print{
+ .week-page header,.week-page footer,.week-page .class-switcher,.week-page .today-quick,.week-page .today-row,.week-page .offline-ready,.week-page .today-plan-note,.week-page .week-lead,.week-page .week-pinned,.week-page .week-series-pick,.week-page .class-switcher-confirm,.week-page .today-ghost,.week-page .week-open{display:none!important}
+ .week-page .week-print-meta{display:block;margin:0 0 10px}
+ .week-page .week-print-meta b{display:block;font-size:22px;margin-bottom:2px}
+ .week-page .week-card>.eyebrow,.week-page .week-card>h1{display:none}
+ .week-page .week-series:not(:has(.week-list)){display:none}
+ .week-page .week-lesson{break-inside:avoid;padding:8px 10px;margin:0 0 6px}
+ .week-page .week-card{padding:0;border:0;box-shadow:none}
+ .week-page .week-list{gap:6px}
+}
