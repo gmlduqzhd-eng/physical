@@ -213,6 +213,32 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/games#encyclopedia-title', { waitUntil: 'networkidle' }); await p.waitForSelector('#encyclopedia-title', { state: 'visible' });
       await p.waitForSelector('[data-game-card]'); await p.click('[data-game-card] .activity-name-link'); await p.waitForURL(/\/play\//);
     });
-    console.log(JSON.stringify({ passed: 12 }));
+    {
+      // 종목 연속 차시 진행이 보관 파일에 담겨 새 기기로 따라온다
+      const fs = require('node:fs'), os = require('node:os');
+      const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'series-backup-')), 'backup.json');
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); const p = await ctx.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
+      await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.click('[data-series-open="badminton-3"]'); await p.click('[data-series-done="1"]'); await p.click('[data-series-done="2"]');
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.click('.class-switcher-toggle');
+      const [download] = await Promise.all([p.waitForEvent('download'), p.click('[data-class-backup]')]); await download.saveAs(file);
+      assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).classes[0].series, { 'badminton-3': [1, 2] });
+      await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'networkidle' }); await p.click('.class-switcher-toggle');
+      await p.setInputFiles('[data-class-file]', file); await p.waitForSelector('[data-class-restore-yes]');
+      assert.match(await p.textContent('.class-switcher-confirm'), /연속 차시 2개/); await p.click('[data-class-restore-yes]');
+      await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.click('[data-series-open="badminton-3"]');
+      assert.equal(await p.getAttribute('[data-series-lesson="2"]', 'data-done'), 'yes'); assert.equal(await p.getAttribute('[data-series-lesson="3"]', 'data-next'), 'yes');
+      assert.deepEqual(errors, []); await ctx.close(); console.log('PASS series progress travels in the backup file');
+
+      // 첫 화면만 연 기기에서 인터넷을 끊어도 종목 교실·안전 교실·수영장 가기 전이 열린다
+      const off = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const q = await off.newPage();
+      await q.goto(base + '/', { waitUntil: 'networkidle' }); await q.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 }); await q.waitForTimeout(4000);
+      await off.setOffline(true);
+      for (const [route, title] of [['/sports', /종목/], ['/sports/badminton?series=badminton-3&lesson=1', /배드민턴/], ['/safety', /안전/], ['/safety/pool', /수영장 가기 전/]]) {
+        await q.goto(base + route, { waitUntil: 'load' }).catch(() => {}); await q.waitForSelector('h1'); await q.waitForTimeout(600);
+        assert.match(await q.textContent('h1'), title, `${route} opens offline`);
+      }
+      await off.close(); console.log('PASS sports, safety and pool screens open offline after one visit');
+    }
+    console.log(JSON.stringify({ passed: 14 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

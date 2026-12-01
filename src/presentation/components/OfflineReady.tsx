@@ -15,7 +15,7 @@ export function OfflineReady({compact=false}:{compact?:boolean}){
   const r=await prepareOffline(setProgress);
   setView(r.failed?'failed':'ready');
  };
- if(view==='ready')return <p className={`offline-ready${compact?' offline-compact':''}`} role="status" data-offline-ready="ready">📶 인터넷 없이 쓸 준비가 되어 있어요. 체육관에서 와이파이가 끊겨도 모든 화면과 기록이 열려요.</p>;
+ if(view==='ready')return <p className={`offline-ready${compact?' offline-compact offline-done':''}`} role="status" data-offline-ready="ready">{compact?'📶 인터넷 없이 쓸 준비됨':'📶 인터넷 없이 쓸 준비가 되어 있어요. 체육관에서 와이파이가 끊겨도 모든 화면과 기록이 열려요.'}</p>;
  return <div className={`class-switcher-confirm offline-ready${compact?' offline-compact':''}`} role="status" data-offline-ready={view}>
   <p>{view==='working'
    ?`화면을 받는 중이에요… ${progress.total?`${progress.done} / ${progress.total}`:''}`

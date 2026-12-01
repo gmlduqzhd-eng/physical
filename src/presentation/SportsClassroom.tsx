@@ -9,6 +9,7 @@ import {readJsonStorage,removeStorage,writeStorage} from '../application/browser
 import {sfxWhistle,sfxCountdown,unlockAudio} from '../application/soundEffects';
 import {LESSON_STAGES,MEDAL_LABEL,awardReady,blankResults,parseLessonProgress,startScores,SPORT_BY_ID,SPORT_FILTERS,SPORT_GROUPS,TEAM_COLORS,TEAM_NAMES,addMedals,filterSports,formatResult,medalStandings,parseMedalTally,rankTeams,scoreChange,type MedalTally,type SportEvent,type SportFilter,type SportGrade} from '../domain/sportsClassroom';
 import {hasDeepDive} from '../domain/sportDeepDive';
+import {OfflineReady} from './components/OfflineReady';
 import {markLesson,seriesFromQuery,seriesLessonPath,type SeriesLesson,type SportSeries} from '../domain/sportSeries';
 import {currentClassId} from '../application/classRosterStore';
 import {readSeries,writeSeries} from '../application/sportSeriesStore';
@@ -47,7 +48,7 @@ export function SportsClassroom(){
   <section className="recipe-card" aria-label="우리 반 메달"><h2>우리 반 종합 메달</h2><MedalTable tally={tally} onReset={()=>setConfirmReset(true)}/>
    {confirmReset&&<div className="sports-confirm" role="alert"><p>지금까지의 메달 기록을 모두 지울까요? 되돌릴 수 없어요.</p><button onClick={()=>setConfirmReset(false)}>그대로 두기</button><button className="primary" onClick={()=>{removeStorage(MEDAL_KEY);setTally({});setConfirmReset(false);}}>모두 지우기</button></div>}
    <p className="sports-muted">메달은 이 기기에만 팀 이름으로 저장돼요. 학생 이름이나 개인 기록은 담지 않아요.</p></section>
- </section></FlowShell>;
+ <OfflineReady compact/></section></FlowShell>;
 }
 
 type Results=(number|null)[];

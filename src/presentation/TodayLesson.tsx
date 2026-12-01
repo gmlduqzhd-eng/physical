@@ -16,6 +16,7 @@ import {
  type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
+import {OfflineReady} from './components/OfflineReady';
 import './TodayLesson.css';
 
 /**
@@ -142,6 +143,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
    <Link to="/tools?tool=rope-relay" data-rope-link><span aria-hidden="true">🪢</span> 모둠 이어 넘기</Link>
    <Link to="/print/signature-cards"><span aria-hidden="true">🖨</span> 규칙 카드·QR 안내 인쇄</Link>
   </nav>
+  <OfflineReady compact/>
   <p className="today-more">도움말 · <button type="button" className="today-link today-guide-again" onClick={openGuide}>❓ 1분 안내 다시 보기</button> · <Link to="/guide">처음 쓰는 선생님 안내 전체</Link></p>
  </section>;
 }
