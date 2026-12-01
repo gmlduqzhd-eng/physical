@@ -95,7 +95,7 @@ html .class-progress .cp-tabs button:not([aria-current]){background:transparent}
 .cp-term-facts dd{margin:2px 0 0;font-size:20px;font-weight:900}
 .cp-term-line{margin:8px 0;font-size:16px;line-height:1.6}
 .cp-term-line strong{margin-right:8px}
-@media print{.class-progress .cp-tabs,.class-progress .class-switcher,.class-progress .cp-share,.flow header,.flow footer{display:none!important}}
+@media print{.class-progress .cp-tabs,.class-progress .class-switcher,.class-progress .cp-share,.class-progress .cp-reset,.flow header,.flow footer{display:none!important}}
 /* 제목 위 여백과 작은 윗글을 다른 화면과 같게 */
 .class-progress>.eyebrow{margin:20px 0 4px;color:var(--ui-muted);font-size:var(--ui-text-1,14px);letter-spacing:.02em}
 .class-progress>.eyebrow+h1{margin-top:0}

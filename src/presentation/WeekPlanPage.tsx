@@ -46,6 +46,8 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
   <section className="today-card week-card" aria-labelledby="week-title">
    <p className="eyebrow">오늘 수업 · 여러 차시</p>
    <h1 id="week-title">{pin?`이번 주 ${plan.lessons.length}차시 계획`:`${count}차시를 한 번에 짜요`}</h1>
+   {/* 인쇄물 맨 위에만 보이는 줄: 어느 반의 어떤 조건 계획인지 */}
+   <p className="week-print-meta" data-week-print-meta><b>{className} 체육 {plan.lessons.length}차시 계획</b> {plan.settings.grade} · {plan.settings.space} · 한 차시 {plan.settings.minutes}분</p>
    <p className="week-lead">본게임은 우리 반 반응을 보고 골라요. 👍가 많았던 활동과 아직 안 해 본 활동이 먼저 나와요.</p>
    <ClassSwitcher manage={false}/>
    <CloudSyncPrompt/>
@@ -67,7 +69,7 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
     <Link className="today-secondary week-open" to={`/today?main=${encodeURIComponent(l.mainId)}`} onClick={()=>saveTodaySettings({...plan.settings})}>이 차시로 오늘 수업 열기 →</Link>
    </li>)}</ol>
    {plan.lessons.length===0&&<p role="status">이 학년·장소에 맞는 대표 게임이 없어요. 장소를 바꿔 보세요.</p>}
-   <div className="today-row">{pin?<button type="button" className="today-secondary" onClick={unfix} data-week-unpin>계획 다시 짜기</button>:<><button type="button" className="primary today-primary" onClick={fix} disabled={!plan.lessons.length} data-week-pin>📌 이 계획으로 정하기</button><button type="button" className="today-secondary" onClick={()=>setShuffle(n=>n+1)} data-week-shuffle>🔀 다른 순서로</button></>}<ExportMenu table={table}/></div>
+   <div className="today-row">{pin?<button type="button" className="today-secondary" onClick={unfix} data-week-unpin>계획 다시 짜기</button>:<><button type="button" className="primary today-primary" onClick={fix} disabled={!plan.lessons.length} data-week-pin>📌 이 계획으로 정하기</button><button type="button" className="today-secondary" onClick={()=>setShuffle(n=>n+1)} data-week-shuffle>🔀 다른 순서로</button></>}<button type="button" className="today-secondary" onClick={()=>window.print()} data-week-print>🖨 인쇄하기</button><ExportMenu table={table}/></div>
    <OfflineReady/>
    <p className="today-plan-note">{pin?'주가 바뀌면 새 계획을 짤 수 있어요. 그동안 남긴 👍/👎는 다음 계획에 반영돼요.':'‘이 계획으로 정하기’를 누르면 이번 주 동안 순서가 바뀌지 않고, 마친 차시가 표시돼요.'}</p>
   </section>

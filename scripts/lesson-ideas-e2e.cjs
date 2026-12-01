@@ -242,6 +242,16 @@ async function scene(browser, name, viewport, run) {
       }
       await off.close(); console.log('PASS sports, safety and pool screens open offline after one visit');
     }
-    console.log(JSON.stringify({ passed: 14 }));
+    await scene(browser, 'the week plan prints as a clean sheet', { width: 794, height: 1123 }, async p => {
+      await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-week-print]');
+      assert.equal(await p.locator('[data-week-print-meta]').isVisible(), false, 'the print heading is hidden on screen');
+      await p.emulateMedia({ media: 'print' });
+      assert.match(await p.textContent('[data-week-print-meta]'), /우리 반 체육 3차시 계획/); assert.ok(await p.locator('[data-week-print-meta]').isVisible());
+      const shown = await p.$$eval('header, nav, button, .offline-ready, .class-switcher, a.week-open', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height > 0).length);
+      assert.equal(shown, 0, 'no buttons, header or notes on the printed sheet');
+      assert.equal(await p.locator('.week-lesson').count(), 3); assert.ok(await p.locator('.week-lesson').first().isVisible());
+      assert.equal(await p.locator('[data-sport-series]').isVisible(), false, 'an unopened series section is left out');
+    });
+    console.log(JSON.stringify({ passed: 15 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
