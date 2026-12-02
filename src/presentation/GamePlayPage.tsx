@@ -208,7 +208,7 @@ const GamePlaySession = () => {
     const ns=currentStage(next);const path=ns&&stagePath(ns,next.plan.settings.teams);
     navigate(path||'/today');
   };
-  const safeCatalogReturn=catalogReturn&&/^\/(solo|hub|today)(\?[^#]*)?$/.test(catalogReturn)?catalogReturn:null;
+  const safeCatalogReturn=catalogReturn&&/^\/(solo(?:\/today)?|hub|today)(\?[^#]*)?$/.test(catalogReturn)?catalogReturn:null;
   const hubPath = (guidedRequested || !!missionId) && hasBattle ? `/mobile/${battleRoomId}/${battleGroupId}` : hasBattle ? '/hub/tools?battle=1' : safeCatalogReturn||(soloMode?'/solo':'/hub');
   // 수업방 미션에서 온 학생은 모둠 화면으로 돌아간다(이름도 그렇게 부른다).
   const backLabel = hubPath.startsWith('/mobile/') ? '우리 모둠으로' : '활동 목록으로';

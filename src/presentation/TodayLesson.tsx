@@ -17,6 +17,7 @@ import {
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
 import {OfflineReady} from './components/OfflineReady';
+import {FollowUpQr} from './components/FollowUpQr';
 import './TodayLesson.css';
 
 /**
@@ -289,6 +290,7 @@ function TodaySummary({run:stored}:{run:TodayRun}){
    {/* 본게임 중 '다른 대표 게임으로 한 판 더'로 한 게임도 칸을 따로 둔다(그 게임에 남긴 판에 붙는다). */}
    {s.kind==='main'&&(run.extraMains??[]).map((id,k)=>did(id)&&<div key={`x-${id}`} className="today-feedback"><p><b>{STAGE_LABEL.main}</b> · {mainGameLabel(id)} <small>(한 판 더)</small></p><ClassFeedbackSlot gameId={id} playId={bound.extraPlays?.[k]} tone="light" showMap={false}/></div>)}
   </div>)}
+  <FollowUpQr stageIds={run.plan.stages.map((s,i)=>outcomes[i]==='skipped'&&!(s.gameId&&did(s.gameId))?undefined:s.gameId)}/>
   <ClassMapLink progress={progress}/>
   <button type="button" className="primary today-primary" onClick={()=>saveTodayRun(null)}>새 수업 짜기</button>
  </section>;

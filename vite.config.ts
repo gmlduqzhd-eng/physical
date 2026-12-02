@@ -11,7 +11,7 @@ import react from '@vitejs/plugin-react'
 // 미리 받는 화면: 학생이 들어오는 곳과 선생님이 수업 중에 자주 여는 곳(수업 시작 방식·오늘 수업·활동 고르기·수업 도구).
 // 교실 와이파이가 끊겨도 처음 여는 이 화면들이 바로 떠야 한다. 기록 화면(주간 계획·원정 지도·우리 반 기록)과 놀이 화면도
 // 기록이 모두 기기 안에 있으므로 함께 받아 둔다. 체육관에서 여는 종목 교실(연속 차시)과 안전 교실·수영장 가기 전도 받아 둔다.
-export const PRECACHE_ROUTES = /\/src\/presentation\/(?:Lobby|QuickJoin|MobileMissionView|StartLesson|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|components\/TodayLessonBar)\.tsx$/
+export const PRECACHE_ROUTES = /\/src\/presentation\/(?:Lobby|QuickJoin|MobileMissionView|StartLesson|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|components\/TodayLessonBar)\.tsx$/
 function swPrecacheList(): Plugin {
   return {
     name: 'sw-precache-list',

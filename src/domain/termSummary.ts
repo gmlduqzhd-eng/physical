@@ -48,3 +48,24 @@ export function termMeta(summary:TermSummary,className:string,nameOf:(id:string)
  if(series)rows.push(['종목 연속 차시',series]);
  return rows;
 }
+
+/**
+ * 학기 정리 예시(실제 기록이 아님): 한 학기 동안 TV로 수업하면 이런 한 장이 된다는 것을 보여 준다.
+ * 날짜와 판 수를 고정해 늘 같은 예시가 나온다. 저장하지 않는다.
+ */
+export function sampleTermData():{progress:ClassProgress;stamps:JourneyStamp[]}{
+ const plan:[string,number,number,number][]=[
+  // 활동, 판 수, 👍, 👎
+  ['sig-signal-captain',6,5,1],['sig-boss-raid',4,4,0],['sig-move-bingo',3,2,1],['phone-play-001',3,1,2],['sig-mirror-pair',2,2,0],
+ ];
+ const start=Date.UTC(2026,2,9,1,0);const week=7*24*3600*1000;
+ const plays:ClassProgress['plays']=[],votes:ClassProgress['votes']=[];
+ let n=0;
+ for(const [id,count,up,down] of plan)for(let i=0;i<count;i++){
+  const at=start+(n%12)*week+(n>=12?2*24*3600*1000:0);n++;
+  const play=`sample-${id}-${i}`;plays.push({id,at,play});
+  if(i<up)votes.push({id,at:at+60_000,vote:'up',play});else if(i<up+down)votes.push({id,at:at+60_000,vote:'down',play});
+ }
+ const stamps:JourneyStamp[]=[...Array(9)].map((_,i)=>({kind:(['play','sports','play','expedition','safety','play','sports','play','other'] as const)[i],date:new Date(start+i*week).toISOString().slice(0,10)}));
+ return {progress:{version:2,plays,votes,reasons:[]},stamps};
+}

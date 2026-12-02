@@ -1,0 +1,7 @@
+.today-followup{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;margin:18px 0;padding:16px 18px;border-radius:var(--ui-radius-2);border:2px dashed var(--ui-line);background:var(--ui-paper);color:var(--ui-ink)}
+.today-followup-text{display:flex;flex-direction:column;gap:8px;flex:1 1 280px}
+.today-followup-text h2,.today-followup-text p{margin:0}
+.today-followup-text p{line-height:1.55}
+.today-followup-qr{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0}
+.today-followup-qr img{width:min(320px,70vw);height:auto;border-radius:12px}
+.today-followup-qr figcaption{font-size:max(.9rem,14px);color:var(--ui-muted);word-break:break-all;text-align:center}

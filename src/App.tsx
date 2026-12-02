@@ -34,6 +34,7 @@ const PrivacyPage = lazyWithRetry(() => import('./presentation/PrivacyPage'), m 
 const UnifiedHomePage = lazyWithRetry(() => import('./presentation/UnifiedHomePage'), m => m.UnifiedHomePage);
 const ActivityLibrary = lazyWithRetry(() => import('./presentation/ActivityLibrary'), m => m.ActivityLibrary);
 const PlayerRecords = lazyWithRetry(() => import('./presentation/PlayerRecords'), m => m.PlayerRecords);
+const SoloToday = lazyWithRetry(() => import('./presentation/SoloToday'), m => m.SoloToday);
 const FlagshipCollection=lazyWithRetry(() => import('./presentation/flagship/FlagshipCollection'), m => m.FlagshipCollection);
 const TeacherMembers=lazyWithRetry(() => import('./presentation/TeacherMembers'), m => m.TeacherMembers);
 const ChecksPage = lazyWithRetry(() => import('./presentation/ChecksPage'), m => m.ChecksPage);
@@ -158,6 +159,7 @@ function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/games" element={<ActivityLibrary />} />
         <Route path="/solo" element={<ActivityLibrary key="solo" solo />} />
+        <Route path="/solo/today" element={<SoloToday />} />
         <Route path="/records" element={<PlayerRecords />} />
         <Route path="/solo/play/:gameType" element={<PlayErrorBoundary><GamePlayPage /></PlayErrorBoundary>} />
         <Route path="/play/:gameType" element={<PlayErrorBoundary><GamePlayPage /></PlayErrorBoundary>} />
