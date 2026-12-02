@@ -59,3 +59,26 @@
 .hub-more-grid a strong{font-size:var(--ui-text-3,18px)}
 .hub-more-grid a small{grid-column:2;font-size:var(--ui-text-1,14px);line-height:1.45;color:var(--e-muted)}
 @media(max-width:900px){.hub-more-grid{grid-template-columns:1fr}}
+/* 홈 학생 카드: 비밀번호 없이 혼자 하는 입구(주 버튼 아래 보조 링크). */
+.entry-alt{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-height:48px;padding:4px 8px;color:var(--e-ink);font-size:var(--ui-text-2,16px);text-align:center;text-decoration:underline;text-underline-offset:3px}
+.entry-alt b{font-weight:800}
+@media(max-width:900px){.home-entries .entry-card .entry-alt{grid-column:1 / -1}}
+/* 홈: 앱이 맡는 일 · 곤란한 날 버튼 */
+.home-why{display:grid;gap:12px;margin:24px 0 0;padding:20px 24px;border:2px solid var(--e-line);border-radius:var(--ui-radius-2,14px);background:var(--e-paper)}
+.home-why h2{margin:0;font-size:var(--ui-text-3,18px);font-weight:900;line-height:1.4;letter-spacing:0}
+.home-why-list{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.home-why-list a,.home-why-days a{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:6px 16px;border:2px solid var(--e-action);border-radius:var(--ui-radius-pill,999px);background:var(--e-paper);color:var(--e-ink);font-size:var(--ui-text-2,16px);font-weight:700;text-decoration:none}
+.home-why-list a:hover,.home-why-days a:hover{background:var(--e-tint)}
+.home-why-days{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding-top:12px;border-top:1px dashed var(--e-line)}
+.home-why-days>span{font-size:var(--ui-text-2,16px);font-weight:800;color:var(--e-muted)}
+.home-why-days a{background:var(--e-tint);border-color:var(--e-line)}
+@media(max-width:900px){.home-why{padding:16px}.home-why-list a,.home-why-days a{padding:6px 12px}}
+/* 수업 시작: 앱이 가장 도움이 되는 세 순간 */
+.entry-moments{display:grid;gap:12px;margin:28px 0 0}
+.entry-moments h2{margin:0;font-size:var(--ui-text-4,22px);font-weight:900;letter-spacing:0}
+.entry-moments ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.entry-moments li{display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--e-line);border-radius:var(--ui-radius-2,14px);background:var(--e-paper)}
+.entry-moments li b{font-size:var(--ui-text-3,18px)}
+.entry-moments li span{color:var(--e-muted);line-height:1.55;font-size:var(--ui-text-2,16px)}
+.entry-moments li a{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--e-ink);font-weight:800}
+@media(max-width:900px){.entry-moments ol{grid-template-columns:1fr}}

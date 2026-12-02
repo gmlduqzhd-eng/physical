@@ -99,3 +99,5 @@ html .class-progress .cp-tabs button:not([aria-current]){background:transparent}
 /* 제목 위 여백과 작은 윗글을 다른 화면과 같게 */
 .class-progress>.eyebrow{margin:20px 0 4px;color:var(--ui-muted);font-size:var(--ui-text-1,14px);letter-spacing:.02em}
 .class-progress>.eyebrow+h1{margin-top:0}
+.cp-empty p{margin:0 0 10px}
+.cp-sample{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--ui-signal);background:var(--ui-tint);color:var(--ui-ink);line-height:1.55}

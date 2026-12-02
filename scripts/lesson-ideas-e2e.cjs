@@ -82,6 +82,10 @@ async function scene(browser, name, viewport, run) {
       const done = p.locator('[data-rain-done]'), next = p.locator('button', { hasText: /다음 단계|오늘 수업 마치기/ }).first();
       for (let i = 0; i < 8; i++) { await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }); if (await done.count()) break; await next.click(); }
       await p.waitForSelector('[data-rain-done]'); assert.match(await p.textContent('[data-rain-done]'), /원래 본게임/);
+      // 수업 끝: 집에서 이어 하기 QR(활동 번호만 담긴 혼자 5분 코스 주소)
+      assert.match(await p.getAttribute('[data-followup]', 'data-followup'), /^\/solo\/today\?from=/);
+      await p.click('[data-followup-show]'); await p.waitForSelector('.today-followup-qr img[src^="data:image"]');
+      assert.match(await p.textContent('.today-followup-qr figcaption'), /\/solo\/today\?from=/);
     });
 
     await scene(browser, 'badminton 3 lessons: open in order, banner, finish, next lesson', { width: 1280, height: 900 }, async p => {
@@ -271,6 +275,61 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' });
       await p.click('[data-start-tools]'); await p.waitForURL(/\/tools$/);
     });
-    console.log(JSON.stringify({ passed: 16 }));
+    await scene(browser, 'phone student without a password: home → 5-minute course → stamp, level follows the feeling', { width: 390, height: 800 }, async p => {
+      await p.goto(base + '/', { waitUntil: 'networkidle' });
+      const solo = await p.locator('[data-home-solo]').boundingBox();
+      assert.ok(solo && solo.y + solo.height < 800 && solo.height >= 44, `the solo link is a full tap target in the first screen (${solo && solo.y})`);
+      assert.ok(await noOverflow(p));
+      await p.click('[data-home-solo]'); await p.waitForURL(/\/solo\/today$/); await p.waitForSelector('[data-solo-step="warmup"]');
+      assert.ok(await noOverflow(p));
+      // 준비운동: 시작하면 초가 줄고, 다음으로 넘어갈 수 있다
+      await p.click('[data-solo-start]'); await p.waitForSelector('[data-solo-timer="running"]');
+      await p.click('[data-solo-next]'); await p.waitForSelector('[data-solo-step="mission"]');
+      const mission = await p.getAttribute('[data-solo-step]', 'data-solo-mission');
+      assert.match(await p.textContent('[data-solo-how]'), /오늘의 방법 · 기본/);
+      assert.match(await p.getAttribute('a[data-solo-mission-open]', 'href'), new RegExp(`^/solo/play/${mission}\\?returnTo=%2Fsolo%2Ftoday$`));
+      await p.click('a[data-solo-mission-open]'); await p.waitForURL(new RegExp(`/solo/play/${mission}`)); await p.waitForSelector('h1');
+      await p.goBack(); await p.waitForSelector('[data-solo-mission-done]');
+      await p.click('[data-solo-mission-done]'); await p.waitForSelector('[data-solo-step="cooldown"]');
+      await p.click('[data-solo-skip]'); await p.waitForSelector('[data-solo-step="feel"]');
+      await p.click('[data-solo-feel="easy"]'); await p.waitForSelector('[data-solo-step="done"]');
+      assert.equal(await p.getAttribute('.solo-done [data-solo-stamps]', 'data-solo-stamps'), '1');
+      assert.equal(await p.getAttribute('[data-solo-next-level]', 'data-solo-next-level'), 'hard');
+      assert.match(await p.textContent('.solo-done h2'), /도장 쾅/);
+      // 같은 날 다시 하면 도장은 그대로, 방법은 '어렵게'
+      await p.click('[data-solo-restart]'); await p.click('[data-solo-skip]'); await p.waitForSelector('[data-solo-step="mission"]');
+      assert.match(await p.textContent('[data-solo-how]'), /오늘의 방법 · 어렵게/);
+      await p.click('button[data-solo-skip]'); await p.click('[data-solo-skip]'); await p.click('[data-solo-feel="hard"]');
+      await p.waitForSelector('[data-solo-step="done"]'); assert.equal(await p.getAttribute('.solo-done [data-solo-stamps]', 'data-solo-stamps'), '1');
+      assert.match(await p.textContent('.solo-done h2'), /한 번 더/);
+      // 혼자 할 활동 목록: 맨 위 코스 입구, 카드는 '혼자'와 준비물, 준비물 없는 것부터
+      await p.goto(base + '/solo', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
+      assert.match(await p.textContent('[data-solo-entry] h2'), /오늘 코스를 마쳤어요/);
+      const metas = await p.$$eval('[data-card-meta]', els => els.map(e => e.textContent));
+      assert.ok(metas.length > 0 && metas.every(t => /혼자/.test(t) && !/반 전체/.test(t)), 'solo cards never say 반 전체');
+      assert.match(metas[0], /준비물 없음/);
+      assert.ok(await noOverflow(p));
+      // 체육 시간 끝 QR로 들어오면 그 수업 활동을 이어 한다
+      await p.goto(base + '/solo/today?from=sig-boss-raid,phone-play-001', { waitUntil: 'networkidle' });
+      assert.equal(await p.getAttribute('[data-solo-step]', 'data-solo-mission'), 'phone-play-001');
+      assert.equal(await p.getAttribute('[data-solo-from]', 'data-solo-from'), 'same');
+      // 공용 기기: 도장 지우기
+      p.once('dialog', d => d.accept()); await p.click('[data-solo-clear]');
+      assert.equal(await p.getAttribute('[data-solo-stamps]', 'data-solo-stamps'), '0');
+    });
+    await scene(browser, 'teachers see what the app takes over, hard-day buttons, three moments and a sample term sheet', { width: 1280, height: 900 }, async p => {
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-home-why]');
+      assert.equal(await p.locator('[data-app-does]').count(), 5); assert.equal(await p.locator('[data-hard-day]').count(), 3);
+      await p.click('[data-hard-day="noprep"]'); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
+      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' });
+      assert.equal(await p.locator('[data-start-moments] [data-moment]').count(), 3);
+      await p.click('[data-start-term-sample]'); await p.waitForURL(/tab=term&sample=1/); await p.waitForSelector('[data-term-sample]');
+      assert.equal(await p.textContent('[data-term-plays]'), '18판'); assert.equal(await p.locator('.cp-share').count(), 0, 'the sample cannot be printed or exported');
+      await p.click('[data-term-sample-close]'); await p.waitForSelector('[data-term-sample-open]');
+      assert.equal(await p.locator('[data-term-sample]').count(), 0);
+      await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
+      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
+    });
+    console.log(JSON.stringify({ passed: 18 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

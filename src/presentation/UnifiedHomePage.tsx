@@ -13,6 +13,23 @@ import './HomeSkyBanner.css';
 import {readRecentActivities} from '../application/recentActivities';
 import {readFavorites} from '../application/useActivityFavorites';
 import {lessonStartPath} from '../application/lessonStartPrefs';
+import {QUICK_SITUATIONS} from '../domain/quickSituations';
+
+/** 앱이 선생님 대신 맡는 일. 첫 화면에서 '왜 이 앱을 쓰는지'가 보이게 한다. */
+const APP_DOES=[
+  {icon:'📣',label:'신호 외치기',to:'/play/sig-signal-captain'},
+  {icon:'⏳',label:'타이머',to:'/tools?tool=timer'},
+  {icon:'🔄',label:'모둠 교대',to:'/tools?tool=role-swap'},
+  {icon:'👥',label:'모둠 나누기',to:'/tools?tool=groups'},
+  {icon:'📝',label:'기록·학기 정리',to:'/class-progress?tab=term'},
+] as const;
+const situation=(id:string)=>QUICK_SITUATIONS.find(s=>s.id===id)!.hub;
+/** 곤란한 날 바로 쓰는 버튼(비·준비물 없음·시간 부족). */
+const HARD_DAYS=[
+  {icon:'☔',label:'비 와서 교실에서',to:situation('classroom'),id:'rain'},
+  {icon:'🙌',label:'준비물이 없어요',to:situation('noprep'),id:'noprep'},
+  {icon:'⏱',label:'5분만 남았어요',to:situation('five'),id:'five'},
+] as const;
 
 /** 예전 처음 화면의 '더 보기' 자리표. 이제 그 칸들은 활동 고르기 아래 '더 찾기'에 있다. */
 const MOVED_ANCHORS = new Set(['library-title', 'encyclopedia-title', 'featured-play-title']);
@@ -50,9 +67,14 @@ export function UnifiedHomePage() {
       <div className="entry-head home-sky"><span className="home-sky-art" aria-hidden="true"><img src="/images/home-hero-1600.webp" srcSet="/images/home-hero-900.webp 900w, /images/home-hero-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 1240px" alt="" width={1600} height={900} fetchPriority="high" decoding="async"/></span><div className="home-sky-text"><h1 id="home-title">무엇을 할까요?</h1><p>세 가지 중에 하나를 골라요.</p><IntroVideo/></div></div>
       <div className="entry-grid">
         <section className="entry-card" data-entry="lesson" aria-labelledby="home-entry-lesson"><Play aria-hidden="true"/><h2 id="home-entry-lesson">수업 시작</h2><p>선생님이 오늘 수업을 열어요. TV 한 대로도, 모둠 폰으로도 할 수 있어요.</p><Link className="entry-btn ui-btn ui-btn--lg" to={startTo} data-home-start data-today-link>수업 시작하기</Link></section>
-        <section className="entry-card" data-entry="student" aria-labelledby="home-entry-student"><UserRound aria-hidden="true"/><h2 id="home-entry-student">학생 참여</h2><p>모둠 비밀번호를 누르고 내 번호를 골라 들어가요.</p><Link to="/lobby" className="entry-btn ui-btn ui-btn--lg home-student-join" data-home-student>학생 참여하기</Link></section>
+        <section className="entry-card" data-entry="student" aria-labelledby="home-entry-student"><UserRound aria-hidden="true"/><h2 id="home-entry-student">학생 참여</h2><p>모둠 비밀번호를 누르고 내 번호를 골라 들어가요.</p><Link to="/lobby" className="entry-btn ui-btn ui-btn--lg home-student-join" data-home-student>학생 참여하기</Link><Link to="/solo/today" className="entry-alt" data-home-solo>비밀번호가 없나요? <b>혼자 5분 코스 해 보기 →</b></Link></section>
         <section className="entry-card" data-entry="find" aria-labelledby="home-entry-find"><Search aria-hidden="true"/><h2 id="home-entry-find">활동·도구 찾기</h2><p>활동을 둘러보거나 타이머, 모둠 뽑기 같은 수업 도구를 써요.</p><Link className="entry-btn ui-btn ui-btn--lg" to="/hub" data-home-hub>찾아보기</Link></section>
       </div>
+      <section className="home-why" aria-labelledby="home-why-title" data-home-why>
+        <h2 id="home-why-title">🙌 이런 일은 앱이 맡아요. 선생님은 학생을 봐요.</h2>
+        <ul className="home-why-list">{APP_DOES.map(d=><li key={d.to}><Link to={d.to} data-app-does={d.to}><span aria-hidden="true">{d.icon}</span>{d.label}</Link></li>)}</ul>
+        <p className="home-why-days"><span>곤란한 날엔</span>{HARD_DAYS.map(d=><Link key={d.id} to={d.to} data-hard-day={d.id}><span aria-hidden="true">{d.icon}</span>{d.label}</Link>)}</p>
+      </section>
       <section className="entry-strip home-featured" aria-labelledby="home-featured-title" data-home-shelf={recent.length ? 'recent' : 'featured'}><h2 id="home-featured-title">{recent.length ? '지난번에 한 활동' : '먼저 해 볼 활동'}</h2>
         <ul>{shelf.map(g=><li key={g.type}><Link className="entry-chip" to={`/play/${g.type}`} data-featured-link={g.type}><span aria-hidden="true">{g.emoji}</span>{g.name}</Link></li>)}</ul>
         <Link className="entry-strip-more" to="/hub">추천 활동 {FEATURED_GAMES.length}개 모두 보기 →</Link>
