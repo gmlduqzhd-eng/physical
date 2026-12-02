@@ -17,7 +17,13 @@ test('browser checks run as two jobs, and every command has its own time limit',
   // 작업 제한이 '설치 제한 + 빌드 여유 + 명령 제한 합'보다 길어야, 멈췄을 때 작업 전체가 아니라 그 명령이 이름과 함께 실패한다.
   const minutes = (text: string) => [...text.matchAll(/timeout --foreground (\d+)m/g)].reduce((a, m) => a + Number(m[1]), 0);
   const limit = (text: string) => Number(text.match(/\n {4}timeout-minutes: (\d+)/)![1]);
-  const install = (text: string) => Number(text.match(/Install browser\n\s+run: npx playwright install --with-deps chromium\n\s+timeout-minutes: (\d+)/)![1]);
+  const install = (text: string) => Number(text.match(/- name: Install browser\n\s+run: \|\n[^]*?npx playwright install --with-deps chromium\n[^]*?\n\s+timeout-minutes: (\d+)/)![1]);
+  // 받은 시스템 패키지를 다시 쓴다: 저장 단계가 설치 앞에 있고, 설치가 같은 폴더를 apt 보관 폴더로 쓴다.
+  for (const text of [catalog, screens]) {
+    assert.ok(text.indexOf('uses: actions/cache@') > 0 && text.indexOf('uses: actions/cache@') < text.indexOf('- name: Install browser'));
+    assert.match(text, /path: ~\/apt-archives/); assert.match(text, /Dir::Cache::Archives \\"\$HOME\/apt-archives\/\\";/);
+    assert.match(text, /uses: actions\/cache@[0-9a-f]{40}\n/, 'pinned to a commit like the other actions');
+  }
   for (const [name, text] of [['catalog', catalog], ['screens', screens]] as const) assert.ok(install(text) + 3 + minutes(text) <= limit(text), `${name}: ${install(text)} + 3 + ${minutes(text)} <= ${limit(text)}`);
 });
 

@@ -50,7 +50,9 @@ function fakeServer() {
     const server = fakeServer();
     // 로그인하지 않으면 계정 줄이 없다
     let { context, page: p } = await open(server, false);
-    await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.click('.class-switcher-toggle'); await p.waitForTimeout(600);
+    await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.click('.class-switcher-toggle');
+    // 관리 칸이 다 그려지고 통신이 잠잠해진 뒤에 '없음'을 확인한다(정해진 시간만 기다리지 않는다).
+    await p.waitForSelector('[data-class-backup]'); await p.waitForLoadState('networkidle');
     assert.equal(await p.locator('[data-class-cloud]').count(), 0);
     assert.equal(server.recordCalls.length, 0, 'no account calls without a teacher session');
     await context.close(); console.log('PASS signed out: no account row');
@@ -80,7 +82,10 @@ function fakeServer() {
 
     // 서버에 기능이 없으면 계정 줄만 숨고 나머지는 그대로
     server.missing = true;
-    await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.click('.class-switcher-toggle'); await p.waitForTimeout(800);
+    await p.goto(base + '/class-progress', { waitUntil: 'networkidle' });
+    // 관리 칸을 열면 계정 상태를 묻는다. '기능 없음' 응답이 돌아온 뒤에 확인한다.
+    await Promise.all([p.waitForResponse(r => r.url().includes('teacher_class_records') && r.status() === 404), p.click('.class-switcher-toggle')]);
+    await p.waitForSelector('[data-class-backup]'); await p.waitForLoadState('networkidle');
     assert.equal(await p.locator('[data-class-cloud]').count(), 0); assert.equal(await p.locator('[data-class-backup]').count(), 1);
     server.missing = false; console.log('PASS server without the feature: file backup still offered');
 
@@ -96,7 +101,8 @@ function fakeServer() {
     assert.match(rows[0], /1.*우리 반 보스전.*42/); assert.match(rows[1], /unknown-x.*3/);
     assert.match(await p.textContent('[data-activity-stats]'), /모두 45판 · 활동 2가지/);
     await p.getByRole('button', { name: '최근 7일' }).click(); await p.waitForFunction(() => document.querySelector('[data-activity-stats] table'));
-    await p.waitForTimeout(300); assert.deepEqual(server.summaryDays, [30, 7]);
+    for (let i = 0; i < 50 && server.summaryDays.length < 2; i++) await p.waitForTimeout(100);
+    assert.deepEqual(server.summaryDays, [30, 7]);
     await context.close(); console.log('PASS admin activity counts');
 
     // 자동 보관: 새 서버, 로그인한 기기에서 기록이 있으면 누르지 않아도 올라간다
@@ -120,7 +126,12 @@ function fakeServer() {
 
     // 다른 기기가 그 뒤에 다른 기록을 올렸으면 덮어쓰지 않고 묻는다
     auto.payload = { ...auto.payload, classes: [{ ...auto.payload.classes[0], journey: [{ kind: 'play', date: '2026-10-01' }] }] }; auto.updatedAt = '2026-11-20T01:00:00.000Z';
-    await p.click('.journey-go'); await hide(p); await p.waitForTimeout(1200);
+    // 화면을 떠나면 계정의 기록을 읽어 비교한다. 그 읽기 요청이 끝난 뒤에 '덮어쓰지 않았다'를 확인한다.
+    const readsBefore = auto.recordCalls.length;
+    await p.click('.journey-go'); await hide(p);
+    for (let i = 0; i < 50 && auto.recordCalls.length === readsBefore; i++) await p.waitForTimeout(100);
+    assert.ok(auto.recordCalls.length > readsBefore, 'the account was read before deciding'); await p.waitForLoadState('networkidle');
+    assert.ok(auto.recordCalls.slice(readsBefore).every(c => !c.next_payload), 'nothing was uploaded');
     assert.equal(stamps(auto.payload), 1, 'the other device\'s upload is not overwritten');
     await p.goto(base + '/class-progress', { waitUntil: 'networkidle' });
     await p.waitForSelector('[data-cloud-sync-prompt="conflict"]', { timeout: 20000 });

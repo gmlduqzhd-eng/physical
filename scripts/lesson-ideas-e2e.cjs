@@ -7,12 +7,14 @@ const repo = path.resolve(__dirname, '..');
 const { chromium } = createRequire(path.join(repo, 'package.json'))(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = (process.argv[2] || 'http://127.0.0.1:4173').replace(/\/$/, '');
 const shots = process.argv[3];
-// 처음 여는 선생님 화면에 뜨는 1분 안내를 닫는다.
-const closeGuide = async page => { const b = page.locator('.tqg-backdrop'); if (await b.isVisible().catch(() => false)) { await page.keyboard.press('Escape'); await b.waitFor({ state: 'detached', timeout: 5000 }); } };
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 async function scene(browser, name, viewport, run) {
-  const context = await browser.newContext({ viewport }); const page = await context.newPage(); const errors = [];
+  const context = await browser.newContext({ viewport });
+  // 처음 쓰는 선생님 안내 창은 이 검사의 대상이 아니다(signature-e2e가 따로 본다). 본 것으로 표시해 두어 뜨지 않게 한다.
+  // 전에는 0.8초 기다렸다가 떠 있으면 닫았는데, 그보다 늦게 뜨면 다음 누르기를 가렸다.
+  await context.addInitScript(() => { try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* 저장소가 막힌 창 */ } });
+  const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   try { await run(page); assert.deepEqual(errors, [], 'page errors'); console.log(`PASS ${name}`); }
   finally { await context.close(); }
@@ -21,7 +23,7 @@ async function scene(browser, name, viewport, run) {
   const browser = await chromium.launch({ ...(process.env.BROWSER_CHANNEL && process.env.BROWSER_CHANNEL !== 'chromium' ? { channel: process.env.BROWSER_CHANNEL } : {}), headless: true });
   try {
     await scene(browser, 'rope relay: stop, continue from the count, rotate roles, restore after reload', { width: 1280, height: 900 }, async p => {
-      await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForTimeout(800); await closeGuide(p);
+      await p.goto(base + '/today', { waitUntil: 'networkidle' });
       await p.click('[data-rope-link]'); await p.waitForURL(/tool=rope-relay/);
       await p.selectOption('[data-rope-target]', '5');
       const team = n => `[data-rope-team="${n}"]`;
@@ -59,7 +61,7 @@ async function scene(browser, name, viewport, run) {
     });
 
     await scene(browser, 'rainy day: swap the main game to a classroom one mid-lesson', { width: 1280, height: 900 }, async p => {
-      await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForTimeout(800); await closeGuide(p);
+      await p.goto(base + '/today', { waitUntil: 'networkidle' });
       await p.click('button[aria-pressed] >> text=체육관');
       await p.click('.today-primary'); await p.waitForURL(/\/play\//);
       await p.goto(base + '/today', { waitUntil: 'networkidle' });
@@ -145,7 +147,7 @@ async function scene(browser, name, viewport, run) {
     });
 
     await scene(browser, 'rain from the field: choose the gym, then the classroom is still possible', { width: 1280, height: 900 }, async p => {
-      await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForTimeout(800); await closeGuide(p);
+      await p.goto(base + '/today', { waitUntil: 'networkidle' });
       await p.click('button[aria-pressed] >> text=운동장'); await p.click('.today-primary'); await p.waitForURL(/\/play\//);
       await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.click('[data-rain-open]');
       assert.equal(await p.locator('[data-rain-space]').count(), 2);
@@ -255,6 +257,20 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.locator('.week-lesson').count(), 3); assert.ok(await p.locator('.week-lesson').first().isVisible());
       assert.equal(await p.locator('[data-sport-series]').isVisible(), false, 'an unopened series section is left out');
     });
-    console.log(JSON.stringify({ passed: 15 }));
+    await scene(browser, 'phone: tools, sports and safety are one tap from the activity page and from start-lesson', { width: 390, height: 800 }, async p => {
+      await p.goto(base + '/', { waitUntil: 'networkidle' });
+      await p.goto(base + '/games', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
+      for (const place of ['tools', 'sports', 'safety']) {
+        const box = await p.locator(`[data-place="${place}"]`).boundingBox();
+        assert.ok(box && box.y < 800, `${place} link is in the first screen (${box && box.y})`); assert.ok(box.height >= 44, `${place} link is a full tap target`);
+      }
+      const first = await p.$eval('[data-game-card]', e => e.getBoundingClientRect().top); assert.ok(first < 800, `an activity card is still in the first screen (${first})`);
+      assert.ok(await noOverflow(p));
+      await p.click('[data-place="tools"]'); await p.waitForURL(/\/tools$/); await p.waitForSelector('[data-tools-group]');
+      await p.goto(base + '/solo', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-library-places]').count(), 0, 'not on the solo page');
+      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' });
+      await p.click('[data-start-tools]'); await p.waitForURL(/\/tools$/);
+    });
+    console.log(JSON.stringify({ passed: 16 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
