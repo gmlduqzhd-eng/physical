@@ -192,3 +192,8 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  .hub-more-toggle{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0}
  .hub-more[data-open="no"]>:not(h2,.hub-more-toggle){display:none}
 }
+/* 활동 목록 밖의 세 곳(수업 도구·종목 교실·안전 교실)으로 가는 길을 맨 위에 둔다. 전에는 맨 아래 '더 찾기' 안에만 있었다. */
+.library-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.library-places a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-action);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none;text-align:center;line-height:1.25}
+.library-places a:hover,.library-places a:focus-visible{background:var(--ui-tint)}
+@media(max-width:420px){.library-places a{flex-direction:column;gap:2px;font-size:var(--ui-text-1,14px)}}

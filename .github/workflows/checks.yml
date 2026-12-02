@@ -39,9 +39,22 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      # 브라우저 설치는 보통 20초지만 6분까지 걸린 적이 있다. 따로 제한을 둬서 느린 설치가 검사 시간을 먹지 않게 한다.
+      # 브라우저 설치는 보통 20초지만 6분까지 걸린 적이 있다. 느린 것은 브라우저(7초)가 아니라
+      # 우분투 패키지 22MB를 받는 부분이었다(느린 날 초당 100KB). 받은 패키지 파일을 저장해 두고 다시 쓴다.
+      - name: Reuse downloaded system packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/apt-archives
+          key: apt-playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: apt-playwright-${{ runner.os }}-
+      # 따로 제한을 둬서 느린 설치가 검사 시간을 먹지 않게 한다.
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        run: |
+          mkdir -p "$HOME/apt-archives"
+          echo "Dir::Cache::Archives \"$HOME/apt-archives/\";" | sudo tee /etc/apt/apt.conf.d/99-ci-archives > /dev/null
+          npx playwright install --with-deps chromium
+          sudo chmod -R a+rX "$HOME/apt-archives"
+          echo "saved system packages: $(find "$HOME/apt-archives" -maxdepth 1 -name '*.deb' | wc -l)"
         timeout-minutes: 12
       - run: npm run build
       - name: Open every activity
@@ -64,9 +77,22 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      # 브라우저 설치는 보통 20초지만 6분까지 걸린 적이 있다. 따로 제한을 둬서 느린 설치가 검사 시간을 먹지 않게 한다.
+      # 브라우저 설치는 보통 20초지만 6분까지 걸린 적이 있다. 느린 것은 브라우저(7초)가 아니라
+      # 우분투 패키지 22MB를 받는 부분이었다(느린 날 초당 100KB). 받은 패키지 파일을 저장해 두고 다시 쓴다.
+      - name: Reuse downloaded system packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/apt-archives
+          key: apt-playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: apt-playwright-${{ runner.os }}-
+      # 따로 제한을 둬서 느린 설치가 검사 시간을 먹지 않게 한다.
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        run: |
+          mkdir -p "$HOME/apt-archives"
+          echo "Dir::Cache::Archives \"$HOME/apt-archives/\";" | sudo tee /etc/apt/apt.conf.d/99-ci-archives > /dev/null
+          npx playwright install --with-deps chromium
+          sudo chmod -R a+rX "$HOME/apt-archives"
+          echo "saved system packages: $(find "$HOME/apt-archives" -maxdepth 1 -name '*.deb' | wc -l)"
         timeout-minutes: 12
       - run: npm run build
       - name: Screens, records and lesson tools
