@@ -8,8 +8,11 @@ import {isUnderstandingActivity} from './activityShelves';
  * 그 수업에서 한 활동을 이어 하고, 혼자 하기 어려운 활동이면 같은 영역의 혼자 놀이로 바꾼다.
  * 준비운동·숨 고르기 문구는 이 앱이 직접 쓴 것이다.
  */
-/** 준비물 없이 한 사람이 제자리·두 걸음 안에서 하는 놀이. 말하기·관찰이 중심인 놀이는 뺀다(움직이는 시간이 짧다). */
-export const SOLO_MISSIONS:readonly PhonePlay[]=PHONE_PLAYS.filter(p=>p.players==='혼자'&&p.space!=='넓은 공간'&&!isUnderstandingActivity(p.id));
+/**
+ * 준비물 없이 한 사람이 제자리·두 걸음 안에서 하는 놀이. 말하기·관찰이 중심인 놀이와
+ * 정리·이완 놀이는 뺀다(움직이는 시간이 짧고, 코스에 이미 숨 고르기가 있다).
+ */
+export const SOLO_MISSIONS:readonly PhonePlay[]=PHONE_PLAYS.filter(p=>p.players==='혼자'&&p.space!=='넓은 공간'&&p.category!=='정리·이완'&&!isUnderstandingActivity(p.id));
 const MISSION_IDS=new Set(SOLO_MISSIONS.map(p=>p.id));
 export const isSoloMission=(id:string)=>MISSION_IDS.has(id);
 

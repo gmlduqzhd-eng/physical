@@ -24,7 +24,7 @@ import {getLessonActivity,setLessonConfirming,useLessonConfirming,useReportLesso
 import {useModalDialog} from '../../../../application/useModalDialog';
 import '../../fun/fun.css';
 
-interface Props {gameId:string;groupId?:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;
+interface Props {gameId:string;/** 혼자 해 보기: 선생님 반응·반 원정 지도 칸을 보이지 않는다. */solo?:boolean;groupId?:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;
  /** '한 판 더'를 누르면 부른다(게임 화면 바깥이 '이미 기록함' 상태를 풀어 다음 판도 기록되게). */
  onRoundReset?:()=>void}
 const PHASE_LABEL:Record<FunState['phase'],string>=FUN_PHASE_LABEL;
@@ -49,7 +49,7 @@ function resultHeadlineOf(game:SignatureGameDef,state:FunState):string{
 
 
 /** 대표 게임 화면: 시작 화면 → (시범 → 연습 판 → 본게임 → 마지막 승부 → 결과). */
-export function SignaturePlay({gameId,groupId='standalone-player',enqueueAction,onExit,onRoundReset}:Props){
+export function SignaturePlay({gameId,solo=false,groupId='standalone-player',enqueueAction,onExit,onRoundReset}:Props){
  const game=getSignatureGame(gameId);
  const [setup,setSetup]=useState<FunSetup|null>(null);
  // '오늘 수업'에서 고른 팀 수(?teams=1~4)가 있으면 처음 값으로 쓴다. 없거나 맞지 않으면 게임 기본값.
@@ -118,7 +118,7 @@ export function SignaturePlay({gameId,groupId='standalone-player',enqueueAction,
   <RemoteLink bus={bus} initialCode={room} onCodeChange={code=>{saveRemoteRoom(game.id,code);setRoom(code);}} announceStop={()=>!loadRemoteRoom(game.id)}/>
  </div>):null;
  if(setup)return <>{dock}{leaveDialog}
-  <SignatureArena key={setup.round} game={game} bus={bus} setup={setup} restore={resume&&resume.setup.round===setup.round?resume:null} groupId={groupId} enqueueAction={enqueueAction} onExit={exit} onLeave={leave}
+  <SignatureArena key={setup.round} game={game} bus={bus} setup={setup} restore={resume&&resume.setup.round===setup.round?resume:null} solo={solo} groupId={groupId} enqueueAction={enqueueAction} onExit={exit} onLeave={leave}
    onSeed={seed=>{seedRef.current=seed;}}
    onReplay={()=>{disposeRound();onRoundReset?.();setResume(null);setSetup(s=>s&&{...s,skipDemo:true,round:s.round+1});}}/>
  </>;
@@ -164,7 +164,7 @@ export function SignaturePlay({gameId,groupId='standalone-player',enqueueAction,
  </main></>;
 }
 
-function SignatureArena({game,bus,setup,restore,groupId,enqueueAction,onExit,onLeave,onReplay,onSeed}:{game:SignatureGameDef;bus:FunCommandBus;setup:FunSetup;restore:FunSession|null;groupId:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;onLeave:()=>void;onReplay:()=>void;onSeed:(seed:number)=>void}){
+function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExit,onLeave,onReplay,onSeed}:{game:SignatureGameDef;bus:FunCommandBus;setup:FunSetup;restore:FunSession|null;solo:boolean;groupId:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;onLeave:()=>void;onReplay:()=>void;onSeed:(seed:number)=>void}){
  const {teams,seated,skipDemo}=setup;
  const seed=useMemo(()=>restore?.seed??Math.floor(Math.random()*1e9),[restore]);
  const mod=SIGNATURE_MODULES[game.id]??{};
@@ -312,7 +312,7 @@ function SignatureArena({game,bus,setup,restore,groupId,enqueueAction,onExit,onL
   };
   return arena(<div className="fun-arena" data-phase="result">
    <ResultCeremony summary={{...summary,headline}} teams={teams} scoreLabel={game.scoreLabel} mvpMove={mvp?.move??mvp?.text} mvpLabel={game.mvpLabel} endedBy={state.endedBy}
-    extra={Extra?<Extra {...props}/>:undefined} afterRecord={<ClassFeedbackSlot gameId={game.id} playId={playId}/>} recorded={recorded} onRecord={record} onReplay={onReplay} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
+    extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:<ClassFeedbackSlot gameId={game.id} playId={playId}/>} recorded={recorded} onRecord={record} onReplay={onReplay} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
   </div>);
  }
 

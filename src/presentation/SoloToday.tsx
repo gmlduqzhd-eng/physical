@@ -5,6 +5,8 @@ import {PhonePlayIcon} from './components/PhonePlayIcon';
 import {SoloStampCard} from './components/SoloStampCard';
 import {BREATH_SECONDS,SOLO_COOLDOWN,SOLO_WARMUP,courseMission,courseSeconds,levelHow,type CourseMove} from '../domain/soloCourse';
 import {SOLO_FEEL_TEXT,SOLO_LEVEL_TEXT,finishCourse,localDay,nextLevelLine,stampedOn,type SoloFeel,type SoloLevel} from '../domain/soloStamps';
+import {useTvVoice} from '../application/useTvVoice';
+import {sfxEarcon,unlockAudio} from '../application/soundEffects';
 import {clearSoloLog,readCourseProgress,readSoloLog,writeCourseProgress,writeSoloLog,type CourseStep} from '../application/soloStampsStore';
 import './SoloToday.css';
 
@@ -15,19 +17,25 @@ const STEP_LIST:{id:CourseStep;label:string}[]=[
  {id:'feel',label:'어땠어요?'},
 ];
 
-/** 동작을 차례로 세어 주는 타이머. 시간이 끝나면 다음 동작으로 넘어가고, 언제든 다음 단계로 갈 수 있다. */
+/**
+ * 동작을 차례로 세어 주는 타이머. 시간이 끝나면 다음 동작으로 넘어가고, 언제든 다음 단계로 갈 수 있다.
+ * 동작이 바뀌면 짧은 알림음과 함께 '다음, ○○'을 읽어 준다(화면·소리의 음성 안내를 끄면 알림음만 낸다).
+ */
 function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[];breath?:boolean;onDone:()=>void;next:string}){
  const [index,setIndex]=useState(0),[startAt,setStartAt]=useState<number|null>(null),[now,setNow]=useState(()=>Date.now()),[finished,setFinished]=useState(false);
+ const voice=useTvVoice();
+ const cue=(text:string)=>{if(!voice.say(text,{priority:true,tone:'calm'}))sfxEarcon();};
  useEffect(()=>{if(startAt===null)return;const t=window.setInterval(()=>setNow(Date.now()),250);return()=>window.clearInterval(t);},[startAt]);
  const move=moves[index];
  const elapsed=startAt===null?0:Math.max(0,Math.floor((now-startAt)/1000));
  const left=Math.max(0,move.seconds-elapsed);
  useEffect(()=>{
   if(startAt===null||left>0)return;
-  if(index<moves.length-1){const t=Date.now();setIndex(index+1);setStartAt(t);setNow(t);}
-  else{setStartAt(null);setFinished(true);}
- },[left,startAt,index,moves.length]);
- const start=()=>{const t=Date.now();setFinished(false);setIndex(0);setStartAt(t);setNow(t);};
+  if(index<moves.length-1){const t=Date.now();setIndex(index+1);setStartAt(t);setNow(t);cue(`다음, ${moves[index+1].name}`);}
+  else{setStartAt(null);setFinished(true);cue('끝! 잘했어요.');}
+ },[left,startAt,index,moves]); // eslint-disable-line react-hooks/exhaustive-deps -- cue는 매번 새로 만들어지지만 같은 안내기를 쓴다
+ // 시작 단추(손동작) 안에서 소리를 깨우고 첫 동작을 읽는다.
+ const start=()=>{unlockAudio();const t=Date.now();setFinished(false);setIndex(0);setStartAt(t);setNow(t);cue(moves[0].name);};
  const running=startAt!==null;
  const breathText=Math.floor(elapsed/BREATH_SECONDS)%2===0?'들이쉬고…':'내쉬고…';
  return <div className="solo-timer" data-solo-timer={finished?'done':running?'running':'ready'}>

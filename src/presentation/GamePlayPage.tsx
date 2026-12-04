@@ -39,6 +39,7 @@ import { Heart } from 'lucide-react';
 import {useReportLessonActivity} from './components/todayLessonActivity';
 import {READY_SIGNATURE_GAMES,isSignatureId} from '../domain/signatureGames';
 import {newPlayId,openPlayId,recordPlay} from '../application/classProgressStore';
+import {countActivityPlay} from '../application/activityStats';
 import {ClassFeedbackSlot} from './components/ClassFeedbackSlot';
 import {TvModeButton} from './components/DisplayButtons';
 import {useDisplayPrefs} from '../application/displayPrefs';
@@ -211,7 +212,9 @@ const GamePlaySession = () => {
   const safeCatalogReturn=catalogReturn&&/^\/(solo(?:\/today)?|hub|today)(\?[^#]*)?$/.test(catalogReturn)?catalogReturn:null;
   const hubPath = (guidedRequested || !!missionId) && hasBattle ? `/mobile/${battleRoomId}/${battleGroupId}` : hasBattle ? '/hub/tools?battle=1' : safeCatalogReturn||(soloMode?'/solo':'/hub');
   // 수업방 미션에서 온 학생은 모둠 화면으로 돌아간다(이름도 그렇게 부른다).
-  const backLabel = hubPath.startsWith('/mobile/') ? '우리 모둠으로' : '활동 목록으로';
+  // 오늘의 5분 코스에서 연 미션: 끝 화면을 짧게 하고(힘든 정도는 코스 끝에서 묻는다) 코스로 돌아가게 한다.
+  const fromCourse = soloMode && !!safeCatalogReturn?.startsWith('/solo/today');
+  const backLabel = hubPath.startsWith('/mobile/') ? '우리 모둠으로' : fromCourse ? '코스로 돌아가기' : '활동 목록으로';
   const { enqueueAction: enqueueClassroomScore, queueLength, isOnline, storageAvailable, syncWarning } = useSyncQueue(hasBattle);
   const guidedSubmission = useGuidedSubmission(guidedMode ? battleRoomId : null, guidedMode ? battleGroupId : null, guidedMode ? missionId : null);
   const enqueueGuidedCompletion = guidedSubmission.enqueueCompletion;
@@ -340,7 +343,8 @@ const GamePlaySession = () => {
     setResultDetails(details);
     setLastEarnedScore(earned);
     setGameFinished(true);
-    if(gameType)recordPlay(gameType,Date.now(),openPlayId(gameType)??sessionPlayId);
+    // 혼자 해 보기는 반 기록(학기 정리·반 원정 지도·이번 주 판 수)에 넣지 않는다. 이름 없는 활동 판 수만 센다.
+    if(gameType){if(soloMode)countActivityPlay(gameType);else recordPlay(gameType,Date.now(),openPlayId(gameType)??sessionPlayId);}
     if (guidedMode&&canReportCompletion(details)) {
       enqueueGuidedCompletion();
     }
@@ -372,7 +376,7 @@ const GamePlaySession = () => {
     }
 
     if(earnsParticipationReward(earned,details))checkBadges(earned);
-  }, [gameType, gameInfo, addGameResult, addXpAndCoins, speak, checkBadges, hasBattle, battleGroupId, battleRoomId, enqueueClassroomScore, guidedMode, enqueueGuidedCompletion,selectedVariant,baseGameInfo,scoreKey,sessionPlayId]);
+  }, [gameType, soloMode, gameInfo, addGameResult, addXpAndCoins, speak, checkBadges, hasBattle, battleGroupId, battleRoomId, enqueueClassroomScore, guidedMode, enqueueGuidedCompletion,selectedVariant,baseGameInfo,scoreKey,sessionPlayId]);
 
   const localEnqueueAction = useCallback((action: { payload: { amount: number; details?: GameResultDetails } }) => {
     if (classroomActivity.paused||completionRef.current || !Number.isFinite(action.payload.amount)) return;
@@ -431,10 +435,10 @@ const GamePlaySession = () => {
 
   const renderBaseGame = () => {
     const commonProps = { groupId: dummyGroupId, enqueueAction: localEnqueueAction };
-    if(isSignatureId(gameType))return <SignaturePlay key={key} gameId={gameType} groupId={dummyGroupId} enqueueAction={localEnqueueAction as (a:unknown)=>void} onExit={handleReturnToCatalog} onRoundReset={resetForNextRound}/>;
+    if(isSignatureId(gameType))return <SignaturePlay key={key} solo={soloMode} gameId={gameType} groupId={dummyGroupId} enqueueAction={localEnqueueAction as (a:unknown)=>void} onExit={handleReturnToCatalog} onRoundReset={resetForNextRound}/>;
     if(isFlagship(gameType))return <FlagshipActivity key={key} game={gameType} room={hasBattle?battleRoomId:null} group={hasBattle?battleGroupId:null} onFinish={details=>localEnqueueAction({payload:{amount:100,details}})}/>;
     const phone=PHONE_PLAY_BY_ID.get(gameType);
-    if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} onExit={handleReturnToCatalog}/>;
+    if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':undefined} onExit={handleReturnToCatalog}/>;
     if(isSafetyLessonId(gameType))return <SafetyLesson key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
     if (isQuestId(gameType)) return <MovementQuest key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
 
@@ -542,7 +546,7 @@ const GamePlaySession = () => {
           <div className="game-toolbar-title"><strong>{gameInfo.name}</strong><small>{gameInfo.domain} · {gameInfo.target}</small></div>
           {showDetailedResult && <button className="game-toolbar-result" onClick={() => setShowDetailedResult(false)}>점수 화면</button>}
           {/* 교실 TV 모드: 위쪽 도구 막대와 작은 설명을 숨기고 놀이 화면을 넓게 쓴다. */}
-          {!showDetailedResult && !hasBattle && <TvModeButton className="game-toolbar-tv"/>}
+          {!showDetailedResult && !hasBattle && !soloMode && <TvModeButton className="game-toolbar-tv"/>}
         </div>
       )}
 
@@ -579,8 +583,8 @@ const GamePlaySession = () => {
               </div>
             )}
             {guidedMode && !quietResult && resultDetails?.completion!=='partial' && <fieldset className="w-full rounded-2xl bg-slate-800/70 border border-slate-700 p-4 mb-4"><legend className="px-2 text-sm font-bold text-white">오늘 잘한 움직임 하나</legend><div className="grid gap-2">{GUIDED_REFLECTIONS.map(choice => <button key={choice.value} type="button" aria-pressed={guidedSubmission.receipt?.reflection === choice.value} onClick={() => guidedSubmission.chooseReflection(choice.value)} className={`rounded-xl border px-3 py-3 text-sm text-left ${guidedSubmission.receipt?.reflection === choice.value ? 'border-stone-100 bg-stone-800 text-white' : 'border-slate-600 text-slate-200'}`}>{choice.label}</button>)}</div><p role="status" className={`mt-2 ${guidedSubmission.receipt?.saved ? 'text-lg font-black text-emerald-300' : 'text-base text-stone-100'}`}>{guidedSubmission.receipt?.reflection ? guidedSubmission.receipt.saved ? <><span aria-hidden="true">✅ </span><span>선생님 화면에 저장했어요.</span></> : '선택을 저장하고 있어요.' : '한 가지만 골라요.'}</p></fieldset>}
-            {hasBattle ? <details className="student-result-teacher-note w-full mb-4 rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"><summary className="cursor-pointer font-bold">선생님용 설명</summary><p className="mt-2">{classroomResultMessage({quiet:quietResult,partial:resultDetails?.completion==='partial',queue:queueLength,online:isOnline,warning:syncWarning??'',score:classroomResultScore(lastEarnedScore,resultDetails)})}</p><p className="mt-2">{gameInfo.code!=='연계 확인 필요'&&<>{gameInfo.code} · </>}{gameInfo.target}</p><p className="mt-2 leading-relaxed">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요(자동 체력 측정 아님). 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p></details> : <><p className="text-sm leading-relaxed mb-4">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요. 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p><div className="result-score w-full bg-slate-800 rounded-2xl p-5 mb-3 flex flex-col items-center border border-slate-700">
-              <span className="text-slate-400 text-sm font-bold mb-1">참여·감상·화면 규칙 점수 · 자동 체력 측정 아님</span>
+            {hasBattle ? <details className="student-result-teacher-note w-full mb-4 rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"><summary className="cursor-pointer font-bold">선생님용 설명</summary><p className="mt-2">{classroomResultMessage({quiet:quietResult,partial:resultDetails?.completion==='partial',queue:queueLength,online:isOnline,warning:syncWarning??'',score:classroomResultScore(lastEarnedScore,resultDetails)})}</p><p className="mt-2">{gameInfo.code!=='연계 확인 필요'&&<>{gameInfo.code} · </>}{gameInfo.target}</p><p className="mt-2 leading-relaxed">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요(자동 체력 측정 아님). 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p></details> : <>{!soloMode&&<p className="text-sm leading-relaxed mb-4">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요. 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p>}<div className="result-score w-full bg-slate-800 rounded-2xl p-5 mb-3 flex flex-col items-center border border-slate-700">
+              <span className="text-slate-400 text-sm font-bold mb-1">{soloMode?'이번 점수':'참여·감상·화면 규칙 점수 · 자동 체력 측정 아님'}</span>
               <span className={`result-score-value text-5xl font-black font-mono ${lastEarnedScore > 0 ? 'text-stone-50' : lastEarnedScore < 0 ? 'text-red-500' : 'text-slate-500'}`}>
                 {lastEarnedScore > 0 ? '+' : ''}{lastEarnedScore}
               </span>
@@ -591,15 +595,15 @@ const GamePlaySession = () => {
               <span className="text-yellow-400 font-black">{bestScore}점</span>
             </div>}
             {/* 결과 → 반응(👍/👎) → 다음 순서(대표 게임 결과 발표와 같게). 힘든 정도·쿨다운·자세한 결과는 그 아래에 둔다. */}
-            {gameType&&<ClassFeedbackSlot gameId={gameType} playId={sessionPlayId}/>}
+            {gameType&&!soloMode&&<ClassFeedbackSlot gameId={gameType} playId={sessionPlayId}/>}
             {lastEarnedScore > 300 && (
               <div className="w-full bg-orange-950/50 border border-orange-500/30 rounded-xl px-4 py-2.5 mb-4 text-center">
                 <p className="text-sm font-bold text-orange-300">💪 훌륭해요! 다음에는 자신의 기록을 넘어 보세요!</p>
               </div>
             )}
 
-            {/* RPE 운동 자각도 이모지 평가 */}
-            {!quietResult&&<div className="w-full bg-slate-800/60 rounded-2xl px-4 py-4 mb-4 border border-slate-700/50">
+            {/* RPE 운동 자각도 이모지 평가(코스에서 왔으면 코스 끝 '어땠어요?'가 대신 묻는다) */}
+            {!quietResult&&!fromCourse&&<div className="w-full bg-slate-800/60 rounded-2xl px-4 py-4 mb-4 border border-slate-700/50">
               <p className="text-sm font-bold text-slate-300 text-center mb-3">오늘의 활동은 얼마나 힘들었나요?</p>
               <div className="grid grid-cols-5 gap-1">
                 {[
@@ -638,7 +642,7 @@ const GamePlaySession = () => {
             </div>}
 
             {/* 🫀 쿨다운 & 심박수 정리운동 버튼 */}
-            {!quietResult&&<button
+            {!quietResult&&!fromCourse&&<button
               onClick={() => setShowCooldownModal(true)}
               className="game-result-cooldown w-full mb-4 py-3 border font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md"
             >
@@ -646,15 +650,19 @@ const GamePlaySession = () => {
               <span>🫀 운동 후 쿨다운 루틴</span>
             </button>}
 
-            {resultDetails && <div className="w-full mb-4"><GameResultDetailsView details={resultDetails} /></div>}
-            <button onClick={() => setShowDetailedResult(true)} className="w-full mb-4 py-3 bg-slate-800 border border-slate-600 text-white rounded-xl font-bold text-sm">게임 상세 결과 보기</button>
-            <button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#566d4d)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">내 활동 기록 확인</button>
+            {resultDetails && !fromCourse && <div className="w-full mb-4"><GameResultDetailsView details={resultDetails} /></div>}
+            {!fromCourse&&<button onClick={() => setShowDetailedResult(true)} className="w-full mb-4 py-3 bg-slate-800 border border-slate-600 text-white rounded-xl font-bold text-sm">게임 상세 결과 보기</button>}
+            {!fromCourse&&<button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#566d4d)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">내 활동 기록 확인</button>}
             {lessonStage?<div className="w-full flex flex-col gap-3">
               {/* 오늘 수업 중: 다음 단계 버튼은 카드 맨 위에 있고, 여기에는 한 번 더·오늘 수업으로만 둔다('홈으로'로 수업에서 벗어나지 않게). */}
               <div className="w-full flex gap-3">
                 <button onClick={handleReplay} className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더</button>
                 <button onClick={()=>navigate('/today')} className="result-return flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">오늘 수업으로</button>
               </div>
+            </div>:
+            fromCourse?<div className="w-full flex flex-col gap-3">
+              <button onClick={handleReturnToCatalog} className="game-stage-primary w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
+              <button onClick={handleReplay} className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더 하기</button>
             </div>:
             <div className="w-full flex gap-3">
               <button onClick={handleReplay} className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">

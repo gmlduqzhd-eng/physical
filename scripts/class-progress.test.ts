@@ -73,10 +73,11 @@ test('stored data is validated and bounded',()=>{
 
 test('every finished game passes the shared result screen: plays are counted there and the slot is shown',()=>{
  const page=readFileSync('src/presentation/GamePlayPage.tsx','utf8');
- assert.match(page,/setGameFinished\(true\);\n\s*if\(gameType\)recordPlay\(gameType,Date\.now\(\),openPlayId\(gameType\)\?\?sessionPlayId\);/);
- assert.match(page,/<ClassFeedbackSlot gameId=\{gameType\} playId=\{sessionPlayId\}\/>/);
+ // 혼자 해 보기(/solo/play)는 반 기록에 넣지 않고 이름 없는 판 수만 센다.
+ assert.match(page,/setGameFinished\(true\);\n\s*\/\/[^\n]*\n\s*if\(gameType\)\{if\(soloMode\)countActivityPlay\(gameType\);else recordPlay\(gameType,Date\.now\(\),openPlayId\(gameType\)\?\?sessionPlayId\);\}/);
+ assert.match(page,/\{gameType&&!soloMode&&<ClassFeedbackSlot gameId=\{gameType\} playId=\{sessionPlayId\}\/>\}/);
  const sig=readFileSync('src/presentation/components/minigames/signature/SignaturePlay.tsx','utf8');
- assert.match(sig,/afterRecord=\{<ClassFeedbackSlot gameId=\{game\.id\} playId=\{playId\}\/>\}/);
+ assert.match(sig,/afterRecord=\{solo\?undefined:<ClassFeedbackSlot gameId=\{game\.id\} playId=\{playId\}\/>\}/);
  // 리모컨은 판(round)보다 오래 사는 바깥 막대에 있다(결과·'한 판 더'에도 연결 유지).
  assert.match(sig,/<RemoteLink bus=\{bus\} initialCode=\{room\}/);
  const app=readFileSync('src/App.tsx','utf8');
