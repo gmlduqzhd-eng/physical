@@ -438,7 +438,7 @@ const GamePlaySession = () => {
     if(isSignatureId(gameType))return <SignaturePlay key={key} solo={soloMode} gameId={gameType} groupId={dummyGroupId} enqueueAction={localEnqueueAction as (a:unknown)=>void} onExit={handleReturnToCatalog} onRoundReset={resetForNextRound}/>;
     if(isFlagship(gameType))return <FlagshipActivity key={key} game={gameType} room={hasBattle?battleRoomId:null} group={hasBattle?battleGroupId:null} onFinish={details=>localEnqueueAction({payload:{amount:100,details}})}/>;
     const phone=PHONE_PLAY_BY_ID.get(gameType);
-    if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':undefined} onExit={handleReturnToCatalog}/>;
+    if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
     if(isSafetyLessonId(gameType))return <SafetyLesson key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
     if (isQuestId(gameType)) return <MovementQuest key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
 

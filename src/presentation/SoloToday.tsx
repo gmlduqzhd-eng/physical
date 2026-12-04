@@ -39,8 +39,7 @@ function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[]
  const running=startAt!==null;
  const breathText=Math.floor(elapsed/BREATH_SECONDS)%2===0?'들이쉬고…':'내쉬고…';
  return <div className="solo-timer" data-solo-timer={finished?'done':running?'running':'ready'}>
-  {moves.length>1&&<p className="solo-timer-count">{index+1} / {moves.length}</p>}
-  <p className="solo-timer-name">{move.name}</p>
+  <p className="solo-timer-name">{move.name}{moves.length>1&&<span className="solo-timer-count"> {index+1}/{moves.length}</span>}</p>
   <p className="solo-timer-cue">{move.cue}</p>
   <p className="solo-timer-clock" role="timer" aria-live="off">{finished?'끝!':running?(breath?`${breathText} ${left}초`:`${left}초`):`${move.seconds}초`}</p>
   <div className="solo-actions">
@@ -88,13 +87,13 @@ export function SoloToday(){
   <section className="solo-today" aria-labelledby="solo-today-title" data-solo-step={step} data-solo-mission={play.id}>
    <p className="eyebrow">혼자 해 보기 · {day.slice(5).replace('-','월 ')}일</p>
    <h1 id="solo-today-title">오늘의 5분 코스</h1>
-   <p className="solo-lead">준비운동 → 오늘의 미션 → 숨 고르기. 화면이 알려 주는 대로 순서대로 누르기만 하면 돼요.</p>
+   <p className="solo-lead">화면이 알려 주는 대로 순서대로 누르기만 하면 돼요.</p>
    {mission.from&&<p className="solo-from" data-solo-from={mission.from}>📺 {mission.from==='same'?'오늘 체육 시간에 한 활동이에요. 한 번 더 해 봐요.':'오늘 체육 시간 활동과 같은 영역의 혼자 놀이예요.'}</p>}
-   {step!=='done'&&<ol className="solo-steps" aria-label="코스 순서">{STEP_LIST.map((s,i)=><li key={s.id} aria-current={s.id===step?'step':undefined} className={i<currentIndex?'is-done':''}>{i<currentIndex?'✓':i+1}. {s.label}</li>)}</ol>}
+   {step!=='done'&&<ol className="solo-steps" aria-label="코스 순서">{STEP_LIST.map((s,i)=><li key={s.id} aria-current={s.id===step?'step':undefined} className={i<currentIndex?'is-done':''}><span aria-hidden={i<currentIndex||undefined}>{i<currentIndex?'✓':i+1}</span>{i<currentIndex&&<span className="solo-sr">{i+1}</span>}<span className="solo-step-label">. {s.label}</span></li>)}</ol>}
 
    {step==='warmup'&&<section className="solo-card" aria-label="준비운동">
     <h2 ref={headRef} tabIndex={-1}>🔥 준비운동</h2>
-    <p className="solo-safe">주변에 부딪힐 물건이 없는지 먼저 봐요. 아프거나 어지러우면 바로 멈춰요.</p>
+    <p className="solo-safe">주변을 비우고 해요. 아프거나 어지러우면 바로 멈춰요.</p>
     <MoveTimer moves={SOLO_WARMUP} onDone={()=>go('mission')} next="미션으로"/>
    </section>}
 

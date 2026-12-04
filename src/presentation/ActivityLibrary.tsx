@@ -114,15 +114,17 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   const fitOptions=[['where','어디서',fit.space,FIT_SPACES],['who','몇 명이',fit.people,solo?(['혼자'] as const):FIT_PEOPLE],['minutes','몇 분',fit.time,FIT_TIMES]] as const;
   return <>
     {/* 검색칸을 맨 위에 둔다. 휴대폰에서는 조건 상자를 접어 두어 첫 화면에 활동 카드가 보이게 한다. */}
-    <label className="activity-fit-search activity-search-top">활동 찾기<input type="search" placeholder="이름 · 장소 · 종목 · 예전 이름" value={query} onChange={e => { setQuery(e.target.value);updateFilter('q',e.target.value); }}/></label>
+    <label className="activity-fit-search activity-search-top"><span className="activity-search-label">활동 찾기</span><input type="search" placeholder="이름 · 장소 · 종목 · 예전 이름" value={query} onChange={e => { setQuery(e.target.value);updateFilter('q',e.target.value); }}/></label>
     {!solo&&!onSelect&&<QuickPicks returnTo={location.pathname+location.search} className="hub-quick-picks"/>}
-    <button type="button" className="activity-fit-toggle" aria-expanded={fitOpen} onClick={()=>setFitOpen(!fitOpen)} data-fit-toggle>{fitOpen?'조건 접기':`어디서 · 몇 명 · 몇 분 고르기${fitActive?' (고름)':''}`}</button>
+    {/* 휴대폰: 조건 버튼 두 개(어디서·몇 명·몇 분 / 목적·영역·학년)를 한 줄에 둔다. 넓은 화면에서는 이 묶음이 없는 것처럼 보인다. */}
+    <div className="activity-filter-row">
+    <button type="button" className="activity-fit-toggle" aria-expanded={fitOpen} onClick={()=>setFitOpen(!fitOpen)} data-fit-toggle>{fitOpen?'조건 접기':<>어디서·몇 명·몇 분<span className="activity-fit-toggle-more">&nbsp;고르기</span>{fitActive?' (고름)':''}</>}</button>
     <fieldset className="activity-fit" aria-label="어디서 · 몇 명 · 몇 분" data-open={fitOpen?'yes':'no'}>
       <legend>어디서 · 몇 명 · 몇 분</legend>
       {fitOptions.map(([key,label,value,options])=><label key={key}>{label}<select aria-label={label} value={value} onChange={e=>updateFilter(key,e.target.value)}><option>전체</option>{options.map(v=><option key={v}>{v}</option>)}</select></label>)}
     </fieldset>
     {/* TV 첫 화면에 카드가 보이도록 목적·영역·학년 조건은 접어 둔다. 이미 고른 조건이 있으면 펼쳐서 보여 준다. */}
-    <details className="activity-filter-more" open={moreOpen} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary>조건 더 보기 · 목적 · 영역 · 학년{moreCount>0&&<span className="activity-filter-count"> ({moreCount}개 고름)</span>}</summary>
+    <details className="activity-filter-more" open={moreOpen} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary><span className="activity-filter-more-long">조건 더 보기 ·&nbsp;</span>목적 · 영역 · 학년{moreCount>0&&<span className="activity-filter-count"> ({moreCount}개 고름)</span>}</summary>
     <div className="chips" aria-label="활동 목적">{purposes.filter(p=>!solo||p!==purposes[0]).map(p => <button key={p} aria-pressed={purpose === p} onClick={() => { const value=p===purpose?'':p;setPurpose(value);updateFilter('purpose',value); }}>{p}</button>)}<button aria-pressed={phoneOnly} onClick={togglePhone}>📱 준비물 없는 놀이만 ({solo?SOLO_ACTIVITIES.filter(g=>PHONE_PLAY_BY_ID.has(g.type)).length:`${PHONE_PLAYS.length} · 보관함 포함`})</button></div>
     {phoneOnly&&<fieldset className="phone-filter-grid"><legend>준비물 없는 놀이 고르기</legend>{([
       ['category','놀이 분류',phoneCategory,['전체',...PHONE_CATEGORIES]],['intensity','활동 강도',intensity,['전체','낮음','보통']],['space','필요 공간',space,['전체',...SPACE_ORDER.filter(v=>PHONE_PLAYS.some(p=>p.space===v))]],
@@ -130,6 +132,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
     <div className="activity-more-filters"><label>활동 영역<select aria-label="활동 영역" value={domain} onChange={e => { setDomain(e.target.value);updateFilter('domain',e.target.value); }}>{['전체','운동','스포츠','표현'].map(v => <option key={v}>{v}</option>)}</select></label>
     <details open={gradeOpen} onToggle={e=>setGradeOpen(e.currentTarget.open)}><summary>학년·기기로 좁혀 보기</summary><div className="grid" style={{marginTop:16}}><label>학년<select value={grade} onChange={e => {setGrade(e.target.value);updateFilter('grade',e.target.value);}}>{['전체',...GRADE_OPTIONS].map(v => <option key={v} value={v}>{gradeLabel(v)}</option>)}</select></label><label>사용 기기<select value={device} onChange={e => {setDevice(e.target.value);updateFilter('device',e.target.value);}}>{['전체',...DEVICE_OPTIONS].map(v => <option key={v}>{v}</option>)}</select></label></div></details></div>
     </details>
+    </div>
     {!moreOpen&&chosenFilters.length>0&&<ul className="activity-filter-chosen" aria-label="고른 조건">{chosenFilters.map(f=><li key={f.key}><button type="button" onClick={f.clear} aria-label={`${f.label} 조건 지우기`}>{f.label} <span aria-hidden="true">✕</span></button></li>)}</ul>}
     {isFiltered&&<button style={{marginTop:4}} onClick={clearFilters}>검색·조건 초기화</button>}
     {!solo&&query&&matchShortcuts(query).length>0&&<nav className="activity-shortcuts" aria-label="수업 도구·안내 바로가기" data-search-shortcuts><p>활동 목록 밖의 바로가기</p><ul>{matchShortcuts(query).map(s=><li key={s.id}><Link to={s.to} data-shortcut={s.id}><b>{s.icon} {s.title}</b><span>{s.summary}</span></Link></li>)}</ul></nav>}

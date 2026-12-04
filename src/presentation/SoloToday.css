@@ -15,7 +15,7 @@
 .solo-how{margin:0;padding:10px 14px;border-left:4px solid var(--ui-signal);background:var(--ui-tint);border-radius:8px;line-height:1.55}
 .solo-how b{display:block;margin-bottom:2px}
 .solo-timer{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.solo-timer-count{margin:0;color:var(--ui-muted);font-weight:700}
+.solo-timer-count{color:var(--ui-muted);font-size:1rem;font-weight:700}
 .solo-timer-name{margin:0;font-size:1.5rem;font-weight:800}
 .solo-timer-cue{margin:0;line-height:1.55;max-width:34em}
 .solo-timer-clock{margin:6px 0;font-size:clamp(2.4rem,9vw,4rem);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -35,3 +35,16 @@
 .flow a.solo-big,.flow a.solo-big:visited{color:var(--ui-on-action)}
 .flow a.solo-ghost{color:var(--ui-ink)}
 .solo-card h2:focus{outline:none}.solo-card h2:focus-visible{outline:3px solid var(--ui-signal);outline-offset:3px}
+
+/* 화면 읽기 프로그램에만 읽히는 글(지난 단계 번호). */
+.solo-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 휴대폰: 시작 버튼이 첫 화면 안에 들어오게 위쪽을 줄인다. 지난·다음 단계는 번호만 보이고, 지금 단계만 이름까지 보인다. */
+@media (max-width:520px){
+ .solo-today{gap:10px}
+ .solo-today h1{font-size:clamp(1.6rem,7vw,2.1rem);line-height:1.25}
+ .solo-steps li:not([aria-current="step"]){min-width:44px;text-align:center}
+ .solo-steps li:not([aria-current="step"]) .solo-step-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .solo-card{padding:14px 14px;gap:10px}
+ .solo-timer{gap:2px}
+ .solo-timer-clock{margin:2px 0}
+}
