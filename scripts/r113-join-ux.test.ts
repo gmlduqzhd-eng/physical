@@ -54,7 +54,7 @@ test('폰 첫 화면·대표 게임 시작 화면·뒤로 단추·시범 버튼'
   assert.match(home, /\.unified-home \.home-hero-art\{position:relative;inset:auto;z-index:0;height:140px;/);
   const fun = read('src/presentation/components/fun/fun.css');
   assert.match(fun, /body:not\(:has\(#fun-dock-host \.fun-dock\)\) \.fun-intro\{margin-top:10px\}/);
-  assert.match(read('src/presentation/GamePlayPage.css'), /\.game-tools-layout:has\(\.gameplay-toolbar\) \.game-utilities-bar \.icon-toolbar-action\[title="활동 목록으로"\]\{display:none!important\}/);
+  assert.match(read('src/presentation/GamePlayPage.css'), /\.game-tools-layout:has\(\.gameplay-toolbar\) \.game-utilities-bar \.icon-toolbar-action:is\(\[title="활동 목록으로"\],\[title="코스로 돌아가기"\]\)\{display:none!important\}/);
   // 시범 화면의 '▶ 연습 판 시작'은 아래 선생님 버튼 줄에만 있다.
   assert.match(read('src/presentation/components/minigames/signature/SignaturePlay.tsx'), /<DemoLoop frames=\{game\.demo\} seated=\{seated\}\/>/);
 });

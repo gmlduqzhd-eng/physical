@@ -57,7 +57,7 @@ body:has(.today-bar) .game-result-overlay{top:48px}
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-done{color:var(--forest-accent,#566d4d)}
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-map{background:var(--forest-paper,#fff)}
 /* 놀이 화면에서는 제목 줄의 ←가 같은 일을 하므로, 위쪽 아이콘 줄의 '활동 목록으로'는 숨겨 뒤로 단추를 하나만 둔다. */
-.game-tools-layout:has(.gameplay-toolbar) .game-utilities-bar .icon-toolbar-action[title="활동 목록으로"]{display:none!important}
+.game-tools-layout:has(.gameplay-toolbar) .game-utilities-bar .icon-toolbar-action:is([title="활동 목록으로"],[title="코스로 돌아가기"]){display:none!important}
 
 /* 수업방에서 학생 폰으로 여는 놀이(data-student-play): 1~2학년이 읽을 수 있게 작은 글씨를 14px 이상으로, 접는 줄은 44px 이상으로. */
 .game-tools-layout[data-student-play] .gameplay-toolbar .game-toolbar-title small{display:none}
@@ -73,3 +73,6 @@ body:has(.today-bar) .game-result-overlay{top:48px}
 .game-tools-layout[data-student-play] .student-result-score .result-score-value{font-size:var(--ui-text-7,64px);line-height:1.1}
 .game-tools-layout[data-student-play] .student-result-teacher-note{border-radius:var(--ui-radius-2,14px);font-size:var(--ui-text-1,14px)}
 .game-tools-layout[data-student-play] summary{min-height:44px;padding-block:10px;box-sizing:border-box}
+
+/* 놀이 화면 위쪽 여백: 도구 막대 높이는 페이지 위 여백이 이미 맡으므로 준비물 없는 놀이 카드는 바로 붙인다(휴대폰 첫 화면에 빈 칸이 생기지 않게). */
+.game-tools-layout .gameplay-page.has-game-toolbar .phone-play:not(.phone-class){margin-top:8px}

@@ -1,7 +1,7 @@
 .flow.activity-tools-scope{padding:0;background:var(--forest-bg, #fbf8f2);color:var(--forest-ink, #354239);font-family:ForestSans,sans-serif;-webkit-font-smoothing:antialiased}
 .activity-tools-scope .flow-wrap{max-width:1240px;padding:0 38px 28px}
 .activity-tools-scope .flow-wrap>header{padding:25px 0;border-color:var(--forest-line, #e0dfd3);margin-bottom:32px;gap:20px}
-.activity-brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:700;letter-spacing:-.6px}
+.activity-brand{display:flex;align-items:center;gap:11px;min-height:44px;font-size:21px;font-weight:700;letter-spacing:-.6px}
 .activity-brand img{width:38px;height:44px;object-fit:contain}
 .activity-brand small{display:block;font-size:11px;font-weight:400;color:var(--forest-muted, #687163);letter-spacing:.3px;margin-top:5px}
 .flow.activity-tools-scope h1{font-size:36px;line-height:1.4;letter-spacing:-1.3px;font-weight:700;margin:12px 0 16px}
@@ -207,3 +207,18 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
 .solo-entry-btn:hover,.solo-entry-btn:active{background:var(--ui-action-press)}
 @media (max-width:720px){.solo-entry{grid-template-columns:1fr}}
 .flow a.solo-entry-btn,.flow a.solo-entry-btn:visited{color:var(--ui-on-action)}
+
+/* 조건 버튼 줄: 넓은 화면에서는 묶음 없이 그대로, 휴대폰에서는 두 버튼을 한 줄에(첫 화면에 추천 활동이 보이게). */
+.activity-filter-row{display:contents}
+@media(max-width:700px){
+ .activity-search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .activity-filter-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:4px 0 0}
+ .activity-filter-row>.activity-fit-toggle{flex:1 1 0;min-width:0;margin:0}
+ .activity-filter-row>.activity-fit{order:3;flex:1 1 100%}
+ .activity-filter-row>details.activity-filter-more{flex:1 1 0;min-width:0;margin:0!important}
+ .activity-filter-row>details.activity-filter-more[open]{order:4;flex-basis:100%}
+ .activity-filter-row>details.activity-filter-more>summary{min-height:48px;justify-content:center}
+ .activity-fit-toggle-more,.activity-filter-more-long{display:none}
+}
+/* 넓은 화면에서는 조건 상자가 늘 펼쳐져 있으므로 '고르기' 버튼은 숨긴다(테마의 버튼 규칙보다 앞서게). */
+@media(min-width:701px){.flow .activity-fit-toggle{display:none!important}}

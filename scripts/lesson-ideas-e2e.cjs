@@ -281,6 +281,8 @@ async function scene(browser, name, viewport, run) {
       assert.ok(solo && solo.y + solo.height < 800 && solo.height >= 44, `the solo link is a full tap target in the first screen (${solo && solo.y})`);
       assert.ok(await noOverflow(p));
       await p.click('[data-home-solo]'); await p.waitForURL(/\/solo\/today$/); await p.waitForSelector('[data-solo-step="warmup"]');
+      const startBox = await p.locator('[data-solo-start]').boundingBox();
+      assert.ok(startBox.y + startBox.height <= 800, `course start is in the first screen (${startBox.y})`);
       assert.ok(await noOverflow(p));
       // 준비운동: 시작하면 초가 줄고, 다음으로 넘어갈 수 있다
       await p.click('[data-solo-start]'); await p.waitForSelector('[data-solo-timer="running"]');
@@ -327,10 +329,17 @@ async function scene(browser, name, viewport, run) {
       await p.waitForSelector('[data-phone-play]');
       assert.equal(await p.locator('.game-toolbar-tv').count(), 0, 'no TV mode button when alone');
       assert.equal((await p.textContent('.pp-exit')).trim(), '코스로 돌아가기');
-      await p.getByRole('button', { name: '놀이 방법 익히기' }).click();
+      // 코스에서 들어오면 규칙 첫 화면을 건너뛰고 과제 준비부터 시작한다(규칙은 코스 미션 카드가 이미 보여 줬다).
+      assert.equal(await p.getAttribute('[data-phone-play]', 'data-phase'), 'plan');
+      const backs = await p.evaluate(() => [...document.querySelectorAll('button,a')].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && /코스로/.test((e.textContent || '') + (e.getAttribute('aria-label') || ''))).length);
+      assert.equal(backs, 2, 'one back arrow at the top and one button at the bottom');
+      const top = await p.locator('[data-phone-play]').boundingBox();
+      assert.ok(top.y < 200, `no empty band above the play card (${top.y})`);
       for (let round = 0; round < 3; round++) {
         await p.waitForSelector('[data-phone-play][data-phase="plan"]');
         assert.equal(await p.getByRole('button', { name: /관찰 참여/ }).count(), 0, 'no observe option when alone');
+        const go = await p.getByRole('button', { name: '폰 내려놓고 활동 시작' }).boundingBox();
+        assert.ok(go.y + go.height <= 800, `start is in the first screen (${go.y})`);
         await p.getByRole('button', { name: '폰 내려놓고 활동 시작' }).click();
         await p.clock.runFor(4500); await p.clock.runFor(25000);
         await p.waitForSelector('[data-phone-play][data-phase="record"]');
@@ -350,6 +359,21 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-course-return]'); await p.waitForURL(/\/solo\/today$/);
       await p.waitForSelector('[data-solo-step]');
     });
+    await scene(browser, 'phone: play intro text is 14px+, the brand link is a full tap target, mission icons fit, hub shows a card in the first screen', { width: 390, height: 800 }, async p => {
+      await p.goto(base + '/solo/play/phone-play-018', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-phone-play][data-phase="intro"]');
+      const small = await p.evaluate(() => [...document.querySelectorAll('[data-phone-play] *')].filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).fontSize) < 14).map(el => el.textContent.trim().slice(0, 20)));
+      assert.deepEqual(small, [], 'no text under 14px on the play intro');
+      assert.equal(await p.getAttribute('[data-phone-play] [data-phone-icon]', 'data-icon-name'), 'ArrowUpFromLine', 'heel raise is not an envelope');
+      await p.goto(base + '/solo', { waitUntil: 'networkidle' });
+      const brand = await p.locator('a.activity-brand').boundingBox();
+      assert.ok(brand && brand.height >= 44, `brand link height ${brand && brand.height}`);
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
+      const card = await p.locator('[data-game-card]').first().boundingBox();
+      assert.ok(card.y + card.height <= 800, `first recommended activity is in the first screen (${card.y})`);
+      const row = await p.evaluate(() => { const t = document.querySelector('[data-fit-toggle]').getBoundingClientRect(), m = document.querySelector('.activity-filter-more>summary').getBoundingClientRect(); return Math.abs(t.top - m.top) < 4 && t.height >= 44 && m.height >= 44; });
+      assert.ok(row, 'the two filter buttons share one row');
+      assert.ok(await noOverflow(p));
+    });
     await scene(browser, 'teachers see what the app takes over, hard-day buttons, three moments and a sample term sheet', { width: 1280, height: 900 }, async p => {
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-home-why]');
       assert.equal(await p.locator('[data-app-does]').count(), 5); assert.equal(await p.locator('[data-hard-day]').count(), 3);
@@ -363,6 +387,6 @@ async function scene(browser, name, viewport, run) {
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
       await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
     });
-    console.log(JSON.stringify({ passed: 19 }));
+    console.log(JSON.stringify({ passed: 20 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

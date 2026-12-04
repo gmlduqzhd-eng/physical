@@ -1,30 +1,32 @@
 import {
- Satellite,CloudSun,AudioLines,Pause,KeyRound,Search,Bot,RadioTower,BatteryPlus,Snowflake,
- ArrowLeftRight,Workflow,ShieldCheck,Undo2,Vault,Magnet,Scale,Mail,Compass,Layers,
+ CloudSun,AudioLines,Pause,KeyRound,Search,Bot,RadioTower,BatteryPlus,Snowflake,
+ ArrowLeftRight,Workflow,ShieldCheck,Undo2,Scale,Compass,
  Focus,Hand,Fence,FoldHorizontal,Split,Flashlight,LocateFixed,FlipHorizontal2,Clapperboard,Quote,
  Drum,Snail,Grid2X2Plus,Flag,PackageOpen,Music2,MessagesSquare,CirclePause,Shapes,Palette,
- Footprints,Map,TrainFront,Send,Ruler,Signpost,MoveHorizontal,DoorOpen,Navigation,Orbit,
- Route,Construction,Factory,RefreshCw,PiggyBank,BatteryCharging,ClipboardCheck,Cog,Gauge,Combine,
+ Footprints,TrainFront,Ruler,Signpost,MoveHorizontal,DoorOpen,Navigation,Orbit,
+ Route,Construction,RefreshCw,PiggyBank,ClipboardCheck,Cog,Gauge,Combine,
  Sigma,SlidersHorizontal,RotateCcw,HeartHandshake,UsersRound,Network,Settings,Link,LifeBuoy,ListOrdered,
  Puzzle,ChartNoAxesColumnIncreasing,Spline,CircleDashed,Speech,AlarmClock,LockKeyhole,Handshake,GitFork,ListChecks,
  ListFilter,GitMerge,Repeat2,PencilRuler,BetweenHorizontalStart,Calculator,PersonStanding,Stars,Coffee,ScanSearch,
  CloudSunRain,Flower2,Waves,Wind,Heart,Feather,HandHeart,Eye,WavesArrowDown,BookmarkCheck,
+ Megaphone,ArrowUpFromLine,MoveVertical,Move,
 } from 'lucide-react';
 import {PHONE_PLAY_BY_ID} from '../../domain/phonePlayCatalog';
 import './PhonePlayIcon.css';
 
 // Explicit imports keep the icon library tree-shakable. Never load it by an arbitrary name.
 const icons={
- Satellite,CloudSun,AudioLines,Pause,KeyRound,Search,Bot,RadioTower,BatteryPlus,Snowflake,
- ArrowLeftRight,Workflow,ShieldCheck,Undo2,Vault,Magnet,Scale,Mail,Compass,Layers,
+ CloudSun,AudioLines,Pause,KeyRound,Search,Bot,RadioTower,BatteryPlus,Snowflake,
+ ArrowLeftRight,Workflow,ShieldCheck,Undo2,Scale,Compass,
  Focus,Hand,Fence,FoldHorizontal,Split,Flashlight,LocateFixed,FlipHorizontal2,Clapperboard,Quote,
  Drum,Snail,Grid2X2Plus,Flag,PackageOpen,Music2,MessagesSquare,CirclePause,Shapes,Palette,
- Footprints,Map,TrainFront,Send,Ruler,Signpost,MoveHorizontal,DoorOpen,Navigation,Orbit,
- Route,Construction,Factory,RefreshCw,PiggyBank,BatteryCharging,ClipboardCheck,Cog,Gauge,Combine,
+ Footprints,TrainFront,Ruler,Signpost,MoveHorizontal,DoorOpen,Navigation,Orbit,
+ Route,Construction,RefreshCw,PiggyBank,ClipboardCheck,Cog,Gauge,Combine,
  Sigma,SlidersHorizontal,RotateCcw,HeartHandshake,UsersRound,Network,Settings,Link,LifeBuoy,ListOrdered,
  Puzzle,ChartNoAxesColumnIncreasing,Spline,CircleDashed,Speech,AlarmClock,LockKeyhole,Handshake,GitFork,ListChecks,
  ListFilter,GitMerge,Repeat2,PencilRuler,BetweenHorizontalStart,Calculator,PersonStanding,Stars,Coffee,ScanSearch,
  CloudSunRain,Flower2,Waves,Wind,Heart,Feather,HandHeart,Eye,WavesArrowDown,BookmarkCheck,
+ Megaphone,ArrowUpFromLine,MoveVertical,Move,
 };
 
 // Decorative next to the game's visible title; it must not repeat the title to screen readers.
