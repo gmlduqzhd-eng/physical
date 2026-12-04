@@ -317,6 +317,39 @@ async function scene(browser, name, viewport, run) {
       p.once('dialog', d => d.accept()); await p.click('[data-solo-clear]');
       assert.equal(await p.getAttribute('[data-solo-stamps]', 'data-solo-stamps'), '0');
     });
+    await scene(browser, 'phone solo mission from the course: three self-check buttons, short end screen, back to the course, no class record', { width: 390, height: 800 }, async p => {
+      // 오늘의 미션은 정리·이완 놀이가 아니다(코스 끝에 이미 숨 고르기가 있다).
+      await p.goto(base + '/solo/today', { waitUntil: 'networkidle' });
+      const mission = await p.getAttribute('[data-solo-step]', 'data-solo-mission');
+      assert.ok(!['phone-play-091', 'phone-play-093', 'phone-play-094', 'phone-play-098', 'phone-play-100'].includes(mission), `mission ${mission} is not a cool-down play`);
+      await p.clock.install();
+      await p.goto(base + '/solo/play/phone-play-001?returnTo=%2Fsolo%2Ftoday', { waitUntil: 'domcontentloaded' });
+      await p.waitForSelector('[data-phone-play]');
+      assert.equal(await p.locator('.game-toolbar-tv').count(), 0, 'no TV mode button when alone');
+      assert.equal((await p.textContent('.pp-exit')).trim(), '코스로 돌아가기');
+      await p.getByRole('button', { name: '놀이 방법 익히기' }).click();
+      for (let round = 0; round < 3; round++) {
+        await p.waitForSelector('[data-phone-play][data-phase="plan"]');
+        assert.equal(await p.getByRole('button', { name: /관찰 참여/ }).count(), 0, 'no observe option when alone');
+        await p.getByRole('button', { name: '폰 내려놓고 활동 시작' }).click();
+        await p.clock.runFor(4500); await p.clock.runFor(25000);
+        await p.waitForSelector('[data-phone-play][data-phase="record"]');
+        await p.waitForFunction(() => document.querySelector('[data-solo-record="done"]')?.textContent?.includes('해냈어요'));
+        assert.deepEqual(await p.locator('.pp-solo-choices button').allTextContents(), ['✅ 해냈어요', '🔁 한 번 더', '😮‍💨 이번엔 쉴래요']);
+        assert.equal(await p.locator('.phone-play input[type=checkbox]').count(), 0, 'no checkbox to tick when alone');
+        const done = await p.locator('[data-solo-record="done"]').boundingBox();
+        assert.ok(done && done.y + done.height <= 800 && done.height >= 44, `the main button is in the first screen (${done && done.y})`);
+        await p.click('[data-solo-record="done"]');
+      }
+      await p.waitForSelector('.game-result-overlay');
+      assert.equal(await p.locator('.class-feedback').count(), 0, 'no teacher feedback or class map slot');
+      assert.equal(await p.getByText('얼마나 힘들었나요').count(), 0, 'the course asks how it felt at the end instead');
+      assert.equal(await p.getByText('게임 상세 결과 보기').count(), 0);
+      const kept = await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('physical_class_progress')).map(k => localStorage.getItem(k)).join(''));
+      assert.ok(!kept.includes('phone-play-001'), 'solo play is not written into the class progress');
+      await p.click('[data-course-return]'); await p.waitForURL(/\/solo\/today$/);
+      await p.waitForSelector('[data-solo-step]');
+    });
     await scene(browser, 'teachers see what the app takes over, hard-day buttons, three moments and a sample term sheet', { width: 1280, height: 900 }, async p => {
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-home-why]');
       assert.equal(await p.locator('[data-app-does]').count(), 5); assert.equal(await p.locator('[data-hard-day]').count(), 3);
@@ -330,6 +363,6 @@ async function scene(browser, name, viewport, run) {
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
       await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
     });
-    console.log(JSON.stringify({ passed: 18 }));
+    console.log(JSON.stringify({ passed: 19 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

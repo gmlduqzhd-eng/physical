@@ -35,7 +35,7 @@ test('student screens show only the page buttons in the header',()=>{
  assert.match(read('src/presentation/components/WaitingScreen.tsx'),/<HeaderToolbar studentMode>/);
  const page=read('src/presentation/GamePlayPage.tsx');
  assert.match(page,/<HeaderToolbar studentMode=\{hasBattle \|\| undefined\}>/);
- assert.match(page,/!hasBattle && <TvModeButton/);
+ assert.match(page,/!hasBattle && !soloMode && <TvModeButton/);
 });
 
 

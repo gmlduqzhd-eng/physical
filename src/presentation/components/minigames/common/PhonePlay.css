@@ -134,3 +134,7 @@ html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-ba
 
 /* 큰 신호 글자가 단어 중간에서 끊기지 않게(예: "출동, 제자리 두 / 걸음" → 단어 단위로 줄바꿈). */
 .phone-play :is(.pc-cue,.pc-task,.pp-title h1,.pp-signal strong),.phone-class :is(.pc-cue,.pc-task){word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
+
+/* 혼자 할 때 기록 화면: 큰 버튼 세 개(해냈어요·한 번 더·쉬기). */
+.phone-play .pp-solo-choices{display:grid;gap:10px;margin:16px 0}
+.phone-play .pp-solo-choices button{margin:0;min-height:60px;font-size:clamp(18px,2.6vw,21px)}
