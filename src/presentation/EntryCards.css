@@ -82,3 +82,7 @@
 .entry-moments li span{color:var(--e-muted);line-height:1.55;font-size:var(--ui-text-2,16px)}
 .entry-moments li a{margin-top:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--e-ink);font-weight:800}
 @media(max-width:900px){.entry-moments ol{grid-template-columns:1fr}}
+
+/* 수업 방식 고르기: 제목이 머리말 구분선에 붙지 않게 다른 화면과 같은 만큼 띄운다. */
+.flow.start-lesson .entry-head{margin-top:32px}
+@media(max-width:900px){.flow.start-lesson .entry-head{margin-top:24px}}

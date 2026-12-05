@@ -58,3 +58,11 @@ html:not(.dark) .hub-tabs button[aria-selected=true],html:not(.dark) .hub-primar
 
 /* 갈래 단추는 tab 역할이라 aria-selected로 고른 것을 나타낸다(숲 테마 색을 여기서 맞춘다). */
 html[data-design=forest] body .hub-tabs button[aria-selected=true]{background:var(--forest-action);color:var(--forest-on);border-color:var(--forest-accent)}
+
+/* 화면 이름 제목과 기록이 없을 때의 한 줄 안내. */
+.hub-page-title{max-width:1024px;margin:0 auto;padding:4px 32px 6px;font-size:24px;font-weight:800;line-height:1.35}
+.hub-header>p{font-size:14px}
+.hub-summary.hub-summary-empty{padding:8px 18px;justify-content:space-between;flex-wrap:nowrap}
+.hub-summary.hub-summary-empty p{margin:0;font-size:14px}
+.hub-summary.hub-summary-empty .hub-record-link{margin-left:auto;flex:none;min-height:44px}
+@media(max-width:640px){.hub-page-title{padding:0 16px 4px;font-size:22px}.hub-header>p{font-size:14px}.hub-summary.hub-summary-empty{padding:6px 12px;flex-wrap:nowrap}}

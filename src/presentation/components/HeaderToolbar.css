@@ -35,7 +35,10 @@ html[data-design=forest] body .icon-toolbar .settings-trigger:is([data-display=o
 }
 @media(max-width:760px) {
   html[data-design=forest] body :is(header,.hub-header-row):has(>.icon-toolbar) { flex-wrap:wrap; gap:16px; }
-  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label] { display:grid; width:100%; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); justify-items:center; gap:2px; }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label] { display:grid; width:100%; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); justify-items:center; gap:8px; }
+  /* '화면·소리'와 '더보기'는 감싸는 칸이 글자 너비만큼만 잡혀 다른 단추보다 좁았다. 칸을 채워 네 단추 너비·간격을 맞춘다. */
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.home-tools,.share-control) { display:flex; justify-content:center; width:100%; }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student)>.icon-toolbar-action { justify-self:stretch; margin:0 auto; }
 }
 /* 휴대폰: 아이콘 아래에 이름을 함께 보여 준다(조절 막대·집·물음표·점 세 개만으로는 뜻을 짐작해야 한다). 학생 화면은 그대로. */
 @media(max-width:760px) {
@@ -48,7 +51,7 @@ html[data-design=forest] body .icon-toolbar .settings-trigger:is([data-display=o
   }
 }
 @media(max-width:360px) {
-  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label] { gap:1px; }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label] { gap:4px; }
 }
 
 /* Portaled header panels share colors but never inherit header clipping/filters. */

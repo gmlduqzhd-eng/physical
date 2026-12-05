@@ -85,7 +85,7 @@ test('student play: back button says where it goes, help button is hidden, small
   assert.match(css, /\.game-tools-layout\[data-student-play\] :is\(\.activity-brief,\.student-result-teacher-note\)>summary\{min-height:44px/);
   for (const file of ['src/presentation/MobileMissionView.tsx', 'src/presentation/components/WaitingScreen.tsx']) assert.doesNotMatch(read(file), /to="\/manual"/, file);
   assert.match(read('src/presentation/LessonShell.tsx'), /\{audience !== 'student' && <Link className="icon-toolbar-action" to="\/manual"/);
-  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && <Link className="icon-toolbar-action" to="\/manual"/);
+  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && <Link className="icon-toolbar-action" to="\/manual"/);
   assert.doesNotMatch(read('src/presentation/components/QuickPinClassroom.tsx'), /text-\[(9|10|11)px\]|text-xs/);
 });
 

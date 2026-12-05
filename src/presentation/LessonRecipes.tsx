@@ -12,11 +12,11 @@ function RecipeCard({recipe,title,steps}:{recipe:PlayRecipe;title:string;steps?:
 }
 export function LessonRecipes(){
  const location=useLocation(),shared=parsePlayRecipe(location.hash),invalid=location.hash.startsWith('#recipe=')&&!shared;
- return <FlowShell utilities><section className="play-experiences lesson-recipes"><p className="eyebrow">준비를 줄이는 수업 한 장</p><h1>우리 공간에 맞춰 바로 준비해요</h1><p>아래 꾸러미는 설계 예시이며, 실제 학교에서 효과가 검증됐다는 표시가 아닙니다. 받은 링크도 공개 조건만 담고 있으며 교사·학생의 인증 정보와 기록은 가져오지 않습니다.</p>
+ return <FlowShell utilities><section className="play-experiences lesson-recipes"><p className="eyebrow">준비를 줄이는 수업 한 장</p><h1>우리 공간에 맞춰 바로 준비해요</h1><p>공간과 기기에 맞는 수업 묶음을 골라 바로 시작해요.</p>
   {invalid&&<p role="alert" className="error">공유 조건이 올바르지 않거나 허용되지 않은 정보가 포함돼 있어 가져오지 않았어요. 아래 기본 꾸러미를 골라 주세요.</p>}
   {shared&&<RecipeCard recipe={shared} title="공유받은 수업 구성"/>}
   <article className="recipe-card"><h2>TV·PC 한 대로 하는 입문 놀이</h2><p>개별 학생 입장·명단·서버 점수 없이 공용 화면으로 작은 동작을 안내해요. 기기 부족 상황에서도 사용할 수 있습니다.</p><ol><li>기기 고정과 공간 확인</li><li>짧은 신호 연습</li><li>세 라운드 사이 역할·편안함 확인</li><li>친구의 도움이 된 신호 이야기</li></ol><Link className="primary" to="/together">공용 화면으로 준비</Link></article>
   {STARTER_RECIPES.map(r=><RecipeCard key={r.id} recipe={makePlayRecipe(r.game,6,20)} title={r.title} steps={r.steps}/>)}
-  <details className="recipe-print-guide"><summary>수업 전 준비와 공유 주의점</summary><p>Google 교사 인증·안전 확인·기존 점수 검토 절차를 유지합니다. 학생은 실제 수업방에 입장할 때 기존 번호·별명을 입력합니다. 이 페이지에는 학생 명단·운동 기록을 입력하지 마세요.</p><button onClick={()=>window.print()}>수업 꾸러미 인쇄</button></details>
+  <details className="recipe-print-guide"><summary>수업 전 준비와 공유 주의점</summary><p>여기 묶음은 수업을 짜는 예시예요. 효과가 검증된 수업이라는 뜻은 아니에요. 공유 링크에는 활동 조건만 담기고, 선생님·학생 정보와 기록은 담기지 않아요.</p><p>Google 교사 인증·안전 확인·기존 점수 검토 절차를 유지합니다. 학생은 실제 수업방에 입장할 때 기존 번호·별명을 입력합니다. 이 페이지에는 학생 명단·운동 기록을 입력하지 마세요.</p><button onClick={()=>window.print()}>수업 꾸러미 인쇄</button></details>
  </section></FlowShell>;
 }
