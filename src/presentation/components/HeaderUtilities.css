@@ -95,3 +95,6 @@
 .header-settings-popover .background-music-title small{font-size:14px}
 .header-settings-popover .background-music-volume{font-size:14px}
 .header-more-popover .header-more-panel>button[aria-disabled="true"]{opacity:.6;cursor:default}
+/* 놀이 화면 위쪽 줄 왼쪽 로고: 다른 화면과 같은 머리말 모양. 휴대폰은 단추 넷이 줄을 다 쓰므로 넓은 화면에서만 보인다. */
+html[data-design] .game-utilities-bar .game-utilities-brand,.game-utilities-bar .game-utilities-brand{display:none}
+@media(min-width:1024px){.game-utilities-bar:has(.game-utilities-brand){justify-content:space-between}html[data-design] .game-utilities-bar .game-utilities-brand,.game-utilities-bar .game-utilities-brand{display:flex;margin-right:auto}}

@@ -36,22 +36,25 @@ export const BoardEntry = () => {
       <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl border border-white/20 w-full max-w-sm mx-auto my-8 flex flex-col items-center">
         <Monitor className="w-20 h-20 text-cyan-400 mb-4" />
         <h1 className="text-2xl font-black mb-2 text-center">TV 점수판</h1>
-        <p className="text-slate-300 text-sm mb-6 text-center break-keep">
-          교실 TV나 빔 프로젝터에 실시간 순위판을 띄우세요.<br/>
-          선생님이 알려주신 방 PIN 번호를 입력합니다.
+        <p className="text-slate-300 text-base mb-6 text-center break-keep">
+          교실 TV에 모둠 점수판을 띄워요. 아래 두 번호를 적어요.
         </p>
         <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
+          <label htmlFor="board-pin" className="font-bold">수업 PIN</label>
           <input
+            id="board-pin"
             type="text"
-            placeholder="PIN 번호"
+            placeholder="숫자"
             inputMode="numeric"
             maxLength={8}
             value={pinCode}
             onChange={e => setPinCode(e.target.value.replace(/\D/g, ''))}
-            className="bg-black/30 border border-white/20 px-4 py-4 rounded-xl text-center text-2xl tracking-[0.5em] focus:outline-none focus:border-cyan-400 w-full uppercase"
+            className="bg-black/30 border border-white/20 px-4 py-4 rounded-xl text-center text-2xl tracking-[0.2em] focus:outline-none focus:border-cyan-400 w-full uppercase"
           />
-          <label>TV 점수판 전용 코드<input type="password" autoComplete="off" value={boardCode} maxLength={16} onChange={e=>setBoardCode(e.target.value)} className="w-full bg-black/30 border p-3 rounded-xl"/></label>
-          {error && <p className="text-red-400 text-sm font-bold text-center">{error}</p>}
+          <label className="font-bold">TV 점수판 전용 코드<input type="password" autoComplete="off" value={boardCode} maxLength={16} onChange={e=>setBoardCode(e.target.value)} className="w-full bg-black/30 border p-3 rounded-xl"/></label>
+          {/* 두 번호를 어디서 보는지 적는다(전에는 두 칸이 무엇인지 설명이 없었다). */}
+          <p className="text-base break-keep" data-board-where>두 번호 모두 선생님 수업방 화면의 ‘모둠별 입장 비밀번호 · QR’ 아래에 있어요. 수업 PIN은 ‘교사 전용 복구 정보’를 펼치면 보여요.</p>
+          {error && <p className="text-red-400 text-base font-bold text-center">{error}</p>}
           <button disabled={loading} type="submit" className="ui-btn ui-btn--primary ui-btn--lg sui-block">
             {loading ? '확인 중...' : 'TV 점수판 열기'}
           </button>
