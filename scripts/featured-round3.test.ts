@@ -91,7 +91,7 @@ test('primary start buttons share one label shape',async()=>{
   assert.equal(textOf(button.replace(/<span aria-hidden="true">[^<]*<\/span>/g,'')),`시작 · ${sub}`,name);
  }
  // GamePlayPage의 '바로 시작'은 주소의 게임 ID·로그인·수업 방을 다 갖춘 경로 안에서만 그려져 첫 화면 그리기로는 닿지 않아 소스로 확인한다.
- assert.ok(readFileSync('src/presentation/GamePlayPage.tsx','utf8').includes('className="game-prepare-start" onClick={handleStartGame}><StartLabel/>'),'GamePlayPage');
+ assert.ok(readFileSync('src/presentation/GamePlayPage.tsx','utf8').includes('<StartLabel sub="바로 시작"/>'),'GamePlayPage');
 });
 
 test('shape game roles follow the current shape (no corners in a line)',()=>{

@@ -5,11 +5,12 @@ import { routeTitle, sportIdOf } from '../src/domain/routeTitles';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
-test('play prepare screen: one back button, a logo on wide screens, a plain start, and bigger text on a TV', () => {
+test('play prepare screen: one back button, a logo on wide screens, and bigger text on a TV', () => {
   const page = read('src/presentation/GamePlayPage.tsx');
   assert.doesNotMatch(page, /className="game-prepare-back"/);
   assert.match(page, /\{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="\/"/);
-  assert.match(page, /className="game-prepare-start" onClick=\{handleStartGame\}><StartLabel\/><\/button>/);
+  // 시작 버튼 이름 '시작 · 바로 시작'은 여러 화면 검사가 찾는 이름이라 그대로 둔다.
+  assert.match(page, /className="game-prepare-start" onClick=\{handleStartGame\}><StartLabel sub="바로 시작"\/><\/button>/);
   const css = read('src/presentation/GameTheme.css');
   assert.match(css, /\.game-prepare-eyebrow,\.game-prepare-note,\.game-prepare-info>small\{font-size:14px\}/);
   assert.match(css, /@media\(min-width:1280px\)\{\n\.game-prepare-inner\{max-width:min\(1040px,72vw\)/);

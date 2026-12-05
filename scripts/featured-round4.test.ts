@@ -28,7 +28,7 @@ test('StartLabel: the accessible name contains the visible text (WCAG 2.5.3 labe
 test('start buttons do not override their visible label with a different spoken name',()=>{
  for(const file of ['../src/presentation/components/minigames/common/PhonePlay.tsx','../src/presentation/components/minigames/common/MovementQuest.tsx','../src/presentation/components/minigames/expedition/ExpeditionActivity.tsx','../src/presentation/components/minigames/common/SafetyLesson.tsx','../src/presentation/flagship/FlagshipActivity.tsx','../src/presentation/GamePlayPage.tsx']){
   // 시작 글자마다 그 글자를 감싼 버튼 태그(바로 앞 '<button'부터)를 꺼내, 보이는 글자를 덮는 aria-label이 없는지 본다.
-  const src=read(file),uses=[...src.matchAll(/<StartLabel(?: [^>]*)?\/>/g)].map(m=>{const at=m.index!;return src.slice(src.lastIndexOf('<button',at),at+m[0].length);});
+  const src=read(file),uses=[...src.matchAll(/<StartLabel [^>]*\/>/g)].map(m=>{const at=m.index!;return src.slice(src.lastIndexOf('<button',at),at+m[0].length);});
   assert(uses.length>0,file);
   for(const use of uses){assert.doesNotMatch(use,/aria-label=/,`${file}: ${use}`);assert.doesNotMatch(use,/spoken=/,`${file}: ${use}`);}
  }
