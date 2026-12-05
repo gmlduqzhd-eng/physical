@@ -78,3 +78,36 @@ html[data-design=forest] body .expression-activity .expression-settings{backgrou
 html[data-design=forest] body .expression-activity .expression-now-detail summary{color:var(--forest-accent,#566d4d)}
 html[data-design=forest] body .expression-activity .expression-now-paused{color:var(--forest-ink,#1f2a22)}
 html[data-design=forest] body .expression-activity .expression-now-pause{background:var(--forest-paper,#fffefa);color:var(--forest-ink,#1f2a22);border:1px solid var(--forest-control-line,#9aa79c)}
+/* TV처럼 넓은 화면(1280px 이상): 표현 활동 놀이 화면을 화면 크기에 맞춰 키운다.
+   전에는 900px 남짓한 카드가 위쪽에만 떠 있고 아래 절반이 비었으며, 단계 단추가 36px이었다. */
+@media (min-width:1280px){
+ .expression-activity.max-w-4xl{max-width:min(1500px,88vw)}
+ .expression-activity .expression-now{padding:clamp(28px,2.4vw,44px);min-height:min(54vh,620px);display:flex;flex-direction:column}
+ .expression-activity .expression-now-body{flex:1;align-content:center}
+ .expression-activity .expression-now-head{gap:12px 20px}
+ .expression-activity .expression-now-head h3{font-size:clamp(26px,2vw,38px)}
+ .expression-activity .expression-selected{font-size:clamp(18px,1.3vw,24px);padding:6px 16px}
+ .expression-activity .expression-now-timer{font-size:clamp(30px,2.4vw,46px);padding:4px 18px}
+ .expression-activity .expression-now-pause{min-height:56px;padding:8px 22px;font-size:20px}
+ .expression-activity .expression-cue{font-size:clamp(48px,4.6vw,96px)}
+ .expression-activity .expression-now-detail{font-size:20px}
+ .expression-activity .expression-now-detail summary{min-height:48px}
+ .expression-activity .expression-step-controls{padding-top:20px}
+ .expression-activity .expression-step-controls>button{min-height:60px;padding:0 30px;font-size:22px;border-radius:16px}
+ .expression-activity .expression-step-controls svg{width:24px;height:24px}
+ .expression-activity .expression-pose-svg{width:clamp(110px,9vw,170px)}
+ .expression-activity .expression-pose-cards span{font-size:20px}
+ .expression-activity .expression-join-chart strong{font-size:18px}
+ .expression-activity .activity-progress>li{padding:16px 20px}
+ .expression-activity .activity-progress span{font-size:18px}
+ .expression-activity .activity-progress strong{font-size:22px}
+ .expression-activity .activity-progress small{font-size:17px}
+ .expression-activity .expression-settings{padding:12px 20px}
+ .expression-activity .expression-settings>summary{min-height:52px;font-size:19px}
+ .expression-activity .expression-countdown{padding:clamp(40px,3vw,64px);min-height:min(62vh,700px)}
+ .expression-activity .expression-countdown h2{font-size:clamp(32px,2.6vw,48px)}
+ .expression-activity .expression-countdown-number{font-size:clamp(140px,12vw,220px)}
+ .expression-activity .expression-countdown p{font-size:clamp(20px,1.5vw,28px)}
+ .expression-activity .expression-rules3{max-width:min(1100px,100%)}
+ .expression-activity .expression-rules3 li{font-size:clamp(20px,1.5vw,28px);padding:12px 20px}
+}

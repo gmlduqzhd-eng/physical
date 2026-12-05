@@ -289,9 +289,9 @@ export const YouTubeExpressionPlayer = ({
             <Video className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-black text-white truncate flex items-center gap-1.5">
+            <div className="text-sm font-black text-white truncate flex items-center gap-1.5">
               <span>{videoTitle}</span>
-              <span className="text-[13px] font-mono px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800">
+              <span className="text-[14px] font-mono px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800">
                 YouTube IFrame API
               </span>
             </div>
@@ -305,7 +305,7 @@ export const YouTubeExpressionPlayer = ({
             type="button"
             onClick={() => setIsMirrored(prev => !prev)}
             aria-pressed={isMirrored}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all border flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded-lg text-sm font-bold transition-all border flex items-center gap-1 ${
               isMirrored
                 ? 'expression-selected'
                 : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
@@ -321,7 +321,7 @@ export const YouTubeExpressionPlayer = ({
             type="button"
             onClick={toggleMetronome}
             aria-pressed={isMetronomeOn}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all border flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded-lg text-sm font-bold transition-all border flex items-center gap-1 ${
               isMetronomeOn
                 ? 'expression-selected animate-pulse'
                 : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
@@ -336,7 +336,7 @@ export const YouTubeExpressionPlayer = ({
           {allowChange && <button
             type="button"
             onClick={() => setShowUrlInput(prev => !prev)}
-            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition-colors flex items-center gap-1"
+            className="px-2.5 py-1 rounded-lg text-sm font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition-colors flex items-center gap-1"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>영상 변경</span>
@@ -347,7 +347,7 @@ export const YouTubeExpressionPlayer = ({
             href={`https://www.youtube.com/watch?v=${activeVideoId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/60 transition-colors flex items-center gap-1"
+            className="px-2.5 py-1 rounded-lg text-sm font-bold bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/60 transition-colors flex items-center gap-1"
             title="유튜브 웹사이트에서 큰 화면으로 열기"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -364,11 +364,11 @@ export const YouTubeExpressionPlayer = ({
             value={customUrl}
             onChange={(e) => setCustomUrl(e.target.value)}
             placeholder="수업에 사용할 유튜브 영상 링크를 붙여넣으세요 (예: https://youtu.be/...)"
-            className="flex-1 px-3 py-1.5 bg-slate-900 border border-purple-500/40 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            className="flex-1 px-3 py-1.5 bg-slate-900 border border-purple-500/40 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
           />
           <button
             type="submit"
-            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-black shadow transition-all shrink-0"
+            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-sm font-black shadow transition-all shrink-0"
           >
             적용
           </button>
@@ -379,7 +379,7 @@ export const YouTubeExpressionPlayer = ({
               setShowUrlInput(false);
               handleResetLoop();
             }}
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 rounded-xl text-xs font-bold transition-all shrink-0"
+            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 rounded-xl text-sm font-bold transition-all shrink-0"
             title="추천 기본 영상으로 초기화"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -389,7 +389,7 @@ export const YouTubeExpressionPlayer = ({
 
       {/* 비트 카운터 인디케이터 (8박자) */}
       {isMetronomeOn && (
-        <div className="bg-slate-900 px-4 py-2 border-b border-slate-800 flex items-center justify-between text-xs">
+        <div className="bg-slate-900 px-4 py-2 border-b border-slate-800 flex items-center justify-between text-sm">
           <span className="font-bold text-amber-400 flex items-center gap-1">
             🎵 8박자 리듬 가이드:
           </span>
@@ -397,7 +397,7 @@ export const YouTubeExpressionPlayer = ({
             {[1, 2, 3, 4, 5, 6, 7, 8].map(beat => (
               <span
                 key={beat}
-                className={`w-6 h-6 rounded-md flex items-center justify-center font-black text-xs transition-all ${
+                className={`w-6 h-6 rounded-md flex items-center justify-center font-black text-sm transition-all ${
                   currentBeat === beat
                     ? 'expression-selected scale-110'
                     : 'bg-slate-800 text-slate-500'
@@ -419,7 +419,7 @@ export const YouTubeExpressionPlayer = ({
 
         {/* 거울 모드 워터마크 표시 */}
         {isMirrored && (
-          <div className={`absolute top-2 left-2 z-10 pointer-events-none bg-purple-900/80 backdrop-blur-md px-2 py-0.5 rounded-md border border-purple-400 text-[13px] font-black text-purple-200 ${isMirrored ? 'scale-x-[-1]' : ''}`}>
+          <div className={`absolute top-2 left-2 z-10 pointer-events-none bg-purple-900/80 backdrop-blur-md px-2 py-0.5 rounded-md border border-purple-400 text-[14px] font-black text-purple-200 ${isMirrored ? 'scale-x-[-1]' : ''}`}>
             🪞 거울 모드 (좌우 반전 중)
           </div>
         )}
@@ -429,7 +429,7 @@ export const YouTubeExpressionPlayer = ({
       <div className="p-3 bg-slate-900/95 border-t border-purple-500/20 space-y-2.5">
         {/* 배속 조절 */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold shrink-0">
+          <div className="flex items-center gap-1.5 text-sm text-slate-400 font-bold shrink-0">
             <Gauge className="w-3.5 h-3.5" />
             <span>배속:</span>
           </div>
@@ -440,7 +440,7 @@ export const YouTubeExpressionPlayer = ({
                 type="button"
                 onClick={() => setPlaybackRate(speed)}
                 aria-pressed={playbackRate === speed}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all border ${
+                className={`px-3 py-1.5 rounded-lg text-sm font-black transition-all border ${
                   playbackRate === speed
                     ? 'expression-selected'
                     : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
@@ -453,7 +453,7 @@ export const YouTubeExpressionPlayer = ({
           <button
             type="button"
             onClick={handleSpeedToggle}
-            className="ml-1 min-h-[44px] px-3 py-1.5 rounded-lg text-[13px] font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition-colors"
+            className="ml-1 min-h-[44px] px-3 py-1.5 rounded-lg text-[14px] font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition-colors"
             title="배속 순환 토글"
           >
             순환 ⟳
@@ -462,7 +462,7 @@ export const YouTubeExpressionPlayer = ({
 
         {/* 구간 반복 (A-B Loop) */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold shrink-0">
+          <div className="flex items-center gap-1.5 text-sm text-slate-400 font-bold shrink-0">
             <Repeat className="w-3.5 h-3.5" />
             <span>구간 반복:</span>
           </div>
@@ -470,7 +470,7 @@ export const YouTubeExpressionPlayer = ({
             <button
               type="button"
               onClick={handleSetA}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all border ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-black transition-all border ${
                 pointA !== null
                   ? 'expression-selected'
                   : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'
@@ -483,7 +483,7 @@ export const YouTubeExpressionPlayer = ({
               type="button"
               onClick={handleSetB}
               disabled={pointA === null}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all border ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-black transition-all border ${
                 pointB !== null
                   ? 'expression-selected'
                   : pointA !== null
@@ -499,7 +499,7 @@ export const YouTubeExpressionPlayer = ({
               onClick={handleToggleLoop}
               aria-pressed={loopActive}
               disabled={pointA === null || pointB === null}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all border flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-black transition-all border flex items-center gap-1 ${
                 loopActive
                   ? 'expression-selected animate-pulse'
                   : pointA !== null && pointB !== null
@@ -516,7 +516,7 @@ export const YouTubeExpressionPlayer = ({
             <button
               type="button"
               onClick={handleResetLoop}
-              className="min-h-[44px] px-3 py-1.5 rounded-lg text-[13px] font-bold bg-slate-800 hover:bg-red-900/60 text-red-400 border border-slate-700 transition-colors"
+              className="min-h-[44px] px-3 py-1.5 rounded-lg text-[14px] font-bold bg-slate-800 hover:bg-red-900/60 text-red-400 border border-slate-700 transition-colors"
               title="A/B 구간 초기화"
             >
               초기화
@@ -526,7 +526,7 @@ export const YouTubeExpressionPlayer = ({
 
         {/* 현재 재생 위치 & 구간 표시 바 */}
         {(pointA !== null || pointB !== null) && (
-          <div className="bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 text-[13px] text-slate-400 flex items-center gap-3">
+          <div className="bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 text-[14px] text-slate-400 flex items-center gap-3">
             <span>📍 현재: <strong className="text-cyan-300">{formatTime(currentTime)}</strong></span>
             {pointA !== null && <span>A: <strong className="text-emerald-300">{formatTime(pointA)}</strong></span>}
             {pointB !== null && <span>B: <strong className="text-orange-300">{formatTime(pointB)}</strong></span>}
@@ -536,7 +536,7 @@ export const YouTubeExpressionPlayer = ({
       </div>
 
       {/* 하단 팁 및 안내 */}
-      <div className="p-2.5 bg-slate-950 text-[13px] text-slate-400 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
+      <div className="p-2.5 bg-slate-950 text-[14px] text-slate-400 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
         <span>💡 <strong>거울 모드:</strong> 강사의 왼손이 화면 왼쪽으로 보여 거울처럼 쉽게 따라 할 수 있습니다.</span>
         <span className="text-slate-500">
           ※ <strong>구간 반복:</strong> 영상을 재생하면서 원하는 시점에 A→B를 설정한 뒤 반복 시작 버튼을 누르세요.

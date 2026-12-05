@@ -31,3 +31,25 @@
 /* 교실 TV에서 멀리서도 읽히게 선택지를 크게(1280px에서 28px). */
 .safety-lesson .mq-choices button{font-size:clamp(20px,2.4vw,28px);min-height:64px;line-height:1.35}
 .safety-lesson .mq-choices legend{font-size:clamp(18px,2vw,24px)}
+
+/* TV처럼 넓은 화면(1280px 이상): 760px 칸에 묶여 화면 가운데만 쓰던 안전 상황 학습을 화면 크기에 맞춰 키운다. */
+@media (min-width:1280px){
+ .movement-quest.safety-lesson{max-width:min(1400px,84vw);padding:32px 48px 48px}
+ .safety-lesson .mq-heading>span:first-child{font-size:56px}
+ .safety-lesson .mq-heading p{font-size:18px}
+ .safety-lesson .mq-heading h1{font-size:clamp(40px,3vw,56px)}
+ .safety-lesson .mq-pill{font-size:20px;padding:8px 18px}
+ .safety-lesson .activity-progress>li{padding:16px 20px}
+ .safety-lesson .activity-progress span{font-size:18px}
+ .safety-lesson .activity-progress strong{font-size:22px}
+ .safety-lesson .activity-progress small{font-size:17px}
+ .safety-lesson .safety-situation h2,.safety-lesson[data-phase=explain] .safety-situation h2{font-size:clamp(32px,2.6vw,48px)}
+ .safety-lesson .safety-picture svg{width:clamp(150px,11vw,210px)}
+ .safety-lesson[data-phase=explain] .safety-picture svg{width:clamp(120px,8vw,160px)}
+ .safety-lesson .safety-picture figcaption{font-size:20px}
+ .safety-lesson .mq-choices button{font-size:clamp(28px,2.1vw,38px);min-height:88px}
+ .safety-lesson .mq-choices legend{font-size:clamp(26px,1.9vw,34px)}
+ .safety-lesson .safety-act{font-size:clamp(20px,1.5vw,26px)}
+ .safety-lesson .safety-rules3 li{font-size:clamp(20px,1.5vw,28px);padding:14px 20px}
+ .safety-lesson .safety-boundary,.safety-lesson summary{font-size:18px}
+}
