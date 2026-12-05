@@ -33,7 +33,7 @@ test('play intro text is 14px or larger', () => {
 test('game page: no empty band above the play card, and the duplicate course back button is hidden', () => {
   const css = read('src/presentation/GamePlayPage.css');
   assert.match(css, /\.game-tools-layout \.gameplay-page\.has-game-toolbar \.phone-play:not\(\.phone-class\)\{margin-top:8px\}/);
-  assert.match(css, /\.icon-toolbar-action:is\(\[title="활동 목록으로"\],\[title="코스로 돌아가기"\]\)\{display:none!important\}/);
+  assert.match(css, /\.icon-toolbar-action:is\(\[title="활동 목록으로"\],\[title="코스로 돌아가기"\],\[title="오늘 수업으로"\]\)\{display:none!important\}/);
   assert.match(read('src/presentation/ActivityLibrary.css'), /\.activity-brand\{[^}]*min-height:44px/);
 });
 

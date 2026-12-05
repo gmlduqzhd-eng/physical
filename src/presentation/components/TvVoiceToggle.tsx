@@ -37,7 +37,7 @@ export function TvVoiceToggle({voice,className}:{voice:TvVoice;className?:string
    onClick={()=>voice.setPrefs({...prefs,on:!prefs.on})}>
    <span aria-hidden="true">{on?'🔊':'🔇'}</span> <span className="tv-voice-label">음성 안내 {unsupported?'안 돼요':on?'켜짐':'꺼짐'}</span>
   </button>
-  <button ref={moreRef} type="button" className="tv-voice-more" aria-expanded={open} aria-label="음성 안내 설정" onClick={()=>setOpen(o=>!o)}><GearIcon/></button>
+  <button ref={moreRef} type="button" className="tv-voice-more" aria-expanded={open} aria-label="음성 안내 설정" onClick={()=>setOpen(o=>!o)}><GearIcon/><span className="tv-voice-more-text" aria-hidden="true">설정</span></button>
   {open&&<div className="tv-voice-panel" role="group" aria-label="음성 안내 설정">
    {noVoices?<>
     <p className="tv-voice-note" role="note">이 기기에서 목소리를 찾지 못했어요. 아래 단추를 눌러 소리가 나면 음성 안내를 쓸 수 있어요.</p>

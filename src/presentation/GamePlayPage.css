@@ -48,7 +48,7 @@ html[data-tv-mode="on"] .gameplay-toolbar .game-toolbar-title strong{font-size:c
 body:has(.fun-intro,.fun-arena) .gameplay-toolbar .display-btn{display:none}
 
 /* 오늘 수업 막대(48px)가 있으면 결과 카드 덮개도 그만큼 내린다(카드 맨 위가 막대 밑으로 가려지지 않게). */
-body:has(.today-bar) .game-result-overlay{top:48px}
+body:has(.today-bar) .game-result-overlay{top:var(--today-bar-h,48px)}
 
 /* 결과 카드 안 '선생님, 이 활동 우리 반에 잘 맞았나요?' 칸: 어두운 반투명 바탕이 밝은 카드 위에서 회색(꺼진 것처럼)으로 보이지 않게 카드 색 체계를 따른다. */
 .game-result-card .class-feedback[data-tone=dark]{background:var(--forest-tint,#eef3ea);color:var(--forest-ink,#303d35);border:1px solid var(--forest-line,rgba(15,23,42,.18))}
@@ -57,7 +57,7 @@ body:has(.today-bar) .game-result-overlay{top:48px}
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-done{color:var(--forest-accent,#566d4d)}
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-map{background:var(--forest-paper,#fff)}
 /* 놀이 화면에서는 제목 줄의 ←가 같은 일을 하므로, 위쪽 아이콘 줄의 '활동 목록으로'는 숨겨 뒤로 단추를 하나만 둔다. */
-.game-tools-layout:has(.gameplay-toolbar) .game-utilities-bar .icon-toolbar-action:is([title="활동 목록으로"],[title="코스로 돌아가기"]){display:none!important}
+.game-tools-layout:has(.gameplay-toolbar) .game-utilities-bar .icon-toolbar-action:is([title="활동 목록으로"],[title="코스로 돌아가기"],[title="오늘 수업으로"]){display:none!important}
 
 /* 수업방에서 학생 폰으로 여는 놀이(data-student-play): 1~2학년이 읽을 수 있게 작은 글씨를 14px 이상으로, 접는 줄은 44px 이상으로. */
 .game-tools-layout[data-student-play] .gameplay-toolbar .game-toolbar-title small{display:none}

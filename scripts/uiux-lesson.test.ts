@@ -106,8 +106,8 @@ test('놀이 화면 틀: TV 모드에서 위쪽 도구 막대를 숨기고, 결�
 test('오늘 수업 막대가 있으면 반 전체 진행 화면과 결과 덮개를 막대 높이만큼 내리고, 기록 뒤 막대의 다음 단계는 보조 모양이다',()=>{
  const pp=read('src/presentation/components/minigames/common/PhonePlay.css'),gp=read('src/presentation/GamePlayPage.css');
  const bar=read('src/presentation/components/TodayLessonBar.tsx'),barCss=read('src/presentation/components/TodayLessonBar.css');
- assert.match(pp,/body:has\(\.today-bar\) \.phone-play\.phone-class\{top:48px\}/);
- assert.match(gp,/body:has\(\.today-bar\) \.game-result-overlay\{top:48px\}/);
+ assert.match(pp,/body:has\(\.today-bar\) \.phone-play\.phone-class\{top:var\(--today-bar-h,48px\)\}/);
+ assert.match(gp,/body:has\(\.today-bar\) \.game-result-overlay\{top:var\(--today-bar-h,48px\)\}/);
  assert.match(bar,/const quiet=mine\?\.phase==='recorded';/);
  assert.match(bar,/data-quiet=\{quiet\|\|undefined\}/);
  assert.match(barCss,/\.today-bar\[data-quiet\] \.today-bar-next\{background:transparent/);
