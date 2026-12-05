@@ -51,7 +51,7 @@ export const ReadyCountdownOverlay: React.FC<ReadyCountdownOverlayProps> = ({
   return (
     <div className="game-countdown fixed inset-0 z-[10001] overflow-y-auto bg-slate-950/90 backdrop-blur-md flex flex-col items-center p-4 text-white text-center select-none animate-in fade-in duration-200">
       <div className="my-auto shrink-0 flex flex-col items-center">
-      <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold mb-6">
+      <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-sm font-bold mb-6">
         <Smartphone className="w-4 h-4 animate-bounce" />
         <span>움직임 준비 카운트다운</span>
       </div>
@@ -78,14 +78,14 @@ export const ReadyCountdownOverlay: React.FC<ReadyCountdownOverlayProps> = ({
             sfxSuccess();
             finish();
           }}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs active:scale-95 transition-all shadow-md"
+          className="flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm active:scale-95 transition-all shadow-md"
         >
           <FastForward className="w-4 h-4 text-cyan-400" />
           <span>준비 완료 (건너뛰기)</span>
         </button>
       </div>
 
-      <div className="mt-8 flex items-center gap-1.5 text-slate-500 text-xs font-medium">
+      <div className="mt-8 flex items-center gap-1.5 text-slate-500 text-sm font-medium">
         <Volume2 className="w-3.5 h-3.5" />
         <span>소리를 켜면 신호음이 함께 들립니다</span>
       </div>

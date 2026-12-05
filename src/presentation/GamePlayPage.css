@@ -35,9 +35,14 @@
   .expression-rubric button { max-width:100%; white-space:normal; }
 }
 /* 교실 TV 모드: 놀이가 시작되면 위쪽 도구 막대와 작은 설명을 숨기고 무대를 넓게 쓴다. 끄는 단추는 놀이 막대에 남는다. */
-.gameplay-toolbar .game-toolbar-tv{pointer-events:auto;flex:none;margin-left:auto;min-height:40px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.gameplay-toolbar .game-toolbar-tv{pointer-events:auto;flex:none;margin-left:auto;min-height:44px;padding:6px 12px;font-size:14px;white-space:nowrap}
 .gameplay-toolbar .game-toolbar-result + .game-toolbar-tv{margin-left:8px}
-@media (max-width:480px){.gameplay-toolbar .game-toolbar-tv{font-size:12px;padding:4px 8px}}
+@media (max-width:480px){.gameplay-toolbar .game-toolbar-tv{font-size:14px;padding:4px 10px}}
+/* 놀이 안의 누르는 칸 44px 이상: 파트너 로봇 연구소 블록·반복 횟수·글로 보기, 수업 안내 조절의 고르기 칸. */
+.body-coding :is(button,select){min-height:44px}
+.body-coding button[aria-label$="블록 지우기"]{min-width:44px}
+.activity-brief select{min-height:44px;font-size:15px}
+.activity-brief>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 html[data-tv-mode="on"] .game-tools-layout:has(.has-game-toolbar){--game-utility-height:0px}
 html[data-tv-mode="on"] .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar{display:none}
 html[data-tv-mode="on"] .gameplay-toolbar{min-height:48px}

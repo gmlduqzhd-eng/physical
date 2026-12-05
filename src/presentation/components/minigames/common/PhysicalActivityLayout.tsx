@@ -111,10 +111,10 @@ export const PhysicalActivityLayout = ({
         <div className="max-w-xl w-full mx-auto my-auto py-8 animate-in fade-in duration-200">
           <div className="flex items-center gap-2 mb-3">
             {/* 성취기준 코드는 학생 첫 화면에 내놓지 않고 아래 '선생님 정보'에 접어 둔다. */}
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
+            <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-slate-800 text-slate-300">
               {domain} {sportType ? `· ${sportType}` : ''}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-amber-300">
+            <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-slate-800 text-amber-300">
               👥 {activityType} 활동
             </span>
           </div>
@@ -123,7 +123,7 @@ export const PhysicalActivityLayout = ({
             <span className="text-5xl">{emoji}</span>
             <div>
               <h1 className="text-2xl md:text-3xl font-black text-white">{title}</h1>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{achievementTitle}</p>
+              <p className="text-sm text-slate-400 font-medium mt-0.5">{achievementTitle}</p>
             </div>
           </div>
 
@@ -134,15 +134,15 @@ export const PhysicalActivityLayout = ({
           >
             <StartLabel sub={safetyItems.length?'안전 약속 확인':'활동'}/>
           </button>
-          {!!safetyItems.length&&<details className="bg-slate-900/90 rounded-2xl p-3 mb-4 text-xs"><summary className="font-bold text-slate-200">시작하기 전에 함께 확인해요 · 안전 약속 {safetyItems.length}가지</summary><ul className="mt-2 space-y-1 list-disc list-inside text-slate-300">{safetyItems.map(item=><li key={item.id}>{item.text}</li>)}</ul></details>}
+          {!!safetyItems.length&&<details className="bg-slate-900/90 rounded-2xl p-3 mb-4 text-sm"><summary className="font-bold text-slate-200">시작하기 전에 함께 확인해요 · 안전 약속 {safetyItems.length}가지</summary><ul className="mt-2 space-y-1 list-disc list-inside text-slate-300">{safetyItems.map(item=><li key={item.id}>{item.text}</li>)}</ul></details>}
 
           {/* 준비물 및 예상 시간 */}
           <div className="bg-slate-900/90 rounded-2xl p-4 border border-slate-800 mb-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-sm">
               <span className="font-bold text-slate-400">⏱️ 예상 소요 시간</span>
               <span className="font-bold text-cyan-300">약 {expectedMinutes}분</span>
             </div>
-            <div className="flex items-start justify-between text-xs pt-2 border-t border-slate-800/80">
+            <div className="flex items-start justify-between text-sm pt-2 border-t border-slate-800/80">
               <span className="font-bold text-slate-400 shrink-0 mr-2">🎒 준비물</span>
               <span className="font-medium text-slate-300 text-right">
                 {equipment.length > 0 ? equipment.join(', ') : '별도 준비물 없음 (간편한 복장)'}
@@ -152,17 +152,17 @@ export const PhysicalActivityLayout = ({
 
           {/* 활동 방법 */}
           <div className="bg-slate-900/90 rounded-2xl p-4 border border-slate-800 mb-6">
-            <h3 className="text-xs font-bold text-slate-300 mb-2.5 flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-slate-300 mb-2.5 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-yellow-400" /> 활동 방법
             </h3>
-            <ol className="space-y-2 text-xs text-slate-300 font-medium list-decimal list-inside leading-relaxed">
+            <ol className="space-y-2 text-sm text-slate-300 font-medium list-decimal list-inside leading-relaxed">
               {instructions.map((inst, i) => (
                 <li key={i} className="pl-1"><span className="text-white">{inst}</span></li>
               ))}
             </ol>
           </div>
 
-          {!!achievementCode&&<details className="text-xs text-slate-400 mb-4" data-teacher-info><summary className="cursor-pointer font-bold">선생님 정보 · 성취기준</summary><p className="mt-1 font-mono">{achievementCode}</p></details>}
+          {!!achievementCode&&<details className="text-sm text-slate-400 mb-4" data-teacher-info><summary className="cursor-pointer font-bold">선생님 정보 · 성취기준</summary><p className="mt-1 font-mono">{achievementCode}</p></details>}
         </div>
       )}
 
@@ -173,7 +173,7 @@ export const PhysicalActivityLayout = ({
           <div className="text-8xl md:text-9xl font-black text-white font-mono mb-4 animate-bounce">
             {countdown}
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-slate-400">
             {countdown > 1 ? '호흡을 고르고 제자리에 섭니다' : '출발 준비 완료!'}
           </p>
         </div>
@@ -198,20 +198,20 @@ export const PhysicalActivityLayout = ({
               🎉
             </div>
             <h2 className="text-2xl font-black text-white mb-1">{title} 완료!</h2>
-            <p className="text-xs text-emerald-400 font-bold mb-4">
+            <p className="text-sm text-emerald-400 font-bold mb-4">
               직접 확인한 참여 기록입니다. 성취기준 달성이나 운동 능력을 자동 판정하지 않습니다.
             </p>
 
             {completionSummary && (
               <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 mb-5 text-left">
-                <span className="text-[13px] font-bold text-slate-500 block mb-1">활동 요약</span>
-                <p className="text-xs text-slate-300 font-medium leading-relaxed">{completionSummary}</p>
+                <span className="text-[14px] font-bold text-slate-500 block mb-1">활동 요약</span>
+                <p className="text-sm text-slate-300 font-medium leading-relaxed">{completionSummary}</p>
               </div>
             )}
 
             {/* 자기평가 */}
             <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800 mb-6">
-              <span className="text-xs font-bold text-slate-300 block mb-2.5">
+              <span className="text-sm font-bold text-slate-300 block mb-2.5">
                 오늘 나의 신체활동 만족도는?
               </span>
               <div className="flex justify-center gap-3">
@@ -232,7 +232,7 @@ export const PhysicalActivityLayout = ({
                     }`}
                   >
                     <span className="text-2xl mb-1">{r.icon}</span>
-                    <span className="text-[13px] font-bold">{r.label}</span>
+                    <span className="text-[14px] font-bold">{r.label}</span>
                   </button>
                 ))}
               </div>
@@ -243,14 +243,14 @@ export const PhysicalActivityLayout = ({
               <button
                 onClick={handleReplay}
                 type="button"
-                className="flex-1 py-3.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="flex-1 py-3.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 transition-colors"
               >
                 <RotateCcw className="w-4 h-4" /> 다시 하기
               </button>
               <button
                 onClick={() => { if (onExit) onExit(); else navigate('/'); }}
                 type="button"
-                className="flex-1 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl font-black text-xs flex items-center justify-center gap-1.5 shadow-lg"
+                className="flex-1 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl font-black text-sm flex items-center justify-center gap-1.5 shadow-lg"
               >
                 <ArrowLeft className="w-4 h-4" /> 대시보드 복귀
               </button>

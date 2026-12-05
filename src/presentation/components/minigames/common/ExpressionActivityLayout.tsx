@@ -174,7 +174,7 @@ export const ExpressionActivityLayout = ({
               <span className="px-3 py-1 bg-purple-500/20 text-purple-300 font-mono font-black text-sm rounded-lg border border-purple-500/30">
                 {achievementLabel(game.achievement.code)}
               </span>
-              {game.achievement.code!==PENDING_CURRICULUM_CODE&&<span className="text-xs font-bold text-slate-400">2022 개정 초등 체육과 표현 영역</span>}
+              {game.achievement.code!==PENDING_CURRICULUM_CODE&&<span className="text-sm font-bold text-slate-400">2022 개정 초등 체육과 표현 영역</span>}
             </div>
             <h3 className="text-xl font-black text-white mb-2">{game.achievement.title}</h3>
             <p className="text-sm text-slate-300 bg-slate-800/80 p-4 rounded-2xl border border-slate-700 leading-relaxed">
@@ -286,13 +286,13 @@ export const ExpressionActivityLayout = ({
               <button
                 type="button"
                 onClick={() => setShowAchievementModal(true)}
-                className="min-h-[44px] px-3 py-1 rounded-lg bg-purple-950/80 hover:bg-purple-900 border border-purple-700/60 text-[13px] font-mono font-bold text-purple-300 flex items-center gap-1 transition-colors"
+                className="min-h-[44px] px-3 py-1 rounded-lg bg-purple-950/80 hover:bg-purple-900 border border-purple-700/60 text-[14px] font-mono font-bold text-purple-300 flex items-center gap-1 transition-colors"
                 title="성취기준 상세 보기"
               >
                 <Info className="w-2.5 h-2.5" />
                 <span>{achievementLabel(game.achievement.code)}</span>
               </button>
-              <span className={`text-[13px] px-2 py-0.5 rounded-md font-bold border ${
+              <span className={`text-[14px] px-2 py-0.5 rounded-md font-bold border ${
                 game.playMode === '협동'
                   ? 'bg-amber-950/80 text-yellow-200 border-amber-800/60'
                   : 'bg-slate-800 text-slate-300 border-slate-700'
@@ -300,11 +300,11 @@ export const ExpressionActivityLayout = ({
                 {game.playMode === '협동' ? '🤝 협동 활동' : '👤 개인 활동'}
               </span>
             </div>
-            <p className="text-xs text-slate-400 truncate mt-0.5">{game.desc}</p>
+            <p className="text-sm text-slate-400 truncate mt-0.5">{game.desc}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 text-[13px] bg-slate-950/60 px-3 py-1 rounded-xl border border-slate-800">
+        <div className="flex items-center gap-1 text-[14px] bg-slate-950/60 px-3 py-1 rounded-xl border border-slate-800">
           <span className="text-slate-400">지원:</span>
           {game.devices.includes('스마트폰') && <span title="스마트폰">📱</span>}
           {game.devices.includes('태블릿 PC') && <span title="태블릿 PC">📟</span>}
@@ -318,7 +318,7 @@ export const ExpressionActivityLayout = ({
       {phase === 'rubric' && (
         <div className="expression-rubric bg-slate-900/90 border border-purple-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in fade-in duration-200">
           <div className="text-center pb-4 border-b border-slate-800 space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950 text-purple-300 text-xs font-bold border border-purple-800 mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950 text-purple-300 text-sm font-bold border border-purple-800 mb-2">
               <Award className="w-3.5 h-3.5" /> 별점으로 돌아보기
             </div>
             <h3 className="text-xl font-black text-white">표현 활동 돌아보기</h3>
@@ -327,7 +327,7 @@ export const ExpressionActivityLayout = ({
             </p>
           </div>
 
-          <fieldset className="activity-brief"><legend>참여한 단계 · 쉰 단계만 끄세요</legend>{skippedQuickly>0&&<p className="text-xs text-amber-200">몇 초 만에 넘긴 {skippedQuickly}개 단계는 '쉬었음'으로 꺼 두었어요. 실제로 했다면 켜 주세요.</p>}{game.steps.map((step,i)=><label key={i}><input type="checkbox" checked={performed.includes(i)} onChange={e=>markPerformed(i,e.target.checked)}/>{step.title} · {performed.includes(i)?'참여했어요':'쉬었음'}</label>)}</fieldset>
+          <fieldset className="activity-brief"><legend>참여한 단계 · 쉰 단계만 끄세요</legend>{skippedQuickly>0&&<p className="text-sm text-amber-200">몇 초 만에 넘긴 {skippedQuickly}개 단계는 '쉬었음'으로 꺼 두었어요. 실제로 했다면 켜 주세요.</p>}{game.steps.map((step,i)=><label key={i}><input type="checkbox" checked={performed.includes(i)} onChange={e=>markPerformed(i,e.target.checked)}/>{step.title} · {performed.includes(i)?'참여했어요':'쉬었음'}</label>)}</fieldset>
           {/* 별점 기준 목록 */}
           <div className="space-y-4">
             {performed.length>0&&assessment.map((item, idx) => (
@@ -335,7 +335,7 @@ export const ExpressionActivityLayout = ({
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <h4 className="font-black text-sm text-purple-300">{item.criterion}</h4>
-                    <p className="text-xs text-slate-400">{item.desc}</p>
+                    <p className="text-sm text-slate-400">{item.desc}</p>
                   </div>
                   <div className="flex gap-1">
                     {[1, 2, 3, 4, 5].map(star => (
@@ -368,7 +368,7 @@ export const ExpressionActivityLayout = ({
 
           {/* 성찰 한마디 */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-300">
+            <label className="block text-sm font-bold text-slate-300">
               ✍️ 느낀 점 한 줄 (쓰지 않아도 돼요)
             </label>
             <input
@@ -377,11 +377,11 @@ export const ExpressionActivityLayout = ({
               value={selfReflection}
               onChange={e => setSelfReflection(e.target.value)}
               placeholder="예: 비를 작게 표현하니 재미있었어요!"
-              className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-2xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
+              className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-2xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
             />
           </div>
 
-          <p role="status" className="text-xs text-purple-300">{performed.length?'별점을 모두 고르면 결과를 볼 수 있어요. 별점은 자기·짝의 감상이에요.':'모든 단계를 쉬었다면 별점 없이 쉬었음으로 기록해요.'}</p>
+          <p role="status" className="text-sm text-purple-300">{performed.length?'별점을 모두 고르면 결과를 볼 수 있어요. 별점은 자기·짝의 감상이에요.':'모든 단계를 쉬었다면 별점 없이 쉬었음으로 기록해요.'}</p>
           <div className="flex justify-end pt-2">
             <button
               type="button"
@@ -413,20 +413,20 @@ export const ExpressionActivityLayout = ({
           {/* 점수 및 기록 카드 */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-center">
             <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-              <div className="text-xs text-slate-400 font-bold">직접 감상</div>
+              <div className="text-sm text-slate-400 font-bold">직접 감상</div>
               <div className="text-2xl font-black text-yellow-300 mt-1">
                 {(ratings.length?Math.round((ratings.reduce((a, b) => a + b, 0) / (ratings.length * 5)) * 100):0)}점
               </div>
             </div>
             <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-              <div className="text-xs text-slate-400 font-bold">활동 시간</div>
+              <div className="text-sm text-slate-400 font-bold">활동 시간</div>
               <div className="text-2xl font-black text-cyan-400 mt-1">
                 {totalElapsedTime}초
               </div>
             </div>
             <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-              <div className="text-xs text-slate-400 font-bold">성취기준</div>
-              <div className="text-xs font-mono font-bold text-purple-400 mt-2">
+              <div className="text-sm text-slate-400 font-bold">성취기준</div>
+              <div className="text-sm font-mono font-bold text-purple-400 mt-2">
                 {achievementLabel(game.achievement.code)}
               </div>
             </div>
@@ -434,8 +434,8 @@ export const ExpressionActivityLayout = ({
 
           {/* 한 줄 성찰 출력 */}
           {selfReflection.trim()&&<div className="bg-purple-950/30 p-4 rounded-2xl border border-purple-500/20 max-w-lg mx-auto text-left">
-            <div className="text-[13px] font-bold text-purple-300 mb-1">느낀 점:</div>
-            <p className="text-xs text-slate-200 italic">&ldquo;{selfReflection}&rdquo;</p>
+            <div className="text-[14px] font-bold text-purple-300 mb-1">느낀 점:</div>
+            <p className="text-sm text-slate-200 italic">&ldquo;{selfReflection}&rdquo;</p>
           </div>}
 
           {/* 재도전 및 나가기 */}
@@ -454,7 +454,7 @@ export const ExpressionActivityLayout = ({
                 setCurrentStepIdx(0);
                 setTimeLeft(Math.ceil((game.steps[0]?.durationSeconds||30)*pace));
               }}
-              className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors flex items-center gap-1.5"
+              className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition-colors flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" /> 다시 하기
             </button>
@@ -462,7 +462,7 @@ export const ExpressionActivityLayout = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="game-stage-primary px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs shadow-md transition-colors"
+                className="game-stage-primary px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-sm shadow-md transition-colors"
               >
                 홈 화면으로 이동
               </button>
