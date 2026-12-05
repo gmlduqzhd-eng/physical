@@ -6,10 +6,11 @@ export const SITE_NAME='땀방울 원정대';
 const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/(start)?$/,''],
  [/^\/start-lesson/,SCREEN.startLesson],
- [/^\/hub\/(tools|extras)/,'놀이 모음'],
+ [/^\/hub\/(tools|extras)/,'기록 · 즐겨찾기 · 도구'],
  [/^\/checks/,'수업 전 확인'],
  [/^\/(hub|games)/,SCREEN.hub],
  [/^\/solo$/,'혼자 하는 놀이'],
+ [/^\/solo\/today/,'오늘의 5분 코스'],
  [/^\/today/,SCREEN.today],
  [/^\/week/,'여러 차시 계획'],
  [/^\/tools/,SCREEN.tools],
@@ -45,11 +46,13 @@ const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/kiosk/,SCREEN.kiosk],
  [/^\/admin/,SCREEN.admin],
 ];
+/** 종목 화면(/sports/축구 아이디)이면 그 아이디. 깊이 보기(/deep)도 같은 종목이다. */
+export const sportIdOf=(pathname:string)=>pathname.match(/^\/sports\/([^/]+)/)?.[1]??null;
 export const playIdOf=(pathname:string)=>pathname.match(/^\/(?:solo\/)?play\/([^/]+)/)?.[1]??null;
-/** gameName: 놀이 화면이면 그 놀이 이름. 목록에 없는 놀이 주소면 null을 넘겨 '찾을 수 없는 놀이'로 보인다(undefined면 아직 모름). */
+/** gameName: 놀이 화면이면 그 놀이 이름, 종목 화면이면 그 종목 이름. 목록에 없는 놀이 주소면 null을 넘겨 '찾을 수 없는 놀이'로 보인다(undefined면 아직 모름). */
 /** search: 주소의 ?뒤(예: '?tool=race'). 수업 도구는 고른 도구 이름을 앞에 붙인다(레이스 시계 · 수업 도구). */
 export function routeTitle(pathname:string,gameName?:string|null,search=''){
  const tool=/^\/tools\/?$/.test(pathname)?CLASS_TOOLS.find(t=>t.id===new URLSearchParams(search).get('tool'))?.label:undefined;
- const page=playIdOf(pathname)?(gameName||(gameName===null?'찾을 수 없는 놀이':'놀이')):tool?`${tool} · 수업 도구`:TITLES.find(([pattern])=>pattern.test(pathname))?.[1]??'';
+ const page=playIdOf(pathname)?(gameName||(gameName===null?'찾을 수 없는 놀이':'놀이')):sportIdOf(pathname)&&gameName?`${gameName} · 종목 교실`:tool?`${tool} · 수업 도구`:TITLES.find(([pattern])=>pattern.test(pathname))?.[1]??'';
  return page?`${page} · ${SITE_NAME}`:SITE_NAME;
 }

@@ -8,7 +8,8 @@ import {FLAGSHIP_GAMES,isFlagship} from '../domain/flagship';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
 import {mergedMovementMeta} from '../domain/mergedMovementVariants';
 import {getRemovedGame,mergedGameUrl,variantsFor} from '../domain/gameLifecycle';
-import {Navigate} from 'react-router-dom';
+import {Link,Navigate} from 'react-router-dom';
+import {ForestBrand} from './components/ForestIdentity';
 import {isSafetyLessonId,SAFETY_LESSONS,SAFETY_LESSON_IDS} from '../domain/safetyLessons';
 import { EXPEDITION_BY_ID } from '../domain/expeditionGames';
 import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
@@ -476,13 +477,13 @@ const GamePlaySession = () => {
 
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
-      <div className="game-utilities-bar"><HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={backLabel}><ArrowLeft aria-hidden="true"/><span>{backLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}</HeaderToolbar></div>
+      <div className="game-utilities-bar">{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={backLabel}><ArrowLeft aria-hidden="true"/><span>{backLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}</HeaderToolbar></div>
       <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
       {!hasStarted && !gameFinished && (
         <div className="game-prepare fixed inset-0 z-[10002] overflow-y-auto p-4"><div className="game-prepare-inner">
-          <button className="game-prepare-back" onClick={handleReturnToCatalog}><ArrowLeft aria-hidden="true"/>{backLabel}</button>
+          {/* 돌아가기는 위쪽 단추 줄에 하나만 둔다(같은 이름 단추가 두 개였다). */}
           <div className="game-prepare-heading"><span className="game-prepare-emoji" aria-hidden="true">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span><div><p className="game-prepare-eyebrow">땀방울 원정대 · {soloMode ? '혼자 해보기' : '활동 준비'}</p><h1>{gameInfo.name}</h1><p className="game-prepare-target">{gameInfo.target}</p></div></div>
           <div className="game-prepare-info">{(()=>{
             // 표현·안전 활동은 게임마다 다른 3줄 규칙을 보여 준다. 같은 문구('짝과 표현 발표')를 모든 표현 활동에 붙이지 않는다.

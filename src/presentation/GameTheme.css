@@ -67,3 +67,18 @@ html[data-design=forest] body .warm-game .result-rpe-choice[aria-pressed=true] *
 /* 놀이 머리말의 작은 설명 글씨: 13px 이상. */
 .gameplay-toolbar .game-toolbar-title small,.game-toolbar-title small{font-size:13px}
 @media(max-width:480px){.gameplay-toolbar .game-toolbar-title small{font-size:13px}}
+/* 놀이 준비 화면: 작은 글씨는 14px 이상. TV처럼 넓은 화면에서는 카드와 글씨를 키워 교실 뒤에서도 읽히게 한다. */
+.game-prepare-eyebrow,.game-prepare-note,.game-prepare-info>small{font-size:14px}
+@media(min-width:1280px){
+.game-prepare-inner{max-width:min(1040px,72vw);padding-top:32px}
+.game-prepare-heading{gap:26px;margin-bottom:30px}
+.game-prepare-emoji{width:104px;height:104px;font-size:58px;border-radius:30px}
+.game-prepare h1{font-size:clamp(40px,3.2vw,60px)}
+.game-prepare-eyebrow{font-size:18px}
+.game-prepare-target{font-size:20px}
+.game-prepare-info{padding:34px 40px;border-radius:28px}
+.game-prepare-info>p,.game-prepare-rules3 li{font-size:clamp(20px,1.5vw,28px);line-height:1.7}
+.game-prepare-info>small{font-size:clamp(16px,1.1vw,20px)}
+.game-prepare-start{min-height:84px;font-size:clamp(22px,1.6vw,30px);border-radius:22px}
+.game-prepare-note{font-size:clamp(16px,1.1vw,20px)}
+}
