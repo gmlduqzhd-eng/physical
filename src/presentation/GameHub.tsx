@@ -175,12 +175,14 @@ export const GameHub = () => {
       <header className="hub-header">
         <div className="hub-header-row">
           <div className="hub-brand-row">
-            <h1 className="hub-brand-title"><button type="button" onClick={() => navigate('/')} className="hub-brand activity-brand" aria-label="땀방울 원정대 처음으로"><ForestBrand/></button></h1>
+            <div className="hub-brand-title"><button type="button" onClick={() => navigate('/')} className="hub-brand activity-brand" aria-label="땀방울 원정대 처음으로"><ForestBrand/></button></div>
             <span className="hub-curriculum"><Award className="w-3.5 h-3.5" /> 2022 개정 체육과 연계</span>
           </div>
           <HeaderToolbar><button type="button" className="icon-toolbar-action" title="처음으로" onClick={() => navigate('/')}><Home aria-hidden="true"/><span>처음으로</span></button><button type="button" className="icon-toolbar-action" title="메뉴" onClick={() => setShowMenu(true)} aria-haspopup="dialog"><Settings aria-hidden="true"/><span>메뉴</span></button></HeaderToolbar>
         </div>
-        <p>기록 · 즐겨찾기 · 특별 활동 · 선생님 도구 · 활동 {GAMES.length}개는 <button type="button" className="underline" onClick={() => navigate('/hub')}>활동 목록</button>에서 찾아요</p>
+        {/* 화면 이름을 제목으로 둔다(로고만 제목이면 어떤 화면인지 알 수 없다). */}
+        <h1 className="hub-page-title">기록 · 즐겨찾기 · 도구</h1>
+        <p>활동을 조건으로 찾으려면 <button type="button" className="underline" onClick={() => navigate('/hub')}>활동 목록</button>으로 가요.</p>
       </header>
       {showMenu && (
         <div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={() => setShowMenu(false)}>
@@ -196,12 +198,16 @@ export const GameHub = () => {
           </div>
         </div>
       )}
-      <div className="hub-summary">
-        <span className="hub-avatar">{profile?.nickname.slice(0, 1) || '땀'}</span>
-        <div className="min-w-0 flex-1"><strong className="block truncate">{profile?.nickname || '땀방울 원정대에 오신 것을 환영합니다'}</strong><p>{hasProfile ? `총 ${profile!.totalPlays}회 플레이 · ${Object.keys(profile!.playCounts).length}종 게임 경험` : '게임은 바로 시작할 수 있어요. 내 기록에서 닉네임을 설정하세요.'}</p></div>
-        <strong className="hub-score">{(profile?.totalScore || 0).toLocaleString()}점</strong>
+      {/* 기록이 없으면 '0점·닉네임' 카드 대신 한 줄만 둔다(선생님에게 첫 화면을 비워 준다). */}
+      {hasProfile ? <div className="hub-summary">
+        <span className="hub-avatar">{profile!.nickname.slice(0, 1) || '땀'}</span>
+        <div className="min-w-0 flex-1"><strong className="block truncate">{profile!.nickname || '내 기록'}</strong><p>{`총 ${profile!.totalPlays}회 플레이 · ${Object.keys(profile!.playCounts).length}종 게임 경험`}</p></div>
+        <strong className="hub-score">{(profile!.totalScore || 0).toLocaleString()}점</strong>
         <button type="button" onClick={() => setActiveTab('records')} className="hub-record-link">🏆 내 기록 ›</button>
-      </div>
+      </div> : <div className="hub-summary hub-summary-empty" data-hub-summary-empty>
+        <p>아직 기록이 없어요. 활동을 한 판 하면 여기에 쌓여요.</p>
+        <button type="button" onClick={() => setActiveTab('records')} className="hub-record-link">🏆 내 기록 ›</button>
+      </div>}
       {/* 갈래 줄: 화살표 키(←→·Home·End)로 옮기고, 고른 갈래만 Tab 순서에 둔다. */}
       <div className="hub-tabs" role="tablist" aria-label="놀이 모음 메뉴" onKeyDown={event => {
         const ids = HUB_TABS.map(tab => tab.id), at = ids.indexOf(activeTab);

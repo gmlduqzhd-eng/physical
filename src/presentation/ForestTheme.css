@@ -30,7 +30,7 @@ html[data-design=forest] .forest-orbit-label{position:absolute;right:0;bottom:4p
 /* Shared page chrome, cards, forms, and quiet actions. */
 html[data-design=forest] :is(.unified-home .shell,.flow .flow-wrap,.flow.lesson-shell .lesson-wrap){max-width:1240px;margin-inline:auto;padding-inline:38px}
 html[data-design=forest] :is(.unified-home header,.flow>div>header,.flow.lesson-shell .lesson-header,.intro-landing .header,.teacher-ai>header){border-color:var(--forest-line);padding-block:25px;gap:20px;background:transparent;margin-bottom:0}
-html[data-design=forest] :is(.brand,.activity-brand,.lesson-brand){color:var(--forest-ink);display:flex;align-items:center;gap:10px;text-decoration:none}
+html[data-design=forest] :is(.brand,.activity-brand,.lesson-brand){color:var(--forest-ink);display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
 html[data-design=forest] :is(.flow,.teacher-ai) h1{font-size:clamp(30px,3.6vw,43px)}
 html[data-design=forest] :is(.flow,.teacher-ai) h2{font-weight:600;letter-spacing:-.035em}
 html[data-design=forest] :is(.flow .muted,.flow .small,.flow label,.lesson-intro>p:last-child,.lesson-resume p,.flow footer,.teacher-ai footer,.ai-meta,.ai-empty,.lesson-section-label){color:var(--forest-muted)}
