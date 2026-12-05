@@ -25,7 +25,7 @@ test('solo end screen is short: no long score text, and the course gets its own 
   assert.match(page, /\{!quietResult&&!fromCourse&&<button\n\s*onClick=\{\(\) => setShowCooldownModal\(true\)\}/);
   assert.match(page, /\{!fromCourse&&<button onClick=\{\(\) => setShowDetailedResult\(true\)\}/);
   assert.match(page, /data-course-return>코스로 돌아가기 ▶<\/button>/);
-  assert.match(page, /exitLabel=\{fromCourse\?'코스로 돌아가기':undefined\}/);
+  assert.match(page, /exitLabel=\{fromCourse\?'코스로 돌아가기':fromToday\?'오늘 수업으로':undefined\}/);
 });
 
 test('TV mode button is hidden in solo mode', () => {

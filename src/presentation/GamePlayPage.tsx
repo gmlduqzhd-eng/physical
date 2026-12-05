@@ -215,7 +215,9 @@ const GamePlaySession = () => {
   // 수업방 미션에서 온 학생은 모둠 화면으로 돌아간다(이름도 그렇게 부른다).
   // 오늘의 5분 코스에서 연 미션: 끝 화면을 짧게 하고(힘든 정도는 코스 끝에서 묻는다) 코스로 돌아가게 한다.
   const fromCourse = soloMode && !!safeCatalogReturn?.startsWith('/solo/today');
-  const backLabel = hubPath.startsWith('/mobile/') ? '우리 모둠으로' : fromCourse ? '코스로 돌아가기' : '활동 목록으로';
+  // 오늘 수업에서 연 활동은 나가면 오늘 수업으로 간다. 이름도 그렇게 부른다(전에는 '활동 목록으로 돌아가기'였다).
+  const fromToday = !soloMode && !hasBattle && !!safeCatalogReturn?.startsWith('/today');
+  const backLabel = hubPath.startsWith('/mobile/') ? '우리 모둠으로' : fromCourse ? '코스로 돌아가기' : fromToday ? '오늘 수업으로' : '활동 목록으로';
   const { enqueueAction: enqueueClassroomScore, queueLength, isOnline, storageAvailable, syncWarning } = useSyncQueue(hasBattle);
   const guidedSubmission = useGuidedSubmission(guidedMode ? battleRoomId : null, guidedMode ? battleGroupId : null, guidedMode ? missionId : null);
   const enqueueGuidedCompletion = guidedSubmission.enqueueCompletion;
@@ -439,7 +441,7 @@ const GamePlaySession = () => {
     if(isSignatureId(gameType))return <SignaturePlay key={key} solo={soloMode} gameId={gameType} groupId={dummyGroupId} enqueueAction={localEnqueueAction as (a:unknown)=>void} onExit={handleReturnToCatalog} onRoundReset={resetForNextRound}/>;
     if(isFlagship(gameType))return <FlagshipActivity key={key} game={gameType} room={hasBattle?battleRoomId:null} group={hasBattle?battleGroupId:null} onFinish={details=>localEnqueueAction({payload:{amount:100,details}})}/>;
     const phone=PHONE_PLAY_BY_ID.get(gameType);
-    if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
+    if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':fromToday?'오늘 수업으로':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
     if(isSafetyLessonId(gameType))return <SafetyLesson key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
     if (isQuestId(gameType)) return <MovementQuest key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
 

@@ -70,6 +70,9 @@
 .fun-demo-caption{margin:0;font-size:clamp(26px,4.4vw,60px);font-weight:900;line-height:1.25}
 .fun-demo-dots{display:flex;gap:8px}.fun-demo-dots i{width:12px;height:12px;border-radius:50%;background:var(--fun-line)}.fun-demo-dots i[data-now]{background:#38bdf8}
 .fun-demo button{min-height:60px;padding:0 28px;width:min(100%,420px)}
+/* 시범 판: 남는 높이에 그림·글을 가운데 모은다. 넓은 화면(TV)에서는 그림을 화면 높이에 맞춰 키워 아래쪽이 비지 않게 한다. */
+.fun-demo{justify-content:center}
+@media (min-width:1024px){.fun-demo{gap:clamp(12px,2vh,24px)}.fun-demo .fun-demo-figure .fun-figure{width:auto;height:clamp(180px,38vh,440px)}.fun-demo-dots i{width:16px;height:16px}}
 @keyframes fun-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 /* 공용 버튼 */
 .fun-primary,.fun-secondary,.fun-link{border-radius:999px;font-weight:850;min-height:48px;padding:10px 20px;font-size:clamp(17px,2vw,22px)}
@@ -401,7 +404,7 @@ html[data-tv-mode="on"] .fun-intro-top .fun-exit{display:inline-block}
 }
 /* ── TV 모드(html[data-tv-mode="on"]): 설명·작은 안내는 숨기고 큰 신호·점수판·남은 시간을 키운다. 선생님 버튼은 낮은 한 줄로 남는다. ── */
 html[data-tv-mode="on"] .fun-intro{position:fixed;inset:0;z-index:19990;width:auto;margin:0;border-radius:0;overflow:auto;padding:clamp(18px,3vw,48px);box-sizing:border-box}
-html[data-tv-mode="on"] body:has(.today-bar) .fun-intro{top:48px}
+html[data-tv-mode="on"] body:has(.today-bar) .fun-intro{top:var(--today-bar-h,48px)}
 html[data-tv-mode="on"] .fun-intro .fun-eyebrow,html[data-tv-mode="on"] .fun-intro .fun-more{display:none}
 html[data-tv-mode="on"] .fun-intro{margin:0}
 html[data-tv-mode="on"] .fun-arena .fun-hint,html[data-tv-mode="on"] .fun-arena .fun-controls kbd,html[data-tv-mode="on"] .fun-arena .fun-demo-step{display:none}
@@ -444,7 +447,7 @@ html[data-tv-mode="on"] .fun-arena .fun-meta{grid-template-columns:1fr}
 .fun-team-shape[data-team="2"]{color:#1f1300}
 /* 'Space/끝내기/결과 발표를 한 번 더…' 안내: 점수판을 가리지 않게 머리줄 아래(큰 신호 칸 위쪽)에 띄운다. */
 .fun-skip-hint{top:calc(env(safe-area-inset-top) + clamp(92px,13vh,150px));bottom:auto}
-body:has(.today-bar) .fun-skip-hint{top:calc(env(safe-area-inset-top) + 48px + clamp(92px,13vh,150px))}
+body:has(.today-bar) .fun-skip-hint{top:calc(env(safe-area-inset-top) + var(--today-bar-h,48px) + clamp(92px,13vh,150px))}
 @media (max-width:640px){.fun-skip-hint{top:calc(env(safe-area-inset-top) + 132px);bottom:auto}}
 /* TV 모드 일시정지: '다시 시작 (P)'를 멀리서도 읽히게. */
 html[data-tv-mode="on"] .fun-paused button{min-height:clamp(72px,10vh,110px);padding:0 clamp(28px,3vw,56px);font-size:clamp(24px,2.8vw,44px)}

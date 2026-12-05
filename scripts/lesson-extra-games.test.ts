@@ -81,7 +81,7 @@ test('parseRun: 다른 대표 게임 목록이 깨졌으면 읽지 않는다',()
 test("막대: 다른 대표 게임도 지금 단계로 보고, 시작한 활동에는 '건너뛰기' 없이 한 길(묻기)만 둔다",()=>{
  const bar=read('src/presentation/components/TodayLessonBar.tsx');
  assert.match(bar,/isStageGame\(run,playId\)/,'한 판 더로 연 게임도 지금 단계');
- assert.match(bar,/\{!started&&<button[^>]*today-bar-skip[^>]*onClick=\{\(\)=>step\('skipped'\)\}>건너뛰기/,'시작한 활동에는 건너뛰기를 감춘다');
+ assert.match(bar,/\{!started&&<button[^>]*today-bar-skip[^>]*onClick=\{\(\)=>step\('skipped'\)\}><span className="today-bar-word">이번엔 <\/span>건너뛰기/,'시작한 활동에는 건너뛰기를 감춘다');
  const lesson=read('src/presentation/TodayLesson.tsx');
  assert.match(lesson,/saveTodayRun\(addExtraMain\(run,g\.id\)\);navigate\(mainPath\(g\.id,teams\)\)/,'링크를 누를 때 수업에 적어 둔다');
  assert.match(lesson,/run\.extraMains\?\?\[\]\)\.map\(\(id,k\)=>[\s\S]{0,300}playId=\{bound\.extraPlays\?\.\[k\]\}/,'끝 화면에 반응 칸을 따로 둔다');
