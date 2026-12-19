@@ -33,8 +33,12 @@ html body .activity-card-more p.small,html body .activity-card-more p{font-size:
 /* 놀이 모음(/hub/extras) */
 html body .hub-page :is(.hub-curriculum,.hub-header p,.hub-header p button,.hub-summary p,.hub-summary strong,.hub-record-link,.hub-recommendations summary,.hub-footer,.hub-footer span){font-size:14px}
 html body .hub-page .text-\[13px\],html body .hub-page .text-\[12px\],html body .hub-page .text-\[11px\],html body .hub-page .text-xs{font-size:14px}
+/* 오늘의 추천 게임 카드: 어두운 화면용 반투명 바탕(bg-*-950/30)이 밝은 화면에서 회색으로 비쳐 보조 글씨 대비가 모자랐다(axe color-contrast). 밝은 화면에서는 종이색 바탕으로. */
+html[data-design=forest]:not(.dark-theme) body .hub-page :is([class~="bg-emerald-950/30"],[class~="bg-blue-950/30"],[class~="bg-purple-950/30"]){background-color:var(--ui-paper)!important}
 
 /* 3) 누르는 곳은 44px 이상 */
+/* 접는 칸 제목(summary) 기본값. 특이도 0이라 화면별 규칙이 정한 높이(44px 이상)가 그대로 이긴다. 화면 CSS를 아직 받지 않은 쪽에서도 44px. */
+:where(summary){min-height:44px}
 html body .hub-page .hub-tabs button{min-height:48px;font-size:16px}
 html body .hub-page .hub-record-link{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px}
 html body .hub-page :is(button,summary):not(.hub-tabs button){min-height:44px}

@@ -1,11 +1,21 @@
 import {useEffect,useRef,useState} from 'react';
 import {MAX_CLASS_NAME,DEFAULT_CLASS_ID,canAddClass,cleanClassName,currentClass} from '../../domain/classRoster';
 import {backupSummary} from '../../domain/classBackup';
-import {chooseClass,createClass,deleteClass,renameClassTo,useClassRoster} from '../../application/classRosterStore';
+import {chooseClass,createClass,deleteClass,renameClassTo,restoreClass,useClassRoster,type DeletedClass} from '../../application/classRosterStore';
+import {UNDO_SECONDS,UndoNotice} from './UndoNotice';
 import {applyBackup,downloadBackup,readBackupText} from '../../application/classBackupStore';
 import {cloudState,loadFromAccount,saveToAccount,type CloudState} from '../../application/classCloudStore';
 import {setAutoSync,useAutoSyncOn} from '../../application/cloudAutoSync';
 import './ClassSwitcher.css';
+
+/**
+ * 방금 지운 반(되돌리기용)과 되돌린 결과. 반을 지우면 지금 반이 바뀌어 화면(원정 지도 등)이 새로 그려지므로
+ * 컴포넌트 상태가 아니라 여기에 둔다. 되돌리기는 지운 때부터 UNDO_SECONDS 동안만 보인다.
+ */
+let lastDeleted:{token:DeletedClass;name:string;at:number}|null=null;
+let lastUndoNote:{text:string;at:number}|null=null;
+const undoLeft=()=>lastDeleted?UNDO_SECONDS-Math.floor((Date.now()-lastDeleted.at)/1000):0;
+const freshNote=()=>lastUndoNote&&Date.now()-lastUndoNote.at<10000?lastUndoNote.text:'';
 
 /**
  * 반 고르기 + 반 관리(추가·이름 바꾸기·지우기) + 기록 파일 보관·가져오기.
@@ -14,6 +24,9 @@ import './ClassSwitcher.css';
 export function ClassSwitcher({manage=true}:{manage?:boolean}){
  const roster=useClassRoster(),now=currentClass(roster);
  const [open,setOpen]=useState(false),[name,setName]=useState(''),[rename,setRename]=useState(''),[confirmDelete,setConfirmDelete]=useState(false);
+ // 반을 지운 직후 잠깐 되돌릴 수 있게 지운 반과 기록을 들고 있는다.
+ const [deleted,setDeleted]=useState(()=>undoLeft()>0?lastDeleted:null),[undoNote,setUndoNote]=useState(freshNote);
+ const closeUndo=()=>{lastDeleted=null;setDeleted(null);};
  const [pending,setPending]=useState<ReturnType<typeof readBackupText>>(null),[note,setNote]=useState('');
  const file=useRef<HTMLInputElement>(null);
  // 선생님 계정 보관: 관리 칸을 열 때 로그인 여부를 한 번 확인한다(로그인하지 않았으면 이 줄은 보이지 않는다).
@@ -47,8 +60,8 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    <div className="class-switcher-row"><label>지금 반 이름 바꾸기<input value={rename} maxLength={MAX_CLASS_NAME} onChange={e=>setRename(e.target.value)} data-class-rename/></label>
     <button type="button" onClick={()=>{renameClassTo(now.id,rename);setNote('반 이름을 바꿨어요.');}} disabled={!cleanClassName(rename)||cleanClassName(rename)===now.name}>이름 바꾸기</button>
     {now.id!==DEFAULT_CLASS_ID&&<button type="button" onClick={()=>setConfirmDelete(true)} data-class-delete>이 반 지우기</button>}</div>
-   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·원정 지도)을 모두 지울까요? 되돌릴 수 없어요.</p>
-    <button type="button" onClick={()=>setConfirmDelete(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{deleteClass(now.id);setConfirmDelete(false);setNote('반을 지웠어요.');}} data-class-delete-yes>네, 지워요</button></div>}
+   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·원정 지도)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
+    <button type="button" onClick={()=>setConfirmDelete(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{const token=deleteClass(now.id);setConfirmDelete(false);setNote('');lastUndoNote=null;setUndoNote('');lastDeleted=token?{token,name:now.name,at:Date.now()}:null;setDeleted(lastDeleted);}} data-class-delete-yes>네, 지워요</button></div>}
    <div className="class-switcher-row class-switcher-backup">
     <button type="button" onClick={()=>{downloadBackup();setNote('모든 반의 기록을 파일로 받았어요. 새 기기에서 ‘기록 파일 가져오기’로 이어 쓸 수 있어요.');}} data-class-backup>⬇ 기록 파일로 보관</button>
     <button type="button" onClick={()=>file.current?.click()} data-class-restore>⬆ 기록 파일 가져오기</button>
@@ -63,5 +76,7 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    {note&&<p className="class-switcher-note" role="status">{note}</p>}
    <p className="class-switcher-note">반 이름과 기록은 이 기기에 저장돼요{cloud?.status==='ready'?(autoOn?'. 기록이 바뀌면 선생님 계정에도 한 벌이 자동으로 보관돼요':'. ‘계정에 올리기’를 누를 때만 선생님 계정에 한 벌 보관돼요'):''}. 학생 이름이나 개인 기록은 담지 않아요.</p>
   </div>}
+  {deleted&&<UndoNotice key={deleted.at} seconds={Math.max(1,undoLeft())} message={`‘${deleted.name}’ 반을 지웠어요.`} onUndo={()=>{const r=restoreClass(deleted.token);lastUndoNote={text:r==='ok'?`‘${deleted.name}’ 반과 기록을 되살렸어요.`:r==='changed'?'그사이 반을 새로 만들거나 지워서 되돌릴 수 없어요.':'이 기기에 저장하지 못해 되돌리지 못했어요. 저장 공간을 확인해 주세요.',at:Date.now()};setUndoNote(lastUndoNote.text);}} onClose={closeUndo}/>}
+  {undoNote&&<p className="class-switcher-note class-switcher-undo-done" role="status" data-undo-done>{undoNote}</p>}
  </section>;
 }

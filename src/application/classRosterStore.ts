@@ -30,11 +30,27 @@ export function createClass(name:string){save(addClass(getRoster(),name,newId())
 export function renameClassTo(id:string,name:string){save(renameClass(getRoster(),id,name));}
 export function chooseClass(id:string){save(selectClass(getRoster(),id));}
 /** 반과 그 반의 기록을 함께 지운다. */
-export function deleteClass(id:string){
- const next=removeClass(getRoster(),id);
- if(next===getRoster())return;
- try{CLASS_DATA_KEYS.forEach(base=>window.localStorage.removeItem(classStorageKey(base,id)));}catch{/* 저장소를 못 쓰면 목록만 지운다 */}
+/** 반을 지운 직후 되돌리기에 쓰는 것: 지우기 전 반 목록, 지운 뒤 반 목록, 그 반의 기록 원문. */
+export interface DeletedClass {before:ClassRoster;after:string;data:[string,string|null][]}
+export function deleteClass(id:string):DeletedClass|null{
+ const before=getRoster(),next=removeClass(before,id);
+ if(next===before)return null;
+ const data:[string,string|null][]=[];
+ try{CLASS_DATA_KEYS.forEach(base=>{const key=classStorageKey(base,id);data.push([key,window.localStorage.getItem(key)]);window.localStorage.removeItem(key);});}catch{/* 저장소를 못 쓰면 목록만 지운다 */}
  save(next);
+ return {before,after:JSON.stringify(next),data};
+}
+/**
+ * 방금 지운 반과 그 반의 기록을 되살린다. 다른 반을 고른 것은 괜찮지만, 반 목록 자체가 바뀌었으면(새 반 추가 등)
+ * 덮어쓰지 않고 'changed'. 저장이 막혀 기록을 다 쓰지 못하면 쓴 것을 거두고 'storage'.
+ */
+export function restoreClass(token:DeletedClass):'ok'|'changed'|'storage'{
+ if(JSON.stringify(getRoster().classes)!==JSON.stringify((JSON.parse(token.after) as ClassRoster).classes))return 'changed';
+ const written:string[]=[];
+ try{token.data.forEach(([key,raw])=>{if(raw!==null){window.localStorage.setItem(key,raw);written.push(key);}});}
+ catch{try{written.forEach(key=>window.localStorage.removeItem(key));}catch{/* 지울 수도 없으면 둔다 */}return 'storage';}
+ save(token.before);
+ return 'ok';
 }
 /** 파일에서 가져온 반 목록으로 바꾼다. */
 export function replaceRoster(next:ClassRoster){cache=null;save(parseRoster(next));}

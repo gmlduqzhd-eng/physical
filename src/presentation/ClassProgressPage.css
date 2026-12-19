@@ -43,7 +43,7 @@
 .cp-table thead th:first-child{width:auto}
 .cp-table tbody th{font-weight:700;overflow-wrap:anywhere}
 .cp-rules{padding:10px 14px;border-radius:14px;border:1px solid rgba(148,163,184,.5)}
-.cp-rules summary{cursor:pointer;font-weight:800;min-height:32px}
+.cp-rules summary{cursor:pointer;font-weight:800;min-height:44px;padding-block:10px;box-sizing:border-box}
 .cp-rules ul{margin:6px 0 0;padding-left:1.2em;line-height:1.6}
 @media (max-width:480px){.cp-table thead th:not(:first-child),.cp-table td{width:3.6em;padding:8px 4px}}
 .cp-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 14px}

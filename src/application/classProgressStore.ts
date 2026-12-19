@@ -68,7 +68,21 @@ export function recordReasons(id:string,play:string,reasons:readonly ReasonId[],
  if(reasonsOf(next,play))removedReasons.delete(play);else removedReasons.add(play);
  write(next);
 }
-export function clearProgress(){clearedAt=Date.now();removedReasons.clear();write({...EMPTY_PROGRESS,plays:[],votes:[],reasons:[]});}
+/** 지우기 전 기록(되돌리기용). 어느 반의 것인지 저장 자리 이름을 함께 둔다. */
+export interface ProgressSnapshot {key:string;progress:ClassProgress;/** 지운 때(되돌리기 알림을 새로 띄우는 데 쓴다) */ at:number}
+/** 지금 반의 기록을 모두 지운다. 잠시 '되돌리기'를 할 수 있게 지우기 전 기록을 돌려준다. */
+export function clearProgress():ProgressSnapshot{const before={key:storageKey(),progress:readProgress(),at:Date.now()};clearedAt=Date.now();removedReasons.clear();write({...EMPTY_PROGRESS,plays:[],votes:[],reasons:[]});return before;}
+/**
+ * 방금 지운 기록을 되살린다. 지운 뒤 새로 생긴 기록(다른 탭·TV 화면의 판과 반응)은 그대로 두고 합친다.
+ * 그사이 반을 바꿨으면 다른 반에 덮어쓰지 않고 false.
+ */
+export function restoreProgress(snap:ProgressSnapshot):boolean{
+ if(snap.key!==storageKey())return false;
+ const since=readProgress();
+ clearedAt=0;removedReasons.clear();
+ write(mergeProgress(snap.progress,since));
+ return true;
+}
 
 // 반을 바꾸면 메모리에 든 앞 반 기록을 비우고, 새 반의 기록을 다시 읽게 알린다.
 onClassChange(()=>{memory=EMPTY_PROGRESS;saveFailed=false;clearedAt=0;removedReasons.clear();try{window.dispatchEvent(new Event(EVENT));}catch{/* 서버 렌더링 등 */}});

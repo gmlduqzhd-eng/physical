@@ -14,7 +14,7 @@
 .today-stage-no{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#e7e5e4;color:#1c1917}
 .today-stage-min{color:var(--muted,#57534e);font-weight:700;white-space:nowrap}
 .today-settings{border:1px solid var(--line,#d6d3d1);border-radius:14px;padding:10px 14px}
-.today-settings summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.today-settings summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .today-settings fieldset{border:0;margin:8px 0 0;padding:0}
 .today-settings legend{font-weight:700;margin-bottom:6px}
 .today-choice{display:flex;flex-wrap:wrap;gap:8px}

@@ -1,0 +1,6 @@
+/* 지운 직후의 '되돌리기' 알림. 글씨 14px 이상, 버튼 44px 이상.
+   버튼 모양은 화면별 'button' 규칙(.cp-reset button 등)과 CSS 순서에 따라 바뀌지 않게 속성 선택자로 한 단계 높인다. */
+.undo-notice{flex:1 1 100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0;padding:10px 14px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-line);background:var(--ui-tint);color:var(--ui-ink);font-size:15px;line-height:1.45}
+.undo-notice>span{flex:1 1 12rem}
+.undo-notice[data-undo-notice]>button[data-undo]{min-height:44px;min-width:44px;padding:6px 16px;border-radius:999px;border:2px solid var(--ui-action);background:var(--ui-paper);color:var(--ui-ink);font-size:15px;font-weight:800;cursor:pointer}
+.undo-notice[data-undo-notice]>button[data-undo]:hover,.undo-notice[data-undo-notice]>button[data-undo]:focus-visible{background:var(--ui-action);color:var(--ui-on-action)}

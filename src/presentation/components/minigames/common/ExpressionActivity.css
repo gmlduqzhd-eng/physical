@@ -35,7 +35,7 @@ html[data-design=forest] body .expression-activity [class*="bg-purple-"]:not(.ex
 .expression-cue{margin:0;font-weight:900;line-height:1.22;letter-spacing:-.01em;font-size:clamp(26px,3.6vw,46px);color:#fff;word-break:keep-all;overflow-wrap:anywhere}
 .expression-now-paused{margin-top:10px;font-weight:700;color:#fde68a}
 .expression-now-detail{margin-top:12px;font-size:15px;line-height:1.6;color:#cbd5e1}
-.expression-now-detail summary{cursor:pointer;font-weight:700;color:#d8b4fe;min-height:36px;display:flex;align-items:center}
+.expression-now-detail summary{cursor:pointer;font-weight:700;color:#d8b4fe;min-height:44px;display:flex;align-items:center}
 .expression-now-detail p{margin:.35em 0}
 .expression-settings{border-radius:18px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.6);padding:10px 14px;color:#cbd5e1}
 .expression-settings>summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
