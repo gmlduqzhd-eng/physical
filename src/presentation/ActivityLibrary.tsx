@@ -42,7 +42,10 @@ function soloGear(g:Pick<GameDef,'type'|'equipment'>):string|undefined{
 function ActivityDetails({game:g,solo}:{game:GameDef;solo:boolean}){
  // 혼자 하기(/solo)에서는 팀 TV 게임으로 이어 주지 않는다.
  const d=activityDetail(g),merged=solo?undefined:mergedInto(g.type);
- return <details><summary>규칙·안전·교육과정 보기</summary>
+ // 관리자 점검 기록은 펼쳤을 때만 확인한다. 목록의 모든 카드가 처음부터 자료 지문(해시)을 계산하고
+ // 서버 연결 모듈을 내려받던 것을 줄인다. 한 번 펼치면 접어도 그대로 둔다.
+ const [opened,setOpened]=useState(false);
+ return <details onToggle={e=>{if(e.currentTarget.open)setOpened(true);}}><summary>규칙·안전·교육과정 보기</summary>
   <section className="activity-detail" aria-label={`${g.name} 규칙과 준비`}>
    {merged&&<p className="activity-merged" data-merged-into={merged.type}>이 놀이는 <Link to={`${solo?'/solo/play/':'/play/'}${merged.type}`}>{merged.emoji} {merged.name}</Link>의 규칙 카드로도 할 수 있어요.</p>}
    <h4>규칙</h4><ol>{d.rules.map(r=><li key={r}>{r}</li>)}</ol>
@@ -52,7 +55,7 @@ function ActivityDetails({game:g,solo}:{game:GameDef;solo:boolean}){
   </section>
   {!solo&&<TeacherGuidePanel game={g}/>}
   <p className="small">{g.grades.map(gradeLabel).join(' · ')} / {g.devices.join(' · ')}</p>
-  <ActivityReviewRecord game={g}/>
+  {opened&&<ActivityReviewRecord game={g}/>}
  </details>;
 }
 

@@ -14,7 +14,7 @@
 .flow.activity-tools-scope label{font-size:14px;color:var(--forest-accent, #52634a);font-weight:700}
 .flow.activity-tools-scope :is(input:not([type=checkbox]):not([type=radio]),select){background:var(--forest-paper, #fffefa);color:var(--forest-ink, #354239);border:1px solid var(--forest-line, #cbd1bf);border-radius:13px;font-size:16px;min-height:50px}
 .flow.activity-tools-scope details{border:1px solid var(--forest-line, #e0dfd3);background:var(--forest-paper, #fffefa);border-radius:15px;padding:16px 18px}
-.flow.activity-tools-scope summary{font-size:14px;line-height:1.6;color:var(--forest-accent, #52634a);min-height:24px}
+.flow.activity-tools-scope summary{font-size:14px;line-height:1.6;color:var(--forest-accent, #52634a);min-height:44px;padding-block:10px;box-sizing:border-box}
 .flow.activity-tools-scope .grid.three{gap:22px;align-items:start}
 .flow.activity-tools-scope .catalog-card{background:var(--forest-paper, #fffefa);border:1px solid var(--forest-line, #e4ded2);border-radius:23px;padding:25px;gap:0;box-shadow:0 5px 20px #35423904}
 .flow.activity-tools-scope .catalog-card:hover{border-color:var(--forest-line, #aab89d);box-shadow:0 8px 28px #3542390a}
@@ -128,7 +128,7 @@ html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-card-
  .flow.activity-tools-scope .activity-fit label.activity-fit-search{flex:1 1 260px}
  .flow.activity-tools-scope .activity-fit :is(select,input){min-height:44px;margin:0}
  html[data-design] .flow.activity-tools-scope details.activity-filter-more{margin:6px 0 0;padding:0 14px}
- .flow.activity-tools-scope .activity-filter-more>summary{min-height:36px}
+ .flow.activity-tools-scope .activity-filter-more>summary{min-height:44px}
  .flow.activity-tools-scope .inline-title{margin:8px 0 8px !important}
  .flow.activity-tools-scope .inline-title h2{font-size:19px;margin:0}
  .flow.activity-tools-scope .inline-title{margin:4px 0 6px !important}

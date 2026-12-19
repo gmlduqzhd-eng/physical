@@ -2,7 +2,8 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {ExportMenu} from './components/ExportMenu';
-import {clearProgress,progressSaveFailed,useClassProgress} from '../application/classProgressStore';
+import {clearProgress,progressSaveFailed,restoreProgress,useClassProgress,type ProgressSnapshot} from '../application/classProgressStore';
+import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
 import {REASONS,REASON_EXPORT_HEADERS,REASON_HINTS,MIN_REASON_COUNT,archiveCandidates,classBadges,featuredCandidates,mapView,reactionRows,reasonExportRows,reasonRows,shareSummary,topProblems,weekCompare,SUGGESTION_RULES,type ReactionRow} from '../domain/classProgress';
 import {GAMES} from '../domain/gamesData';
 import {isFeatured} from '../domain/featuredGames';
@@ -42,6 +43,8 @@ export function ClassProgressPage(){
  // 복사가 막힌 기기(학교 PC·일부 태블릿): 요약 글을 칸에 보여 주고 전체 선택해 두어 손으로 복사하게 한다.
  const [fallbackOpen,setFallbackOpen]=useState(false);
  const [confirm,setConfirm]=useState(false);
+ // '모두 지우기' 직후 잠깐 되돌릴 수 있게 지우기 전 기록을 들고 있는다.
+ const [undo,setUndo]=useState<ProgressSnapshot|null>(null),[undoNote,setUndoNote]=useState('');
  const rows=useMemo(()=>reactionRows(progress),[progress]);
  const archive=archiveCandidates(rows,isFeatured),promote=featuredCandidates(rows,isFeatured);
  const map=mapView(progress),week=weekCompare(progress,Date.now()),badges=classBadges(progress);
@@ -126,7 +129,9 @@ export function ClassProgressPage(){
    </>}
    <div className="cp-reset">
     {!confirm?<button type="button" onClick={()=>setConfirm(true)} disabled={!progress.plays.length&&!progress.votes.length}>기록 처음으로</button>
-     :<p role="alert">이 기기에 남은 반응과 지도 기록을 모두 지울까요? <button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button> <button type="button" className="cp-danger" onClick={()=>{clearProgress();setConfirm(false);}}>모두 지우기</button></p>}
+     :<p role="alert">이 기기에 남은 반응과 지도 기록을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요. <button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button> <button type="button" className="cp-danger" onClick={()=>{setUndo(clearProgress());setUndoNote('');setConfirm(false);}}>모두 지우기</button></p>}
+    {undo&&<UndoNotice key={undo.at} message="기록을 모두 지웠어요." onUndo={()=>setUndoNote(restoreProgress(undo)?'지운 기록을 되살렸어요.':'반을 바꿔서 되돌릴 수 없어요.')} onClose={()=>setUndo(null)}/>}
+    {undoNote&&<p role="status" data-undo-done>{undoNote}</p>}
    </div>
   </section>
  </FlowShell>;

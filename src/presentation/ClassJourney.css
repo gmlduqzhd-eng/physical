@@ -9,3 +9,5 @@
 .journey-arrival{padding:20px;border:2px solid var(--forest-accent);border-radius:22px;background:var(--forest-tint);margin:16px 0}.journey-arrival h2{margin:6px 0;font-size:clamp(24px,3.6vw,38px)}
 .play-experiences .journey-go{min-height:58px;font-size:19px;padding:12px 26px}
 @media(prefers-reduced-motion:no-preference){.journey-island[data-state=sailing] .journey-icon{animation:journey-bob 2.4s ease-in-out infinite}@keyframes journey-bob{50%{transform:translateY(-5px) rotate(4deg)}}}
+/* 도장을 이 기기에 저장하지 못했을 때의 알림(색은 토큰만). */
+.journey-save-warning{margin:10px 0;padding:10px 14px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-danger);background:var(--ui-paper);color:var(--ui-ink);font-size:15px;font-weight:700;line-height:1.5}

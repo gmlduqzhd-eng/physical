@@ -128,6 +128,8 @@ function fakeServer() {
     auto.payload = { ...auto.payload, classes: [{ ...auto.payload.classes[0], journey: [{ kind: 'play', date: '2026-10-01' }] }] }; auto.updatedAt = '2026-11-20T01:00:00.000Z';
     // 화면을 떠나면 계정의 기록을 읽어 비교한다. 그 읽기 요청이 끝난 뒤에 '덮어쓰지 않았다'를 확인한다.
     const readsBefore = auto.recordCalls.length;
+    // 바로 앞 도장과 0.8초(두 번 탭 막기, STAMP_GAP_MS) 넘게 띄워 찍는다.
+    await p.waitForTimeout(900);
     await p.click('.journey-go'); await hide(p);
     for (let i = 0; i < 50 && auto.recordCalls.length === readsBefore; i++) await p.waitForTimeout(100);
     assert.ok(auto.recordCalls.length > readsBefore, 'the account was read before deciding'); await p.waitForLoadState('networkidle');

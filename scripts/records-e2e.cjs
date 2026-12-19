@@ -55,7 +55,8 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
       await p.reload({ waitUntil: 'networkidle' });
       await p.click('.class-switcher-toggle'); await p.fill('[data-class-new]', '6학년 1반'); await p.click('[data-class-add]');
       await p.waitForFunction(() => document.querySelector('h1').textContent === '6학년 1반 원정 지도');
-      await p.click('.journey-go'); await p.click('.journey-go');
+      // 두 번 탭 막기(STAMP_GAP_MS=800ms)보다 뒤에 두 번째 도장을 찍는다(같은 날 두 번 수업한 경우).
+      await p.click('.journey-go'); await p.waitForTimeout(900); await p.click('.journey-go');
       await openPanel(p);
       const [download] = await Promise.all([p.waitForEvent('download'), p.click('[data-class-backup]')]);
       const file = path.join(tmp, 'backup.json'); await download.saveAs(file);
