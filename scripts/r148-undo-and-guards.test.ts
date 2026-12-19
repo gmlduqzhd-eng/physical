@@ -190,8 +190,16 @@ test('기록 파일 가져오기: 깨진 파일·남의 파일·새 버전·너�
   const file = JSON.stringify({ kind: BACKUP_KIND, version: 1, savedAt: '2026-12-19T00:00:00Z', current: 'default', classes: [{ id: 'default', name: '우리 반', progress: { version: 2, plays: [{ id: 'sig-boss-raid', at: 5_000, play: 'p-file' }], votes: [], reasons: [] }, journey: [] }] });
   const parsed = b.readBackupText(file)!;
   assert.ok(parsed);
-  assert.equal(b.applyBackup(parsed), true);
-  const once = JSON.stringify([...store.entries()].sort());
-  assert.equal(b.applyBackup(b.readBackupText(file)!), true);
-  assert.equal(JSON.stringify([...store.entries()].filter(([k]) => k !== 'physical_backup_mark_v1').sort()), JSON.stringify(JSON.parse(once).filter(([k]: [string]) => k !== 'physical_backup_mark_v1')));
+  // 시계를 고정해 백업 시각 표시까지 포함한 저장소 전체가 똑같아야 한다(밀리초가 바뀌어도 흔들리지 않게).
+  const realNow = Date.now;
+  Date.now = () => 1_797_652_410_000;
+  try {
+    assert.equal(b.applyBackup(parsed), true);
+    const once = JSON.stringify([...store.entries()].sort());
+    assert.ok(once.includes('physical_class_backup_mark_v1'));
+    assert.equal(b.applyBackup(b.readBackupText(file)!), true);
+    assert.equal(JSON.stringify([...store.entries()].sort()), once);
+  } finally {
+    Date.now = realNow;
+  }
 });
