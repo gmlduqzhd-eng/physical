@@ -1,3 +1,5 @@
+import {MoveFigures} from '../../MoveFigure';
+import {moveHint} from '../../../../domain/moveFigures';
 import {useCallback,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
 import {sfxPop,sfxWhistle,sfxCountdown,unlockAudio} from '../../../../application/soundEffects';
@@ -132,6 +134,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000));
  const big=stopped?'멈춤':phase==='countdown'?String(left):phase==='brief'?view.brief:cue;
  const running=['brief','active'].includes(phase);
+ const classHint=moveHint(cue);
  // 판·사다리·큰 숫자처럼 그림이 함께 나오는 놀이는 큰 글씨를 줄여 한 화면에 다 들어가게 한다.
  const board=['phone-play-101','phone-play-104','phone-play-105'].includes(p.id);
  // 남은 시간은 머리글의 같은 자리에 늘 보인다(신호 칸이 길어져도 가려지지 않게).
@@ -156,7 +159,8 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
    {phase==='active'&&!stopped&&p.id==='phone-play-101'&&<GroupNumber cue={cue}/>}
    {phase==='countdown'&&!stopped
     ?<div className="pc-countdown" data-countdown={left}><span className="pc-countdown-ring" style={{'--pc-count-ratio':String(duration>0?Math.max(0,Math.min(1,1-elapsed/duration)):0)} as CSSProperties}><b>{left}</b></span><span className="pc-countdown-label">초 뒤 시작</span></div>
-    :<strong className="pc-cue" data-length={big.length>44?'long':big.length>20?'medium':'short'}>{big}</strong>}
+    :<>{!stopped&&!seated&&!board&&(phase==='active'||(phase==='brief'&&view.memory))&&<MoveFigures text={big} size={180} className="pc-move-figure"/>}<strong className="pc-cue" data-length={big.length>44?'long':big.length>20?'medium':'short'}>{big}</strong></>}
+   {phase==='active'&&!stopped&&!seated&&classHint&&classHint!==ruleLine&&<p className="pc-move-hint" data-move-hint>몸으로: {classHint}</p>}
    {running&&!stopped&&<p className="pc-rule">{phase==='brief'&&view.memory?'이 순서를 기억해요':ruleLine}</p>}
    {(running||phase==='countdown')&&shownSequence.length>0&&<ol className="pc-sequence" aria-label={phase==='active'?'기억할 순서':'먼저 이 순서를 기억해요'}>{shownSequence.map((c,i)=><li key={i} data-now={phase==='active'&&i===step||undefined}>{c}</li>)}</ol>}
    {phase==='brief'&&view.plan&&<p className="pc-plan">👍 좋은 방법 · {view.plan}</p>}

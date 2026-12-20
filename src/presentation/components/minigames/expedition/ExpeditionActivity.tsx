@@ -12,6 +12,7 @@ import type {GameResultDetails} from '../../../../domain/gameResultDetails';
 import {useVoiceCoach} from '../../../../application/useVoiceCoach';
 import {useAudio} from '../../../../application/useAudio';
 import {ExpeditionDemo} from './ExpeditionDemo';
+import {ActivityMoveFigure} from '../../MoveFigure';
 import './ExpeditionActivity.css';
 import '../common/GameWordCue.css';
 import {stickyTopBottom} from '../../../stickyTop';
@@ -146,6 +147,7 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
       {phase==='active'&&<>
         {plan.wordCue&&<div className="expedition-signal expedition-now expedition-word"><p className="expedition-word-rule">이번 규칙: <b>{plan.wordCue.rule}</b></p><strong className="game-word-cue" data-game-color="expedition-word" style={{color:plan.wordCue.color}}>{plan.wordCue.text}</strong></div>}
         <div className="expedition-signal expedition-now" role="status" aria-live="polite">
+          {!paused&&!plan.wordCue&&!alternative&&<ActivityMoveFigure text={current.beats?current.beats[beat]:current.title} size={compact?84:110} className="expedition-move-figure"/>}
           {current.beats?<strong className="expedition-beat expedition-big">{current.beats[beat]}{alternative&&' (쉬운 동작: 양팔 번갈아)'}</strong>:plan.wordCue?null:<h3 className="expedition-big">{current.title}</h3>}
           {current.reveal&&current.seconds-seconds>=current.reveal.after&&<strong className="expedition-big expedition-reveal">{current.reveal.text}</strong>}
           <p>{current.hint??current.instruction}</p>{alternative&&<small>쉬운 동작: {game.alternative}</small>}
