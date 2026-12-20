@@ -12,7 +12,9 @@ import {phoneTeamMotion,phoneRoles,phoneRoundCues,phoneStrategies,phoneNextHint,
 import {phoneFillOptions,phoneMemoryTask,phoneRoundCheck,phoneObservation,phoneScenario,phoneBundle} from '../../../../domain/phoneTaskRules';
 import {PhonePlayIcon} from '../../PhonePlayIcon';
 import {PhonePlayClass} from './PhonePlayClass';
-import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,deviceRuleLine} from '../../../../domain/phoneClassMode';
+import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,deviceMemorySignals,deviceRuleLine} from '../../../../domain/phoneClassMode';
+import {moveHint} from '../../../../domain/moveFigures';
+import {MoveFigures} from '../../MoveFigure';
 import {MovementBingoBoard,PhoneRuleCard} from './PhonePlayClass';
 import {useReportLessonActivity} from '../../todayLessonActivity';
 import {adaptClassicPlay,fitGroupCues,isClassicPlay} from '../../../../domain/phonePlayClassicsMode';
@@ -43,12 +45,19 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로 돌�
   release:()=>setPaused(false)});
  const memory=phoneMemoryTask(p,round,level==='쉬운 방법',level==='추가 도전',fill),observation=phoneObservation(p),roundCheck=phoneRoundCheck(p,round);
  // 숫자 모둠 만들기는 함께하는 인원보다 큰 모둠 신호를 내지 않는다.
- const sequence=fitGroupCues(p,p.kind==='memory'?(p.id==='phone-play-033'?memory.expected:memory.base):phoneSequence(p,round,level==='쉬운 방법',level==='추가 도전'),players),activeCues=fitGroupCues(p,phoneRoundCues(p,round,level,created,strategy),players);
+ const sequence=fitGroupCues(p,p.kind==='memory'?(p.id==='phone-play-033'?memory.expected:memory.base):phoneSequence(p,round,level==='쉬운 방법',level==='추가 도전'),players);
+ // 기억 놀이는 반 전체 진행과 같은 신호를 쓴다(기본·쉬운 방법은 동작을 크게 보여 주고, 추가 도전만 '1번째 동작!'처럼 가린다).
+ const memorySignals=p.kind==='memory'&&p.id!=='phone-play-003'&&!seated&&strategy!=='seated'?deviceMemorySignals(p,round,level):null;
+ const activeCues=memorySignals?memorySignals.cues:fitGroupCues(p,phoneRoundCues(p,round,level,created,strategy),players);
  const duration=phase==='countdown'?4000:practice?8000:p.kind==='estimate'?60000:Math.max(p.seconds*1000,activeCues.length*6000*pace);
  const cueIndex=Math.floor(elapsed/(6000*pace)),cue=activeCues[cueIndex%activeCues.length];
  const leader=(round+cueIndex)%players+1;
  // 2026-11에 더한 놀이(101~106)는 모둠 놀이여도 과제 신호를 차례로 보여 준다.
  const displayCue=seated?p.seated:p.kind==='team'&&!isClassicPlay(p.id)?(p.id==='phone-play-008'?phoneRoles(p,players,round).map(r=>`${r.seat}번 ${r.role}`).join(' · '):phoneTeamMotion(p,round)):cue;
+ // 큰 신호: 기억 놀이는 지금 할 동작(또는 가린 차례), 006 빠진 동작·003 메아리는 놀이 규칙대로.
+ const bigCue=seated?p.seated:memorySignals?memorySignals.cues[cueIndex%memorySignals.cues.length]:p.kind==='memory'?'새 신호: '+sequence[cueIndex%sequence.length]+' · 앞 신호의 동작을 해요':p.kind==='estimate'?'걸음으로 시간을 가늠해요':displayCue;
+ const ruleLine=memorySignals?memorySignals.rules[cueIndex%memorySignals.rules.length]:deviceRuleLine(p,round,activeCues,cueIndex,level);
+ const hint=moveHint(bigCue);
  const options=phoneStrategies(p,round);
  const roles=phoneRoles(p,players,round,created,seated);
  // 관찰 놀이의 '활동 전 느낌'은 고르지 않아도 시작할 수 있다. 빈 박자는 고르지 않으면 첫 동작을 쓴다.
@@ -83,9 +92,9 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로 돌�
  useEffect(()=>{
   if(phase!=='active'||paused||classroomPaused||document.hidden)return;
   if(sound)sfxTap();
-  if(voice&&p.kind!=='memory'&&p.kind!=='estimate'&&window.speechSynthesis){const text=new SpeechSynthesisUtterance(displayCue+(seated?' 앉은 대안으로 해요.':''));text.lang='ko-KR';window.speechSynthesis.cancel();window.speechSynthesis.speak(text);}
+  if(voice&&(p.kind!=='memory'||memorySignals)&&p.kind!=='estimate'&&window.speechSynthesis){const text=new SpeechSynthesisUtterance(bigCue+(seated?' 앉은 대안으로 해요.':''));text.lang='ko-KR';window.speechSynthesis.cancel();window.speechSynthesis.speak(text);}
   return()=>window.speechSynthesis?.cancel();
- },[phase,paused,voice,sound,p.kind,displayCue,cueIndex,seated,classroomPaused]);
+ },[phase,paused,voice,sound,p.kind,bigCue,memorySignals,cueIndex,seated,classroomPaused]);
  const resetRecord=()=>{setMoved(false);setChecked(false);setParticipants([]);setAnswer([]);setCount('');setQuick(false);setAfter('');setComparison('');setIndividual([]);setRawCount('');};
  const start=(isPractice:boolean)=>{
   if(transition.current||!decisionReady)return;transition.current=true;unlockAudio();resetRecord();setPractice(isPractice);setElapsed(0);setPaused(false);setPhase('countdown');queueMicrotask(()=>{transition.current=false;});
@@ -147,7 +156,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로 돌�
   </>}
   {phase==='plan'&&<>
    <h2>{p.rounds[round]}</h2>{!solo&&nextHint&&<p className="pp-notice">앞 과제에서 이어가기 · {nextHint}</p>}{/* 혼자일 때는 규칙을 첫 화면(또는 코스 미션 카드)에서 이미 읽었다: 방법을 바꿨을 때만 다시 보여 준다. */}{!compact&&!(solo&&!seated&&level==='기본 방법')&&<p>{seated?p.seated:level==='쉬운 방법'?p.easy:level==='추가 도전'?p.hard:p.rules.join(' ')}</p>}
-   <section className="pp-panel"><h3>{p.kind==='memory'?'기억할 동작 순서':'이번에 할 동작'}</h3><ol>{sequence.map((c,i)=><li key={i}>{c}</li>)}</ol>{(!solo||p.kind==='memory')&&<p>{p.kind==='memory'?memory.rule:roundCheck}</p>}{p.kind==='estimate'&&<strong>목표: {phoneTarget(round)}초 · 먼저 멈춘 뒤 버튼을 눌러요.</strong>}{players>1&&<p>함께할 {players}명 모두 실제로 움직여요. 먼저 이끄는 사람은 {round%players+1}번이며, {(6*pace).toFixed(1)}초마다 이끄는 사람이 다음 번호로 바뀌어요. 마지막 번호 다음에는 1번으로 돌아와요.</p>}</section>
+   <section className="pp-panel"><h3>{p.kind==='memory'?'기억할 동작 순서':'이번에 할 동작'}</h3><ol className="pp-move-list" data-move-list>{sequence.map((c,i)=><li key={i}><span className="pp-move-no" aria-hidden="true">{i+1}.</span><MoveFigures text={c} size={36}/><span>{c}</span></li>)}</ol>{(!solo||p.kind==='memory')&&<p>{p.kind==='memory'?memory.rule:roundCheck}</p>}{p.kind==='estimate'&&<strong>목표: {phoneTarget(round)}초 · 먼저 멈춘 뒤 버튼을 눌러요.</strong>}{players>1&&<p>함께할 {players}명 모두 실제로 움직여요. 먼저 이끄는 사람은 {round%players+1}번이며, {(6*pace).toFixed(1)}초마다 이끄는 사람이 다음 번호로 바뀌어요. 마지막 번호 다음에는 1번으로 돌아와요.</p>}</section>
    {players>1&&<section className="pp-panel"><h3>이번 과제의 자리별 동작·신호</h3><div className="activity-role-cards">{roles.map(r=><p key={r.seat}><strong>{r.seat}번 자리</strong>{r.role}</p>)}</div><p>실명 대신 이 놀이 안의 자리 번호예요. 과제가 바뀌면 담당도 바뀌며 모두 몸으로 참여해요.</p></section>}
    {!solo&&planChoices}
    {!solo&&<p>기기는 활동 구역 밖에 놓고 시작해요.{!rehearsed&&' 처음이면 8초 연습(점수 없음)을 먼저 해도 돼요.'}</p>}
@@ -162,9 +171,11 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로 돌�
   {(phase==='countdown'||phase==='active')&&<>
    <div className="pp-signal" role="status" aria-live={phase==='countdown'?'polite':'off'}>
     <p>{paused?'잠깐 쉬고 있어요':phase==='countdown'?'기기를 내려놓고 주변을 확인해요':p.rounds[round]}</p>
-    <strong>{paused?'일시정지':phase==='countdown'?Math.max(1,Math.ceil((duration-elapsed)/1000)):p.kind==='memory'?(p.id==='phone-play-006'?memory.shown[cueIndex%memory.shown.length]:p.id==='phone-play-003'?'새 신호: '+sequence[cueIndex%sequence.length]+' · 앞 신호의 동작을 해요':memory.rule):p.kind==='estimate'?'걸음으로 시간을 가늠해요':displayCue}</strong>
+    {phase==='active'&&!paused&&!seated&&<MoveFigures text={bigCue} size={compact?96:132} className="pp-move-figure"/>}
+    <strong>{paused?'일시정지':phase==='countdown'?Math.max(1,Math.ceil((duration-elapsed)/1000)):bigCue}</strong>
     <p>{phase==='active'&&p.kind!=='estimate'?`${Math.ceil((duration-elapsed)/1000)}초 남음`:phase==='active'?'시간 표시는 가렸어요.':'4초 뒤 시작해요.'}</p>
-   {phase==='active'&&!seated&&<p className="pp-rule-line">{deviceRuleLine(p,round,activeCues,cueIndex,level)}</p>}
+   {phase==='active'&&!seated&&hint&&hint!==ruleLine&&<p className="pp-move-hint" data-move-hint>몸으로: {hint}</p>}
+   {phase==='active'&&!seated&&<p className="pp-rule-line">{ruleLine}</p>}
    </div>{phase==='active'&&p.id==='phone-play-105'&&!seated&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}{!compact&&<p>{seated?p.seated:p.goal}</p>}
    {phase==='active'&&players>1&&<p data-phone-leader={leader}>지금 이끄는 사람: {leader}번 · 다른 친구도 자기 공간에서 함께 움직여요.</p>}
    {phase==='active'&&p.kind==='estimate'&&!practice&&<button className="pp-primary" disabled={paused||elapsed<1000} onClick={()=>{setPhase('record');window.speechSynthesis?.cancel();}}>멈췄어요 · 시간 확인</button>}

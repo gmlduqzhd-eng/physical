@@ -11,6 +11,7 @@ import type { GameResultDetails } from '../../../../domain/gameResultDetails';
 import { sfxTap, unlockAudio } from '../../../../application/soundEffects';
 import './MovementQuest.css';
 import {ActivityDemo} from './ActivityDemo';
+import {ActivityMoveFigure} from '../../MoveFigure';
 import {ActivityProgress} from './ActivityProgress';
 import './GameWordCue.css';
 import {memoryTile,questCueView} from '../../../../domain/questCueView';
@@ -187,6 +188,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
         :paused?<><p>잠깐 쉬고 있어요</p><strong className="mq-focus-cue">일시정지</strong></>
         :<>{(view.icon||view.badge)&&<p className="mq-focus-icon" aria-hidden="true">{view.icon}{view.badge&&<b>{view.badge}</b>}</p>}
           {gameId==='breath-pacer-478'&&<span className="mq-breath-circle" aria-hidden="true" data-breath={/들이/.test(cue)?'in':/내쉬/.test(cue)?'out':'loop'}/>}
+          {!settings.seated&&<ActivityMoveFigure text={cue} size={110} className="mq-move-figure"/>}
           <strong className="mq-focus-cue">{cue}</strong></>}
         {plan.stimulus&&phase==='active'&&<p className="mq-focus-stimulus">{plan.stimulus.rule}: <strong className="game-word-cue" data-game-color="movement-word" style={{color:plan.stimulus.color}}>{plan.stimulus.text}</strong></p>}
         <span className="mq-focus-time">{phase === 'active' ? plan.timing && !rehearsal ? '시간 표시는 가려져 있어요' : `${Math.max(0, Math.ceil((duration - activeMs) / 1000))}초 남음` : '주변을 확인해요'}</span>

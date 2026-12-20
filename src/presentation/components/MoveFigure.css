@@ -1,0 +1,33 @@
+/* 신호 옆 동작 그림. 색은 글자색을 따르고 길·화살표만 강조색을 쓴다. */
+.move-figures{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px 14px;margin:4px auto 8px;max-width:100%}
+.move-figures figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0;max-width:140px}
+.move-figures figcaption{font-size:14px;font-weight:700;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.move-figure{display:block;max-width:100%;height:auto;overflow:visible}
+.move-figure .mf-path{stroke:var(--ui-action,currentColor);stroke-width:3.5}
+.move-figure .mf-path path,.move-figure .mf-path polyline,.move-figure .mf-path circle{fill:none}
+.move-figure .mf-foot path{fill:currentColor;stroke:none}
+.move-figure .mf-foot .mf-leg{fill:none;stroke:currentColor;stroke-width:6}
+.move-figure .mf-ghost path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-dasharray:4 4;opacity:.65}
+.move-figure .mf-dot{fill:var(--ui-action,currentColor);stroke:none}
+.move-figure .mf-ground{stroke:currentColor;stroke-width:3;opacity:.5}
+.move-figure text{fill:currentColor;stroke:none;font-weight:800;font-family:inherit}
+.move-figure .mf-foot-label,.move-figure .mf-side{font-size:14px}
+.move-figure .mf-step{font-size:15px;fill:var(--ui-action,currentColor)}
+.pp-move-list .move-figure text{display:none}
+/* 시작 전 동작 목록: 작은 그림을 글 왼쪽에 */
+.pp-move-list{list-style:none;padding-left:0}
+.pp-move-list li{display:flex;align-items:center;gap:10px;min-height:48px;margin:0}
+.pp-move-list .move-figures{margin:0;flex:0 0 auto}
+.pp-move-list .move-figures figcaption{display:none}
+.pp-move-list .pp-move-no{font-weight:800;min-width:1.6em}
+/* 큰 신호 안의 그림과 '몸으로:' 풀이 */
+.pp-signal .pp-move-figure{margin:0 auto 4px}
+.pp-signal .pp-move-hint{font-size:clamp(17px,3.6vw,24px);font-weight:750;margin:4px 0 0}
+.phone-class .pc-move-figure{margin:0 auto}
+.phone-class .pc-move-figure .move-figure{width:clamp(96px,18vh,220px);height:auto}
+.phone-class .pc-move-figure figcaption{font-size:clamp(14px,1.8vw,22px)}
+.phone-class .pc-move-hint{font-size:clamp(17px,2.4vw,30px);font-weight:750;margin:0 0 8px}
+/* 신호등처럼 신호 칸에 색이 깔리면 강조색 화살표가 묻힌다: 글자색을 그대로 쓴다. */
+.mq-focus-signal[data-cue-tone] .move-figure .mf-path{stroke:currentColor}
+.mq-focus-signal[data-cue-tone] .move-figure .mf-dot{fill:currentColor}
+.mq-move-figure,.expedition-move-figure{margin:0 auto 4px}

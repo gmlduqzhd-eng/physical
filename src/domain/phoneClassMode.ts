@@ -97,6 +97,14 @@ function memoryView(play:PhonePlay,round:number,easy:boolean,hard:boolean,rule:s
  return {reveal:base,sequence:hide(base),cues:base.map((c,i)=>hard?`${i+1}번째 동작!`:c),steps:base.map((_,i)=>i),rules:base.map(c=>play.meanings?.[c]?`뜻: ${play.meanings[c]}`:rule)};
 }
 /**
+ * 기기 1대 진행의 기억 놀이 신호. 반 전체 진행과 같은 순서를 쓴다(기본·쉬운 방법은 동작을 보여 주고, 추가 도전만 '1번째 동작!'처럼 가린다).
+ * 예전에는 기기 진행에서 동작 대신 과제 이름만 크게 나와, 폰을 내려놓은 뒤에는 무엇을 할지 알 수 없었다. 한 박자 늦은 메아리(003)는 따로 처리한다.
+ */
+export function deviceMemorySignals(play:PhonePlay,round:number,level:string){
+ const r=Math.min(round,play.rounds.length-1),m=memoryView(play,round,level==='쉬운 방법',level==='추가 도전',classRuleLine(play,r));
+ return {cues:m.cues,rules:m.rules,steps:m.steps,total:m.sequence.length};
+}
+/**
  * 기기 1대 진행에서 큰 신호 아래에 보일 규칙 한 줄. 반 전체 진행과 같은 줄을 쓴다.
  * 새와 나무처럼 뜻이 바뀌는 놀이는 지금까지 나온 신호를 따라 지금의 뜻을 보여 준다.
  */
