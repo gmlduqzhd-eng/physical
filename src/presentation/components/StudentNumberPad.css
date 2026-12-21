@@ -34,3 +34,5 @@
 @media (max-width:480px){.snp-grid{max-height:min(46dvh,440px)}}
 /* QR 입장(/join) 머리말 부제도 14px 이상으로(학생 화면에만). */
 .flow:has(.icon-toolbar-student) .activity-brand .forest-brand-name small{font-size:14px}
+/* 1~30번은 한 번에 다 보인다(칸 안 스크롤로 26~30번 줄이 반쯤 잘려 자기 번호를 못 찾는 일이 없게). 31번부터 펼쳤을 때만 칸 안에서 스크롤한다. */
+.snp-grid:not([data-more]){max-height:none;overflow:visible}

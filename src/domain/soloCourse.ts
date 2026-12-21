@@ -1,6 +1,7 @@
 import {PHONE_PLAYS,PHONE_PLAY_BY_ID,type PhonePlay} from './phonePlayCatalog';
 import type {SoloLevel} from './soloStamps';
 import {isUnderstandingActivity} from './activityShelves';
+import type {MoveFigure} from './moveFigures';
 
 /**
  * 오늘의 5분 코스(혼자 해 보기): 준비운동 1분 → 오늘의 미션(준비물 없는 혼자 놀이 한 개) → 숨 고르기 30초.
@@ -16,11 +17,12 @@ export const SOLO_MISSIONS:readonly PhonePlay[]=PHONE_PLAYS.filter(p=>p.players=
 const MISSION_IDS=new Set(SOLO_MISSIONS.map(p=>p.id));
 export const isSoloMission=(id:string)=>MISSION_IDS.has(id);
 
-export interface CourseMove {name:string;cue:string;seconds:number}
+/** figure: 혼자 하는 학생이 글을 다 읽지 않아도 따라 할 수 있게 붙이는 막대 사람 그림(뜻이 분명한 동작에만). */
+export interface CourseMove {name:string;cue:string;seconds:number;figure?:MoveFigure}
 export const SOLO_WARMUP:readonly CourseMove[]=[
- {name:'제자리 걷기',cue:'팔을 크게 흔들며 제자리에서 걸어요.',seconds:20},
- {name:'어깨 돌리기',cue:'두 손을 어깨에 얹고 팔꿈치로 큰 원을 그려요.',seconds:20},
- {name:'무릎 살짝 굽혔다 펴기',cue:'발을 어깨너비로 벌리고 의자에 앉듯 살짝 굽혔다 펴요.',seconds:20},
+ {name:'제자리 걷기',cue:'팔을 크게 흔들며 제자리에서 걸어요.',seconds:20,figure:{kind:'body',pose:'march'}},
+ {name:'어깨 돌리기',cue:'두 손을 어깨에 얹고 팔꿈치로 큰 원을 그려요.',seconds:20,figure:{kind:'body',pose:'armsHalf',mark:'roll'}},
+ {name:'무릎 살짝 굽혔다 펴기',cue:'발을 어깨너비로 벌리고 의자에 앉듯 살짝 굽혔다 펴요.',seconds:20,figure:{kind:'body',pose:'squat'}},
 ];
 export const SOLO_COOLDOWN:CourseMove={name:'숨 고르기',cue:'코로 4초 들이쉬고, 입으로 4초 천천히 내쉬어요.',seconds:30};
 export const BREATH_SECONDS=4;

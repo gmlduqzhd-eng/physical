@@ -10,7 +10,7 @@ export function FlagshipDeviceCheck(){
  useEffect(()=>{const timer=setInterval(()=>setValue(enabled?sample().value:0),150);return()=>clearInterval(timer);},[enabled,sample]);
  return <section className="flagship" data-game-color="true" aria-label="카메라·기울기 실제 신호 확인">
   <h2>카메라·기울기 실제 신호 확인</h2>
-  <p>휴대폰·태블릿에서 이 화면을 직접 열어 시험해요. API 지원이나 권한 허용만으로 성공이라고 표시하지 않아요. 결과는 이 화면에만 있고 학생 정보·영상·기기 식별자를 보내거나 저장하지 않아요.</p>
+  <p>휴대폰·태블릿에서 이 화면을 직접 열어 시험해요. 기기가 기능을 갖췄거나 권한을 허용했다는 것만으로 성공이라고 표시하지 않아요. 실제로 움직여 봐야 성공이에요. 결과는 이 화면에만 있고 학생 정보·영상·기기 식별자를 보내거나 저장하지 않아요.</p>
   <h3>1. 기기를 세워 두고 카메라 확인</h3>
   <PoseControls pose={pose} assisted={assisted} setAssisted={setAssisted} disabled={false}/>
   {pose.status==='tracking'&&pose.value&&<p role="status">실제 영상에서 오른팔·손목 추정값 수신 중 · 가상 발사 각도 {Math.round(pose.value.angle)}°</p>}

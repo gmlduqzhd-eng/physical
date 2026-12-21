@@ -29,8 +29,16 @@ export const Lobby = () => {
   const pickNumber=(value:string)=>{setStudentNumber(value);setPadNotice('');};
   const [error, setError] = useState('');
   const errorRef = useRef<HTMLParagraphElement>(null);
+  // 비밀번호가 틀렸다는 안내는 맨 아래가 아니라 비밀번호 칸 바로 아래에 띄우고, 그 칸으로 올라가 다시 적게 한다.
+  const pinError = /비밀번호/.test(error) ? error : '';
   useEffect(() => {
     if (!error) return;
+    if (/비밀번호/.test(error)) {
+      pinRef.current?.scrollIntoView({ block: 'center' });
+      pinRef.current?.focus({ preventScroll: true });
+      pinRef.current?.select();
+      return;
+    }
     errorRef.current?.focus({ preventScroll: true });
     errorRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
@@ -115,7 +123,7 @@ export const Lobby = () => {
     {resumePending&&<form className="card" onSubmit={handleResumeProfile}><h2>이전 수업의 내 번호를 눌러요</h2><p>이 기기에 번호 기록이 없어요. 내 번호를 누르면 이어서 참여할 수 있어요.</p><StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className="primary button-wide snp-submit ui-btn ui-btn--primary ui-btn--lg" data-ready={studentNumber?"":undefined} disabled={loading}>정보 저장하고 이어가기</button></form>}
     <div id="student-entry-panel" className="student-entry-panel">
     {mode==='qr'&&<><StudentQrScanner/><p className="student-mode-switch"><button type="button" disabled={loading} onClick={()=>{setMode('code');setRevealCode(value=>value+1);}}><Hash aria-hidden="true"/>QR 대신 비밀번호로 들어갈래요</button></p></>}
-    {mode==='code'&&<form onSubmit={handleJoin} className="card" ref={codeFormRef}><h2>선생님이 알려준 모둠 비밀번호를 적어요</h2><label className="student-pin-label">모둠 비밀번호 (숫자 4개)<input className="student-pin-input" type="text" inputMode="numeric" enterKeyHint="next" autoComplete="one-time-code" maxLength={4} required pattern="[0-9]{4}" placeholder="____" aria-describedby="student-pin-help" value={pinCode} ref={pinRef} onChange={e=>{setPinCode(e.target.value.replace(/\D/g,'').slice(0,4));setTaken(new Set());setPadNotice('');}}/></label><p id="student-pin-help" className="student-pin-help">숫자 4개를 적으면 아래에서 내 번호를 눌러요.</p><StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className={`button-wide snp-submit ui-btn ui-btn--lg ${resumePending?"ui-btn--secondary":"primary ui-btn--primary"}`} data-ready={studentNumber?"":undefined} disabled={loading}>{loading?'우리 모둠 확인 중…':'우리 모둠으로 입장'}</button><p className="student-mode-switch"><button type="button" disabled={loading} onClick={()=>setMode('qr')}><QrCode aria-hidden="true"/>QR을 찍어서 들어갈래요</button></p></form>}
-    </div>{error&&<p ref={errorRef} tabIndex={-1} role="alert" className="error student-entry-error">{error}</p>}<nav className="student-help" aria-label="다른 이용 방법"><Link to="/solo/today" data-lobby-solo><BookOpen aria-hidden="true"/>비밀번호가 없어요 · 혼자 5분 코스</Link><Link to="/demo">참여 방법 미리 보기 ↗</Link></nav><details className="lesson-more"><summary>다른 참여 방법·도움말</summary><div className="quiet-links"><Link to="/board">TV 점수판 연결</Link><Link to="/manual">이용 안내</Link></div><p className="small muted">교사용 수업 준비와 공용 패드 설정은 홈 화면의 ‘교사로 시작하기’에서 이용해요.</p></details>
+    {mode==='code'&&<form onSubmit={handleJoin} className="card" ref={codeFormRef}><h2>선생님이 알려준 모둠 비밀번호를 적어요</h2><label className="student-pin-label">모둠 비밀번호 (숫자 4개)<input className="student-pin-input" type="text" inputMode="numeric" enterKeyHint="next" autoComplete="one-time-code" maxLength={4} required pattern="[0-9]{4}" placeholder="____" aria-describedby={pinError?"student-pin-error student-pin-help":"student-pin-help"} aria-invalid={pinError?true:undefined} value={pinCode} ref={pinRef} onChange={e=>{setPinCode(e.target.value.replace(/\D/g,'').slice(0,4));setTaken(new Set());setPadNotice('');if(pinError)setError('');}}/></label>{pinError&&<p id="student-pin-error" role="alert" className="error student-pin-error">{pinError}</p>}<p id="student-pin-help" className="student-pin-help">숫자 4개를 적으면 아래에서 내 번호를 눌러요.</p><StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className={`button-wide snp-submit ui-btn ui-btn--lg ${resumePending?"ui-btn--secondary":"primary ui-btn--primary"}`} data-ready={studentNumber?"":undefined} disabled={loading}>{loading?'우리 모둠 확인 중…':'우리 모둠으로 입장'}</button><p className="student-mode-switch"><button type="button" disabled={loading} onClick={()=>setMode('qr')}><QrCode aria-hidden="true"/>QR을 찍어서 들어갈래요</button></p></form>}
+    </div>{error&&!pinError&&<p ref={errorRef} tabIndex={-1} role="alert" className="error student-entry-error">{error}</p>}<nav className="student-help" aria-label="다른 이용 방법"><Link to="/solo/today" data-lobby-solo><BookOpen aria-hidden="true"/>비밀번호가 없어요 · 혼자 5분 코스</Link></nav><details className="lesson-more"><summary>선생님용 화면·도움말</summary><div className="quiet-links"><Link to="/board">TV 점수판 연결</Link><Link to="/manual">이용 안내</Link></div><p className="small muted">교사용 수업 준비와 공용 패드 설정은 처음 화면의 ‘수업 시작’에서 이용해요.</p></details>
   </LessonShell>;
 };

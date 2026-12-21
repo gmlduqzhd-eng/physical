@@ -61,7 +61,7 @@ export function UnifiedHomePage() {
   const shelf = recent.length ? recent : FEATURED_GAMES.slice(0, 4);
   return <div className="unified-home entry-scope"><div className="shell">
     <header><Link className="brand" to="/" aria-label="땀방울 원정대 홈"><ForestBrand/></Link>
-      <HeaderToolbar label="상단 메뉴"><button className="icon-toolbar-action" type="button" title="접속 QR" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void qr.current?.open(); }}><QrCode aria-hidden="true"/><span>접속 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
+      <HeaderToolbar label="상단 메뉴"><button className="icon-toolbar-action" type="button" title="참여 QR (학생이 찍으면 이 앱이 열려요)" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void qr.current?.open(); }}><QrCode aria-hidden="true"/><span>참여 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
     </header><HomeAccountTabs/>
     <main className="home-entries" aria-labelledby="home-title">
       <div className="entry-head home-sky"><span className="home-sky-art" aria-hidden="true"><img src="/images/home-hero-1600.webp" srcSet="/images/home-hero-900.webp 900w, /images/home-hero-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 1240px" alt="" width={1600} height={900} fetchPriority="high" decoding="async"/></span><div className="home-sky-text"><h1 id="home-title">무엇을 할까요?</h1><p>세 가지 중에 하나를 골라요.</p><IntroVideo/></div></div>

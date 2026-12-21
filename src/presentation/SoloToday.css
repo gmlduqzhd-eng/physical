@@ -48,3 +48,4 @@
  .solo-timer{gap:2px}
  .solo-timer-clock{margin:2px 0}
 }
+.solo-timer-figure{display:flex;justify-content:center;margin:2px 0}

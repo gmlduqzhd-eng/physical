@@ -124,7 +124,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
   const handleCreateRoom = async () => {
     if (busyRef.current) return;
     const auth = await fetch('/api/teacher?action=status').then(r => r.json()).catch(() => null);
-    if (!auth?.authenticated) { setErrorMsg('교사 인증이 필요합니다. 홈의 ‘교사로 시작하기’에서 인증한 뒤 다시 시도하세요.'); return; }
+    if (!auth?.authenticated) { setErrorMsg('교사 인증이 필요합니다. 처음 화면의 ‘수업 시작’에서 선생님 로그인을 한 뒤 다시 시도하세요.'); return; }
     busyRef.current = true; setBusy(true); setErrorMsg(null);
     try {
       const room = await createClassroom('청백 학급 배틀', null, ['청팀', '백팀']);
