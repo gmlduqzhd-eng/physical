@@ -3,7 +3,7 @@ import {beginTeacherGoogle} from '../../application/teacherGoogle';
 import {rememberStaySignedIn, rememberTeacherConfirmed, staySignedInPreferred, teacherConfirmedOnDevice} from '../../application/teacherLoginPrefs';
 import './TeacherAccountForm.css';
 
-const CONFIRM_TEXT='교사이며 학생에게 이 계정을 제공하지 않습니다.';
+const CONFIRM_TEXT='저는 교사이고, 이 계정을 학생에게 주지 않아요.';
 
 /** 간단한 G 표시(상표 그림을 쓰지 않는 글자 표시). */
 function GMark(){return <span className="taf-g" aria-hidden="true">G</span>;}

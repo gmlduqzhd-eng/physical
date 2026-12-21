@@ -66,7 +66,7 @@ export function AccessQrDialog({
         <img
           className="large-qr"
           src={accessQr}
-          alt="https://physical-pi.vercel.app/ 접속 QR 코드"
+          alt="https://physical-pi.vercel.app/ 앱 주소 QR 코드"
           width={370}
           height={370}
         />

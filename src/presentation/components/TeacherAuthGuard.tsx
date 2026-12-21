@@ -3,6 +3,7 @@ import { TeacherAccountForm } from './TeacherAccountForm';
 import { supabase } from '../../data/supabase';
 import { useEffect, useState, type ReactNode } from 'react';
 import { FlowShell } from '../FlowShell';
+import { Link } from 'react-router-dom';
 import '../ActivityLibrary.css';
 import './TeacherAuthGuard.css';
 import { removeStorage } from '../../application/browserStorage';
@@ -69,5 +70,5 @@ export function TeacherAuthGuard({ children }: { children: ReactNode }) {
   }, [authenticated]);
   if(checking)return <FlowShell utilities className="teacher-auth" back="/teacher"><p role="status">교사 인증을 확인하고 있어요…</p></FlowShell>;
   if (!authenticated && reconnect) return <FlowShell utilities className="teacher-auth" back="/teacher"><TeacherReconnect message={reconnect}/></FlowShell>;
-  return authenticated ? <>{children}</> : <FlowShell utilities className="teacher-auth" back="/teacher">{error && <p role="status">{error}</p>}<TeacherLogin onLogin={() => { void ensureClassroomTeacher().then(()=>setAuthenticated(true)).catch(cause=>{ if (cause instanceof TeacherReconnectError) setReconnect(cause.message); else setError(cause instanceof Error?cause.message:'수업방 인증 실패'); }); }} /><p className="teacher-auth-note">교사 인증 후에도 DB에서 방 소유권과 권한 만료를 확인합니다. 기존에 소유자 없이 만들어진 방은 자동으로 가져오지 않습니다.</p></FlowShell>;
+  return authenticated ? <>{children}</> : <FlowShell utilities className="teacher-auth" back="/teacher">{error && <p role="status">{error}</p>}<TeacherLogin onLogin={() => { void ensureClassroomTeacher().then(()=>setAuthenticated(true)).catch(cause=>{ if (cause instanceof TeacherReconnectError) setReconnect(cause.message); else setError(cause instanceof Error?cause.message:'수업방 인증 실패'); }); }} /><details className="teacher-auth-note"><summary>로그인하면 무엇을 할 수 있나요?</summary><p>모둠 비밀번호·QR로 학생 휴대폰을 연결하고, 반 기록을 저장해요. 내가 만든 수업방만 열고 관리할 수 있어요.</p><p>로그인 없이도 <Link to="/today">TV 한 대로 하는 수업</Link>과 활동 찾기는 바로 쓸 수 있어요.</p></details></FlowShell>;
 }

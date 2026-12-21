@@ -189,7 +189,7 @@ export const GameHub = () => {
           <div ref={menuRef} role="dialog" aria-modal="true" aria-label="허브 메뉴" tabIndex={-1} className="hub-menu bg-slate-900 border border-slate-700 rounded-2xl p-5" onClick={event => event.stopPropagation()}>
             <div className="flex justify-between items-center mb-5"><h2 className="text-lg font-black">메뉴 · 설정</h2><button type="button" onClick={() => setShowMenu(false)} aria-label="메뉴 닫기" className="p-2"><X className="w-5 h-5" /></button></div>
             <div className="hub-menu-items">
-              <button type="button" onClick={() => { setShowMenu(false); requestAnimationFrame(() => { void accessQrDialog.current?.open(); }); }}><QrCode className="w-4 h-4"/>접속 QR 크게 보기</button>
+              <button type="button" onClick={() => { setShowMenu(false); requestAnimationFrame(() => { void accessQrDialog.current?.open(); }); }}><QrCode className="w-4 h-4"/>참여 QR 크게 보기</button>
               <button type="button" onClick={() => navigate('/manual')}><BookOpen className="w-4 h-4" /> 사용 설명서</button>
               <button type="button" onClick={() => navigate('/manual?tab=lesson')}><BookOpen className="w-4 h-4" /> 지도안 생성기 (자동 · 바로 만들기)</button>
               <button type="button" onClick={() => navigate('/teacher-ai')}><Sparkles className="w-4 h-4" /> AI로 지도안 · 수업 준비실</button>

@@ -125,7 +125,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
    <div className="today-choice" role="group" aria-label="학년">{TODAY_GRADES.map(g=><button key={g.id} type="button" aria-pressed={settings.grade===g.id} onClick={()=>set('grade',g.id)}>{g.label}</button>)}</div>
    <div className="today-choice" role="group" aria-label="어디서">{TODAY_SPACES.map(s=><button key={s} type="button" aria-pressed={settings.space===s} onClick={()=>set('space',s)}>{s}</button>)}</div>
   </div>
-  <button type="button" className="primary today-primary today-big" onClick={start}>▶ 오늘 수업 시작 · {plan.stages[1]?.title??'대표 게임'}</button>
+  <button type="button" className="primary today-primary today-big" onClick={start}>▶ 오늘 수업 시작 · {plan.stages[0]?.title??'준비운동'}부터</button>
   <div className="today-row today-plan-row"><button type="button" className="today-secondary" onClick={reshuffle}>🔀 다른 활동으로</button><span className="today-plan-note">오늘은 열 때마다 같은 계획이에요</span></div>
   <StageList plan={plan}/>
   <details className="today-settings">

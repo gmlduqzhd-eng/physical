@@ -62,7 +62,7 @@ export function StudentNumberPad({ number, nickname, onNumberChange, onNicknameC
     {notice
       ? <p className="snp-notice" role="alert" tabIndex={-1} ref={noticeRef}>{notice}</p>
       : <p className="snp-hint" aria-live="polite">{picked ? `${picked}번을 골랐어요.${custom ? ` 별명: ${nickname.trim()}` : ''}` : '번호를 한 번만 누르면 돼요.'}</p>}
-    <div className="snp-grid" id={gridId} role="group" aria-labelledby={titleId}>
+    <div className="snp-grid" id={gridId} role="group" aria-labelledby={titleId} data-more={more || undefined}>
       {shown.map(value => {
         const isTaken = taken?.has(value) ?? false;
         return <button key={value} type="button" className="snp-num" data-number={value} aria-pressed={picked === value} disabled={isTaken}

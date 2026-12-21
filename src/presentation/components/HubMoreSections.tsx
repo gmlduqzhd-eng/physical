@@ -28,7 +28,7 @@ export function HubMoreSections() {
   }, []);
   return <section className="hub-more entry-scope" aria-labelledby="library-title" data-hub-more data-open={open ? 'yes' : 'no'}>
     <h2 id="library-title">더 찾기</h2>
-    <button type="button" className="hub-more-toggle" aria-expanded={open} onClick={() => setOpen(!open)} data-hub-more-toggle>{open ? '접기' : '수업 도구 · 대백과 · 원리 체험 펼치기'}</button>
+    <button type="button" className="hub-more-toggle" aria-expanded={open} onClick={() => setOpen(!open)} data-hub-more-toggle>{open ? '접기' : '수업 도구 · 체육수업 대백과 · 원리 체험 펼치기'}</button>
     <div><h3 id="hub-tools-title">도구와 다른 방법</h3>
       <nav className="hub-more-grid" aria-labelledby="hub-tools-title">
         <Link to="/tools" data-hub-more-link="tools"><span aria-hidden="true">🧰</span><strong>{SCREEN.tools}</strong><small>타이머 · 모둠 나누기 · 번호 뽑기 · 대진표</small></Link>

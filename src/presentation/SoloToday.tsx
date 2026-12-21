@@ -3,6 +3,7 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
 import {SoloStampCard} from './components/SoloStampCard';
+import {MoveFigureView} from './components/MoveFigure';
 import {BREATH_SECONDS,SOLO_COOLDOWN,SOLO_WARMUP,courseMission,courseSeconds,levelHow,type CourseMove} from '../domain/soloCourse';
 import {SOLO_FEEL_TEXT,SOLO_LEVEL_TEXT,finishCourse,localDay,nextLevelLine,stampedOn,type SoloFeel,type SoloLevel} from '../domain/soloStamps';
 import {useTvVoice} from '../application/useTvVoice';
@@ -23,6 +24,11 @@ const STEP_LIST:{id:CourseStep;label:string}[]=[
  */
 function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[];breath?:boolean;onDone:()=>void;next:string}){
  const [index,setIndex]=useState(0),[startAt,setStartAt]=useState<number|null>(null),[now,setNow]=useState(()=>Date.now()),[finished,setFinished]=useState(false);
+ // 잠깐 멈춘 동안 이미 지난 초(이어 하면 그만큼 앞당겨 다시 센다).
+ const [pausedAt,setPausedAt]=useState<number|null>(null);
+ // 시작하면 동작 그림·남은 초·'잠깐 멈추기'가 한 화면에 들어오게 진행 칸을 화면 안으로 내린다(휴대폰에서 단추가 아래로 밀리지 않게).
+ const timerRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(startAt!==null)timerRef.current?.scrollIntoView({block:'nearest'});},[startAt!==null,index]); // eslint-disable-line react-hooks/exhaustive-deps -- 시작·동작이 바뀔 때만
  const voice=useTvVoice();
  const cue=(text:string)=>{if(!voice.say(text,{priority:true,tone:'calm'}))sfxEarcon();};
  useEffect(()=>{if(startAt===null)return;const t=window.setInterval(()=>setNow(Date.now()),250);return()=>window.clearInterval(t);},[startAt]);
@@ -35,18 +41,25 @@ function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[]
   else{setStartAt(null);setFinished(true);cue('끝! 잘했어요.');}
  },[left,startAt,index,moves]); // eslint-disable-line react-hooks/exhaustive-deps -- cue는 매번 새로 만들어지지만 같은 안내기를 쓴다
  // 시작 단추(손동작) 안에서 소리를 깨우고 첫 동작을 읽는다.
- const start=()=>{unlockAudio();const t=Date.now();setFinished(false);setIndex(0);setStartAt(t);setNow(t);cue(moves[0].name);};
+ const start=()=>{unlockAudio();const t=Date.now();setFinished(false);setPausedAt(null);setIndex(0);setStartAt(t);setNow(t);cue(moves[0].name);};
+ const pause=()=>{setPausedAt(elapsed);setStartAt(null);};
+ const resume=()=>{unlockAudio();const t=Date.now();setStartAt(t-(pausedAt??0)*1000);setNow(t);setPausedAt(null);};
  const running=startAt!==null;
+ const paused=!running&&pausedAt!==null;
  const breathText=Math.floor(elapsed/BREATH_SECONDS)%2===0?'들이쉬고…':'내쉬고…';
- return <div className="solo-timer" data-solo-timer={finished?'done':running?'running':'ready'}>
+ return <div className="solo-timer" ref={timerRef} data-solo-timer={finished?'done':running?'running':paused?'paused':'ready'}>
   <p className="solo-timer-name">{move.name}{moves.length>1&&<span className="solo-timer-count"> {index+1}/{moves.length}</span>}</p>
   <p className="solo-timer-cue">{move.cue}</p>
-  <p className="solo-timer-clock" role="timer" aria-live="off">{finished?'끝!':running?(breath?`${breathText} ${left}초`:`${left}초`):`${move.seconds}초`}</p>
+  {/* 그림은 동작하는 동안(멈춤 포함)만. 시작 전에는 '▶ 시작'이 첫 화면 안에 있어야 한다. */}
+  {move.figure&&(running||paused)&&<div className="solo-timer-figure"><MoveFigureView figure={move.figure} size={100}/></div>}
+  <p className="solo-timer-clock" role="timer" aria-live="off">{finished?'끝!':running?(breath?`${breathText} ${left}초`:`${left}초`):paused?`${Math.max(0,move.seconds-(pausedAt??0))}초 · 멈춤`:`${move.seconds}초`}</p>
+  {/* 진행 중 큰 단추는 '잠깐 멈추기'. 다음 단계로 넘어가는 단추는 작게 둬서, 다음인 줄 알고 눌러 동작을 건너뛰는 일이 없게 한다. */}
   <div className="solo-actions">
    {finished?<button type="button" className="primary solo-big" onClick={onDone} data-solo-next>잘했어요! {next} ▶</button>
-    :running?<button type="button" className="primary solo-big" onClick={onDone} data-solo-next>{next} ▶</button>
+    :running?<><button type="button" className="primary solo-big" onClick={pause} data-solo-pause>⏸ 잠깐 멈추기</button><button type="button" className="solo-ghost" onClick={onDone} data-solo-next>그만하고 {next} ▶</button></>
+    :paused?<><button type="button" className="primary solo-big" onClick={resume} data-solo-resume>▶ 이어 하기</button><button type="button" className="solo-ghost" onClick={onDone} data-solo-next>그만하고 {next} ▶</button></>
     :<button type="button" className="primary solo-big" onClick={start} data-solo-start>▶ 시작</button>}
-   {!running&&!finished&&<button type="button" className="solo-ghost" onClick={onDone} data-solo-skip>건너뛰기</button>}
+   {!running&&!paused&&!finished&&<button type="button" className="solo-ghost" onClick={onDone} data-solo-skip>건너뛰기</button>}
   </div>
  </div>;
 }

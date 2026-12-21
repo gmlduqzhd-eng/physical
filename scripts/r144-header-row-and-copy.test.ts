@@ -28,9 +28,9 @@ test('lesson method title is spaced from the header line', () => {
 
 test('lesson recipes open with one short line; the caution moves to the notes below', () => {
   const src = read('src/presentation/LessonRecipes.tsx');
-  assert.match(src, /<h1>우리 공간에 맞춰 바로 준비해요<\/h1><p>공간과 기기에 맞는 수업 묶음을 골라 바로 시작해요\.<\/p>/);
+  assert.match(src, /<h1>우리 공간에 맞춰 바로 준비해요<\/h1><p>공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요\.<\/p>/);
   assert.doesNotMatch(src, /검증됐다는 표시가 아닙니다/);
-  assert.match(src, /<summary>수업 전 준비와 공유 주의점<\/summary><p>여기 묶음은 수업을 짜는 예시예요\./);
+  assert.match(src, /<summary>수업 전 준비와 공유 주의점<\/summary><p>여기 꾸러미는 수업을 짜는 예시예요\./);
 });
 
 test('records/favorites/tools page has its own title and a one-line note when there is no record', () => {

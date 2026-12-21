@@ -30,3 +30,7 @@ html[data-design=forest] .flow.lesson-shell .student-choice,
 
 /* 320px 휴대폰: 새 수업 준비·이어가기 칸이 가로로 11px 넘치던 것(칸 안 여백과 버튼 글씨 폭 때문). 칸은 화면 폭에 맞추고 여백을 줄인다. */
 @media(max-width:360px){.teacher-workspace{grid-template-columns:minmax(0,1fr)}.lesson-new,.lesson-resume{padding:18px 16px}.teacher-workspace .lesson-action{white-space:normal;min-width:0}.teacher-workspace .lesson-steps{flex-wrap:wrap;row-gap:8px}}
+/* 처음 온 선생님: '수업 준비 시작'이 로그인으로 이어진다는 것을 미리 알리고, 로그인 없는 길(TV 한 대)도 바로 보인다. */
+.lesson-shell .lesson-login-note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px;line-height:1.7;color:var(--ui-ink)}
+.lesson-shell .lesson-login-note svg{width:20px;height:20px;margin-top:3px;color:var(--ui-action)}
+.flow.lesson-shell .lesson-login-note a{text-decoration:underline;font-weight:700;color:var(--ui-ink)}

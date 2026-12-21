@@ -21,3 +21,9 @@ html.dark-theme .entry-head.home-sky::before{background:linear-gradient(90deg,rg
  .home-sky-text .intro-video-link{margin-top:6px}
  html:is([data-text-scale=large],[data-text-scale=xlarge]) .home-sky-art{height:clamp(120px,26vw,200px)}
 }
+/* 교실 PC·TV(1280×720처럼 낮은 넓은 화면): 배너를 낮춰 세 갈래 버튼('수업 시작하기'·'학생 참여하기'·'찾아보기')이 첫 화면 안에 들어오게 한다. */
+@media(min-width:901px) and (max-height:860px){
+ .entry-head.home-sky{min-height:190px;padding:22px 40px;margin-bottom:16px}
+ .home-sky-text{gap:6px}
+ .home-sky-text .intro-video-link{margin-top:4px}
+}

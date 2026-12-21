@@ -13,3 +13,5 @@
 .flow.teacher-auth .teacher-login .teacher-legacy{margin-top:18px;padding-top:14px;border-top:1px solid var(--forest-line,#e0dfd3)}
 .flow.teacher-auth .teacher-login .teacher-legacy h3{margin:0 0 6px;font-size:16px}
 .flow.teacher-auth .teacher-login .taf-google{background:var(--forest-accent,#576c50);color:var(--forest-on,#fffefa)}
+.flow.teacher-auth .teacher-auth-note summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--ui-ink)}
+.flow.teacher-auth .teacher-auth-note p{margin:6px 0}
