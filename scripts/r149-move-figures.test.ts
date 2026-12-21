@@ -108,7 +108,7 @@ test('진행 화면이 그림·풀이를 실제로 그린다', () => {
   assert.match(tv, /<MoveFigures text=\{big\}/, '반 전체(TV) 진행에도 그림');
   assert.match(tv, /pc-move-hint/, '반 전체 진행에도 풀이 줄');
   assert.match(read('src/presentation/components/minigames/expedition/ExpeditionActivity.tsx'), /<ActivityMoveFigure text=\{current\.beats\?current\.beats\[beat\]:current\.title\}/);
-  assert.match(read('src/presentation/components/minigames/common/MovementQuest.tsx'), /<ActivityMoveFigure text=\{cue\}/);
+  assert.match(read('src/presentation/components/minigames/common/MovementQuest.tsx'), /<ActivityMoveFigure text=\{cueParts\.main\}/);
   const css = read('src/presentation/components/MoveFigure.css');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, '그림 색은 글자색·--ui 토큰만 쓴다');
 });

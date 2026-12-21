@@ -20,7 +20,6 @@
 .movement-quest .mq-focus-signal .mq-focus-count{font-size:clamp(80px,16vw,200px);line-height:1}
 .movement-quest .mq-focus-signal .mq-focus-icon{display:flex;align-items:center;justify-content:center;gap:16px;margin:0;font-size:clamp(48px,9vw,120px);line-height:1;color:inherit}
 .movement-quest .mq-focus-signal .mq-focus-icon b{font-size:clamp(32px,6vw,80px)}
-.movement-quest .mq-focus-signal .mq-focus-time{font-size:clamp(14px,2vw,20px)}
 .movement-quest .mq-focus-signal .mq-focus-stimulus{font-size:clamp(18px,3vw,28px);color:inherit}
 .movement-quest .mq-focus-signal .mq-focus-stimulus .game-word-cue{font-size:clamp(40px,7vw,96px)}
 .movement-quest .mq-focus-signal[data-cue-tone=dark],.movement-quest .mq-focus-signal[data-cue-tone=dark] p,.movement-quest .mq-focus-signal[data-cue-tone=dark] span{color:#fff}
@@ -97,3 +96,15 @@
 /* r116 디자인 통일 */
 .movement-quest .mq-primary,.movement-quest a.mq-primary,.movement-quest a.mq-secondary,.movement-quest button.mq-secondary{border-radius:var(--ui-radius-pill,999px);min-height:48px;box-sizing:border-box}
 .movement-quest .mq-secondary{border:2px solid var(--ui-action,var(--forest-accent,#566d4d))}
+/* 남은 시간: 멀리서도 보이게 크게, 줄어드는 막대와 함께 */
+.movement-quest .mq-focus-signal .mq-focus-time{font-size:clamp(22px,4.4vw,48px);font-weight:800;font-variant-numeric:tabular-nums}
+.movement-quest .mq-focus-signal .mq-time-row{display:flex;align-items:center;justify-content:center;gap:14px;width:min(100%,640px)}
+.movement-quest .mq-focus-signal .mq-time-bar{display:block;flex:1 1 auto;min-width:80px;height:12px;border-radius:999px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}
+.movement-quest .mq-focus-signal .mq-time-bar i{display:block;height:100%;border-radius:inherit;background:currentColor;transition:width .25s linear}
+/* 고른 설정(앉아서·범위)은 동작 아래 작은 표시로 한 번만 */
+.movement-quest .mq-focus-signal .mq-focus-notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0}
+.movement-quest .mq-focus-signal .mq-focus-notes span{font-size:clamp(15px,2.2vw,22px);font-weight:750;padding:4px 12px;border-radius:999px;border:2px solid currentColor;opacity:.85}
+.movement-quest .mq-focus-signal .mq-move-figure .move-figure{width:clamp(72px,13vh,140px)}
+/* 긴 신호는 한 단계 작게: 넓은 화면에서도 남은 시간이 첫 화면 안에 들어오게 */
+.movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=mid]{font-size:clamp(38px,5.6vw,96px)}
+.movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=long]{font-size:clamp(32px,4.4vw,76px)}

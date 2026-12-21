@@ -182,11 +182,16 @@ const ACTIVITY_EXACT:Record<string,MoveFigure>={
  '몸 조금 낮추기':body('squat'),'옆걸음':feet('stepSide'),'좁은 길 · 옆걸음':feet('stepSide'),
 };
 /** 가는 곳·도구·짝·차례가 들어간 신호는 그림 대신 글로 둔다. */
-const ACTIVITY_SKIP=/공|콘|표식|표적|통로|정거장|구역|바구니|발판|스카프|홈통|섬|베이스|출발점|선반|물건|친구|짝|리더|구간|회수|운반|카드|그림|문|코스|경로|미로|길|자리|모양으로 서기|앉|호흡|숨|쉬|기기|역할|순서|위치|방향|비교|확인|신호|라켓|천|시간|기억|모두|함께|표현|\d번|→/;
+const ACTIVITY_SKIP=/공|콘|표식|표적|통로|정거장|구역|바구니|발판|스카프|홈통|섬|베이스|출발점|선반|물건|친구|짝|리더|구간|회수|운반|카드|그림|문|코스|경로|미로|길|자리|모양으로 서기|앉|호흡|숨|쉬|기기|역할|순서|위치|방향|비교|확인|신호|라켓|천|시간|기억|모두|함께|표현|\d번|→|동작/;
 export function activityMoveFigure(text:string):MoveFigure|null{
  const t=text.replace(/ · (가까운 범위에서 해요|내게 편한 범위로 넓혀요|편한 범위에서 연결)$/,'').replace(/^(초록|노랑|빨강|파랑) [●▲■◆] · /,'').trim();
  if(ACTIVITY_EXACT[t])return ACTIVITY_EXACT[t];
- if(ACTIVITY_SKIP.test(t)||t.length>14)return null;
+ // 한 발 균형(오른쪽 발로 지지 · 다른 발은 살짝 들기 · 팔 옆으로): 지지하는 발 쪽을 표시한 한 발 서기.
+ const stand=/^(오른|왼)쪽 발로 지지 · 다른 발은 (살짝 들기|발끝 대기)/.exec(t);
+ if(stand)return sided('oneLeg',stand[1]==='오른'?'R':'L');
+ if(/^무릎은 .*가리키기/.test(t))return body('kneeTap');
+ // 머리·어깨를 짚는 동작은 막대 사람의 '가리키기'(팔 뻗기)와 달라 그리지 않는다.
+ if(ACTIVITY_SKIP.test(t)||/머리|어깨/.test(t)||t.length>18)return null;
  // 팔 모양이 핵심인 걷기는 발자국보다 팔 그림이 낫다.
  if(/팔(을)? (벌려|펴고|뻗으며) 걷기/.test(t))return body('armsSide');
  const parts=moveFigures(t);

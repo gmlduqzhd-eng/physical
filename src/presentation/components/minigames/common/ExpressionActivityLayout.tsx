@@ -7,7 +7,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChevronRight, ChevronLeft, Star, Trophy, RotateCcw, Info, Sparkles, Award } from 'lucide-react';
 import { YouTubeExpressionPlayer } from './YouTubeExpressionPlayer';
 import type { ExpressionGameData } from '../expression/expressionGamesData';
-import { sfxSuccess } from '../../../../application/soundEffects';
+import { sfxSuccess, sfxTap } from '../../../../application/soundEffects';
+import { useVoiceCoach } from '../../../../application/useVoiceCoach';
+import { ActivityMoveFigure } from '../../MoveFigure';
 import { ExpressionSoundPlayer } from '../expression/ExpressionSoundPlayer';
 import {expressionAssessment,type GameResultDetails} from '../../../../domain/gameResultDetails';
 import { useModalDialog } from '../../../../application/useModalDialog';
@@ -151,6 +153,16 @@ export const ExpressionActivityLayout = ({
   const nextGroup=()=>{setGroupRound(r=>r+1);setCurrentStepIdx(0);setTimeLeft(Math.ceil((game.steps[0]?.durationSeconds||30)*pace));setIsTimerRunning(true);};
   const bigCue=smallMovement?`${currentStep.title} · 자리에서 작은 팔·손 동작으로`:stepCue(currentStep);
   const showPoses=!!game.poses&&!(game.id==='kpop_easy_challenge'&&useVideo);
+  // 단계가 바뀌면 지금 할 동작을 읽어 주고 짧은 소리로 알린다(영상과 함께 할 때는 음악과 겹치지 않게 읽지 않는다).
+  const {speak,stop:stopVoice}=useVoiceCoach();
+  const withVideo=!!game.videoInfo&&useVideo;
+  useEffect(()=>{
+   if(phase!=='active'||!isTimerRunning||classroomPaused)return;
+   sfxTap();
+   if(!withVideo)speak(bigCue,true);
+  },[phase,currentStepIdx,groupRound,isTimerRunning,classroomPaused,withVideo,bigCue,speak]);
+  useEffect(()=>()=>stopVoice(),[stopVoice]);
+  const stepTotal=Math.max(1,Math.ceil((currentStep.durationSeconds||30)*pace));
   const rules=game.rules3&&<ol className="expression-rules3" aria-label="놀이 규칙 3줄">{game.rules3.map((rule,i)=><li key={i}><strong>{RULE_LABELS[i]}</strong><span>{rule}</span></li>)}</ol>;
 
   return (
@@ -214,7 +226,9 @@ export const ExpressionActivityLayout = ({
               <span className="expression-now-timer" aria-label={`남은 시간 ${timeLeft}초`}>⏱️ {timeLeft}초</span>
               <button type="button" onClick={() => setIsTimerRunning(p => !p)} className="expression-now-pause">{isTimerRunning ? '일시정지' : '계속 진행'}</button>
             </div>
+            <span className="expression-time-bar" aria-hidden="true"><i style={{width:`${Math.max(0,Math.min(100,timeLeft/stepTotal*100))}%`}}/></span>
             <div className={showPoses||game.joinChart?'expression-now-body has-visual':'expression-now-body'}>
+              {!showPoses&&!game.joinChart&&!smallMovement&&<ActivityMoveFigure text={bigCue} size={120} className="expression-move-figure"/>}
               <p className="expression-cue" aria-live="polite">{bigCue}</p>
               {showPoses&&<ExpressionPoseCards set={game.poses!} step={currentStepIdx}/>}
               {game.joinChart&&<JoinOrderChart step={currentStepIdx}/>}
