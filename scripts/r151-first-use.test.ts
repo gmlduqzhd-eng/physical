@@ -53,7 +53,8 @@ test('학생 입장: 비밀번호가 틀리면 비밀번호 칸 바로 아래에
   const help = lobby.slice(lobby.indexOf('<nav className="student-help"'), lobby.indexOf('</nav>', lobby.indexOf('<nav className="student-help"')));
   assert.doesNotMatch(help, /\/demo/);
   assert.doesNotMatch(lobby, /교사로 시작하기/);
-  assert.match(read('src/presentation/Lobby.css'), /input\.student-pin-input\[aria-invalid=true\]\{border-color:var\(--ui-danger/);
+  // 테마(forest) 규칙보다 뒤·같은 무게로 둬야 빨간 테두리가 실제로 보인다.
+  assert.match(read('src/presentation/Lobby.css'), /html\[data-design=forest\] \.flow\.lesson-shell\.lesson-student input\.student-pin-input\[aria-invalid=true\],\n\.flow\.lesson-shell\.lesson-student input\.student-pin-input\[aria-invalid=true\]\{border-color:var\(--ui-danger/);
 });
 
 test('번호판: 1~30번은 칸 안 스크롤 없이 한 번에 다 보인다(26~30번 줄이 잘리지 않게)', () => {
