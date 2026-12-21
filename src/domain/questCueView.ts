@@ -33,3 +33,17 @@ export function questCueView(gameId:string,text:string):QuestCueView{
 }
 /** 기억 미션의 순서 미리보기: '● 동그라미' → {icon:'●',name:'동그라미'} */
 export function memoryTile(symbol:string):{icon:string;name:string}{const [icon,...rest]=symbol.split(' ');return {icon,name:rest.join(' ')||icon};}
+
+/**
+ * 신호 글에서 '지금 할 동작'과 고른 설정(앉아서·범위)을 나눈다. 설정 문구가 모든 신호에 붙어
+ * 큰 글씨가 3~5줄로 늘어났기 때문에, 동작만 크게 쓰고 설정은 아래 작은 표시로 한 번만 보여 준다.
+ */
+export interface QuestCueParts { main:string; notes:string[] }
+const SEATED_PREFIX='앉아서 같은 순서·방향을 팔로 표현 · ';
+const RANGE_NOTES:readonly [string,string][]=[[' · 가까운 범위에서 해요','가까운 범위에서'],[' · 내게 편한 범위로 넓혀요','편한 범위로 넓혀서'],[' · 편한 범위에서 연결','편한 범위에서 이어서']];
+export function splitQuestCue(text:string):QuestCueParts{
+ let main=text.trim();const notes:string[]=[];
+ if(main.startsWith(SEATED_PREFIX)&&main.length>SEATED_PREFIX.length){main=main.slice(SEATED_PREFIX.length);notes.push('앉아서 팔로 표현');}
+ for(const [suffix,note] of RANGE_NOTES)if(main.endsWith(suffix)&&main.length>suffix.length){main=main.slice(0,-suffix.length);notes.push(note);break;}
+ return {main,notes};
+}

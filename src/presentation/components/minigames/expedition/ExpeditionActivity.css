@@ -43,3 +43,4 @@
 .expedition-now-roles li{padding:4px 12px;border-radius:999px;border:1px solid currentColor;font-size:clamp(15px,1.6vw,20px);font-weight:600;opacity:.9}
 /* r116 디자인 통일 */
 .expedition-activity .expedition-primary{border-radius:var(--ui-radius-pill,999px)}
+.expedition-pause-hint{font-size:15px;margin:-4px 0 12px;opacity:.8}

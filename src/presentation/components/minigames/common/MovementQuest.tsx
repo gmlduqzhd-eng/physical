@@ -14,7 +14,7 @@ import {ActivityDemo} from './ActivityDemo';
 import {ActivityMoveFigure} from '../../MoveFigure';
 import {ActivityProgress} from './ActivityProgress';
 import './GameWordCue.css';
-import {memoryTile,questCueView} from '../../../../domain/questCueView';
+import {memoryTile,questCueView,splitQuestCue} from '../../../../domain/questCueView';
 
 export interface MovementQuestProps {
   gameId: QuestId; variantId?:string; groupId?: string; solo?: boolean;
@@ -49,6 +49,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const plan={...basePlan,cueMs:Math.ceil(basePlan.cueMs*pace)};
   const duration = phase === 'countdown' ? 3000 : phase === 'preview' ? settings.gentle ? 7000 : 5000 : rehearsal ? plan.cueMs * Math.min(4, plan.cues.length) : questDuration(plan);
   const cue = questCue(plan, activeMs);
+  const cueParts = splitQuestCue(cue), cueMain = cueParts.main;
   const cueIndex = Math.floor(activeMs / plan.cueMs);
   const selected = plan.choices.find(c => c.id === choice);
   const validChoice = !!selected && (!plan.decision || choice===plan.decision.answer) && (!selected.path || safeRoute(selected.path, plan.blocked!));
@@ -90,12 +91,12 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
     if (sound) sfxTap();
     if (voice && gameId !== 'dribble-rhythm' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
-      const message = new SpeechSynthesisUtterance(cue);
+      const message = new SpeechSynthesisUtterance(cueMain);
       message.lang = 'ko-KR'; message.rate = 1;
       window.speechSynthesis.speak(message);
     }
     return () => window.speechSynthesis?.cancel();
-  }, [phase, paused, sound, voice, gameId, cue, cueIndex,classroomPaused]);
+  }, [phase, paused, sound, voice, gameId, cueMain, cueIndex,classroomPaused]);
 
   const start = (practice: boolean) => {
     if (!validChoice || transition.current) return;
@@ -188,10 +189,12 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
         :paused?<><p>잠깐 쉬고 있어요</p><strong className="mq-focus-cue">일시정지</strong></>
         :<>{(view.icon||view.badge)&&<p className="mq-focus-icon" aria-hidden="true">{view.icon}{view.badge&&<b>{view.badge}</b>}</p>}
           {gameId==='breath-pacer-478'&&<span className="mq-breath-circle" aria-hidden="true" data-breath={/들이/.test(cue)?'in':/내쉬/.test(cue)?'out':'loop'}/>}
-          {!settings.seated&&<ActivityMoveFigure text={cue} size={110} className="mq-move-figure"/>}
-          <strong className="mq-focus-cue">{cue}</strong></>}
+          {!settings.seated&&<ActivityMoveFigure text={cueParts.main} size={110} className="mq-move-figure"/>}
+          <strong className="mq-focus-cue" data-cue-length={cueMain.length>18?'long':cueMain.length>10?'mid':undefined}>{cueMain}</strong>
+          {cueParts.notes.length>0&&<p className="mq-focus-notes" data-cue-notes>{cueParts.notes.map(note=><span key={note}>{note}</span>)}</p>}</>}
         {plan.stimulus&&phase==='active'&&<p className="mq-focus-stimulus">{plan.stimulus.rule}: <strong className="game-word-cue" data-game-color="movement-word" style={{color:plan.stimulus.color}}>{plan.stimulus.text}</strong></p>}
-        <span className="mq-focus-time">{phase === 'active' ? plan.timing && !rehearsal ? '시간 표시는 가려져 있어요' : `${Math.max(0, Math.ceil((duration - activeMs) / 1000))}초 남음` : '주변을 확인해요'}</span>
+        <span className="mq-time-row">{phase==='active'&&!(plan.timing&&!rehearsal)&&<span className="mq-time-bar" aria-hidden="true"><i style={{width:`${Math.max(0,Math.min(100,100-activeMs/duration*100))}%`}}/></span>}
+        <span className="mq-focus-time">{phase === 'active' ? plan.timing && !rehearsal ? '시간 표시는 가려져 있어요' : `${Math.max(0, Math.ceil((duration - activeMs) / 1000))}초 남음` : '주변을 확인해요'}</span></span>
       </div>
       {phase === 'active' && gameId === 'dribble-rhythm' && <div className="mq-beats" aria-label={`현재 ${cueIndex % 8 + 1}박`}>{Array.from({ length: 8 }, (_, n) => <span key={n} className={cueIndex % 8 === n ? 'is-current' : ''}>{n + 1}</span>)}</div>}
       {phase==='active'&&plan.timing&&!rehearsal&&<button className="mq-primary" disabled={paused||activeMs<1000} onClick={()=>setPhase('record')}>목표 시간이 된 것 같아요</button>}

@@ -10,7 +10,7 @@ test('expression play fills a TV: wider card, big cue, 60px step buttons', () =>
   assert.ok(tv.length > 30, 'TV block exists');
   assert.match(tv, /\.expression-activity\.max-w-4xl\{max-width:min\(1500px,88vw\)\}/);
   assert.match(tv, /\.expression-activity \.expression-now\{[^}]*min-height:min\(54vh,620px\)/);
-  assert.match(tv, /\.expression-activity \.expression-cue\{font-size:clamp\(48px,4\.6vw,96px\)\}/);
+  assert.match(tv, /\.expression-activity \.expression-cue\{font-size:clamp\(56px,6vw,110px\)\}/);
   assert.match(tv, /\.expression-activity \.expression-step-controls>button\{min-height:60px;/);
   assert.match(tv, /\.expression-activity \.expression-countdown-number\{font-size:clamp\(140px,12vw,220px\)\}/);
 });

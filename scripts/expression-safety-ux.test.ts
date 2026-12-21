@@ -54,7 +54,7 @@ test('class layout: countdown always, compact cue first, participation checked a
  assert(active.indexOf('expression-cue')<active.indexOf('YouTubeExpressionPlayer'),'the cue comes before the video');
  assert(!layout.includes("'도전 기록'"));
  const css=read('src/presentation/components/minigames/common/ExpressionActivity.css');
- assert.match(css,/\.expression-cue\{[^}]*font-size:clamp\(26px,3\.6vw,46px\)/,'the cue reaches 46px on a classroom TV');
+ assert.match(css,/\.expression-cue\{[^}]*font-size:clamp\(34px,5\.6vw,56px\)/,'the cue is at least 34px on a phone and reaches 56px on a classroom TV');
  assert.match(read('src/presentation/components/minigames/expression/ExpressionSoundPlayer.tsx'),/expression-freeze-overlay/,'the freeze game shows a full-screen sign');
 });
 

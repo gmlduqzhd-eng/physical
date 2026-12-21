@@ -55,6 +55,8 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
     if(now&&typeof now.scrollIntoView==='function'){now.scrollIntoView({block:'start'});window.scrollBy(0,-(stickyTopBottom()+8));}else window.scrollTo(0,0);
   },[phase,round]);
   const plan=(practicing?practicePlan:plans[round])!,current=plan?.steps[step];
+  // 진행 중(멈추지 않았을 때)에는 신호와 시간만 남긴다. 역할·방법 바꾸기·쉬기/지켜보기 기록은 '일시정지'를 누르면 보인다.
+  const focusPlay=['active','countdown','preview'].includes(phase)&&!paused;
   const resetRecord=useCallback((next:ExpeditionRound)=>{setParticipants([]);setChecks([]);setCounts(next.targets.map(()=>''));setAnswer(next.allocation?next.allocation.labels.map(()=>''):[]);setArrivals(Array(players).fill(null));setRevealed(false);setError('');setDetailOpen(false);},[players]);
   const beginRound=useCallback((index:number,all:ExpeditionRound[])=>{
     elapsed.current=0;remaining.current=all[index].secret?Math.max(5,all[index].secret!.length*2):3;setSeconds(remaining.current);setRound(index);setStep(0);setBeat(0);setPaused(false);resetRecord(all[index]);setPhase(all[index].secret?'preview':'countdown');
@@ -160,9 +162,10 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
         {plan.bingoCells&&<div><p>직접 확인한 빙고: {expeditionBingo(records,plans).lines}줄</p><div className="expedition-bingo">{Array.from({length:9},(_,i)=><span key={i} data-active={plan.bingoCells!.includes(i)}>{i+1} {expeditionBingo(records,plans).cells.includes(i)?'✓':''}</span>)}</div></div>}
       </>}
       {phase!=='active'&&phase!=='countdown'&&phase!=='preview'&&<div className="expedition-round-title"><h2>{plan.title}</h2></div>}
-      <details className="expedition-roles"><summary>이번 라운드 역할 · {plan.roles.length}명</summary><ul>{plan.roles.map(role=><li key={role}>{role}</li>)}</ul><p>번호는 이 게임에서 역할을 나누려고 붙인 번호예요. {source==='peer-report'?'짝과 함께 확인해 기록해요.':'직접 확인해 기록해요.'} 센서나 카메라는 쓰지 않아요.</p></details>
+      {!focusPlay&&<details className="expedition-roles"><summary>이번 라운드 역할 · {plan.roles.length}명</summary><ul>{plan.roles.map(role=><li key={role}>{role}</li>)}</ul><p>번호는 이 게임에서 역할을 나누려고 붙인 번호예요. {source==='peer-report'?'짝과 함께 확인해 기록해요.':'직접 확인해 기록해요.'} 센서나 카메라는 쓰지 않아요.</p></details>}
       {records.length>0&&phase!=='active'&&<p className="activity-brief">앞 라운드에서 확인한 횟수: {records.at(-1)!.counts.join(' · ')||'화면 문제·역할 확인'} · 어려우면 쉬운 동작을 골라도 돼요.</p>}
-      {phase!=='record'&&<div className="expedition-controls"><button aria-pressed={paused} onClick={()=>{setPaused(!paused);stop();}}>{paused?'계속하기':'일시정지'}</button><button aria-pressed={!sound} onClick={()=>{setSound(!sound);stop();}}>{sound?'소리 끄기':'소리 켜기'}</button><button onClick={()=>{stop();setPaused(false);setResumeAvailable(!practicing);setPhase('ready');}}>하는 방법 바꾸기</button></div>}
+      {phase!=='record'&&<div className="expedition-controls"><button aria-pressed={paused} onClick={()=>{setPaused(!paused);stop();}}>{paused?'계속하기':'일시정지'}</button><button aria-pressed={!sound} onClick={()=>{setSound(!sound);stop();}}>{sound?'소리 끄기':'소리 켜기'}</button>{!focusPlay&&<button onClick={()=>{stop();setPaused(false);setResumeAvailable(!practicing);setPhase('ready');}}>하는 방법 바꾸기</button>}</div>}
+      {focusPlay&&!practicing&&<p className="expedition-pause-hint">쉬기·지켜보기 기록과 방법 바꾸기는 ‘일시정지’를 누르면 나와요.</p>}
       {paused&&<p role="status" className="expedition-note">잠시 멈췄어요. 주변을 확인한 뒤 계속하기를 눌러 주세요.</p>}
       {phase==='record'&&practicing&&<div className="expedition-record"><h3>연습을 마쳤어요</h3><p>내 공간과 도구가 준비됐나요? 어려우면 준비 화면에서 대체 동작을 골라도 돼요. 연습은 기록과 점수에 넣지 않아요.</p><button onClick={()=>{setPracticing(false);setPhase('ready');}}>준비 다시 하기</button><button className="expedition-primary" onClick={()=>{setPracticing(false);beginRound(0,plans);}}>첫 작전 시작</button></div>}
       {phase==='record'&&!practicing&&<div className="expedition-record">
@@ -184,6 +187,6 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
         {error&&<p role="alert" className="expedition-error">{error}</p>}
         <button onClick={()=>beginRound(round,plans)}>이번 라운드 다시 하기</button>
       </div>}
-    </>}{plan&&!practicing&&phase!=='ready'&&phase!=='tutorial'&&<div className="activity-brief"><button onClick={()=>save('rest')}>이번 판은 쉬어요 · 점수 없음</button><button onClick={()=>save('observe')}>이번 판은 지켜봐요 · 점수 없음</button><p>쉬거나 지켜본 판은 점수 없이 다음 판으로 넘어가요.</p></div>}
+    </>}{plan&&!practicing&&!focusPlay&&phase!=='ready'&&phase!=='tutorial'&&<div className="activity-brief"><button onClick={()=>save('rest')}>이번 판은 쉬어요 · 점수 없음</button><button onClick={()=>save('observe')}>이번 판은 지켜봐요 · 점수 없음</button><p>쉬거나 지켜본 판은 점수 없이 다음 판으로 넘어가요.</p></div>}
   </section>;
 }

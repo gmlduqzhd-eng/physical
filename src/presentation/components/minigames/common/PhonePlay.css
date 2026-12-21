@@ -154,3 +154,20 @@ html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-ba
 .phone-play[data-solo][data-phase="plan"] .pp-panel h3{margin:0 0 4px}
 .phone-play[data-solo][data-phase="plan"] .pp-panel li{margin:4px 0}
 .phone-play[data-solo][data-phase="plan"] .pp-notice{margin:6px 0;padding:10px 14px}
+/* 휴대폰 너비의 반 전체 진행: 머리줄이 4~5줄로 화면의 4분의 1을 차지했다.
+   2줄로 줄인다 — ① 그만두기·놀이 이름·과제 번호 ② TV·음성·밝기 그림 단추와 남은 시간. 단추 이름은 읽기 도구에 그대로 남는다. */
+@media (max-width:600px){
+ html:not([data-tv-mode="on"]) .phone-class .pc-head{gap:8px}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pp-eyebrow{display:none}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-leave{order:1}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head h1{order:2;flex:1 1 30%;font-size:20px;line-height:1.25}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-step-count{order:3;margin-left:0;font-size:16px;padding:4px 10px}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-tv{order:4;font-size:0;gap:0;min-width:44px;padding:4px 10px}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-tv span{font-size:20px}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-voice{order:5}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-voice .tv-voice-label,html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-voice .tv-voice-more-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-theme{order:6}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timer{order:7;margin-left:auto}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timer+.pc-step-count{margin-left:0}
+ html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timebar{order:8}
+}
