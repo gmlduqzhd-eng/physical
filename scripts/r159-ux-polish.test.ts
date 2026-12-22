@@ -83,3 +83,18 @@ test('test:rollout은 지금 화면(바로 작전 소개)과 은퇴한 활동 �
   assert.match(rollout, /QUEST_IDS\.filter\(id=>!RETIRED_REPLACEMENTS\[id\]\)/);
   assert.match(rollout, /channel:process\.env\.BROWSER_CHANNEL\|\|'chrome'/);
 });
+
+test('TV 점수판: 칸 이름·찾는 곳 안내·입력 칸을 한 덩어리로 묶는다', () => {
+  const board = read('src/presentation/BoardEntry.tsx');
+  assert.equal(board.match(/<div className="board-field flex flex-col gap-1">/g)?.length, 2);
+  assert.match(board, /<label htmlFor="board-code" className="font-bold">TV 점수판 전용 코드<\/label>/);
+  assert.match(board, /<input id="board-code" type="password"/);
+  assert.match(read('src/presentation/StudentUi.css'), /\.flow \.board-field label,\.flow \.board-field>span\{margin:0\}/);
+});
+
+test('처음 화면 머리글의 참여 QR 단추는 이름이 잘리지 않게 짧게, 화면 낭독기에는 전체 이름', () => {
+  const intro = read('src/presentation/IntroLandingPage.tsx');
+  assert.match(intro, /title="참여 QR 크게 보기" aria-label="참여 QR 크게 보기" aria-haspopup="dialog"/);
+  assert.match(intro, /<QrCode aria-hidden="true"\/><span>참여 QR<\/span><\/button>/);
+  assert.doesNotMatch(intro, /<span>참여 QR 크게 보기<\/span>/);
+});
