@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {LOW_PACKS,LOW_WATCH_SECONDS,type LowPlayDef} from '../../../domain/lowPlays';
+import {LOW_PACKS,LOW_WATCH_SECONDS,lowPlayNeedsGear,type LowPlayDef} from '../../../domain/lowPlays';
 import {lowPlayResult} from '../../../domain/lowPlayResult';
 import type {GameResultDetails} from '../../../domain/gameResultDetails';
 import {useActivityPause} from '../../../application/ActivityPauseContext';
@@ -66,7 +66,7 @@ export function LowPlay({play,onExit,enqueueAction}:Props){
 
  const record=()=>{if(submitted.current)return;submitted.current=true;sfxSuccess();enqueueAction({payload:lowPlayResult(play,{done:done.size,seated,movedMs:moved.current})});};
  const figure=(move:typeof step.move,title:string)=><KidFigure move={move} prop={play.prop} still={still} seated={seated} title={title}/>;
- const gear=play.pack==='ball';
+ const gear=lowPlayNeedsGear(play);
 
  if(phase==='intro')return <section className="low-play" data-low-play={play.id} data-phase="intro" aria-labelledby="low-title">
   <header className="low-head"><p className="low-eyebrow"><span aria-hidden="true">{pack.emoji}</span> {pack.label} · 1~2학년</p><TvVoiceToggle voice={voice} className="low-voice"/></header>

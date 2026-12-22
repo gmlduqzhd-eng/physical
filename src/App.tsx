@@ -48,6 +48,7 @@ const SharedScreenLesson = lazyWithRetry(() => import('./presentation/SharedScre
 const SportsClassroom = lazyWithRetry(() => import('./presentation/SportsClassroom'), m => m.SportsClassroom);
 const ClassTools = lazyWithRetry(() => import('./presentation/ClassTools'), m => m.ClassTools);
 const LowPlayground = lazyWithRetry(() => import('./presentation/LowPlayground'), m => m.LowPlayground);
+const LowStampPage = lazyWithRetry(() => import('./presentation/LowPlayground'), m => m.LowStampPage);
 const ClassScreenPage = lazyWithRetry(() => import('./presentation/ClassScreenPage'), m => m.ClassScreenPage);
 const ClassProgressPage = lazyWithRetry(() => import('./presentation/ClassProgressPage'), m => m.ClassProgressPage);
 const FunRemotePage = lazyWithRetry(() => import('./presentation/FunRemotePage'), m => m.FunRemotePage);
@@ -147,6 +148,7 @@ function App() {
         {/* 기록·즐겨찾기·뽑기 모음. 수업 도구(/tools)와 헷갈리지 않게 주소를 바꿨다(예전 주소는 이어 준다). */}
         <Route path="/hub/extras" element={<GameHub />} />
         <Route path="/hub/low" element={<LowPlayground />} />
+        <Route path="/hub/low/board" element={<LowStampPage />} />
         <Route path="/hub/screen/:gameType" element={<ClassScreenPage />} />
         <Route path="/hub/tools" element={<MovedTo to="/hub/extras"/>} />
         <Route path="/about" element={<IntroLandingPage />} />

@@ -12,12 +12,13 @@ import {readStorage,writeStorage} from '../application/browserStorage';
 import {loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,remainingMinutes,swapToSpace,CLASSROOM_SPACE,
+ addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,
  type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
 import {OfflineReady} from './components/OfflineReady';
 import {FollowUpQr} from './components/FollowUpQr';
+import {LowStampBoard} from './components/low/LowStampBoard';
 import './TodayLesson.css';
 
 /**
@@ -84,7 +85,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
  // 마지막으로 고른 학년·공간·시간·팀 수를 기억한다(1~2학년 선생님이 매번 바꾸지 않게).
  // 여러 차시 계획에서 '이 차시로 열기'(?main=활동)로 오면 그 본게임을 골라 둔다.
  const [params]=useSearchParams();
- const [settings,setSettings]=useState<TodaySettings>(()=>{const saved=loadTodaySettings(),main=params.get('main');return main&&mainCandidates(saved.grade,saved.space).some(g=>g.id===main)?{...saved,mainId:main}:saved;});
+ const [settings,setSettings]=useState<TodaySettings>(()=>{const saved=loadTodaySettings(),grade=params.get('grade');if(grade)return parseTodaySettings({...saved,grade});const main=params.get('main');return main&&mainCandidates(saved.grade,saved.space).some(g=>g.id===main)?{...saved,mainId:main}:saved;});
  // 같은 날·같은 설정이면 계획이 늘 같다. '다른 활동으로'를 눌러야만 바뀐다(그 횟수도 오늘 동안 기억한다).
  const [day,setDay]=useState(()=>localDayKey(Date.now()));
  const [shuffle,setShuffle]=useState(()=>loadTodayShuffle(Date.now()));
@@ -127,6 +128,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
   </div>
   <button type="button" className="primary today-primary today-big" onClick={start}>▶ 오늘 수업 시작 · {plan.stages[0]?.title??'준비운동'}부터</button>
   <div className="today-row today-plan-row"><button type="button" className="today-secondary" onClick={reshuffle}>🔀 다른 활동으로</button><span className="today-plan-note">오늘은 열 때마다 같은 계획이에요</span></div>
+  {isShortLesson(settings)&&<p className="today-lead" data-low-lesson>🐣 1~2학년은 6~7분짜리 짧은 놀이를 이어서 해요. 마칠 때마다 우리 반 도장판이 채워져요.</p>}
   <StageList plan={plan}/>
   <details className="today-settings">
    <summary>시간 · 팀 · 본게임 바꾸기 <small>({settings.minutes}분 · {settings.teams}팀)</small></summary>
@@ -134,7 +136,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
    <fieldset><legend>팀 수 (대표 게임)</legend><div className="today-choice">{TODAY_TEAMS.map(n=><button key={n} type="button" aria-pressed={settings.teams===n} onClick={()=>set('teams',n)}>{n}팀</button>)}</div></fieldset>
    <label className="today-select">본게임(대표 게임)
     <select value={settings.mainId??''} onChange={e=>set('mainId',e.target.value||undefined)}>
-     <option value="">알아서 골라 주세요</option>
+     <option value="">{settings.grade==='1~2학년'?'짧은 놀이 이어 하기':'알아서 골라 주세요'}</option>
      {mains.map(g=><option key={g.id} value={g.id}>{g.emoji} {g.name}</option>)}
     </select>
    </label>
@@ -187,10 +189,10 @@ function TodayStageView({run:stored}:{run:TodayRun}){
   <p className="eyebrow">오늘 수업 · {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}</p>
   <h1 id="today-stage-title"><span aria-hidden="true">{stage.emoji}</span> {stage.kind==='reflect'?'돌아보기':stage.title}</h1>
   {stage.kind==='reflect'
-   ?<><p className="today-question">{stage.note}</p><p className="today-lead">손을 들어 두세 명이 말해 봐요. 약 {stage.minutes}분이면 충분해요.</p>
+   ?<><p className="today-question">{stage.note}</p>{isShortRun(run)&&<LowStampBoard since={recordsSince(run)}/>}<p className="today-lead">손을 들어 두세 명이 말해 봐요. 약 {stage.minutes}분이면 충분해요.</p>
      <button type="button" className="primary today-primary today-big" onClick={()=>step('done')}>✅ 오늘 수업 마치기</button></>
    :<><p className="today-clock" role="status">⏱ 지금 {minute}분째 · 계획 {stage.minutes}분{rounds>0?` · ${rounds}${unit} 했어요`:''}</p>
-     <p className="today-lead">{rounds===0?<>{stage.note} {stage.kind==='main'?`한 판은 4~6분쯤이에요. 약 ${stage.minutes}분 동안 여러 판을 해요.`:`한 번은 2~3분쯤이에요. 약 ${stage.minutes}분 동안 2~3번 되풀이해요.`}</>
+     <p className="today-lead">{rounds===0?<>{stage.note} {stage.kind==='main'?`한 판은 4~6분쯤이에요. 약 ${stage.minutes}분 동안 여러 판을 해요.`:isLowStage(stage)?`약 ${stage.minutes}분이에요. 일찍 끝나면 한 번 더 해요.`:`한 번은 2~3분쯤이에요. 약 ${stage.minutes}분 동안 2~3번 되풀이해요.`}</>
       :over?'계획한 시간을 다 썼어요. 다음 단계로 넘어가요.'
       :stage.kind==='main'?`시간이 남았어요. ${again} 하거나 다른 대표 게임으로 바꿔 봐요.`:`시간이 남으면 ${again} 해요. 충분하면 다음 단계로 가요.`}</p>
      {nextFirst
@@ -199,10 +201,17 @@ function TodayStageView({run:stored}:{run:TodayRun}){
       :<>{path&&<button type="button" className="primary today-primary today-big" onClick={()=>navigate(path)}>{rounds>0?`🔁 ${again} · ${stage.title}`:`▶ ${stage.title} 열기`}</button>}
         <div className="today-row"><button type="button" className="today-secondary" onClick={()=>step('done')}>다음 단계 ▶</button>{rounds===0&&<button type="button" className="today-ghost" onClick={()=>step('skipped')}>건너뛰기</button>}</div></>}
      {stage.kind==='main'&&rounds>0&&!over&&others.length>0&&<div className="today-others"><p>다른 대표 게임으로 한 판 더</p><div className="today-choice">{others.map(g=><button key={g.id} type="button" onClick={()=>{saveTodayRun(addExtraMain(run,g.id));navigate(mainPath(g.id,teams));}}>{g.emoji} {g.name}</button>)}</div></div>}</>}
-  <RainSwap run={run} now={now}/>
+  {isShortRun(run)?<LowRainSwap run={run}/>:<RainSwap run={run} now={now}/>}
   <StageList plan={run.plan} run={run} shown={didInLesson(progress,run,Infinity)}/>
   <p className="today-more"><button type="button" className="today-link" onClick={quit}>오늘 수업 그만하고 새로 짜기</button></p>
  </section>;
+}
+
+/** 비 오는 날(1~2학년 짧은 놀이 수업): 아직 안 한 놀이 가운데 그곳에서 못 하는 것만 바꾼다. */
+function LowRainSwap({run}:{run:TodayRun}){
+ const targets=lowRainTargets(run);
+ if(!targets.length)return null;
+ return <div className="today-rain" data-low-rain><div className="today-row">{targets.map(t=><button key={t} type="button" className="today-secondary" onClick={()=>saveTodayRun(swapLowToSpace(run,t))} data-low-rain-space={t}>☔ {t===CLASSROOM_SPACE?'교실로':'체육관·강당으로'} 바꾸기</button>)}</div></div>;
 }
 
 /**
@@ -272,12 +281,14 @@ function TodaySummary({run:stored}:{run:TodayRun}){
  const focusLine=useRef(false);
  const closeMoment=()=>{writeStorage(momentKey,'seen','session');focusLine.current=true;setMomentOpen(false);};
  useEffect(()=>{if(!momentOpen&&focusLine.current){focusLine.current=false;mapLineRef.current?.focus();}},[momentOpen]);
+ const short=isShortRun(run);
  const parts=[`${count('played')}단계를 했어요`,count('passed')?`${count('passed')}단계는 기록 없이 넘겼어요`:'',count('skipped')?`${count('skipped')}단계는 건너뛰었어요`:''].filter(Boolean);
  return <section className="today-card" aria-labelledby="today-summary-title">
   <p className="eyebrow">오늘 수업 끝 · {formatSeconds(totalSec)} · 계획 {run.plan.settings.minutes}분</p>
   <h1 id="today-summary-title">🎉 오늘 수업을 마쳤어요</h1>
-  {moment&&momentOpen&&<MapMoment moment={moment} onClose={closeMoment}/>}
-  {moment&&!momentOpen&&<p ref={mapLineRef} tabIndex={-1} className="today-map-line">🗺️ {moment.line} <Link to="/class-progress?tab=map">반 원정 지도 보기</Link></p>}
+  {short&&<LowStampBoard since={since}/>}
+  {!short&&moment&&momentOpen&&<MapMoment moment={moment} onClose={closeMoment}/>}
+  {!short&&moment&&!momentOpen&&<p ref={mapLineRef} tabIndex={-1} className="today-map-line">🗺️ {moment.line} <Link to="/class-progress?tab=map">반 원정 지도 보기</Link></p>}
   <p className="today-lead">{run.plan.stages.length}단계 중 {parts.join(' · ')}.</p>
   {run.rainFrom&&<p className="today-rain-done" data-rain-done>☔ 비가 와서 {run.plan.settings.space} 수업으로 바꿨어요 (원래 본게임: {mainGameLabel(run.rainFrom)})</p>}
   <StageList plan={run.plan} run={run} outcomes={outcomes} shown={did}/>

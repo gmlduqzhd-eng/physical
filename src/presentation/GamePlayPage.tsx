@@ -15,6 +15,8 @@ import {isSafetyLessonId,SAFETY_LESSONS,SAFETY_LESSON_IDS} from '../domain/safet
 import { EXPEDITION_BY_ID } from '../domain/expeditionGames';
 import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 // 활동 화면은 지금 여는 것 하나만 받는다(놀이 화면 첫 묶음을 가볍게).
+import {countsForStamp} from '../domain/lowStamps';
+import {LowStampBoard} from './components/low/LowStampBoard';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,isLowPlay,lowPlayDomain} from '../domain/lowPlays';
 import {ActivityLoading,ConsolidatedActivity,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
 import { GAMES } from '../domain/gamesData';
@@ -213,6 +215,8 @@ const GamePlaySession = () => {
     const ns=currentStage(next);const path=ns&&stagePath(ns,next.plan.settings.teams);
     navigate(path||'/today');
   };
+  // 1~2학년만 하는 놀이는 점수 대신 우리 반 도장판을 보여 준다.
+  const stampPlay=!soloMode&&!hasBattle&&countsForStamp(gameType||'');
   const safeCatalogReturn=catalogReturn&&(/^\/(solo(?:\/today)?|hub|today)(\?[^#]*)?$/.test(catalogReturn)||catalogReturn==='/hub/low')?catalogReturn:null;
   const hubPath = (guidedRequested || !!missionId) && hasBattle ? `/mobile/${battleRoomId}/${battleGroupId}` : hasBattle ? '/hub/tools?battle=1' : safeCatalogReturn||(soloMode?'/solo':'/hub');
   // 수업방 미션에서 온 학생은 모둠 화면으로 돌아간다(이름도 그렇게 부른다).
@@ -229,6 +233,7 @@ const GamePlaySession = () => {
   // 한 판을 가리키는 id. 다시 하기(key가 바뀜)마다 새로 만들어, 그 판의 기록과 👍/👎를 잇는다.
   const sessionPlayId=useMemo(()=>`${key}-${newPlayId()}`,[key]);
   const [gameFinished, setGameFinished] = useState(false);
+  const [finishedAt, setFinishedAt] = useState(0);
   const [resultDetails, setResultDetails] = useState<GameResultDetails | undefined>();
   const quietResult=resultDetails?.participation==='observed'||resultDetails?.participation==='rested';
   const [showDetailedResult, setShowDetailedResult] = useState(false);
@@ -349,6 +354,7 @@ const GamePlaySession = () => {
     }
     setResultDetails(details);
     setLastEarnedScore(earned);
+    setFinishedAt(Date.now());
     setGameFinished(true);
     // 혼자 해 보기는 반 기록(학기 정리·반 원정 지도·이번 주 판 수)에 넣지 않는다. 이름 없는 활동 판 수만 센다.
     if(gameType){if(soloMode)countActivityPlay(gameType);else recordPlay(gameType,Date.now(),openPlayId(gameType)??sessionPlayId);}
@@ -359,10 +365,10 @@ const GamePlaySession = () => {
     // 성공/실패 효과음
     if (earned > 0) {
       sfxSuccess();
-      speak(hasBattle ? `참여 기록을 이 기기에 남겼어요. 전송 상태와 교사 확인은 화면에서 살펴보세요.` : `참여 기록 ${earned}점을 이 기기에 남겼어요.`, true);
+      speak(stampPlay ? '우리 반 도장을 하나 모았어요!' : hasBattle ? `참여 기록을 이 기기에 남겼어요. 전송 상태와 교사 확인은 화면에서 살펴보세요.` : `참여 기록 ${earned}점을 이 기기에 남겼어요.`, true);
     } else {
       sfxTap();
-      speak('확인한 도전을 기록했어요. 다음에는 다른 방법도 골라 보세요.', true);
+      speak(stampPlay ? '우리 반 도장을 하나 모았어요!' : '확인한 도전을 기록했어요. 다음에는 다른 방법도 골라 보세요.', true);
     }
 
     // 땀방이 다마고치 경험치 및 코인 적립
@@ -383,7 +389,7 @@ const GamePlaySession = () => {
     }
 
     if(earnsParticipationReward(earned,details))checkBadges(earned);
-  }, [gameType, soloMode, gameInfo, addGameResult, addXpAndCoins, speak, checkBadges, hasBattle, battleGroupId, battleRoomId, enqueueClassroomScore, guidedMode, enqueueGuidedCompletion,selectedVariant,baseGameInfo,scoreKey,sessionPlayId]);
+  }, [gameType, soloMode, gameInfo, addGameResult, addXpAndCoins, speak, checkBadges, hasBattle, battleGroupId, battleRoomId, enqueueClassroomScore, guidedMode, enqueueGuidedCompletion,selectedVariant,baseGameInfo,scoreKey,sessionPlayId,stampPlay]);
 
   const localEnqueueAction = useCallback((action: { payload: { amount: number; details?: GameResultDetails } }) => {
     if (classroomActivity.paused||completionRef.current || !Number.isFinite(action.payload.amount)) return;
@@ -593,14 +599,14 @@ const GamePlaySession = () => {
               </div>
             )}
             {guidedMode && !quietResult && resultDetails?.completion!=='partial' && <fieldset className="w-full rounded-2xl bg-slate-800/70 border border-slate-700 p-4 mb-4"><legend className="px-2 text-sm font-bold text-white">오늘 잘한 움직임 하나</legend><div className="grid gap-2">{GUIDED_REFLECTIONS.map(choice => <button key={choice.value} type="button" aria-pressed={guidedSubmission.receipt?.reflection === choice.value} onClick={() => guidedSubmission.chooseReflection(choice.value)} className={`rounded-xl border px-3 py-3 text-sm text-left ${guidedSubmission.receipt?.reflection === choice.value ? 'border-stone-100 bg-stone-800 text-white' : 'border-slate-600 text-slate-200'}`}>{choice.label}</button>)}</div><p role="status" className={`mt-2 ${guidedSubmission.receipt?.saved ? 'text-lg font-black text-emerald-300' : 'text-base text-stone-100'}`}>{guidedSubmission.receipt?.reflection ? guidedSubmission.receipt.saved ? <><span aria-hidden="true">✅ </span><span>선생님 화면에 저장했어요.</span></> : '선택을 저장하고 있어요.' : '한 가지만 골라요.'}</p></fieldset>}
-            {hasBattle ? <details className="student-result-teacher-note w-full mb-4 rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"><summary className="cursor-pointer font-bold">선생님용 설명</summary><p className="mt-2">{classroomResultMessage({quiet:quietResult,partial:resultDetails?.completion==='partial',queue:queueLength,online:isOnline,warning:syncWarning??'',score:classroomResultScore(lastEarnedScore,resultDetails)})}</p><p className="mt-2">{gameInfo.code!=='연계 확인 필요'&&<>{gameInfo.code} · </>}{gameInfo.target}</p><p className="mt-2 leading-relaxed">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요(자동 체력 측정 아님). 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p></details> : <>{!soloMode&&<p className="text-sm leading-relaxed mb-4">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요. 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p>}<div className="result-score w-full bg-slate-800 rounded-2xl p-5 mb-3 flex flex-col items-center border border-slate-700">
+            {hasBattle ? <details className="student-result-teacher-note w-full mb-4 rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"><summary className="cursor-pointer font-bold">선생님용 설명</summary><p className="mt-2">{classroomResultMessage({quiet:quietResult,partial:resultDetails?.completion==='partial',queue:queueLength,online:isOnline,warning:syncWarning??'',score:classroomResultScore(lastEarnedScore,resultDetails)})}</p><p className="mt-2">{gameInfo.code!=='연계 확인 필요'&&<>{gameInfo.code} · </>}{gameInfo.target}</p><p className="mt-2 leading-relaxed">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요(자동 체력 측정 아님). 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p></details> : stampPlay ? <LowStampBoard since={finishedAt}/> : <>{!soloMode&&<p className="text-sm leading-relaxed mb-4">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요. 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p>}<div className="result-score w-full bg-slate-800 rounded-2xl p-5 mb-3 flex flex-col items-center border border-slate-700">
               <span className="text-slate-400 text-sm font-bold mb-1">{soloMode?'이번 점수':'참여·감상·화면 규칙 점수 · 자동 체력 측정 아님'}</span>
               <span className={`result-score-value text-5xl font-black font-mono ${lastEarnedScore > 0 ? 'text-stone-50' : lastEarnedScore < 0 ? 'text-red-500' : 'text-slate-500'}`}>
                 {lastEarnedScore > 0 ? '+' : ''}{lastEarnedScore}
               </span>
 
             </div></>}
-            {!quietResult&&<div className="w-full flex justify-between items-center bg-slate-800/50 rounded-xl px-4 py-3 mb-4 border border-slate-700/50">
+            {!quietResult&&!stampPlay&&<div className="w-full flex justify-between items-center bg-slate-800/50 rounded-xl px-4 py-3 mb-4 border border-slate-700/50">
               <div className="flex items-center gap-2 text-yellow-500"><Trophy className="w-4 h-4" /><span className="text-sm font-bold">{gameType==='rolling-curling'?'참여 확인 점수':'최고 기록'}</span></div>
               <span className="text-yellow-400 font-black">{bestScore}점</span>
             </div>}

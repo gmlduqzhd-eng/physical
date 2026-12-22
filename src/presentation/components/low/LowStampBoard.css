@@ -1,0 +1,25 @@
+/* 함께 채우는 도장판: 어두운 결과 카드 위에서도 밝은 그림판으로 보이게 자기 바탕을 가진다. */
+.stamp-board{box-sizing:border-box;width:100%;padding:12px;border:2px solid var(--forest-line,var(--ui-line));border-radius:20px;background:var(--forest-paper,var(--ui-paper));color:var(--forest-ink,var(--ui-ink));text-align:center;word-break:keep-all}
+.stamp-board p{margin:0}
+.stamp-board-title{font-size:20px;font-weight:850}
+.stamp-board-line{margin-top:8px!important;font-size:16px;font-weight:700}
+.stamp-picture{container-type:inline-size;position:relative;list-style:none;margin:8px 0 0;padding:0;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:linear-gradient(var(--stamp-sky),var(--stamp-sky) 55%,var(--stamp-ground))}
+.stamp-picture[data-board=garden]{--stamp-sky:var(--stamp-garden-sky);--stamp-ground:var(--stamp-garden-ground)}
+.stamp-picture[data-board=sea]{--stamp-sky:var(--stamp-sea-sky);--stamp-ground:var(--stamp-sea-ground)}
+.stamp-picture[data-board=space]{--stamp-sky:var(--stamp-space-sky);--stamp-ground:var(--stamp-space-ground)}
+.stamp-picture[data-board=forest]{--stamp-sky:var(--stamp-forest-sky);--stamp-ground:var(--stamp-forest-ground)}
+.stamp-picture[data-board=snow]{--stamp-sky:var(--stamp-snow-sky);--stamp-ground:var(--stamp-snow-ground)}
+.stamp-picture li{position:absolute;transform:translate(-50%,-50%);line-height:1;font-size:10cqw;filter:brightness(0);opacity:.13}
+.stamp-picture li[data-size='1']{font-size:7cqw}
+.stamp-picture li[data-size='3']{font-size:15cqw}
+.stamp-picture li[data-on]{filter:none;opacity:1}
+.stamp-board[data-big] .stamp-board-title{font-size:clamp(24px,3vw,40px)}
+.stamp-board[data-big] .stamp-board-line{font-size:clamp(18px,2vw,28px)}
+.stamp-board[data-big] .stamp-picture{width:min(100%,calc((100dvh - 400px)*1.6));min-width:min(100%,300px);margin-inline:auto}
+/* 결과 카드·오늘 수업: 아래 단추가 멀어지지 않게 그림을 작게 둔다. */
+.game-result-card .stamp-board{margin-bottom:16px}
+.today-page .stamp-board{max-width:440px;margin:0 auto 16px}
+@media(prefers-reduced-motion:no-preference){
+ .stamp-picture li[data-fresh]{animation:stamp-pop .7s .25s cubic-bezier(.2,1.6,.4,1) backwards}
+ @keyframes stamp-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.2)}}
+}

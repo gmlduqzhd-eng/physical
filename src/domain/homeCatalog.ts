@@ -55,4 +55,6 @@ export const HOME_LOW_PACKS = [
   { id: 'animal', label: '동물 걸음 나라', emoji: '🐘' },
   { id: 'story', label: '이야기 따라 움직이기', emoji: '📖' },
   { id: 'ball', label: '공이랑 친해지기', emoji: '🎈' },
+  { id: 'street', label: '쉬운 골목놀이', emoji: '🎀' },
+  { id: 'learn', label: '몸으로 배우기', emoji: '✏️' },
 ] as const;

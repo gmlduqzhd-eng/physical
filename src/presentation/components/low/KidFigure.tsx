@@ -12,7 +12,7 @@ const EASE='0.4 0 0.6 1;0.4 0 0.6 1';
 const Tween=({attr,a,b,beat,moving}:{attr:string;a:string|number;b:string|number;beat:number;moving:boolean})=>moving&&a!==b
  ?<animate attributeName={attr} values={`${a};${b};${a}`} dur={`${beat*2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines={EASE}/>:null;
 
-function Kid({a,b,beat,moving,prop,basket,tool,seated}:{a:KidPose;b:KidPose;beat:number;moving:boolean;prop?:Prop;basket?:boolean;tool?:'umbrella';seated:boolean}){
+function Kid({a,b,beat,moving,prop,basket,tool,round,seated}:{a:KidPose;b:KidPose;beat:number;moving:boolean;prop?:Prop;basket?:boolean;tool?:'umbrella'|'tail';round?:boolean;seated:boolean}){
  const limb=(key:string,cls:string,pa:P[],pb:P[])=><polyline key={key} className={cls} points={pts(...pa)}><Tween attr="points" a={pts(...pa)} b={pts(...pb)} beat={beat} moving={moving}/></polyline>;
  const dot=(key:string,cls:string,pa:P,pb:P,r:number)=><circle key={key} className={cls} cx={pa[0]} cy={pa[1]} r={r}><Tween attr="cx" a={pa[0]} b={pb[0]} beat={beat} moving={moving}/><Tween attr="cy" a={pa[1]} b={pb[1]} beat={beat} moving={moving}/></circle>;
  const [aL,aR]=shoulders(a),[bL,bR]=shoulders(b);
@@ -23,12 +23,14 @@ function Kid({a,b,beat,moving,prop,basket,tool,seated}:{a:KidPose;b:KidPose;beat
  const basketAt=basket?(b.prop??[84,84]):undefined;
  return <>
   {seated&&<path className="kf-chair" d="M30 90 H70 M34 90 V114 M66 90 V114"/>}
+  {tool==='tail'&&<path className="kf-tail" d={`M${a.hip[0]+7} ${a.hip[1]-4} q22 8 14 34`}><Tween attr="d" a={`M${a.hip[0]+7} ${a.hip[1]-4} q22 8 14 34`} b={`M${b.hip[0]+7} ${b.hip[1]-4} q30 2 26 30`} beat={beat} moving={moving}/></path>}
   {limb('ll','kf-leg',[hipL(a),a.lKnee,a.lFoot],[hipL(b),b.lKnee,b.lFoot])}
   {limb('rl','kf-leg',[hipR(a),a.rKnee,a.rFoot],[hipR(b),b.rKnee,b.rFoot])}
   {dot('lf','kf-shoe',a.lFoot,b.lFoot,6)}{dot('rf','kf-shoe',a.rFoot,b.rFoot,6)}
   {limb('body','kf-body',[off(a,0,24),a.hip],[off(b,0,24),b.hip])}
-  {limb('la','kf-arm',[aL,a.lElbow,a.lHand],[bL,b.lElbow,b.lHand])}
-  {limb('ra','kf-arm',[aR,a.rElbow,a.rHand],[bR,b.rElbow,b.rHand])}
+  {round?<path className="kf-arm" d={`M${aL[0]} ${aL[1]} C${a.head[0]-46} ${a.head[1]+8} ${a.head[0]-34} ${a.lHand[1]} ${a.lHand[0]} ${a.lHand[1]} M${aR[0]} ${aR[1]} C${a.head[0]+46} ${a.head[1]+8} ${a.head[0]+34} ${a.rHand[1]} ${a.rHand[0]} ${a.rHand[1]}`}/>
+   :<>{limb('la','kf-arm',[aL,a.lElbow,a.lHand],[bL,b.lElbow,b.lHand])}
+  {limb('ra','kf-arm',[aR,a.rElbow,a.rHand],[bR,b.rElbow,b.rHand])}</>}
   {dot('hair','kf-hair',off(a,0,-2.5),off(b,0,-2.5),15)}
   {dot('face','kf-face',off(a,0,1.5),off(b,0,1.5),12.5)}
   {dot('e1','kf-ink',off(a,-4.5,0),off(b,-4.5,0),1.7)}{dot('e2','kf-ink',off(a,4.5,0),off(b,4.5,0),1.7)}
@@ -49,11 +51,12 @@ function Kid({a,b,beat,moving,prop,basket,tool,seated}:{a:KidPose;b:KidPose;beat
  */
 export function KidFigure({move,prop,still=false,seated=false,pose=false,title}:{move:LowMove;prop?:Prop;still?:boolean;/** 카드 그림처럼 자세 하나만 가만히 보여 준다. */pose?:boolean;seated?:boolean;title:string}){
  const m=KID_MOVES[move],a=seated?seatedPose(m.a):m.a,b=seated?seatedPose(m.b,m.foot):m.b;
- const shared={beat:m.beat,prop,basket:m.basket,tool:m.tool,seated};
+ const shared={beat:m.beat,prop,basket:m.basket,tool:m.tool,round:m.round,seated};
  const two=still&&!m.still&&!pose;
  return <svg className="kid-figure" data-kid-move={move} data-still={still||undefined} viewBox={two?'-20 -56 290 176':'-22 -56 144 176'} role="img" aria-label={title} preserveAspectRatio="xMidYMax meet">
   <ellipse className="kf-ground" cx={50} cy={115} rx={62} ry={5}/>
   <Kid a={a} b={b} moving={!still&&!m.still&&!pose} {...shared}/>
+  {m.partner&&!two&&!seated&&<g transform="translate(126 0) scale(-1 1)"><Kid a={a} b={b} moving={!still&&!pose} {...shared}/></g>}
   {two&&<><path className="kf-arrow" d="M120 60 H138 M130 50 L140 60 L130 70"/><ellipse className="kf-ground" cx={205} cy={115} rx={60} ry={5}/><g transform="translate(155 0)"><Kid a={b} b={b} moving={false} {...shared}/></g></>}
  </svg>;
 }

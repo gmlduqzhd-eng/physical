@@ -1,12 +1,12 @@
 /**
- * 1~2학년 놀이 24개: 동물 걸음 나라 8 · 이야기 따라 움직이기 6 · 공이랑 친해지기 10.
+ * 1~2학년 놀이 38개: 동물 걸음 나라 8 · 이야기 따라 움직이기 6 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8.
  * 글을 잘 못 읽어도 그림을 보고 따라 할 수 있게, 한 화면에 동작 하나만 둔다(LowPlay 화면).
  * 글은 모두 이 앱에서 새로 썼다. 성취기준 번호는 확인되지 않아 '연계 확인 필요'로 둔다.
  */
 import type {GameDef} from './gamesData.js';
 import type {LessonGameMeta} from '../data/lessonGameCatalog.js';
 
-export type LowPackId='animal'|'story'|'ball';
+export type LowPackId='animal'|'story'|'ball'|'street'|'learn';
 /** 그림 어린이가 하는 동작. 그림은 presentation/components/low/kidPoses.ts에 있다. */
 export const LOW_MOVES=[
  'march','bigStep','tiptoe','sneak','slowWalk','waddle','trunk','hop','bendUp','sideHop','flap','smallFlap','glide','look',
@@ -15,6 +15,9 @@ export const LOW_MOVES=[
  'tapTwo','tapOne','tapOther','tapLow','hugBall','rollPush','stopHands','aroundWaist','aroundWaistOther','raiseBall','aroundKnees',
  'bagHead','bagHand','bagShoulder','tossLow','tossHigh','tossClap','tossAway','catchBall','basketNear','basketFar','bounceCatch','bouncePair',
  'footStop','kickSoft','kickOther','footWalk',
+ 'clap','stomp','clapStomp','tailGuard','arch','ringWalk','hopOne','hopApart','bagFoot',
+ 'strokeI','strokeA','strokeEo','strokeU','strokeG','strokeN','strokeS','ring','tri','box',
+ 'handLeft','handRight','footLeft','footRight','clock12','clock3','clock6','clock9',
 ] as const;
 export type LowMove=typeof LOW_MOVES[number];
 
@@ -26,13 +29,15 @@ export interface LowPlayDef {
  equipment:readonly string[];people:'개인'|'짝';
  spaces:readonly ('교실'|'체육관'|'운동장')[];
  subCategory:string;seated:string;easy:string;hard:string;safety:readonly string[];question:string;
- skills:readonly string[];calm?:boolean;/** 그림 어린이가 드는 물건(공 놀이만). */prop?:'balloon'|'ball'|'bag';
+ skills:readonly string[];calm?:boolean;/** 그림 어린이가 드는 물건(물건을 쓰는 놀이만). */prop?:'balloon'|'ball'|'bag';
 }
 export interface LowPack {id:LowPackId;label:string;emoji:string;note:string}
 export const LOW_PACKS:readonly LowPack[]=[
  {id:'animal',label:'동물 걸음 나라',emoji:'🐘',note:'동물처럼 걷고, 뛰고, 멈춰요.'},
  {id:'story',label:'이야기 따라 움직이기',emoji:'📖',note:'이야기를 들으며 몸으로 해 봐요.'},
  {id:'ball',label:'공이랑 친해지기',emoji:'🎈',note:'굴리고, 던지고, 받고, 차요.'},
+ {id:'street',label:'쉬운 골목놀이',emoji:'🎀',note:'빠지는 사람 없이 다 함께 놀아요.'},
+ {id:'learn',label:'몸으로 배우기',emoji:'✏️',note:'글자, 수, 모양, 시계를 몸으로 만들어요.'},
 ];
 
 /** 한 동작마다 먼저 그림을 보는 시간(초). */
@@ -362,25 +367,215 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:['부드러운 큰 공 (둘이서 1개)'],people:'짝',spaces:WIDE,subCategory:'조작 움직임',
   seated:'앉아서 발로 공을 살살 밀어요.',easy:'멈춘 공만 살살 밀어요.',hard:'표식 두 개 사이로 보내요.',
   safety:['공 위에 올라서지 않아요.','공은 바닥으로만 살살 보내요.','다른 짝과 네 걸음 떨어져요.'],question:'공이 멀리 안 가게 하려면 어떻게 차나요?',skills:['차기','멈추기']},
+ // ── 쉬운 골목놀이: 빠지는 사람도, 혼자 오래 술래를 하는 사람도 없게 바꾼 옛 놀이 ──
+ {id:'low-street-tail',pack:'street',name:'살랑살랑 꼬리 지키기',emoji:'🎀',goal:'꼬리를 달고 걸으며 내 꼬리를 지켜요.',
+  rules:['꼬리를 허리에 끼워요.','걸어서 꼬리를 살짝 당겨요.','꼬리는 바로 돌려줘요.'],
+  steps:steps(
+   ['🎀','꼬리를 달아요','긴 꼬리를 허리 뒤에 끼워요.','tailGuard',12],
+   ['🚶','살금살금 걸어요','빈 곳으로 천천히 걸어요.','sneak',20],
+   ['👀','꼬리를 지켜요','몸을 돌려 꼬리를 지켜요.','tailGuard',25],
+   ['🧊','얼음!','그대로 멈춰요. 얼음!','freeze',6],
+   ['🤏','살짝 당겨요','친구 꼬리를 살짝 당겨 봐요.','sneak',30],
+   ['🤝','돌려줘요','꼬리를 돌려주고 인사해요.','wave',10],
+   ['🌬️','숨을 쉬어요','두 팔을 올리며 숨을 쉬어요.','breathe',12]),
+  equipment:['긴 천이나 팀 조끼 (1명에 1개)'],people:'개인',spaces:WIDE,subCategory:'이동 움직임',
+  seated:'의자 뒤에 꼬리를 걸고 손으로 지켜요.',easy:'당기지 않고 꼬리만 지키며 걸어요.',hard:'걷는 곳을 조금 좁혀요.',
+  safety:['달리지 않고 걸어요.','꼬리만 잡아요. 옷과 몸은 잡지 않아요.','꼬리가 바닥에 끌리지 않게 짧게 접어요.'],question:'내 꼬리를 어떻게 지켰나요?',skills:['걷기','방향 바꾸기','멈추기']},
+ {id:'low-street-gate',pack:'street',name:'우리 반 대문 놀이',emoji:'🚪',goal:'친구가 만든 대문을 차례로 지나가요.',
+  rules:['둘이 두 손을 높이 맞대요.','줄지어 대문을 지나가요.','대문 친구를 자주 바꿔요.'],
+  steps:steps(
+   ['🚪','대문을 열어요','둘이 두 손을 높이 맞대요.','arch',12],
+   ['🚶','줄지어 지나가요','한 줄로 천천히 지나가요.','march',30],
+   ['🔄','대문을 바꿔요','다른 친구가 대문을 해요.','arch',12],
+   ['🐢','낮은 대문','몸을 낮춰 천천히 지나가요.','duckUnder',30],
+   ['🔄','또 바꿔요','또 다른 친구가 대문을 해요.','arch',12],
+   ['🐭','살금살금','소리 없이 지나가요.','sneak',30],
+   ['👋','인사해요','대문 친구에게 인사해요.','wave',8]),
+  equipment:NO_GEAR,people:'짝',spaces:INDOOR,subCategory:'이동 움직임',
+  seated:'앉은 친구끼리 손을 맞대 대문을 만들어요.',easy:'대문을 넓고 높게 만들어요.',hard:'대문을 두 개, 세 개로 늘려요.',
+  safety:['팔을 갑자기 내리지 않아요.','앞 친구를 밀지 않아요.','한 줄로 한 사람씩 지나가요.'],question:'대문이 낮아졌을 때 몸을 어떻게 했나요?',skills:['걷기','몸 낮추기','차례 지키기']},
+ {id:'low-street-hopscotch',pack:'street',name:'콩콩 사방치기',emoji:'🔢',goal:'한 발, 두 발로 바닥 칸을 콩콩 뛰어요.',
+  rules:['한 칸은 한 발로 뛰어요.','두 칸은 두 발로 뛰어요.','앞 친구가 나오면 들어가요.'],
+  steps:steps(
+   ['1','한 발로 콩','한 발로 살짝 뛰어요.','hopOne',20],
+   ['2','두 발로 콩','두 발을 벌려 두 칸을 밟아요.','hopApart',20],
+   ['🐾','한 발, 두 발','한 발로, 두 발로 이어 뛰어요.','hopOne',30],
+   ['🔄','돌아서요','끝에서 천천히 돌아서요.','march',10],
+   ['🏠','집으로 돌아와요','칸을 밟으며 돌아와요.','hopApart',30],
+   ['🌬️','쉬어요','두 팔을 올리며 숨을 쉬어요.','breathe',12]),
+  equipment:['바닥 칸 6개 (마스킹 테이프나 분필, 모둠당 1벌)'],people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
+  seated:'앉아서 발로 바닥을 한 번, 두 번 짚어요.',easy:'뛰지 않고 칸을 걸어요.',hard:'다른 발로도 뛰어요.',
+  safety:['테이프 끝이 들뜨지 않게 꼭 붙여요.','미끄러운 양말만 신고 뛰지 않아요.','힘들면 언제든 두 발로 서요.'],question:'한 발과 두 발 가운데 무엇이 쉬웠나요?',skills:['한 발 뛰기','두 발 뛰기','균형']},
+ {id:'low-street-shadow',pack:'street',name:'그림자 밟기',emoji:'🌞',goal:'햇볕 아래에서 친구 그림자를 살짝 밟아요.',
+  rules:['내 그림자를 찾아요.','걸어서 그림자를 밟아요.','친구 발은 밟지 않아요.'],
+  steps:steps(
+   ['🔍','그림자를 찾아요','바닥에서 내 그림자를 찾아요.','look',12],
+   ['⭐','크게 만들어요','팔다리를 벌려 크게 만들어요.','star',12],
+   ['🐜','작게 만들어요','몸을 웅크려 작게 만들어요.','small',12],
+   ['🚶','따라 걸어요','친구 그림자를 따라 걸어요.','march',25],
+   ['👣','살짝 밟아요','그림자를 살짝 밟아 봐요.','stepOver',30],
+   ['🧊','얼음!','그대로 멈춰요. 얼음!','freeze',6],
+   ['🌳','그늘에서 쉬어요','그늘에서 숨을 크게 쉬어요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:['운동장'],subCategory:'이동 움직임',
+  seated:'앉아서 손으로 그림자 동물을 만들어요.',easy:'내 그림자 모양만 바꿔 봐요.',hard:'그림자끼리 손을 잡게 해 봐요.',
+  safety:['해를 똑바로 보지 않아요.','걸어서 해요. 친구와 부딪치지 않게 둘러봐요.','더운 날에는 그늘에서 자주 쉬어요.'],question:'그림자가 가장 커졌을 때는 언제였나요?',skills:['걷기','몸 크기 바꾸기']},
+ {id:'low-street-stones',pack:'street',prop:'bag',name:'콩주머니 비석치기',emoji:'🧱',goal:'콩주머니를 몸에 올리고 가서 우유갑을 톡 넘겨요.',
+  rules:['콩주머니를 몸에 올려요.','우유갑까지 걸어가요.','톡 넘기고 다시 세워요.'],
+  steps:steps(
+   ['✋','손에 올려요','손바닥에 올리고 걸어가요.','bagHand',20],
+   ['🧱','톡 넘겨요','콩주머니를 던져 톡 넘겨요.','tossAway',20],
+   ['💪','어깨에 올려요','어깨에 올리고 걸어가요.','bagShoulder',20],
+   ['🦶','발등에 올려요','발등에 올리고 살살 걸어요.','bagFoot',25],
+   ['🙂','머리에 올려요','머리에 올리고 걸어가요.','bagHead',20],
+   ['🧹','다시 세워요','우유갑을 세우고 돌아와요.','lift',15]),
+  equipment:['콩주머니 (1명에 1개) · 빈 우유갑 (모둠당 3개)'],people:'개인',spaces:INDOOR,subCategory:'조작 움직임',
+  seated:'앉아서 앞에 세운 우유갑에 던져요.',easy:'우유갑을 가까이 세워요.',hard:'우유갑을 한 걸음 뒤에 세워요.',
+  safety:['던지는 앞쪽에는 사람이 없게 해요.','떨어진 콩주머니는 멈춰 서서 주워요.','옆 모둠과 두 걸음 떨어져요.'],question:'어디에 올렸을 때 가장 어려웠나요?',skills:['균형','던지기','걷기']},
+ {id:'low-street-circle',pack:'street',name:'손잡고 둥글게',emoji:'🌕',goal:'손을 잡고 큰 달, 작은 달을 만들어요.',
+  rules:['손을 잡고 둥글게 서요.','같은 쪽으로 걸어요.','손을 세게 당기지 않아요.'],
+  steps:steps(
+   ['🌕','둥글게 서요','손을 잡고 둥글게 서요.','ringWalk',12],
+   ['👉','한쪽으로 걸어요','같은 쪽으로 천천히 걸어요.','ringWalk',25],
+   ['🌑','작은 달','가운데로 모여 작아져요.','small',12],
+   ['🌕','큰 달','뒤로 걸어 크게 넓혀요.','bigStep',12],
+   ['👈','반대로 걸어요','반대쪽으로 천천히 걸어요.','ringWalk',25],
+   ['🙌','다 함께 만세','손을 잡고 높이 올려요.','stretchTall',10],
+   ['👏','손뼉을 쳐요','서로에게 손뼉을 쳐요.','clap',10]),
+  equipment:NO_GEAR,people:'짝',spaces:INDOOR,subCategory:'이동 움직임',
+  seated:'의자를 둥글게 놓고 손을 올리고 내려요.',easy:'네 명씩 작은 원으로 해요.',hard:'눈으로만 신호를 주고 방향을 바꿔요.',
+  safety:['손을 잡기 싫으면 끈이나 조끼를 함께 잡아요.','앞사람과 부딪치지 않게 천천히 걸어요.','뒤로 걸을 때는 뒤를 먼저 봐요.'],question:'둥근 모양을 지키려면 무엇이 필요했나요?',skills:['함께 걷기','방향 바꾸기']},
+
+ // ── 몸으로 배우기: 화면의 어린이와 같은 쪽으로 움직인다(거울처럼) ──
+ {id:'low-learn-letter',pack:'learn',name:'몸으로 글자 만들기',emoji:'✏️',goal:'몸을 펴고 굽혀 글자 모양을 만들어요.',
+  rules:['글자를 먼저 봐요.','화면과 똑같이 서요.','다 만들면 소리 내요.'],
+  steps:steps(
+   ['ㅣ','곧게 서요','곧게 서서 ‘이’를 만들어요.','strokeI',12],
+   ['ㅏ','한 팔을 펴요','한 팔을 펴서 ‘아’를 만들어요.','strokeA',15],
+   ['ㅓ','반대 팔을 펴요','반대 팔로 ‘어’를 만들어요.','strokeEo',15],
+   ['ㅜ','두 팔을 펴요','두 팔을 펴서 ‘우’를 만들어요.','strokeU',12],
+   ['ㄱ','팔을 위에서 꺾어','두 팔로 기역을 만들어요.','strokeG',15],
+   ['ㄴ','앉아서 다리 쭉','앉아서 니은을 만들어요.','strokeN',15],
+   ['ㅅ','다리를 벌려요','다리를 벌려 시옷을 만들어요.','strokeS',12],
+   ['ㅇ','둥글게 모아요','두 팔로 이응을 만들어요.','ring',12]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔과 손가락으로 글자를 만들어요.',easy:'ㅣ, ㅇ, ㅅ 세 글자만 해요.',hard:'짝과 함께 낱말 하나를 만들어요.',
+  safety:[STEP_SAFE,'앉을 때는 손을 짚고 천천히 앉아요.'],question:'가장 재미있게 만든 글자는 무엇인가요?',skills:['몸 모양 만들기','균형']},
+ {id:'low-learn-shape',pack:'learn',name:'동그라미 세모 네모',emoji:'🔺',goal:'두 팔과 몸으로 여러 모양을 만들어요.',
+  rules:['모양을 먼저 봐요.','두 팔로 모양을 만들어요.','셋을 세는 동안 멈춰요.'],
+  steps:steps(
+   ['⭕','동그라미','두 팔을 둥글게 모아요.','ring',15],
+   ['🔺','세모','두 손끝을 머리 위에서 만나요.','tri',15],
+   ['🟩','네모','팔꿈치를 꺾어 네모를 해요.','box',15],
+   ['⭐','별','팔다리를 활짝 벌려요.','star',12],
+   ['⚫','작은 점','몸을 둥글게 웅크려요.','small',12],
+   ['📏','긴 줄','팔을 위로 길게 뻗어요.','stretchTall',12]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 두 팔로 모양을 만들어요.',easy:'손가락으로 작게 만들어요.',hard:'짝과 팔을 이어 큰 모양을 만들어요.',
+  safety:[STEP_SAFE],question:'교실에서 네모 모양을 찾아볼까요?',skills:['몸 모양 만들기','멈추기']},
+ {id:'low-learn-count',pack:'learn',name:'수만큼 움직이기',emoji:'🖐️',goal:'하나부터 다섯까지 세며 그만큼 움직여요.',
+  rules:['수를 먼저 봐요.','소리 내어 세요.','센 만큼만 움직여요.'],
+  steps:steps(
+   ['1','한 번 뛰어요','하나! 폴짝 한 번 뛰어요.','hop',10],
+   ['2','두 번 손뼉','하나, 둘! 손뼉을 쳐요.','clap',10],
+   ['3','세 번 쿵쿵','하나, 둘, 셋! 발을 굴러요.','stomp',12],
+   ['4','네 번 앉고 서요','넷까지 세며 앉았다 서요.','bendUp',20],
+   ['5','다섯 번 날아요','다섯까지 세며 날갯짓해요.','flap',15],
+   ['3','다시 셋','셋까지 세며 한 발로 서요.','oneLeg',10],
+   ['0','멈춰요','영! 아무것도 하지 않아요.','freeze',8]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 손뼉과 발 구르기로 세요.',easy:'셋까지만 해요.',hard:'다섯부터 거꾸로 세요.',
+  safety:[STEP_SAFE,'제자리에서 무릎을 굽혀 살짝 내려와요.'],question:'다섯 번 하기에 가장 좋은 동작은 무엇인가요?',skills:['수 세기','뛰기','멈추기']},
+ {id:'low-learn-split',pack:'learn',name:'모으기와 가르기',emoji:'➕',goal:'두 수를 몸으로 모으고 갈라요.',
+  rules:['앞의 수만큼 뛰어요.','뒤의 수만큼 손뼉 쳐요.','모두 몇인지 말해요.'],
+  steps:steps(
+   ['2+1','2와 1','두 번 뛰고 한 번 손뼉 쳐요.','hop',15],
+   ['3','모두 셋','셋! 발을 세 번 굴러요.','stomp',10],
+   ['2+3','2와 3','두 번 뛰고 세 번 손뼉 쳐요.','hop',15],
+   ['5','모두 다섯','다섯! 발을 다섯 번 굴러요.','stomp',12],
+   ['4','4를 갈라요','넷을 두 수로 갈라 봐요.','look',10],
+   ['1+3','1과 3','한 번 뛰고 세 번 손뼉 쳐요.','hop',15],
+   ['2+2','2와 2','두 번 뛰고 두 번 손뼉 쳐요.','clap',15],
+   ['👏','잘했어요','모두에게 손뼉을 쳐요.','clap',8]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'뛰는 대신 무릎을 두드려요.',easy:'셋까지의 수만 해요.',hard:'짝이 앞의 수, 내가 뒤의 수를 해요.',
+  safety:[STEP_SAFE,'제자리에서 무릎을 굽혀 살짝 내려와요.'],question:'넷을 또 어떻게 가를 수 있을까요?',skills:['수 모으기','수 가르기','뛰기']},
+ {id:'low-learn-side',pack:'learn',name:'왼쪽 오른쪽',emoji:'↔️',goal:'화면을 보며 왼쪽과 오른쪽을 익혀요.',
+  rules:['화면을 보고 서요.','화면과 같은 쪽을 해요.','왼쪽, 오른쪽을 말해요.'],
+  steps:steps(
+   ['👈','왼손을 들어요','왼손을 번쩍 들어요.','handLeft',12],
+   ['👉','오른손을 들어요','오른손을 번쩍 들어요.','handRight',12],
+   ['👈','왼발을 톡톡','왼발로 옆을 톡톡 짚어요.','footLeft',15],
+   ['👉','오른발을 톡톡','오른발로 옆을 톡톡 짚어요.','footRight',15],
+   ['👈','왼손 한 번 더','왼손을 높이 들어요.','handLeft',8],
+   ['👉','오른발 한 번 더','오른발로 옆을 짚어요.','footRight',8],
+   ['↔️','양쪽으로 흔들','양쪽으로 살랑살랑 흔들어요.','sway',12]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 손과 발을 움직여요.',easy:'왼쪽 손목에 색 끈을 묶어요.',hard:'화면을 보지 않고 말만 듣고 해요.',
+  safety:[STEP_SAFE,'선생님은 학생과 같은 쪽을 보고 보여 줘요.'],question:'나는 왼쪽을 어떻게 기억하나요?',skills:['방향 알기','균형']},
+ {id:'low-learn-clock',pack:'learn',name:'몸으로 시계 만들기',emoji:'🕒',goal:'두 팔을 시곗바늘처럼 움직여요.',
+  rules:['시계 그림을 먼저 봐요.','화면과 같은 쪽을 해요.','몇 시인지 말해요.'],
+  steps:steps(
+   ['🕛','열두 시','두 팔을 모두 위로 올려요.','clock12',12],
+   ['🕒','세 시','한 팔은 위, 한 팔은 옆으로!','clock3',15],
+   ['🕕','여섯 시','한 팔은 위, 한 팔은 아래로!','clock6',15],
+   ['🕘','아홉 시','반대쪽 팔을 옆으로 펴요.','clock9',15],
+   ['⏰','똑딱똑딱','몸을 양쪽으로 흔들어요.','sway',12],
+   ['🕒','다시 세 시','세 시를 만들어 봐요.','clock3',10],
+   ['🕛','다시 열두 시','두 팔을 위로 쭉 올려요.','clock12',10]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 두 팔로 바늘을 만들어요.',easy:'열두 시와 여섯 시만 해요.',hard:'선생님이 말한 시각을 바로 만들어요.',
+  safety:[STEP_SAFE],question:'우리는 몇 시에 점심을 먹나요?',skills:['팔 뻗기','방향 알기']},
+ {id:'low-learn-measure',pack:'learn',name:'길고 짧게 높고 낮게',emoji:'📏',goal:'서로 반대인 말을 몸으로 나타내요.',
+  rules:['말을 잘 들어요.','몸으로 나타내요.','반대말도 해 봐요.'],
+  steps:steps(
+   ['📏','길어요','팔을 위로 길게 뻗어요.','stretchTall',12],
+   ['📎','짧아요','몸을 작게 움츠려요.','small',12],
+   ['🌳','넓어요','팔다리를 넓게 벌려요.','star',12],
+   ['🥢','좁아요','팔을 붙이고 곧게 서요.','strokeI',12],
+   ['🪨','무거워요','무거운 돌을 끙 들어요.','lift',15],
+   ['🪶','가벼워요','깃털처럼 둥실 떠요.','float',15],
+   ['🦒','높아요','발끝으로 높이 서요.','tiptoe',12],
+   ['🐜','낮아요','몸을 낮춰 걸어요.','duckUnder',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔과 윗몸으로 나타내요.',easy:'길어요, 짧아요만 해요.',hard:'짝과 한 사람씩 반대말을 해요.',
+  safety:[STEP_SAFE,'발끝으로 설 때는 벽이나 의자를 잡아도 돼요.'],question:'또 어떤 반대말을 몸으로 할 수 있나요?',skills:['몸 크기 바꾸기','균형']},
+ {id:'low-learn-pattern',pack:'learn',name:'되풀이 규칙 찾기',emoji:'🔁',goal:'되풀이되는 동작의 규칙을 찾아 이어 해요.',
+  rules:['동작을 잘 봐요.','되풀이해서 따라 해요.','다음 동작을 맞혀요.'],
+  steps:steps(
+   ['👏','손뼉, 발!','손뼉 한 번, 발 한 번!','clapStomp',20],
+   ['🐸','앉고, 서고!','앉았다가 일어서요.','bendUp',20],
+   ['🙌','왼쪽, 오른쪽!','왼쪽, 오른쪽으로 흔들어요.','sway',15],
+   ['🌱','작게, 크게!','작아졌다가 커져요.','grow',20],
+   ['🤔','다음은 뭘까요?','손뼉 다음은 무엇일까요?','clapStomp',20],
+   ['💡','우리 반 규칙','우리 반 규칙을 만들어 봐요.','clap',20]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'손뼉과 무릎 두드리기로 해요.',easy:'손뼉, 발 규칙만 해요.',hard:'세 동작을 이어 규칙을 만들어요.',
+  safety:[STEP_SAFE],question:'우리 생활에서 되풀이되는 것은 무엇일까요?',skills:['규칙 찾기','리듬 맞추기']},
 ];
 
 export const LOW_PLAY_IDS=LOW_PLAYS.map(p=>p.id);
 export const LOW_PLAY_BY_ID:ReadonlyMap<string,LowPlayDef>=new Map(LOW_PLAYS.map(p=>[p.id,p]));
+/** 따로 챙길 준비물이 있는 놀이인지. */
+export const lowPlayNeedsGear=(p:LowPlayDef)=>p.equipment!==NO_GEAR;
 export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
 /** 움직이는 시간과 그림을 먼저 보는 시간, 시작 설명 1분을 더한 분. */
 export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+LOW_WATCH_SECONDS,0);
 export const lowPlayMinutes=(p:LowPlayDef)=>Math.max(3,Math.ceil((lowPlaySeconds(p)+60)/60));
 
-const PACK_DOMAIN={animal:'운동',story:'표현',ball:'스포츠'} as const;
+const PACK_DOMAIN={animal:'운동',story:'표현',ball:'스포츠',street:'스포츠',learn:'표현'} as const;
+const PACK_SPORT:Partial<Record<LowPackId,NonNullable<GameDef['sportType']>>>={ball:'기술형',street:'전략형'};
+const sport=(p:LowPlayDef)=>{const sportType=PACK_SPORT[p.pack];return sportType?{sportType}:{};};
 const PACK_LOOK:Record<LowPackId,Pick<GameDef,'color'|'border'|'glow'>>={
  animal:{color:'from-lime-600 to-emerald-700',border:'border-lime-400/40',glow:'hover:shadow-lime-500/30'},
  story:{color:'from-sky-600 to-indigo-700',border:'border-sky-400/40',glow:'hover:shadow-sky-500/30'},
  ball:{color:'from-orange-500 to-rose-600',border:'border-orange-400/40',glow:'hover:shadow-orange-500/30'},
+ street:{color:'from-amber-600 to-red-700',border:'border-amber-400/40',glow:'hover:shadow-amber-500/30'},
+ learn:{color:'from-teal-600 to-cyan-700',border:'border-teal-400/40',glow:'hover:shadow-teal-500/30'},
 };
 export const lowPlayDomain=(p:LowPlayDef)=>PACK_DOMAIN[p.pack];
 export const LOW_GAME_DEFS:GameDef[]=LOW_PLAYS.map((p):GameDef=>({
  type:p.id,name:p.name,emoji:p.emoji,desc:p.goal,...PACK_LOOK[p.pack],difficulty:1,
- domain:PACK_DOMAIN[p.pack],...(p.pack==='ball'?{sportType:'기술형' as const}:{}),subCategory:p.subCategory,
+ domain:PACK_DOMAIN[p.pack],...sport(p),subCategory:p.subCategory,
  achievement:{code:'연계 확인 필요',title:'1~2학년 신체 놀이',desc:p.goal},
  grades:['1~2학년'],durationMinutes:lowPlayMinutes(p),equipment:[...p.equipment],safetyTips:[...p.safety],spaces:[...p.spaces],
  physicalActivity:true,recommendedDevice:'데스크톱 PC',devices:['데스크톱 PC','태블릿 PC','스마트폰'],
@@ -389,7 +584,7 @@ export const LOW_GAME_DEFS:GameDef[]=LOW_PLAYS.map((p):GameDef=>({
 /** 수업 자료 목록에 넣을 모양. */
 export const lowLessonMeta=():LessonGameMeta[]=>LOW_PLAYS.map(p=>({
  id:p.id,title:p.name,emoji:p.emoji,route:`/play/${p.id}`,description:p.goal,domain:PACK_DOMAIN[p.pack],
- ...(p.pack==='ball'?{sportType:'기술형' as const}:{}),subCategory:p.subCategory,achievementCode:'연계 확인 필요',grades:['1~2학년'],
+ ...sport(p),subCategory:p.subCategory,achievementCode:'연계 확인 필요',grades:['1~2학년'],
  activityModes:p.people==='짝'?['짝','학급 전체']:['개인','학급 전체'],space:[...p.spaces],deviceMode:['교사용 1대'],
  recommendedPlayers:{min:p.people==='짝'?2:1,max:30},intensity:p.calm?'낮음':'보통',
  movementSkills:[...p.skills],learningKeywords:[LOW_PACKS.find(x=>x.id===p.pack)!.label,'그림 보고 따라 하기','듣고 움직이기'],
