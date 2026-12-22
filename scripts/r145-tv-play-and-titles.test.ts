@@ -52,7 +52,9 @@ test('TV board entry names both codes and says where to find them', () => {
   const board = read('src/presentation/BoardEntry.tsx');
   assert.doesNotMatch(board, /PIN 번호/);
   assert.match(board, /<label htmlFor="board-pin" className="font-bold">수업 PIN<\/label>/);
-  assert.match(board, /data-board-where>두 번호 모두 선생님 수업방 화면의/);
+  // 어디서 찾는지는 칸마다 바로 아래에 적는다(r159에서 한 덩어리 설명을 나눔).
+  assert.match(board, /data-board-where="pin">수업방 화면 ‘모둠별 입장 비밀번호 · QR’ 아래 ‘교사 전용 복구 정보’를 펼치면 보여요/);
+  assert.match(board, /data-board-where="code">수업방 화면 ‘모둠별 입장 비밀번호 · QR’ 바로 아래에 있어요/);
 });
 
 test('not-found page offers home first, then the activity list', () => {

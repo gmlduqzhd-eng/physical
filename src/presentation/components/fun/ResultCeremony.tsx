@@ -23,17 +23,18 @@ export function ResultCeremony({summary,teams,scoreLabel,mvpMove,mvpLabel='가�
   <h2 id="fun-result-title" ref={titleRef} tabIndex={-1}>{summary.headline}</h2>
   {summary.practiceOnly&&<p className="fun-note">연습 판 점수는 결과에 넣지 않아요. ‘한 판 더’로 본게임까지 해 보세요.</p>}
   {teams>1&&!summary.practiceOnly&&<ol className="fun-podium">{summary.ranking.map(r=><li key={r.team} style={{'--team':TEAM_COLORS[r.team]} as React.CSSProperties} data-rank={r.rank}>
-   <span aria-hidden="true">{MEDAL[r.rank-1]??'🏅'}</span><b><TeamShape team={r.team}/>{TEAM_NAMES[r.team]}</b><span>{scoreLabel==='점수'?`${r.score}점`:`${scoreLabel} ${r.score}`}</span>
+   <span aria-hidden="true">{summary.tie&&r.rank===1&&r.score===0?'🤝':MEDAL[r.rank-1]??'🏅'}</span><b><TeamShape team={r.team}/>{TEAM_NAMES[r.team]}</b><span>{scoreLabel==='점수'?`${r.score}점`:`${scoreLabel} ${r.score}`}</span>
   </li>)}</ol>}
   {extra}
-  </div>
-  <div className="fun-result-side">
+  {/* 배운 것·이야기·다음 도전은 결과(왼쪽) 칸에 함께 둔다 — 넓은 화면에서 왼쪽이 비고 오른쪽에 몰리지 않게. 오른쪽 칸은 반응·기록·다음 버튼만. */}
   <ul className="fun-takeaways">
    <li><b>배운 것</b>{summary.conceptLine}</li>
    {mvpMove&&!summary.practiceOnly&&<li><b>{mvpLabel}</b>{mvpMove}</li>}
    <li><b>이야기 나누기</b>{summary.question}</li>
    <li><b>다음 도전</b>{summary.nextChallenge}</li>
   </ul>
+  </div>
+  <div className="fun-result-side">
   {endedBy==='teacher'&&!summary.practiceOnly&&<p className="fun-note">선생님이 중간에 끝냈어요. 기록은 ‘일부 완료’로 남아요.</p>}
   {/* 연습만 한 판은 기록하지 않으므로 반응 칸도 두지 않는다(기록 없는 판의 반응이 쌓이지 않게). */}
   {!summary.practiceOnly&&afterRecord}

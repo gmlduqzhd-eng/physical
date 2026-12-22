@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { lazyWithRetry } from '../application/lazyWithRetry';
+import { FlowSubnavContext } from './flowSubnav';
 import './ChecksPage.css';
 
 const DeviceCheck = lazyWithRetry(() => import('./DeviceCheck'), m => m.DeviceCheck);
@@ -24,13 +25,18 @@ export function ChecksPage() {
   const [params] = useSearchParams();
   const tab = parseCheckTab(params.get('tab'));
   const href = (id: CheckTab) => { const next = new URLSearchParams(params); next.set('tab', id); return `/checks?${next}`; };
+  const tabs = <nav className="checks-tabs" aria-label="수업 전 확인 고르기">
+    <span className="checks-tabs-title">수업 전 확인</span>
+    {CHECK_TABS.map(item => <Link key={item.id} to={href(item.id)} replace aria-current={tab === item.id ? 'page' : undefined} data-check-tab-link={item.id}><span aria-hidden="true">{item.emoji}</span> {item.label}</Link>)}
+  </nav>;
+  // 기기·화면 갈래는 앱 머리글(FlowShell)이 있으므로 고르기 줄을 머리글 바로 아래에 넣는다.
+  // 소리 갈래는 자기 머리글이 없는 화면이라 맨 위에 둔다.
   return <div className="checks-page" data-check-tab={tab}>
-    <nav className="checks-tabs" aria-label="수업 전 확인 고르기">
-      <span className="checks-tabs-title">수업 전 확인</span>
-      {CHECK_TABS.map(item => <Link key={item.id} to={href(item.id)} replace aria-current={tab === item.id ? 'page' : undefined} data-check-tab-link={item.id}><span aria-hidden="true">{item.emoji}</span> {item.label}</Link>)}
-    </nav>
-    <Suspense fallback={<p className="checks-loading" role="status">확인 화면을 준비하고 있어요…</p>}>
-      {tab === 'sound' ? <SoundCheckPage /> : tab === 'display' ? <DisplayCheckPage /> : <DeviceCheck />}
-    </Suspense>
+    {tab === 'sound' && tabs}
+    <FlowSubnavContext.Provider value={tab === 'sound' ? null : tabs}>
+      <Suspense fallback={<p className="checks-loading" role="status">확인 화면을 준비하고 있어요…</p>}>
+        {tab === 'sound' ? <SoundCheckPage /> : tab === 'display' ? <DisplayCheckPage /> : <DeviceCheck />}
+      </Suspense>
+    </FlowSubnavContext.Provider>
   </div>;
 }

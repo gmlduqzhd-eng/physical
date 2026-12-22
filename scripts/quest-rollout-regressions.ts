@@ -4,13 +4,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { makeQuestRound, QUEST_IDS, QUEST_META, safeRoute } from '../src/domain/movementQuests';
 import type { QuestId } from '../src/domain/movementQuests';
+import { RETIRED_REPLACEMENTS } from '../src/domain/gameLifecycle';
 
 const base=process.argv[2]||'http://127.0.0.1:5173';
 const teamMode=process.env.TEST_TEAM==='1';
-const ids=(process.argv[3]?.split(',')||[...QUEST_IDS]) as QuestId[];
+// 은퇴해 다른 놀이로 이어지는 활동(안내 화면만 나온다)은 빼고 돈다.
+const ids=(process.argv[3]?.split(',')||QUEST_IDS.filter(id=>!RETIRED_REPLACEMENTS[id])) as QuestId[];
 const out=path.resolve(process.env.TEST_OUTPUT_DIR||'test-results/quest-rollout');mkdirSync(out,{recursive:true});
 const report:{base:string;cases:unknown[];errors:string[];writes:string[]}={base,cases:[],errors:[],writes:[]};
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true});
 try{
  for(const width of (process.env.TEST_WIDTHS?.split(',').map(Number)||[390,1024])){
   const context=await browser.newContext({viewport:{width,height:width===390?844:768},hasTouch:true,reducedMotion:'reduce'});
@@ -24,13 +26,23 @@ try{
    await page.clock.install();
    const phase=(p:string)=>page.locator(`[data-quest][data-phase="${p}"]`).waitFor();
    const button=(name:string)=>page.getByRole('button',{name,exact:true});
+   // 놀이 주소는 이제 바로 작전 소개(intro)로 열린다. 예전 준비 화면('시작 · 바로 시작')이 나오는 경로에서만 그 단추를 누른다.
+   const enterIntro=async()=>{
+    const intro=page.locator('[data-quest][data-phase="intro"]'),prep=button('시작 · 바로 시작');
+    await intro.or(prep).first().waitFor();
+    if(!await intro.count()&&await prep.count())await prep.click();
+    if(await button('기본 활동 시작').count())await button('기본 활동 시작').click();
+    await phase('intro');
+   };
    const tick=async()=>{await page.clock.runFor(250);await page.waitForFunction(()=>Number(document.querySelector('[data-quest]')?.getAttribute('data-active-ms'))>0);};
    const finish=async(practice:boolean)=>{
     let answer:string[]=[];
     const ph=await page.locator('[data-quest]').getAttribute('data-phase');
     if(ph==='preview'){
-     answer=(await page.locator('.mq-signal strong').innerText()).split(' → ');
-     await tick();await page.clock.fastForward(10000);await phase('countdown');
+     // 기억할 순서는 그림 칸(.mq-preview-tiles)으로 보여 주고, 전체 순서는 그 칸의 이름(aria-label)에 있다.
+     answer=(await page.locator('.mq-preview-tiles').getAttribute('aria-label'))!.replace(/^기억할 순서: /,'').split(' → ');
+     // 미리 보기 길이는 설정마다 다르다(천천히: 7초). 한 번에 크게 넘기면 카운트다운(3초)까지 지나치므로 0.5초씩 넘긴다.
+     await tick();for(let i=0;i<40&&await page.locator('[data-quest]').getAttribute('data-phase')==='preview';i++)await page.clock.fastForward(500);await phase('countdown');
     }
     await tick();await page.clock.fastForward(3100);await phase('active');await tick();
     if(id==='stopwatch'&&!practice){
@@ -42,11 +54,12 @@ try{
    };
    try{
     const response=await page.goto(base+(teamMode?'/play/':'/solo/play/')+id,{waitUntil:'networkidle'});assert.equal(response?.status(),200);
-    await button('시작 · 바로 시작').click();if(await button('기본 활동 시작').count())await button('기본 활동 시작').click();await phase('intro');
+    await enterIntro();
     assert.equal(await page.locator('.mq-heading h1').innerText(),QUEST_META[id].name);
     if(teamMode&&QUEST_META[id].team&&await page.locator('.mq-setup-options:not([open]) summary').count())await page.locator('.mq-setup-options summary').click();
     if(teamMode&&QUEST_META[id].team)await page.getByLabel('함께할 인원').selectOption(String(QUEST_META[id].maxPlayers??4));
-    if(width===1024)await page.getByLabel('앉아서 팔 동작으로 참여하기').check();
+    // 앉아서 하기는 '참여 방법 바꾸기' 접힌 칸 안에 있다.
+    if(width===1024){if(await page.locator('.mq-setup-options:not([open]) summary').count())await page.locator('.mq-setup-options summary').click();await page.getByLabel('앉아서 팔 동작으로 참여하기').check();}
     await page.getByRole('button',{name:/^(시작 · 작전 고르기|작전 고르고 시작)$/}).first().click();
     const choose=async(round:number)=>{
      const plan=makeQuestRound(id,round,{gentle:true,seated:width===1024,practice:true,players:3});
@@ -77,7 +90,7 @@ try{
     if(makeQuestRound(id,0,{gentle:true,seated:false,practice:true,players:3}).reflection){if(width===390)assert(profile.recentGames[0].details.metrics['느낌 돌아보기']);else assert(!profile.recentGames[0].details.metrics['느낌 돌아보기']);}
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     if(width===390)await page.screenshot({path:path.join(out,id+'-result.png'),fullPage:true});
-    await button('다시 하기').click();await button('시작 · 바로 시작').click();if(await button('기본 활동 시작').count())await button('기본 활동 시작').click();await phase('intro');
+    await button('다시 하기').click();await enterIntro();
     assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('physical_player_profile')!).totalPlays),1);
     report.cases.push({id,width,status:'pass'});console.log('PASS',id,width);
    }catch(e){await page.screenshot({path:path.join(out,id+'-failure.png'),fullPage:true});throw e;}

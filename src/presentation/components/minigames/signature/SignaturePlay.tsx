@@ -8,7 +8,7 @@ import {GAMES} from '../../../../domain/gamesData';
 import {unlockAudio} from '../../../../application/soundEffects';
 import {ComboGauge,DemoLoop,FinalCountdown,ResultCeremony,StickFigure,SurpriseBanner,TeacherControls,TeamScoreboard,TeamShape,TimeBar,timeLevel,TvModeControl,useFunEngine,useTvModeExit,type TeacherButton} from '../../fun';
 import {RemoteLink} from '../../fun/RemoteLink';
-import {funDockHost,useDockInsets} from '../../fun/dockLayout';
+import {funDockHost,useDockInsets,useInertBehindStage} from '../../fun/dockLayout';
 import {requestRemotePanelClose,useRemotePanelOpen} from '../../fun/remotePanelState';
 import {ClassFeedbackSlot} from '../../ClassFeedbackSlot';
 import {StartLabel} from '../../StartLabel';
@@ -28,7 +28,7 @@ interface Props {gameId:string;/** 혼자 해 보기: 선생님 반응·반 원�
  /** '한 판 더'를 누르면 부른다(게임 화면 바깥이 '이미 기록함' 상태를 풀어 다음 판도 기록되게). */
  onRoundReset?:()=>void}
 const PHASE_LABEL:Record<FunState['phase'],string>=FUN_PHASE_LABEL;
-const NEXT_LABEL:Record<FunState['phase'],string>={demo:'연습 판 시작',tutorial:'본게임 시작',play:'마지막 승부로 건너뛰기',climax:'결과 발표',result:''};
+const NEXT_LABEL:Record<FunState['phase'],string>={demo:'연습 판 시작',tutorial:'본게임 시작',play:'마지막 승부로',climax:'결과 발표',result:''};
 /** 모듈이 큰 신호 칸을 바꾸지 않을 때 쓰는 빈 훅(훅 호출 순서를 늘 같게). */
 const noSignalOverride=():SignatureCue|null=>null;
 /** 차례가 없는 놀이용 빈 훅. */
@@ -69,6 +69,8 @@ export function SignaturePlay({gameId,solo=false,groupId='standalone-player',enq
  // 리모컨 막대가 실제로 차지한 너비만큼 머리줄을 비켜 세운다(글씨 크기·긴 이름에도 겹치지 않게).
  const dockRef=useRef<HTMLDivElement>(null);
  useDockInsets(dockRef,!!(setup||room));
+ // 무대가 화면을 덮는 동안 뒤에 가려진 앱 화면은 Tab이 닿지 않게 한다.
+ useInertBehindStage(!!setup);
  const disposeRound=()=>{const mod=game?SIGNATURE_MODULES[game.id]:undefined;if(seedRef.current!==null)mod?.dispose?.(seedRef.current);seedRef.current=null;};
  // '오늘 수업' 확인 창이 떠 있는 동안에는 리모컨 막대도 누를 수 없다(초점은 확인 창에).
  const lessonConfirming=useLessonConfirming();
@@ -217,15 +219,16 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   if(isCuePhase(state.phase)&&!state.paused){panelHeld.current=true;quietPause.current=true;dispatch({type:'pause'});}
  },[panelOpen,state.paused,state.phase,dispatch]);
  // '■ 끝내기'는 한 번 누르면 알리고, 3초 안에 한 번 더 눌러야 끝난다(잘못 눌러 판이 끝나지 않게). 리모컨은 휴대폰에서 따로 묻는다.
- // 마지막 승부의 '▶ 결과 발표'도 판을 끝내는 버튼이라 같은 규칙을 쓴다('마지막 승부로'는 한 번에 넘어간다).
- const [armed,setArmed]=useState<'end'|'result'|null>(null);
- const endArmed=armed==='end',resultArmed=armed==='result';
+ // 마지막 승부의 '▶ 결과 발표'도 판을 끝내는 버튼이라 같은 규칙을 쓴다.
+ // 본게임의 '⏭ 마지막 승부로'도 남은 본게임을 건너뛰므로 Space(두 번 눌러야 넘어감)와 같게 한 번 더 확인한다.
+ const [armed,setArmed]=useState<'end'|'result'|'skip'|null>(null);
+ const endArmed=armed==='end',resultArmed=armed==='result',skipArmed=armed==='skip';
  const endTimer=useRef<number|undefined>(undefined);
  const disarmEnd=()=>{window.clearTimeout(endTimer.current);setArmed(null);};
  useEffect(()=>()=>window.clearTimeout(endTimer.current),[]);
  useEffect(()=>{window.clearTimeout(endTimer.current);setArmed(null);},[state.phase,state.paused]);
  const controlDispatch=(cmd:Parameters<typeof dispatch>[0])=>{
-  const kind=cmd.type==='end'?'end':cmd.type==='next'&&state.phase==='climax'?'result':null;
+  const kind=cmd.type==='end'?'end':cmd.type==='next'&&state.phase==='climax'?'result':cmd.type==='next'&&state.phase==='play'?'skip':null;
   if(kind){
    if(armed!==kind){window.clearTimeout(endTimer.current);setArmed(kind);endTimer.current=window.setTimeout(()=>setArmed(null),END_CONFIRM_MS);return;}
    disarmEnd();
@@ -323,7 +326,7 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  const surpriseKind=allowedEvents[Math.floor(seededRandom(state.seed+state.eventSeq*17)()*allowedEvents.length)]??'golden';
  const buttons:TeacherButton[]=[
   // 본게임 중 '마지막 승부로'는 일찍 끝내는 버튼이라 눈에 띄는 노란색으로 두지 않는다(시간이 되면 저절로 넘어간다).
-  {label:resultArmed?'▶ 한 번 더 누르면 결과 발표':`${state.phase==='play'?'⏭':'▶'} ${NEXT_LABEL[state.phase]}`,command:{type:'next'},hint:'Space',tone:state.phase==='play'?undefined:'primary'},
+  {label:resultArmed?'▶ 한 번 더 누르면 결과 발표':skipArmed?'⏭ 한 번 더 누르면 넘어가요':`${state.phase==='play'?'⏭':'▶'} ${NEXT_LABEL[state.phase]}`,command:{type:'next'},hint:'Space',tone:state.phase==='play'?undefined:'primary'},
   {label:state.paused?'▶ 다시 시작':'⏸ 일시정지',command:{type:'pause'},hint:'P'},
   // 점수판 ± 없이 판에서만 점수를 주는 놀이(빙고)는 '모든 팀 +1'도 두지 않는다.
   ...(mod.scoreButtons===false||mod.scoreAllButton===false?[]:[{label:'👍 모든 팀 +1',command:{type:'scoreAll',delta:1},hint:'A',disabled:!scoring||!allows({type:'scoreAll',delta:1})} satisfies TeacherButton]),
@@ -365,6 +368,7 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   </>}
   {endArmed&&<p className="fun-skip-hint" data-kind="end" role="status">‘끝내기’를 한 번 더 누르면 판이 끝나요</p>}
   {resultArmed&&<p className="fun-skip-hint" data-kind="end" role="status">‘결과 발표’를 한 번 더 누르면 판이 끝나요</p>}
+  {skipArmed&&<p className="fun-skip-hint" role="status">‘마지막 승부로’를 한 번 더 누르면 남은 본게임을 건너뛰어요</p>}
   {engine.skipArmed&&<p className="fun-skip-hint" role="status">Space를 한 번 더 누르면 {state.phase==='climax'?'결과 발표로':'마지막 승부로'} 넘어가요</p>}
   <TeacherControls buttons={state.phase==='demo'?buttons.filter(b=>b.command.type!=='scoreAll'&&b.command.type!=='event'&&b.tone!=='gold'):buttons} dispatch={controlDispatch}/>
   </div>
