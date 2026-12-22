@@ -88,10 +88,11 @@ test('해 봤어요: 반 기록 + 직접 표시, 끄면 기록이 있어도 숨�
   assert.deepEqual(parseDoneMarks('x'),{});
   const hub=read('src/presentation/ActivityLibrary.tsx');
   assert.match(hub,/data-done>✅ 해 봤어요/);
-  assert.match(hub,/order',freshFirst\?'':'fresh'/);
-  // '안 해 본 것 먼저'는 조건 더 보기에 두고, 고르면 접혀 있어도 고른 조건 칩으로 보인다.
-  assert.match(hub,/moreCount=\[phoneOnly,gearOnly,freshFirst,/);
-  assert.match(hub,/key:'order',label:'✅ 안 해 본 것 먼저'/);
+  // r163: '안 해 본 것 먼저'는 조건 더 보기의 정렬 고르기(추천·짧은·긴·안 해 본) 하나가 됐다. 고르면 접혀 있어도 고른 조건 칩으로 보인다.
+  assert.match(hub,/\['fresh','안 해 본 것 먼저'\]/);
+  assert.match(hub,/const freshFirst=order==='fresh'/);
+  assert.match(hub,/moreCount=\[phoneOnly,gearOnly,!!order,/);
+  assert.match(hub,/key:'order',label:`정렬: /);
   assert.match(hub,/sort\(\(a,b\)=>Number\(isDone\(a\.type\)\)-Number\(isDone\(b\.type\)\)\)/);
   assert.match(read('src/application/doneActivities.ts'),/classKey\(DONE_KEY\)/);
   assert.match(read('src/presentation/PrivacyPage.tsx'),/"해 봤어요" 표시/);

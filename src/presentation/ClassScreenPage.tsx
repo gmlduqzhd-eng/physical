@@ -9,6 +9,7 @@ import {readJsonStorage,writeStorage} from '../application/browserStorage';
 import {SCREEN_MINUTES,parseScreenScores} from '../domain/classScreen';
 import {sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
 import {useDoneActivities} from '../application/doneActivities';
+import {ActivityNoteView} from './components/ActivityNote';
 import './SportsClassroom.css';
 import './ClassScreenPage.css';
 
@@ -74,6 +75,7 @@ export function ClassScreenPage(){
   <section className="class-screen-head"><h1><span aria-hidden="true">{game.emoji}</span> {game.name}</h1>
    <div className="class-screen-row class-screen-actions">
     {canFull&&<button type="button" onClick={toggleFull} aria-pressed={full}>{full?'전체 화면 끝내기':'⛶ 전체 화면'}</button>}
+    <button type="button" onClick={()=>window.print()} data-print>🖨 규칙 인쇄</button>
     <button type="button" aria-pressed={isDone(game.type)} onClick={()=>toggleDone(game.type)} data-done-toggle>{isDone(game.type)?'✅ 해 봤어요':'해 봤어요 표시'}</button>
     <Link className="secondary" to={`/play/${game.type}?${new URLSearchParams({returnTo:`/hub/screen/${game.type}?${new URLSearchParams({returnTo:back})}`})}`}>앱으로 활동 열기</Link>
    </div></section>
@@ -82,6 +84,7 @@ export function ClassScreenPage(){
     <h2 id="class-screen-rules-title">📋 규칙</h2>
     <ol>{d.rules.map((r,i)=><li key={r}><span className="class-screen-num" aria-hidden="true">{i+1}</span><span>{r}</span></li>)}</ol>
     {d.safety[0]&&<p className="class-screen-safety"><strong>안전</strong> · {d.safety[0]}</p>}
+    <ActivityNoteView id={game.type} className="class-screen-note"/>
    </section>
    <div className="class-screen-side"><ScreenTimer/><ScreenScores type={game.type}/></div>
   </div>
