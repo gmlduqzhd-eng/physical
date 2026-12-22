@@ -8,6 +8,7 @@ const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/start-lesson/,SCREEN.startLesson],
  [/^\/hub\/(tools|extras)/,'기록 · 즐겨찾기 · 도구'],
  [/^\/hub\/screen\//,'수업 화면'],
+ [/^\/hub\/low\/home/,'집에서 한 가지 카드'],
  [/^\/hub\/low\/board/,'우리 반 도장판'],
  [/^\/hub\/low/,'저학년 놀이터'],
  [/^\/checks/,'수업 전 확인'],

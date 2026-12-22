@@ -286,7 +286,7 @@ function TodaySummary({run:stored}:{run:TodayRun}){
  return <section className="today-card" aria-labelledby="today-summary-title">
   <p className="eyebrow">오늘 수업 끝 · {formatSeconds(totalSec)} · 계획 {run.plan.settings.minutes}분</p>
   <h1 id="today-summary-title">🎉 오늘 수업을 마쳤어요</h1>
-  {short&&<LowStampBoard since={since}/>}
+  {short&&<><LowStampBoard since={since}/><p className="today-map-line">🏠 집에서도 이어 하고 싶으면 <Link to="/hub/low/home" data-low-home-link>한 가지 카드 인쇄하기</Link></p></>}
   {!short&&moment&&momentOpen&&<MapMoment moment={moment} onClose={closeMoment}/>}
   {!short&&moment&&!momentOpen&&<p ref={mapLineRef} tabIndex={-1} className="today-map-line">🗺️ {moment.line} <Link to="/class-progress?tab=map">반 원정 지도 보기</Link></p>}
   <p className="today-lead">{run.plan.stages.length}단계 중 {parts.join(' · ')}.</p>

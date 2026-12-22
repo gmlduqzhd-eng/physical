@@ -390,7 +390,7 @@ async function scene(browser, name, viewport, run) {
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-card]');
-        assert.equal(await p.locator('[data-low-card]').count(), 43, '38 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        assert.equal(await p.locator('[data-low-card]').count(), 63, '58 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
         await p.locator('[data-low-card] >> text=바구니에 쏙').first().click(); await p.waitForURL(/\/play\/low-ball-basket/);
         await p.waitForSelector('[data-low-start]'); assert.ok(await noOverflow(p));
         await p.click('[data-low-start]'); await p.waitForSelector('[data-phase="watch"]');
@@ -428,6 +428,21 @@ async function scene(browser, name, viewport, run) {
         const picture = await p.locator('.stamp-picture').first().boundingBox(); assert.ok(picture.y + picture.height <= viewport.height, 'the picture is on the first screen');
       });
     }
-    console.log(JSON.stringify({ passed: 25 }));
+    for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+      await scene(browser, `season picks and home cards (${device}): pick a time of year, choose cards, print one sheet of four`, viewport, async p => {
+        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' });
+        await p.click('[data-low-time-pick="first-week"]'); await p.waitForSelector('[data-low-time="first-week"]');
+        assert.equal(await p.locator('[data-low-time-card]').count(), 4); assert.equal(await p.locator('[data-low-time-card="low-season-friend"]').count(), 1);
+        await p.click('[data-low-home]'); await p.waitForURL(/\/hub\/low\/home$/); await p.waitForSelector('[data-home-card]');
+        assert.equal(await p.locator('[data-home-card]').count(), 4); assert.ok(await noOverflow(p));
+        await p.click('[data-home-pick="walk"]'); assert.match(await p.locator('[data-home-print]').innerText(), /A4 2장/);
+        for (const id of ['mirror', 'clap', 'balance', 'animal']) await p.click(`[data-home-pick="${id}"]`);
+        await p.check('[data-home-same]'); assert.equal(await p.locator('[data-home-card="walk"]').count(), 4, 'one card fills the sheet');
+        await p.emulateMedia({ media: 'print' }); assert.equal(await p.locator('.home-cards-tools').isVisible(), false);
+        assert.equal((((await p.pdf({ preferCSSPageSize: true })).toString('latin1')).match(/\/Type\s*\/Page\b/g) || []).length, 1, 'exactly one A4 page');
+        await p.emulateMedia({ media: 'screen' }); await p.click('[data-home-pick="walk"]'); assert.ok(await p.locator('[data-home-print]').isDisabled());
+      });
+    }
+    console.log(JSON.stringify({ passed: 27 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

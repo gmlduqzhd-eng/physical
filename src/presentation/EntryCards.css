@@ -87,3 +87,5 @@
 .flow.start-lesson .entry-head{margin-top:32px}
 @media(max-width:900px){.flow.start-lesson .entry-head{margin-top:24px}}
 :is(.home-theme,.home-low) .home-theme-note{font-weight:500;font-size:var(--ui-text-1,14px)}
+/* 1~2학년 묶음 8개가 휴대폰에서 두 개씩 놓이게 조금 좁게 둔다. */
+@media(max-width:600px){.home-low ul{gap:8px}.home-low .entry-chip{padding-inline:10px;gap:4px}}
