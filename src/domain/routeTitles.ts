@@ -7,6 +7,7 @@ const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/(start)?$/,''],
  [/^\/start-lesson/,SCREEN.startLesson],
  [/^\/hub\/(tools|extras)/,'기록 · 즐겨찾기 · 도구'],
+ [/^\/hub\/screen\//,'수업 화면'],
  [/^\/checks/,'수업 전 확인'],
  [/^\/(hub|games)/,SCREEN.hub],
  [/^\/solo$/,'혼자 하는 놀이'],

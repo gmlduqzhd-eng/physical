@@ -10,7 +10,8 @@ import {routeTitle} from '../src/domain/routeTitles';
 const read=(path:string)=>readFileSync(path,'utf8');
 
 test('each situation gives exactly three featured activities that really fit, and 다른 3개 changes them',()=>{
- assert.deepEqual(QUICK_SITUATIONS.map(s=>s.label),['5분 남았어요','교실에서','준비물 없이','강당·운동장에서']);
+ // r162: 날씨·계절 상황(비 오는 날·추운 날·학기 초)을 더했다.
+ assert.deepEqual(QUICK_SITUATIONS.map(s=>s.label),['5분 남았어요','교실에서','준비물 없이','강당·운동장에서','비 오는 날','추운 날 몸 데우기','학기 초 친해지기']);
  for(const s of QUICK_SITUATIONS){
   const pool=situationPool(s.id);
   assert.ok(pool.length>QUICK_PICK_COUNT,`${s.label} needs more than three featured activities`);

@@ -121,6 +121,8 @@ html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-card-
  .flow.activity-tools-scope .grid.three{gap:12px}
  .flow.activity-tools-scope .hub-quick-picks{margin:0 0 8px;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
  .flow.activity-tools-scope .hub-quick-picks h2{margin:0;font-size:15px}
+ /* 상황 버튼 일곱 개가 한 줄에 들어가게 조금 좁힌다(두 줄이 되면 첫 카드 줄이 TV 첫 화면 밖으로 밀린다). */
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{padding:6px 12px;font-size:15px}
  .flow.activity-tools-scope .hub-quick-picks .quick-picks-result{flex:1 1 100%;margin-top:4px}
  .flow.activity-tools-scope .activity-fit{display:flex;align-items:center;gap:8px 16px;padding:8px 14px;margin:0}
  .flow.activity-tools-scope .activity-fit legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -184,9 +186,15 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  /* 맨 위 바로가기는 줄을 바꿔 모두 보이게(옆으로 숨기면 '내 활동 기…'처럼 잘려 더 있는 줄 몰랐다). 상황 버튼은 위 두 칸 배치를 그대로 쓴다. */
  html[data-design=forest] .activity-library-head .forest-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  html[data-design=forest] .activity-library-head .forest-hero-actions a{min-height:44px;padding:6px 8px;justify-content:center;white-space:nowrap}
- /* 상황 버튼 넷은 한 줄 네 칸(그림 위, 글 아래). 모두 보이면서 첫 추천 활동도 첫 화면 안에 남는다. */
+ /* 상황 버튼은 한 줄 네 칸(그림 위, 글 아래). 상황 일곱 개 + '하나 뽑기'로 두 줄을 꽉 채운다(옆으로 숨기지 않는다).
+    휴대폰에서는 '하나 뽑기'를 목록 제목 줄 대신 여기에 두어, 첫 추천 활동이 첫 화면 안에 남는다.
+    그림은 글 앞에 붙여 버튼마다 두 줄로 끝낸다(그림을 위에 따로 두면 세 줄이 되어 카드가 밀린다). */
  .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{flex-direction:column;gap:2px;min-height:54px;padding:6px 2px;border-radius:var(--ui-radius-2,14px);white-space:normal;line-height:1.2;font-size:14px;text-align:center;word-break:keep-all}
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations .quick-picks-draw{display:block}
+ /* 상황이 아니라 '뽑기'라는 것을 보이게: 테두리를 진하게(숲 테마 버튼 배경 규칙이 덮어써서 !important) */
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations .quick-picks-draw{border-color:var(--forest-accent) !important;background:var(--forest-tint) !important}
+ .flow.activity-tools-scope .activity-list-tools{display:none}
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{display:block;gap:2px;min-height:54px;padding:4px 2px;border-radius:var(--ui-radius-2,14px);white-space:normal;line-height:1.2;font-size:14px;text-align:center;word-break:keep-all}
  /* 안내 글과 상황 제목은 화면에서 숨긴다(목록 제목과 버튼 이름으로 충분하다). 화면 낭독기에는 그대로 읽힌다. */
  .activity-library-head [data-library-lead],.flow.activity-tools-scope .hub-quick-picks h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .flow.activity-tools-scope .hub-quick-picks{padding:6px 10px}
@@ -228,3 +236,29 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
 /* 넓은 화면에서는 조건 상자가 늘 펼쳐져 있으므로 '고르기' 버튼은 숨긴다(테마의 버튼 규칙보다 앞서게). */
 @media(min-width:701px){.flow .activity-fit-toggle{display:none!important}}
 .activity-view-toggle{flex-direction:column;gap:2px}.activity-view-toggle .activity-view-toggle-note{font-size:14px;font-weight:600;opacity:.85}
+/* 가진 준비물로만: 체크 칸 목록 */
+.activity-gear{margin:12px 0;padding:14px 16px;border:1px solid var(--forest-line);border-radius:16px;background:var(--forest-paper)}
+.activity-gear legend{font-weight:800;padding:0 6px}
+.activity-gear p{margin:0 0 10px;font-size:15px}
+.activity-gear-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.activity-gear-list label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;border:1px solid var(--forest-line);border-radius:12px;font-size:15px;cursor:pointer}
+.activity-gear-list input{width:22px;height:22px;flex:none}
+.activity-gear-list label:has(input:checked){border-color:var(--forest-accent);background:var(--forest-tint)}
+/* 날씨·계절 상황으로 들어왔을 때 무엇을 골랐는지 */
+.activity-situation-chosen{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:10px 14px;border-radius:14px;background:var(--forest-tint);color:var(--forest-ink);font-size:15px}
+.activity-situation-chosen button{min-height:44px}
+/* 목록 제목 줄의 '하나 뽑기'(따로 줄을 만들지 않아 첫 화면에 카드가 남는다). 휴대폰에서는 상황 버튼 칸에 둔다. */
+.flow.activity-tools-scope .inline-title:has(.activity-list-tools){flex-wrap:wrap;gap:6px 12px}
+.activity-list-tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.activity-list-tools button{min-height:44px;padding-block:6px}
+.flow.activity-tools-scope .hub-quick-picks .quick-picks-draw{display:none}
+.activity-picked{margin:0 0 16px;padding:16px 18px;border:2px solid var(--forest-accent);border-radius:18px;background:var(--forest-paper)}
+.activity-picked-label{margin:0;font-weight:700;font-size:15px}
+.activity-picked h3{margin:6px 0;font-size:clamp(20px,2.4vw,26px)}
+.activity-picked p{margin:0 0 10px}
+.activity-picked-actions{display:flex;flex-wrap:wrap;gap:8px}
+.activity-picked-actions :is(a,button){min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+/* 해 봤어요 표시 */
+.activity-done-badge{font-weight:700;color:var(--forest-accent)}
+.activity-card-extra{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.activity-card-extra :is(a,button){min-height:44px;display:inline-flex;align-items:center;justify-content:center}
