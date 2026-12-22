@@ -35,3 +35,22 @@ export function useDockInsets(dock:RefObject<HTMLElement|null>,active:boolean){
   return ()=>{ro.disconnect();mo.disconnect();window.removeEventListener('resize',measure);root.style.removeProperty('--fun-dock-left');root.style.removeProperty('--fun-dock-right');};
  },[dock,active]);
 }
+
+/**
+ * 게임 무대(fun-arena)는 body 끝에 화면 전체를 덮어 그린다. 그동안 그 뒤에 가려진 앱 화면(#root: 머리글·본문으로 건너뛰기 등)은
+ * 보이지 않는데도 Tab이 닿아, 키보드로는 '← 목록' 다음에 보이지 않는 단추 여러 개를 지나야 무대에 닿았다.
+ * 무대가 떠 있는 동안 #root를 inert로 묶는다. 무대·리모컨 막대·확인 창·음성 설정 창은 모두 body에 따로 그려져 영향을 받지 않는다.
+ */
+export function useInertBehindStage(active:boolean){
+ useEffect(()=>{
+  const root=typeof document==='undefined'?null:document.getElementById('root');
+  if(!active||!root)return;
+  const count=Number(root.dataset.stageInert||0)+1;
+  root.dataset.stageInert=String(count);root.inert=true;
+  return ()=>{
+   const left=Number(root.dataset.stageInert||1)-1;
+   if(left>0){root.dataset.stageInert=String(left);return;}
+   delete root.dataset.stageInert;root.inert=false;
+  };
+ },[active]);
+}

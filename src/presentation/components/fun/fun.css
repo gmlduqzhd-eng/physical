@@ -454,7 +454,8 @@ html[data-tv-mode="on"] .fun-paused button{min-height:clamp(72px,10vh,110px);pad
 html[data-tv-mode="on"] .fun-paused-note{font-size:clamp(20px,2.4vw,36px)}
 /* TV 모드 결과 화면: 가운데에 크게(우승 팀·버튼). 1920×1080에서 위쪽에 작게 몰리지 않게 높이를 채운다. */
 @media (min-width:961px){
- html[data-tv-mode="on"] .fun-arena[data-phase=result]{justify-content:center}
+ /* safe center: 내용이 화면보다 길면 가운데 맞춤을 풀고 위에서부터 쌓는다(위가 잘리거나 위 고정 단추에 가리지 않게, 아래는 스크롤로 닿게). */
+ html[data-tv-mode="on"] .fun-arena[data-phase=result]{justify-content:safe center}
  html[data-tv-mode="on"] .fun-arena[data-phase=result] .fun-result{max-width:min(1640px,94vw);gap:clamp(18px,3vw,48px);align-items:center;margin:auto}
  html[data-tv-mode="on"] .fun-result h2{font-size:clamp(44px,5.6vw,110px)}
  html[data-tv-mode="on"] .fun-result .fun-eyebrow{font-size:clamp(18px,1.8vw,30px)}
