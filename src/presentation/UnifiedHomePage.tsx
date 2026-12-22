@@ -2,7 +2,7 @@ import {HomeAccountTabs} from './components/HomeAccountTabs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleHelp, Play, QrCode, Search, UserRound } from 'lucide-react';
-import {HOME_FEATURED_GAMES as FEATURED_GAMES,homeGame,homeWeeklyTheme} from '../domain/homeCatalog';
+import { HOME_LOW_PACKS, HOME_FEATURED_GAMES as FEATURED_GAMES,homeGame,homeWeeklyTheme } from '../domain/homeCatalog';
 import {ForestBrand} from './components/ForestIdentity';
 import { AccessQrDialog, type AccessQrDialogHandle } from './components/AccessQrDialog';
 import { HeaderToolbar } from './components/HeaderToolbar';
@@ -81,6 +81,11 @@ export function UnifiedHomePage() {
         <p className="home-theme-note">오늘 해 볼 활동 {weekly.picks.length}개예요. 날마다 바뀌어요.</p>
         <ul>{weekly.picks.map(g=><li key={g.type}><Link className="entry-chip" to={`/play/${g.type}`} data-theme-link={g.type}><span aria-hidden="true">{g.emoji}</span>{g.name}</Link></li>)}</ul>
         <Link className="entry-strip-more" to={`/hub?theme=${weekly.theme.id}&view=all`}>이 테마 활동 {weekly.total}개 모두 보기 →</Link>
+      </section>
+      <section className="entry-strip home-low" aria-labelledby="home-low-title" data-home-low><h2 id="home-low-title"><span aria-hidden="true">🐣</span> 1~2학년 놀이터</h2>
+        <p className="home-theme-note">글을 몰라도 그림을 보고 따라 해요.</p>
+        <ul>{HOME_LOW_PACKS.map(p=><li key={p.id}><Link className="entry-chip" to={`/hub/low#${p.id}`} data-low-pack-link={p.id}><span aria-hidden="true">{p.emoji}</span>{p.label}</Link></li>)}</ul>
+        <Link className="entry-strip-more" to="/hub/low">저학년 놀이터 열기 →</Link>
       </section>
       <section className="entry-strip home-featured" aria-labelledby="home-featured-title" data-home-shelf={recent.length ? 'recent' : 'featured'}><h2 id="home-featured-title">{recent.length ? '지난번에 한 활동' : '먼저 해 볼 활동'}</h2>
         <ul>{shelf.map(g=><li key={g.type}><Link className="entry-chip" to={`/play/${g.type}`} data-featured-link={g.type}><span aria-hidden="true">{g.emoji}</span>{g.name}</Link></li>)}</ul>

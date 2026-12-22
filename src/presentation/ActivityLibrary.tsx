@@ -7,7 +7,8 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {matchesActivitySearch} from '../domain/activitySearch';
 import { AVAILABLE_GAMES as GAMES, type GameDef } from '../domain/gamesData';
 import { SOLO_ACTIVITIES, isMovementActivity, shelfLabel } from '../domain/activityShelves';
-import { FEATURED_GAMES, featuredFirst, libraryLead, hubPool, includesArchive, isFeatured, mergedInto } from '../domain/featuredGames';
+import { LOW_GRADE, lowRules } from '../domain/lowGradeReview';
+import { FEATURED_GAMES, isLowOnly, lowOnlyFirst, featuredFirst, libraryLead, hubPool, includesArchive, isFeatured, mergedInto } from '../domain/featuredGames';
 import { isQuestId } from '../domain/movementQuests';
 import { isSignatureId } from '../domain/signatureGames';
 import { FIT_PEOPLE, FIT_SPACES, FIT_TIMES, activityFit, matchesFit, parseFitPeople, parseFitSpace, parseFitTime, situationBadges, type FitFilter } from '../domain/activityFit';
@@ -50,7 +51,7 @@ function soloGear(g:Pick<GameDef,'type'|'equipment'>):string|undefined{
 }
 function ActivityDetails({game:g,solo}:{game:GameDef;solo:boolean}){
  // 혼자 하기(/solo)에서는 팀 TV 게임으로 이어 주지 않는다.
- const d=activityDetail(g),merged=solo?undefined:mergedInto(g.type);
+ const d=activityDetail(g),kid=g.grades.includes(LOW_GRADE)?lowRules(g.type):undefined,merged=solo?undefined:mergedInto(g.type);
  // 관리자 점검 기록은 펼쳤을 때만 확인한다. 목록의 모든 카드가 처음부터 자료 지문(해시)을 계산하고
  // 서버 연결 모듈을 내려받던 것을 줄인다. 한 번 펼치면 접어도 그대로 둔다.
  const [opened,setOpened]=useState(false);
@@ -58,6 +59,7 @@ function ActivityDetails({game:g,solo}:{game:GameDef;solo:boolean}){
   <section className="activity-detail" aria-label={`${g.name} 규칙과 준비`}>
    {merged&&<p className="activity-merged" data-merged-into={merged.type}>이 놀이는 <Link to={`${solo?'/solo/play/':'/play/'}${merged.type}`}>{merged.emoji} {merged.name}</Link>의 규칙 카드로도 할 수 있어요.</p>}
    <h4>규칙</h4><ol>{d.rules.map(r=><li key={r}>{r}</li>)}</ol>
+   {kid&&<><h4>🐣 1~2학년은 이렇게</h4><ol data-low-rules>{kid.map(r=><li key={r}>{r}</li>)}</ol></>}
    <h4>준비</h4>{d.prepare.length?<ul>{d.prepare.map(p=><li key={p}>{p}</li>)}</ul>:<p>따로 준비할 것이 없어요.</p>}
    <h4>안전</h4>{d.safety.length?<ul>{d.safety.map(s=><li key={s}>{s}</li>)}</ul>:<p>실제 공간과 기기를 선생님과 확인해요.</p>}
    {d.adapt.length>0&&<><h4>쉽게 · 어렵게 · 앉아서</h4><dl className="activity-adapt">{d.adapt.map(a=><div key={a.label}><dt>{a.label}</dt><dd>{a.text}</dd></div>)}</dl></>}
@@ -136,13 +138,13 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   ];
   const isFiltered = phoneOnly || gearOnly || !!situation || !!stage || !!themeInfo || fitActive || domain !== '전체' || !!purpose || !!query || grade !== '전체' || device !== '전체';
   // 검색어나 '준비물 없는 놀이' 모음, 수업 단계는 보관함까지 모두 찾고, 대표 게임을 앞에 둔다.
-  const archiveIncluded = !solo && includesArchive({viewAll,query,phoneOnly,stage});
-  const pool = solo ? SOLO_ACTIVITIES : hubPool({viewAll,query,phoneOnly,stage});
+  const archiveIncluded = !solo && includesArchive({viewAll,query,phoneOnly,stage,grade});
+  const pool = solo ? SOLO_ACTIVITIES : hubPool({viewAll,query,phoneOnly,stage,grade});
   const source = exclude ? pool.filter(g => !exclude(g)) : pool;
   const fits = (g:GameDef) => {const p=PHONE_PLAY_BY_ID.get(g.type);return matchesFit(g,fit)&&(!phoneOnly||!!p&&(phoneCategory==='전체'||p.category===phoneCategory)&&(intensity==='전체'||p.intensity===intensity)&&(space==='전체'||p.space===space))&&(domain === '전체' || g.domain === domain) && matchesActivitySearch(g,query) && (grade === '전체' || g.grades.some(v => v === grade)) && (device === '전체' || g.devices.some(v => v === device)) && (!purpose || (purpose === purposes[0] ? g.playMode === '협동' : purpose === purposes[1] ? isMovementActivity(g) : g.domain === '표현')) && (!situation || fitsSituation(g,situation)) && (!gearOnly || playableWith(g,owned)) && (!stage || fitsStage(g,stage)) && (!themeInfo || inTheme(g,themeInfo.id));};
   const matchedRaw = source.filter(fits);
   // 혼자 하기는 준비물 없이 바로 하는 활동을 먼저 보여 준다(집에서 혼자 들어온 학생이 바로 고를 수 있게).
-  const ordered = solo ? [...matchedRaw].sort((a,b)=>Number(!!soloGear(a))-Number(!!soloGear(b))) : featuredFirst(matchedRaw);
+  const ordered = solo ? [...matchedRaw].sort((a,b)=>Number(!!soloGear(a))-Number(!!soloGear(b))) : grade===LOW_GRADE ? lowOnlyFirst(featuredFirst(matchedRaw)) : featuredFirst(matchedRaw);
   // '안 해 본 것 먼저': 같은 순서를 지키면서 해 본 활동을 뒤로 보낸다.
   const minutesOf=(g:GameDef)=>activityFit(g).minutes;
   const matched = freshFirst ? [...ordered].sort((a,b)=>Number(isDone(a.type))-Number(isDone(b.type)))
@@ -158,7 +160,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   const pickedGame=picked?games.find(g=>g.type===picked):undefined;
   // 조건에 맞는 활동 가운데 하나를 고른다. 방금 뽑은 것은 다시 뽑지 않고, 안 해 본 활동이 있으면 그 가운데서 뽑는다.
   const drawOne=()=>{const others=games.filter(g=>g.type!==picked),fresh=tracksDone?others.filter(g=>!isDone(g.type)):others,from=fresh.length?fresh:others.length?others:games;if(from.length)setPicked(from[Math.floor(Math.random()*from.length)].type);};
-  const screenHref=(id:string)=>`/hub/screen/${id}?${new URLSearchParams({returnTo:location.pathname+location.search})}`;
+  const screenHref=(id:string)=>`/hub/screen/${id}?${new URLSearchParams({...(grade===LOW_GRADE?{low:'1'}:{}),returnTo:location.pathname+location.search})}`;
   const fitOptions=[['where','어디서',fit.space,FIT_SPACES],['who','몇 명이',fit.people,solo?(['혼자'] as const):FIT_PEOPLE],['minutes','몇 분',fit.time,FIT_TIMES]] as const;
   return <>
     {/* 검색칸을 맨 위에 둔다. 휴대폰에서는 조건 상자를 접어 두어 첫 화면에 활동 카드가 보이게 한다. */}
@@ -190,6 +192,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
     {situationInfo&&<p className="activity-situation-chosen" data-hub-situation={situationInfo.id}><span><span aria-hidden="true">{situationInfo.emoji}</span> <strong>{situationInfo.label}</strong> · {situationInfo.note}</span><button type="button" onClick={()=>updateFilter('situation','')} aria-label={`${situationInfo.label} 조건 지우기`}>✕ 지우기</button></p>}
     {isFiltered&&<button style={{marginTop:4}} onClick={clearFilters}>검색·조건 초기화</button>}
     {!solo&&query&&matchShortcuts(query).length>0&&<nav className="activity-shortcuts" aria-label="수업 도구·안내 바로가기" data-search-shortcuts><p>활동 목록 밖의 바로가기</p><ul>{matchShortcuts(query).map(s=><li key={s.id}><Link to={s.to} data-shortcut={s.id}><b>{s.icon} {s.title}</b><span>{s.summary}</span></Link></li>)}</ul></nav>}
+    {!solo&&!onSelect&&grade===LOW_GRADE&&<p className="activity-situation-chosen" data-low-link><span><span aria-hidden="true">🐣</span> <strong>그림만 보고 따라 하는 놀이</strong>를 모아 두었어요.</span><Link to="/hub/low">저학년 놀이터 열기 →</Link></p>}
     <div className="inline-title" style={{margin:'14px 0 12px'}}><h2>{solo ? '혼자 할 수 있는 활동' : !archiveIncluded ? (isFiltered ? '조건에 맞는 추천 활동' : <><span className="inline-title-long">먼저 해 보기 좋은 </span>{`추천 활동 ${source.length}개`}</>) : query ? '찾은 활동 · 추천 활동 먼저' : phoneOnly ? `준비물 없는 놀이 ${matched.length}개 · 보관함까지 모두` : isFiltered ? `조건에 맞는 활동 ${matched.length}개` : `보관함까지 모든 활동 ${matched.length}개`}</h2>{!onSelect&&!solo&&games.length>0&&<div className="activity-list-tools"><button type="button" className="primary" onClick={drawOne} data-draw-one>🎲 이 조건에서 하나 뽑기</button></div>}{games.length>0&&<span className="muted small" data-list-count role="status" aria-live="polite">{displayed.length<games.length?`${games.length}개 중 ${displayed.length}개 표시`:`${games.length}개 모두 표시`}</span>}</div>
     {!solo&&!onSelect&&pickedGame&&<section ref={pickRef} className="activity-picked" aria-labelledby="activity-picked-title" data-picked={pickedGame.type}>
      <p className="activity-picked-label" role="status">🎲 오늘은 이 활동 어때요?</p>
@@ -204,7 +207,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
        <h3>{onSelect?g.name:<Link className="activity-name-link" to={playHref(g.type)}>{g.name}<span aria-hidden="true"> ›</span></Link>}</h3>
        <button type="button" className="activity-fav" aria-pressed={isFavorite(g.type)} aria-label={`${g.name} 즐겨찾기`} onClick={()=>toggleFavorite(g.type)}>{isFavorite(g.type)?'★':'☆'}</button></div>
       <p className="activity-oneline" data-card-rule>{g.desc}</p>
-      <p className="activity-meta" data-card-meta>{solo?<><span data-solo-who><span aria-hidden="true">👤</span><span className="sr-only">인원 </span> 혼자</span><span data-solo-gear><span aria-hidden="true">{soloGear(g)?'🎒':'🙌'}</span><span className="sr-only">준비물 </span> {soloGear(g)??'준비물 없음'}</span></>:<span><span aria-hidden="true">👥</span><span className="sr-only">인원 </span> {cardFit.wholeClass?'반 전체':cardFit.people.join(' · ')||'모둠'}</span>}<span><span aria-hidden="true">⏱</span><span className="sr-only">시간 </span> {cardFit.minutes}분</span>{!solo&&!isFeatured(g.type)&&<span className="activity-meta-archive" data-archive>🗄 보관함</span>}{!solo&&isFeatured(g.type)&&archiveIncluded&&<span className="activity-meta-featured" data-featured>⭐ 추천 활동</span>}{tracksDone&&isDone(g.type)&&<span className="activity-done-badge" data-done>✅ 해 봤어요</span>}</p>
+      <p className="activity-meta" data-card-meta>{solo?<><span data-solo-who><span aria-hidden="true">👤</span><span className="sr-only">인원 </span> 혼자</span><span data-solo-gear><span aria-hidden="true">{soloGear(g)?'🎒':'🙌'}</span><span className="sr-only">준비물 </span> {soloGear(g)??'준비물 없음'}</span></>:<span><span aria-hidden="true">👥</span><span className="sr-only">인원 </span> {cardFit.wholeClass?'반 전체':cardFit.people.join(' · ')||'모둠'}</span>}<span><span aria-hidden="true">⏱</span><span className="sr-only">시간 </span> {cardFit.minutes}분</span>{isLowOnly(g)&&<span data-low-only><span aria-hidden="true">🐣</span> 1~2학년</span>}{!solo&&!isFeatured(g.type)&&!isLowOnly(g)&&<span className="activity-meta-archive" data-archive>🗄 보관함</span>}{!solo&&isFeatured(g.type)&&archiveIncluded&&<span className="activity-meta-featured" data-featured>⭐ 추천 활동</span>}{tracksDone&&isDone(g.type)&&<span className="activity-done-badge" data-done>✅ 해 봤어요</span>}</p>
       <div className="activity-card-foot"><div className="card-action">{onSelect ? <button className="primary button-wide" onClick={() => onSelect(g)}>이 활동 선택</button> : <Link className="secondary button-wide card-open" to={playHref(g.type)}>{solo ? '체험하기' : '활동 열기'}</Link>}</div>
       <details className="activity-card-more" data-card-more><summary aria-label={`${g.name} 자세히`}>자세히</summary>
       <p className="activity-situation" data-situation>{situationBadges(g,fit).map(b=><span key={b}>{b}</span>)}</p>
@@ -222,7 +225,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
     {/* 조건을 고르지 않았을 때는 아래 '보관함까지 모두 보기' 단추 하나로 충분하다(같은 일을 하는 단추가 두 개 겹쳐 헷갈렸다). */}
     {archiveMore>0&&isFiltered&&<p className="notice activity-archive-more" style={{marginTop:20}}>조건에 맞는 활동이 보관함에 {archiveMore}개 더 있어요. <button type="button" onClick={()=>setViewAll(true)}>보관함까지 보기</button></p>}
     {displayed.length < games.length && <button style={{marginTop:20}} onClick={() => setLimit(displayed.length + PAGE)}>활동 더 보기</button>}
-    {!solo && !query && !phoneOnly && !stage && <button type="button" className="activity-view-toggle" style={{marginTop:20}} aria-pressed={viewAll} onClick={() => setViewAll(!viewAll)}>{viewAll ? `⭐ 추천 활동만 보기 (${FEATURED_GAMES.filter(g=>!exclude||!exclude(g)).length}개)` : <>{`🗄 보관함까지 모두 보기 (${exclude ? GAMES.filter(g => !exclude(g)).length : GAMES.length}개)`}<small className="activity-view-toggle-note">추천에서 빠진 활동까지 함께 봐요</small></>}</button>}
+    {!solo && grade!==LOW_GRADE && !query && !phoneOnly && !stage && <button type="button" className="activity-view-toggle" style={{marginTop:20}} aria-pressed={viewAll} onClick={() => setViewAll(!viewAll)}>{viewAll ? `⭐ 추천 활동만 보기 (${FEATURED_GAMES.filter(g=>!exclude||!exclude(g)).length}개)` : <>{`🗄 보관함까지 모두 보기 (${exclude ? GAMES.filter(g => !exclude(g)).length : GAMES.length}개)`}<small className="activity-view-toggle-note">추천에서 빠진 활동까지 함께 봐요</small></>}</button>}
   </>;
 }
-export function ActivityLibrary({ solo = false }: { solo?: boolean }) { const [params]=useSearchParams(); return <FlowShell utilities className={solo ? 'solo-library' : ''}><section className="activity-library-head"><h1>{solo ? '혼자 할 활동 고르기' : '오늘 할 활동 고르기'}</h1><p className="forest-lead" data-library-lead>{libraryLead(solo,params.get('view')==='all',SOLO_ACTIVITIES.length,{query:params.get('q')??'',phoneOnly:params.get('collection')==='phone',stage:parseLessonStage(params.get('stage'))})}</p>{solo&&<SoloCourseEntry/>}<nav className="forest-hero-actions" aria-label="활동 기록과 수업">{!solo&&<Link className="primary" to="/today">📋 오늘 수업 40분</Link>}{!solo&&<Link to="/teacher">수업 준비 시작</Link>}<Link to="/records">내 활동 기록</Link>{!solo&&<Link to="/hub/tools">기록·즐겨찾기</Link>}</nav></section>{!solo&&<nav className="library-places" aria-label="수업 도구와 교실" data-library-places><Link to="/tools" data-place="tools"><span aria-hidden="true">🧰</span> 수업 도구</Link><Link to="/sports" data-place="sports"><span aria-hidden="true">🏅</span> 종목 교실</Link><Link to="/safety" data-place="safety"><span aria-hidden="true">🛟</span> 안전 교실</Link></nav>}<ActivityPicker solo={solo}/>{!solo&&<HubMoreSections/>}</FlowShell>; }
+export function ActivityLibrary({ solo = false }: { solo?: boolean }) { const [params]=useSearchParams(); return <FlowShell utilities className={solo ? 'solo-library' : ''}><section className="activity-library-head"><h1>{solo ? '혼자 할 활동 고르기' : '오늘 할 활동 고르기'}</h1><p className="forest-lead" data-library-lead>{libraryLead(solo,params.get('view')==='all',SOLO_ACTIVITIES.length,{query:params.get('q')??'',phoneOnly:params.get('collection')==='phone',stage:parseLessonStage(params.get('stage')),grade:params.get('grade')??''})}</p>{solo&&<SoloCourseEntry/>}<nav className="forest-hero-actions" aria-label="활동 기록과 수업">{!solo&&<Link className="primary" to="/today">📋 오늘 수업 40분</Link>}{!solo&&<Link to="/teacher">수업 준비 시작</Link>}<Link to="/records">내 활동 기록</Link>{!solo&&<Link to="/hub/tools">기록·즐겨찾기</Link>}</nav></section>{!solo&&<nav className="library-places" aria-label="수업 도구와 교실" data-library-places><Link to="/tools" data-place="tools"><span aria-hidden="true">🧰</span> 수업 도구</Link><Link to="/sports" data-place="sports"><span aria-hidden="true">🏅</span> 종목 교실</Link><Link to="/safety" data-place="safety"><span aria-hidden="true">🛟</span> 안전 교실</Link></nav>}<ActivityPicker solo={solo}/>{!solo&&<HubMoreSections/>}</FlowShell>; }

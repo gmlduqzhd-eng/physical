@@ -2,6 +2,8 @@ import {FLAGSHIP_GAMES} from './flagship.js';
 import {isAvailableGame} from './gameLifecycle.js';
 import {SIGNATURE_GAME_DEFS} from './signatureGames.js';
 import {PHONE_GAME_DEFS} from './phonePlayCatalog.js';
+import {LOW_GAME_DEFS} from './lowPlays.js';
+import {isNotForLow,reviewedGrades} from './lowGradeReview.js';
 import {isSafetyLessonId,SAFETY_LESSONS} from './safetyLessons.js';
 import { EXPEDITION_B_GAME_DEFS } from './expeditionCatalog.js';
 import { EXPEDITION_BY_ID } from './expeditionGames.js';
@@ -54,6 +56,7 @@ const BASE_GAMES: GameDef[] = [
   ...SIGNATURE_GAME_DEFS,
   ...FLAGSHIP_GAMES,
   ...PHONE_GAME_DEFS,
+  ...LOW_GAME_DEFS,
   ...EXPEDITION_B_GAME_DEFS,
   // ─── 2022 개정 교육과정 연계 고도화 신규 게임 ───
   {
@@ -1433,7 +1436,9 @@ export const GAMES: GameDef[] = BASE_GAMES.map((game): GameDef => isQuestId(game
   ...game,name:SAFETY_LESSONS[game.type].name,emoji:SAFETY_LESSONS[game.type].emoji,desc:SAFETY_LESSONS[game.type].description,
   subCategory:'안전 상황 학습',achievement:{code:'연계 확인 필요',title:'상황 판단과 도움 요청',desc:SAFETY_LESSONS[game.type].description},
   physicalActivity:false,durationMinutes:5,playMode:'개인',activityType:'개인',equipment:SAFETY_LESSONS[game.type].equipment,safetyTips:[SAFETY_LESSONS[game.type].boundary],
-} : EXPRESSION_GAMES.some(e=>e.id===game.type)?(()=>{const e=EXPRESSION_GAMES.find(e=>e.id===game.type)!;return {...game,name:e.name,desc:e.desc,subCategory:e.subCategory,equipment:e.equipment,safetyTips:e.safetyTips,spaces:e.spaces};})() : game).map(game=>PLAYER_FIXES[game.type]?{...game,activityType:PLAYER_FIXES[game.type]}:game);
+} : EXPRESSION_GAMES.some(e=>e.id===game.type)?(()=>{const e=EXPRESSION_GAMES.find(e=>e.id===game.type)!;return {...game,name:e.name,desc:e.desc,subCategory:e.subCategory,equipment:e.equipment,safetyTips:e.safetyTips,spaces:e.spaces};})() : game).map(game=>PLAYER_FIXES[game.type]?{...game,activityType:PLAYER_FIXES[game.type]}:game)
+ // 1~2학년 점검에서 뺀 활동은 1~2학년 표시만 지운다(lowGradeReview).
+ .map(game=>isNotForLow(game.type)?{...game,grades:reviewedGrades(game.type,game.grades)}:game);
 
 export const AVAILABLE_GAMES=GAMES.filter(game=>isAvailableGame(game.type));
 

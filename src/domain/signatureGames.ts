@@ -26,6 +26,7 @@
 import type {GameDef} from './gamesData.js';
 import type {LessonGameMeta} from '../data/lessonGameCatalog.js';
 import type {SignatureGameDef} from './signature/types.js';
+import {reviewedGrades} from './lowGradeReview.js';
 import {signalCaptain} from './signature/sig-signal-captain.js';
 import {bossRaid} from './signature/sig-boss-raid.js';
 import {moveBingo} from './signature/sig-move-bingo.js';
@@ -37,7 +38,8 @@ export type {SignatureGameDef,SignatureCue,SignatureCueContext,DemoFrame,Pose} f
 export {defineSignatureGame,pickCue} from './signature/define.js';
 
 /** 대표 게임 전체(추천 순서). ready:false인 게임은 아직 어디에도 나오지 않는다. */
-export const SIGNATURE_GAMES:readonly SignatureGameDef[]=[signalCaptain,bossRaid,moveBingo,mirrorPair,memoryRelay,stageShow];
+export const SIGNATURE_GAMES:readonly SignatureGameDef[]=[signalCaptain,bossRaid,moveBingo,mirrorPair,memoryRelay,stageShow]
+ .map(g=>({...g,grades:reviewedGrades(g.id,g.grades)}));
 export const READY_SIGNATURE_GAMES=SIGNATURE_GAMES.filter(g=>g.ready);
 export const READY_SIGNATURE_IDS:readonly string[]=READY_SIGNATURE_GAMES.map(g=>g.id);
 const BY_ID=new Map<string,SignatureGameDef>(SIGNATURE_GAMES.map(g=>[g.id,g]));

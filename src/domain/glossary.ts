@@ -24,7 +24,7 @@ export const SCREEN={
 } as const;
 const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/':SCREEN.home,'/start':SCREEN.home,'/start-lesson':SCREEN.startLesson,'/today':SCREEN.today,'/hub':SCREEN.hub,'/games':SCREEN.hub,
- '/tools':SCREEN.tools,'/teacher':SCREEN.teacher,'/teacher-ai':SCREEN.teacherAi,'/lessons':SCREEN.lessons,
+ '/hub/low':'저학년 놀이터','/tools':SCREEN.tools,'/teacher':SCREEN.teacher,'/teacher-ai':SCREEN.teacherAi,'/lessons':SCREEN.lessons,
  '/lobby':SCREEN.join,'/join':SCREEN.join,'/fun-remote':SCREEN.funRemote,'/remote':SCREEN.remote,
  '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,
 };

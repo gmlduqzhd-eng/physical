@@ -27,6 +27,7 @@ export function ActivityLoading({ children }: { children?: ReactNode }) {
 
 // 놀이 화면(/play)에서만 쓰는 활동들.
 export const SignaturePlay = lazyWithRetry(() => import('./signature/SignaturePlay'), m => m.SignaturePlay);
+export const LowPlay = lazyWithRetry(() => import('../low/LowPlay'), m => m.LowPlay);
 export const PhonePlay = lazyWithRetry(() => import('./common/PhonePlay'), m => m.PhonePlay);
 export const StretchTimer = lazyWithRetry(() => import('./StretchTimer'), m => m.StretchTimer);
 export const EmotionThermometer = lazyWithRetry(() => import('./EmotionThermometer'), m => m.EmotionThermometer);

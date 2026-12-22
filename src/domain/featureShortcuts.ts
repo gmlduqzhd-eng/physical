@@ -17,6 +17,7 @@ const TOOL_KEYWORDS:Record<string,readonly string[]>={
 export const FEATURE_SHORTCUTS:readonly FeatureShortcut[]=[
  ...CLASS_TOOLS.map(t=>({id:`tool-${t.id}`,to:`/tools?tool=${t.id}`,icon:t.icon,title:t.label,summary:t.summary,keywords:[t.label,...(TOOL_KEYWORDS[t.id]??[])]})),
  ...SPORT_SERIES.map(s=>({id:`series-${s.id}`,to:seriesLessonPath(s,1),icon:s.icon,title:s.name,summary:`종목 연속 차시 · ${s.summary}`,keywords:[s.name,s.name.replace(/\s*3차시$/,''),'연속 차시','차시']})),
+ {id:'low',to:'/hub/low',icon:'🐣',title:'저학년 놀이터',summary:'1~2학년이 그림만 보고 따라 하는 놀이',keywords:['저학년','1~2학년','1학년','2학년','동물 걸음','이야기 놀이']},
  {id:'pool-prep',to:'/safety/pool',icon:'🏊',title:'수영장 가기 전',summary:'생존수영 사전 안내 · TV 확인 질문 · 참관 과제 인쇄',keywords:['수영','생존수영','수영장','물놀이','참관']},
  {id:'rain',to:'/today',icon:'☔',title:'비 오는 날 실내로 바꾸기',summary:'오늘 수업 진행 중 본게임을 체육관·교실용으로 바꿔요',keywords:['비','우천','실내','교실 체육','교실체육','비 오는 날']},
  {id:'week',to:'/week',icon:'📅',title:'여러 차시 계획',summary:'반응을 보고 여러 차시를 한 번에 짜요 · 종목 연속 차시',keywords:['계획','여러 차시','주간','차시']},

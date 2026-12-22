@@ -32,6 +32,7 @@ export function HubMoreSections() {
     <div><h3 id="hub-tools-title">도구와 다른 방법</h3>
       <nav className="hub-more-grid" aria-labelledby="hub-tools-title">
         <Link to="/tools" data-hub-more-link="tools"><span aria-hidden="true">🧰</span><strong>{SCREEN.tools}</strong><small>타이머 · 모둠 나누기 · 번호 뽑기 · 대진표</small></Link>
+        <Link to="/hub/low" data-hub-more-link="low"><span aria-hidden="true">🐣</span><strong>저학년 놀이터</strong><small>1~2학년이 그림만 보고 따라 해요</small></Link>
         <Link to="/hub?collection=phone" data-hub-more-link="phone"><span aria-hidden="true">🙌</span><strong>준비물 없는 놀이</strong><small>TV에 띄워 반 전체가 함께</small></Link>
         <Link to="/expeditions" data-hub-more-link="expeditions"><span aria-hidden="true">🧭</span><strong>대표 원정</strong><small>비밀지도 · 바디루프 · 학급 보스</small></Link>
         <Link to="/solo" data-hub-more-link="solo"><span aria-hidden="true">🙂</span><strong>혼자 해보기</strong><small>수업 비밀번호 없이 바로 체험해요</small></Link>

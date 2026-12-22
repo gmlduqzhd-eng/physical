@@ -43,9 +43,16 @@ export function homeQuickPicks(id: QuickSituationId, round = 0): HomePick[] {
   return Array.from({ length: QUICK_PICK_COUNT }, (_, i) => pool[(start + i) % pool.length]);
 }
 
-/** 이번 주 테마와 오늘의 활동 3개(이 기기 날짜 기준, 같은 날이면 늘 같은 3개). */
+/** 이번 주 테마와 오늘의 활동 3개(이 기기 날짜 기준, 같은 날이면 늘 같은 3개). 학년을 모르는 첫 화면이라 1~2학년만 하는 놀이는 빼고 고른다. */
 export function homeWeeklyTheme(date: Date) {
   const theme = weeklyTheme(date);
   const pool = (HOME_THEMES[theme.id] ?? []).flatMap(id => { const game = homeGame(id); return game ? [game] : []; });
-  return { theme, total: pool.length, picks: dailyPicks(pool, date) };
+  return { theme, total: pool.length, picks: dailyPicks(pool.filter(game => !game.type.startsWith('low-')), date) };
 }
+
+/** 저학년 놀이터 묶음(lowPlays.LOW_PACKS와 같다. 첫 화면은 놀이 자료 전체를 받지 않는다). */
+export const HOME_LOW_PACKS = [
+  { id: 'animal', label: '동물 걸음 나라', emoji: '🐘' },
+  { id: 'story', label: '이야기 따라 움직이기', emoji: '📖' },
+  { id: 'ball', label: '공이랑 친해지기', emoji: '🎈' },
+] as const;

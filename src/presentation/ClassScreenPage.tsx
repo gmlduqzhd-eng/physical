@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {AVAILABLE_GAMES} from '../domain/gamesData';
 import {mergedTargetId} from '../domain/homeCatalog';
+import {LOW_GRADE,lowRules} from '../domain/lowGradeReview';
 import {activityDetail} from './activityDetail';
 import {FlowShell} from './FlowShell';
 import {safeReturnPath} from '../application/teacherLoginPrefs';
@@ -65,12 +66,12 @@ export function ClassScreenPage(){
  const id=mergedTargetId(gameType)||gameType,game=AVAILABLE_GAMES.find(g=>g.type===id);
  const back=safeReturnPath(params.get('returnTo'))??'/hub';
  const {isDone,toggleDone}=useDoneActivities();
- const [full,setFull]=useState(false);
+ const [full,setFull]=useState(false),[low,setLow]=useState(()=>params.get('low')==='1');
  const canFull=typeof document!=='undefined'&&!!document.documentElement.requestFullscreen;
  useEffect(()=>{const on=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',on);return()=>document.removeEventListener('fullscreenchange',on);},[]);
  const toggleFull=()=>{if(document.fullscreenElement)void document.exitFullscreen?.().catch(()=>{});else void document.documentElement.requestFullscreen?.().catch(()=>{});};
  if(!game)return <FlowShell back={back} backLabel="활동 목록으로"><div role="status" className="notice"><p>이 활동을 찾을 수 없어요.</p><Link to="/hub">활동 고르기로</Link></div></FlowShell>;
- const d=activityDetail(game);
+ const d=activityDetail(game),kid=game.grades.includes(LOW_GRADE)?lowRules(game.type):undefined,rules=kid&&low?kid:d.rules;
  return <FlowShell back={back} backLabel="활동 목록으로" className="class-screen-page">
   <section className="class-screen-head"><h1><span aria-hidden="true">{game.emoji}</span> {game.name}</h1>
    <div className="class-screen-row class-screen-actions">
@@ -81,8 +82,9 @@ export function ClassScreenPage(){
    </div></section>
   <div className="class-screen-grid">
    <section className="class-screen-box class-screen-rules" aria-labelledby="class-screen-rules-title" data-class-screen-rules>
-    <h2 id="class-screen-rules-title">📋 규칙</h2>
-    <ol>{d.rules.map((r,i)=><li key={r}><span className="class-screen-num" aria-hidden="true">{i+1}</span><span>{r}</span></li>)}</ol>
+    <h2 id="class-screen-rules-title">📋 규칙{kid&&low?' · 1~2학년':''}</h2>
+    {kid&&<button type="button" className="class-screen-low" aria-pressed={low} onClick={()=>setLow(!low)} data-low-toggle>🐣 1~2학년용 짧은 규칙</button>}
+    <ol>{rules.map((r,i)=><li key={r}><span className="class-screen-num" aria-hidden="true">{i+1}</span><span>{r}</span></li>)}</ol>
     {d.safety[0]&&<p className="class-screen-safety"><strong>안전</strong> · {d.safety[0]}</p>}
     <ActivityNoteView id={game.type} className="class-screen-note"/>
    </section>

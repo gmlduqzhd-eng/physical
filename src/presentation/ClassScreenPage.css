@@ -33,3 +33,6 @@
  .class-screen-grid{display:block}
  .class-screen-box{border:1px solid currentColor}
 }
+
+.class-screen-low{min-height:48px;margin:0 0 14px;font-size:17px;font-weight:700}
+@media print{.class-screen-low{display:none!important}}

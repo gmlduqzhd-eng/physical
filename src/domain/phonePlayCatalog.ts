@@ -1,3 +1,4 @@
+import {reviewedGrades} from './lowGradeReview.js';
 import {phoneMemoryTask,phoneFillOptions} from './phoneTaskRules.js';
 import {isAvailableGame} from './gameLifecycle.js';
 import {PHONE_PLAY_CLARITY} from './phonePlayClarity.js';
@@ -72,7 +73,7 @@ export const PHONE_GAME_DEFS:GameDef[]=ALL_PHONE_PLAYS.map(p=>({
 
 export interface PhoneRecord {round:number;outcome:'complete'|'partial'|'rest'|'observe';elapsedMs:number;count:number;answer:string[];participants:number[];easy?:boolean;challenge?:boolean;strategy?:'core'|'small'|'seated';created?:string[];before?:string;after?:string;comparison?:'compared'|'uncertain'|'skip';fill?:string;remainder?:number;goals?:number[];individual?:number[]}
 /** 학년 표기. 반대로 하기·거울 추론·기억하며 이동·말로 설명하기와 판단 놀이는 3학년 이상. */
-export function phoneGrades(p:PhonePlay):('1~2학년'|'3~4학년군'|'5~6학년군')[]{return p.grades??(p.kind==='decision'?['3~4학년군','5~6학년군']:['1~2학년','3~4학년군','5~6학년군']);}
+export function phoneGrades(p:PhonePlay):('1~2학년'|'3~4학년군'|'5~6학년군')[]{return reviewedGrades(p.id,p.grades??(p.kind==='decision'?['3~4학년군','5~6학년군']:['1~2학년','3~4학년군','5~6학년군']));}
 /**
  * 과제의 신호. 과제마다 정해 둔 신호가 있으면 그것을 쓴다. 자극을 고르는 놀이(신호·기억)는 과제마다 시작 위치를 돌리고,
  * 순서가 곧 내용인 놀이(세기·만들기·관찰·판단·모둠)는 순서를 지킨다.

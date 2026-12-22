@@ -1,3 +1,4 @@
+import {LOW_PLAYS} from '../src/domain/lowPlays';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AVAILABLE_GAMES,GAMES,hasAntiCheatSensor} from '../src/domain/gamesData';
@@ -13,8 +14,8 @@ import {FLAGSHIP_IDS,type ExpeditionSnapshot} from '../src/domain/flagship';
 import {expeditionNextStep,rhythmTimingHint} from '../src/domain/expeditionGuidance';
 import {readStorage,writeStorage,isPrivateDeviceKey,deviceStorageGeneration,clearDeviceInformation} from '../src/application/browserStorage';
 
-test('all 158 current activities plus the ready signature games and 103 retained course addresses remain distinct and routable',()=>{
- const sig=READY_SIGNATURE_IDS.length;assert.equal(AVAILABLE_GAMES.length,158+sig);assert.equal(GAMES.length,337+sig);assert.equal(new Set(GAMES.map(g=>g.type)).size,337+sig);assert.equal(MERGED_GAMES.length,103);
+test('all 158 current activities plus the ready signature games, 24 low-grade plays and 103 retained course addresses remain distinct and routable',()=>{
+ const sig=READY_SIGNATURE_IDS.length;assert.equal(AVAILABLE_GAMES.length,158+sig+LOW_PLAYS.length);assert.equal(GAMES.length,337+sig+LOW_PLAYS.length);assert.equal(new Set(GAMES.map(g=>g.type)).size,337+sig+LOW_PLAYS.length);assert.equal(MERGED_GAMES.length,103);
  for(const game of MERGED_GAMES){assert(AVAILABLE_GAMES.some(g=>g.type===game.target));assert(mergedGameUrl('/play/'+game.id,game.id,'?room=retained','')?.includes('variant='+game.id));}
  assert(getRemovedGame('coin_flip'));assert(AVAILABLE_GAMES.every(g=>!hasAntiCheatSensor(g.type)));
 });

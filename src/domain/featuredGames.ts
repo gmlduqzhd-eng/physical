@@ -1,3 +1,4 @@
+import {LOW_GRADE} from './lowGradeReview';
 import {AVAILABLE_GAMES,type GameDef} from './gamesData.js';
 
 /**
@@ -80,18 +81,23 @@ const RANK=new Map(FEATURED_GAMES.map((game,i)=>[game.type,i] as const));
 export function featuredFirst<T extends {type:string}>(games:readonly T[]):T[]{
  return games.map((game,i)=>({game,i})).sort((a,b)=>(RANK.get(a.game.type)??FEATURED.size+a.i)-(RANK.get(b.game.type)??FEATURED.size+b.i)).map(x=>x.game);
 }
+/** 1~2학년만 하는 활동인지. */
+export const isLowOnly=(game:Pick<GameDef,'grades'>)=>game.grades.length===1&&game.grades[0]===LOW_GRADE;
+/** 1~2학년을 골랐을 때: 1~2학년만 하는 활동을 앞에, 나머지는 원래 순서대로 둔다. */
+export const lowOnlyFirst=(games:readonly GameDef[]):GameDef[]=>[...games].sort((a,b)=>Number(isLowOnly(b))-Number(isLowOnly(a)));
 /** 이 활동이 합쳐진 대표 게임(그 게임이 있을 때만). */
 export const mergedInto=(id:string):GameDef|undefined=>{const target=MERGED_INTO[id];return target?BY_ID.get(target):undefined;};
-/** 활동 목록이 고르는 범위: 대표 게임만, 또는 보관함까지(보관함 보기·검색어·준비물 없는 놀이 모음·수업 단계를 골랐을 때). */
-export const includesArchive=(view:{viewAll:boolean;query:string;phoneOnly:boolean;stage?:string|null})=>view.viewAll||!!view.query.trim()||view.phoneOnly||!!view.stage;
-export const hubPool=(view:{viewAll:boolean;query:string;phoneOnly:boolean;stage?:string|null}):GameDef[]=>includesArchive(view)?AVAILABLE_GAMES:FEATURED_GAMES;
+/** 활동 목록이 고르는 범위: 대표 게임만, 또는 보관함까지(보관함 보기·검색어·준비물 없는 놀이 모음·수업 단계·1~2학년을 골랐을 때). */
+export const includesArchive=(view:{viewAll:boolean;query:string;phoneOnly:boolean;stage?:string|null;grade?:string})=>view.viewAll||!!view.query.trim()||view.phoneOnly||!!view.stage||view.grade===LOW_GRADE;
+export const hubPool=(view:{viewAll:boolean;query:string;phoneOnly:boolean;stage?:string|null;grade?:string}):GameDef[]=>includesArchive(view)?AVAILABLE_GAMES:FEATURED_GAMES;
 /** 머리말: 지금 목록이 보여 주는 것과 같은 말을 한다(추천 활동만 / 보관함까지). 화면에서는 42개 묶음을 '추천 활동'이라 부르고, '대표 게임'은 sig-* 6개만 가리킨다. */
-export function libraryLead(solo:boolean,viewAll:boolean,soloCount:number,view:{query?:string;phoneOnly?:boolean;stage?:string|null}={}):string{
+export function libraryLead(solo:boolean,viewAll:boolean,soloCount:number,view:{query?:string;phoneOnly?:boolean;stage?:string|null;grade?:string}={}):string{
  if(solo)return `학생 정보 입력 없이, 혼자 할 수 있는 ${soloCount}개 활동이에요.`;
  const archived=AVAILABLE_GAMES.length-FEATURED_GAMES.length;
  // 검색어나 준비물 없는 놀이 모음은 보관함까지 찾는다. 머리말도 지금 보이는 범위를 그대로 말한다.
  if(view.query?.trim())return `모든 활동 ${AVAILABLE_GAMES.length}개(보관함 포함)에서 찾아요. 추천 활동이 먼저 나와요.`;
  if(view.phoneOnly)return `준비물 없는 놀이는 보관함까지 모두 보여 줘요. 추천 활동이 먼저 나와요.`;
  if(view.stage)return `수업 단계로 찾을 때는 보관함까지 모두 보여 줘요. 추천 활동이 먼저 나와요.`;
+ if(view.grade===LOW_GRADE)return `1~2학년은 보관함까지 모두 보여 줘요. 1~2학년만을 위한 활동이 먼저 나와요.`;
  return viewAll?`추천 활동 ${FEATURED_GAMES.length}개와 보관함 ${archived}개, 모든 활동 ${AVAILABLE_GAMES.length}개를 보여 줘요. 추천 활동이 먼저 나와요.`:`먼저 해 보기 좋은 추천 활동 ${FEATURED_GAMES.length}개를 보여 줘요. 나머지 ${archived}개는 보관함에 있어요.`;
 }
