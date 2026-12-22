@@ -1,0 +1,29 @@
+/* 수업 화면: TV에서 멀리서도 읽히게 규칙·시간·점수를 크게 쓴다. */
+.class-screen-page .flow-wrap{max-width:1400px}
+.class-screen-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.class-screen-head h1{margin:0;font-size:clamp(28px,4vw,48px);line-height:1.2}
+.class-screen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.class-screen-actions{justify-content:flex-end}
+.class-screen-actions :is(button,a){min-height:48px;font-size:17px}
+.class-screen-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:18px;align-items:start}
+@media(max-width:900px){.class-screen-grid{grid-template-columns:1fr}}
+.class-screen-box{background:var(--forest-paper);border:2px solid var(--forest-line,var(--ui-border));border-radius:20px;padding:18px 20px}
+.class-screen-box h2{margin:0 0 12px;font-size:clamp(20px,2.4vw,28px)}
+.class-screen-rules ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.class-screen-rules li{display:flex;gap:14px;align-items:flex-start;font-size:clamp(20px,2.6vw,34px);line-height:1.4;font-weight:700;color:var(--forest-ink)}
+.class-screen-num{flex:none;display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:999px;background:var(--forest-accent);color:var(--forest-on);font-size:.9em}
+.class-screen-safety{margin:16px 0 0;font-size:clamp(17px,1.8vw,22px);color:var(--forest-ink)}
+.class-screen-side{display:grid;gap:18px}
+.class-screen-presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
+.class-screen-presets button{min-width:64px;min-height:48px;font-size:18px}
+.class-screen-clock{display:block;text-align:center;font-size:clamp(64px,10vw,140px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--forest-ink)}
+.class-screen-clock[data-last=yes],.class-screen-clock[data-done=yes]{color:var(--sports-team-1)}
+.class-screen-status{text-align:center;margin:4px 0 12px;font-size:18px}
+.class-screen-row button{min-height:48px;min-width:96px;font-size:18px}
+.class-screen-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.class-screen-team{border:3px solid;border-radius:18px;padding:12px;text-align:center;background:var(--forest-paper)}
+.class-screen-team h3{margin:0;font-size:clamp(20px,2.2vw,28px)}
+.class-screen-score{display:block;font-size:clamp(56px,8vw,112px);line-height:1.15;font-variant-numeric:tabular-nums;color:var(--forest-ink)}
+.class-screen-team .class-screen-row button{min-width:72px;font-size:22px}
+.class-screen-reset{margin-top:12px;min-height:44px}
+.class-screen-scores .sports-confirm{margin-top:12px}
