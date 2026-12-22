@@ -34,3 +34,5 @@ html[data-design=forest] .flow.lesson-shell .student-choice,
 .lesson-shell .lesson-login-note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px;line-height:1.7;color:var(--ui-ink)}
 .lesson-shell .lesson-login-note svg{width:20px;height:20px;margin-top:3px;color:var(--ui-action)}
 .flow.lesson-shell .lesson-login-note a{text-decoration:underline;font-weight:700;color:var(--ui-ink)}
+/* 단계 표시(1 활동 선택 · 2 모둠·시간 · 3 QR로 참여)는 자리가 모자라면 줄을 바꾼다. 글씨 '아주 크게'에서 '3 QR로 참여'가 화면 밖으로 나가 옆으로 밀렸다. */
+.teacher-workspace .lesson-steps{flex-wrap:wrap;row-gap:8px}

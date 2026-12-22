@@ -20,7 +20,7 @@ import {useReportLessonActivity} from '../../todayLessonActivity';
 import {adaptClassicPlay,fitGroupCues,isClassicPlay} from '../../../../domain/phonePlayClassicsMode';
 type Phase='intro'|'plan'|'countdown'|'active'|'record'|'done';
 interface Props {play:Play;solo:boolean;groupId:string;onExit:()=>void;/** 돌아가기 버튼 글(오늘의 5분 코스에서 왔으면 '코스로 돌아가기'). */exitLabel?:string;/** 첫 화면(규칙 세 줄)을 건너뛰고 과제 준비부터(코스 미션 카드가 규칙을 이미 보여 줬다). */skipIntro?:boolean;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
-export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로 돌아가기',skipIntro=false,enqueueAction}:Props){
+export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skipIntro=false,enqueueAction}:Props){
  const classroomPaused=useActivityPause();
  const [pace,setPace]=useState(1),[compact,setCompact]=useState(false);
  const range=phonePlayerRange(play);
