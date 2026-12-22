@@ -19,4 +19,5 @@
 .kid-figure .kf-basket{fill:var(--kid-basket);stroke:var(--kid-basket-line);stroke-width:3}
 .kid-figure .kf-pole{stroke:var(--kid-pole);stroke-width:3}
 .kid-figure .kf-canopy{fill:var(--kid-umbrella);stroke:var(--kid-umbrella-line);stroke-width:3}
+.kid-figure .kf-tail{stroke:var(--kid-balloon);stroke-width:7}
 .kid-figure .kf-arrow{stroke:var(--ui-action);stroke-width:6}

@@ -6,7 +6,7 @@ import {activityFit} from '../src/domain/activityFit';
 import {READY_SIGNATURE_GAMES} from '../src/domain/signatureGames';
 import {
  COOLDOWN_IDS,DEFAULT_TODAY,STAGE_MINUTES,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,WARMUP_IDS,
- advanceRun,buildTodayPlan,currentStage,mainCandidates,parseRun,stagePath,startRun,type TodaySettings,
+ advanceRun,isShortLesson,buildTodayPlan,currentStage,mainCandidates,parseRun,stagePath,startRun,type TodaySettings,
 } from '../src/domain/todayLesson';
 
 const BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
@@ -29,6 +29,7 @@ test('단계 시간의 합은 고른 수업 시간과 같고 순서는 준비→
 
 test('모든 학년·공간·시간 조합에서 단계가 학년과 공간에 맞는다', ()=>{
  for(const s of ALL)for(const seed of [0,1,7,12345,999999]){
+  if(isShortLesson(s))continue; // 1~2학년 짧은 놀이 수업은 r166에서 따로 본다
   const plan=buildTodayPlan(s,seed);
   assert.equal(plan.stages.length,4,JSON.stringify(s));
   for(const st of plan.stages.filter(x=>x.kind==='warmup'||x.kind==='cooldown')){

@@ -390,7 +390,7 @@ async function scene(browser, name, viewport, run) {
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-card]');
-        assert.equal(await p.locator('[data-low-card]').count(), 29, '24 new plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        assert.equal(await p.locator('[data-low-card]').count(), 43, '38 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
         await p.locator('[data-low-card] >> text=바구니에 쏙').first().click(); await p.waitForURL(/\/play\/low-ball-basket/);
         await p.waitForSelector('[data-low-start]'); assert.ok(await noOverflow(p));
         await p.click('[data-low-start]'); await p.waitForSelector('[data-phase="watch"]');
@@ -414,6 +414,20 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/hub/screen/phone-play-103?low=1', { waitUntil: 'networkidle' }); await p.waitForSelector('text=뛰지 않고 걸어요.');
       await p.click('[data-low-toggle]'); assert.equal(await p.locator('text=뛰지 않고 걸어요.').count(), 0, 'the original rules come back');
     });
-    console.log(JSON.stringify({ passed: 23 }));
+    for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+      await scene(browser, `1-2 grade lesson (${device}): five short plays, record one, the stamp board fills and the lesson goes on`, viewport, async p => {
+        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.waitForURL(/\/today/);
+        await p.waitForSelector('[data-low-lesson]'); assert.equal(await p.locator('.today-stages li').count(), 6, 'warm-up, three short plays, cool-down, look back');
+        await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); await p.click('[data-low-start]');
+        for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]');
+        await p.click('[data-low-record]'); await p.waitForSelector('[data-stamp-board="1"]');
+        assert.equal(await p.locator('.stamp-picture li[data-on]').count(), 1); assert.equal(await p.locator('.result-score-value').count(), 0, 'no score for the youngest');
+        assert.ok(await noOverflow(p));
+        await p.click('.lesson-next'); await p.waitForURL(/\/play\/low-(street|story|ball|learn)-/);
+        await p.goto(base + '/hub/low/board', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-stamp-board="1"]'); assert.ok(await noOverflow(p));
+        const picture = await p.locator('.stamp-picture').first().boundingBox(); assert.ok(picture.y + picture.height <= viewport.height, 'the picture is on the first screen');
+      });
+    }
+    console.log(JSON.stringify({ passed: 25 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
