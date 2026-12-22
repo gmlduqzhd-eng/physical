@@ -69,6 +69,18 @@ html[data-design=forest] body .icon-toolbar .settings-trigger:is([data-display=o
   html[data-design=forest] body :is(header,.hub-header-row):has(>.icon-toolbar:not(.icon-toolbar-student)) .forest-brand-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 }
 
+/* 태블릿·넓은 화면(761px 이상): 모든 단추에 이름을 함께 보여 준다. 전에는 761~1023px(아이패드 세로)에서 네 단추가 그림만,
+   1024px 이상에서도 '이용 안내'·'더보기'가 그림만 보여 처음 쓰는 선생님이 뜻을 짐작해야 했다. 학생 화면(단추 하나)은 그대로. */
+@media(min-width:761px) {
+  /* 단추가 많은 화면에서 이름 때문에 줄이 넘치면 옆으로 밀리지 않고 두 줄로 내려간다(보통은 한 줄 그대로). */
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) { flex:0 1 auto; min-width:0; flex-wrap:wrap; row-gap:8px; }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action):has(>span) {
+    width:auto; max-width:200px; padding:0 14px 0 12px; gap:6px; border-radius:999px; font-size:15px; font-weight:700;
+  }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action)>span {
+    position:static; width:auto; height:auto; margin:0; overflow:hidden; clip-path:none; text-overflow:ellipsis;
+  }
+}
 /* Portaled header panels share colors but never inherit header clipping/filters. */
 html[data-design=forest] body :is(.header-popup-layer,.header-modal-layer) {
   --ink:var(--forest-ink); --muted:var(--forest-muted); --line:var(--forest-line); --accent:var(--forest-accent);

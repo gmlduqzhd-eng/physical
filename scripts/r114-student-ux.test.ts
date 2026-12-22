@@ -22,8 +22,8 @@ test('student result card: celebration and score first, codes and adult notes fo
  assert.match(page,/student-result-hero[\s\S]*오늘 얻은 점수/);
  assert.ok(page.indexOf('student-result-hero')<page.indexOf('오늘 잘한 움직임 하나'),'score before reflection');
  assert.match(page,/<summary className="cursor-pointer font-bold">선생님용 설명<\/summary>/);
- // 배지 토스트는 결과 화면에서 아래쪽(축하·점수를 가리지 않게).
- assert.match(page,/game-achievement-toast fixed \$\{gameFinished \? 'bottom-6' : 'top-20'\}/);
+ // 배지 토스트는 결과 화면에서 맨 위(아래쪽은 '다시 하기'·'활동 목록으로'를 가렸다. r161에서 바꿈).
+ assert.match(page,/game-achievement-toast fixed top-20 /);
 });
 
 test('student screens show only the page buttons in the header',()=>{

@@ -9,3 +9,9 @@ html[data-text-scale="large"] main:not(.fun-intro,.fun-arena,.phone-class):not(:
 html[data-text-scale="xlarge"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)){zoom:1.25}
 /* 확대하면 화면 폭이 상대적으로 좁아지니, 칸이 내용 폭을 고집하다 옆으로 넘치지 않게 한다. */
 html:is([data-text-scale="large"],[data-text-scale="xlarge"]) main :is(section,article){min-width:0}
+/* 휴대폰(760px 이하)에서는 머리글(로고·화면·소리·이용 안내·더보기)만 확대를 되돌린다. 본문과 함께 키우면
+   로고와 단추 네 개가 한 줄에 들어가지 않아 이름이 '화면·…'처럼 잘렸다. 머리글 이름은 이미 14px 이상이다. */
+@media(max-width:760px){
+html[data-text-scale="large"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)) :is(header,.hub-header-row):has(>.icon-toolbar){zoom:calc(1/1.125)}
+html[data-text-scale="xlarge"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)) :is(header,.hub-header-row):has(>.icon-toolbar){zoom:.8}
+}
