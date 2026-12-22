@@ -9,7 +9,7 @@ import {activityVariations} from '../src/domain/activityVariations';
 import {THEME_DAILY_COUNT,WEEKLY_THEMES,dailyPicks,inTheme,weeklyTheme} from '../src/domain/weeklyThemes';
 import {HOME_THEMES} from '../src/domain/homeIndex.generated';
 import {homeWeeklyTheme} from '../src/domain/homeCatalog';
-import {featuredFirst} from '../src/domain/featuredGames';
+import {FEATURED_GAMES,featuredFirst,hubPool,includesArchive,libraryLead} from '../src/domain/featuredGames';
 import {NOTE_MAX,NOTES_KEY,parseNotes,withNote} from '../src/application/activityNotes';
 
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
@@ -93,4 +93,19 @@ test('선생님 메모: 이 기기에만, 길이·키 제한, 비우면 지움, 
   const note=read('src/presentation/components/ActivityNote.tsx');
   assert.match(note,/학생 이름은 적지 마세요/);
   assert.match(read('src/presentation/PrivacyPage.tsx'),/선생님이 활동마다 적은 메모/);
+});
+
+test('수업 단계를 고르면 보관함까지 함께 찾는다(추천 목록만으로는 정리운동이 2개뿐)', () => {
+  const base={viewAll:false,query:'',phoneOnly:false};
+  assert.equal(includesArchive({...base,stage:null}),false,'단계를 고르지 않으면 추천 활동만');
+  for(const {id} of LESSON_STAGES){
+    const found=hubPool({...base,stage:id}).filter(g=>fitsStage(g,id));
+    assert.equal(found.length,AVAILABLE_GAMES.filter(g=>fitsStage(g,id)).length,id);
+    assert.ok(found.length>FEATURED_GAMES.filter(g=>fitsStage(g,id)).length,id);
+  }
+  // 머리말도 지금 보이는 범위를 말하고, 눌러도 목록이 바뀌지 않는 '보관함까지 모두 보기'는 숨긴다.
+  assert.match(libraryLead(false,false,0,{stage:'cooldown'}),/보관함까지 모두/);
+  const hub=read('src/presentation/ActivityLibrary.tsx');
+  assert.match(hub,/hubPool\(\{viewAll,query,phoneOnly,stage\}\)/);
+  assert.match(hub,/!query && !phoneOnly && !stage && <button type="button" className="activity-view-toggle"/);
 });
