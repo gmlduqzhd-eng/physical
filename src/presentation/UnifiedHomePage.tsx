@@ -2,7 +2,7 @@ import {HomeAccountTabs} from './components/HomeAccountTabs';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleHelp, Play, QrCode, Search, UserRound } from 'lucide-react';
-import {HOME_FEATURED_GAMES as FEATURED_GAMES,homeGame} from '../domain/homeCatalog';
+import {HOME_FEATURED_GAMES as FEATURED_GAMES,homeGame,homeWeeklyTheme} from '../domain/homeCatalog';
 import {ForestBrand} from './components/ForestIdentity';
 import { AccessQrDialog, type AccessQrDialogHandle } from './components/AccessQrDialog';
 import { HeaderToolbar } from './components/HeaderToolbar';
@@ -59,6 +59,8 @@ export function UnifiedHomePage() {
     return () => window.removeEventListener('hashchange', moveOld);
   }, [navigate]);
   const shelf = recent.length ? recent : FEATURED_GAMES.slice(0, 4);
+  // 이번 주 테마: 월요일마다 바뀌고, 날마다 그 테마 활동 3개를 보여 준다(이 기기 날짜 기준, 서버 없이).
+  const [weekly] = useState(() => homeWeeklyTheme(new Date()));
   return <div className="unified-home entry-scope"><div className="shell">
     <header><Link className="brand" to="/" aria-label="땀방울 원정대 홈"><ForestBrand/></Link>
       <HeaderToolbar label="상단 메뉴"><button className="icon-toolbar-action" type="button" title="참여 QR (학생이 찍으면 이 앱이 열려요)" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void qr.current?.open(); }}><QrCode aria-hidden="true"/><span>참여 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
@@ -74,6 +76,11 @@ export function UnifiedHomePage() {
         <h2 id="home-why-title">🙌 이런 일은 앱이 맡아요. 선생님은 학생을 봐요.</h2>
         <ul className="home-why-list">{APP_DOES.map(d=><li key={d.to}><Link to={d.to} data-app-does={d.to}><span aria-hidden="true">{d.icon}</span>{d.label}</Link></li>)}</ul>
         <p className="home-why-days"><span>곤란한 날엔</span>{HARD_DAYS.map(d=><Link key={d.id} to={d.to} data-hard-day={d.id}><span aria-hidden="true">{d.icon}</span>{d.label}</Link>)}</p>
+      </section>
+      <section className="entry-strip home-theme" aria-labelledby="home-theme-title" data-home-theme={weekly.theme.id}><h2 id="home-theme-title"><span aria-hidden="true">{weekly.theme.emoji}</span> 이번 주 테마 · {weekly.theme.label}</h2>
+        <p className="home-theme-note">오늘 해 볼 활동 {weekly.picks.length}개예요. 날마다 바뀌어요.</p>
+        <ul>{weekly.picks.map(g=><li key={g.type}><Link className="entry-chip" to={`/play/${g.type}`} data-theme-link={g.type}><span aria-hidden="true">{g.emoji}</span>{g.name}</Link></li>)}</ul>
+        <Link className="entry-strip-more" to={`/hub?theme=${weekly.theme.id}&view=all`}>이 테마 활동 {weekly.total}개 모두 보기 →</Link>
       </section>
       <section className="entry-strip home-featured" aria-labelledby="home-featured-title" data-home-shelf={recent.length ? 'recent' : 'featured'}><h2 id="home-featured-title">{recent.length ? '지난번에 한 활동' : '먼저 해 볼 활동'}</h2>
         <ul>{shelf.map(g=><li key={g.type}><Link className="entry-chip" to={`/play/${g.type}`} data-featured-link={g.type}><span aria-hidden="true">{g.emoji}</span>{g.name}</Link></li>)}</ul>

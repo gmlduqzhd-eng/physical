@@ -27,3 +27,9 @@
 .class-screen-team .class-screen-row button{min-width:72px;font-size:22px}
 .class-screen-reset{margin-top:12px;min-height:44px}
 .class-screen-scores .sports-confirm{margin-top:12px}
+/* 인쇄: 규칙·안전·메모만 한 장에 남기고 시간·점수와 머리 단추는 뺀다. */
+@media print{
+ .class-screen-page header,.class-screen-actions,.class-screen-side,.class-screen-page footer{display:none!important}
+ .class-screen-grid{display:block}
+ .class-screen-box{border:1px solid currentColor}
+}

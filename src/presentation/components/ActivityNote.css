@@ -1,0 +1,13 @@
+.activity-note{margin:8px 0;border:1px solid var(--forest-line);border-radius:14px;padding:4px 12px;background:var(--forest-paper)}
+.activity-note summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.activity-note label{display:grid;gap:4px;margin:8px 0;font-size:15px;font-weight:700}
+.activity-note textarea{width:100%;min-height:64px;padding:8px 10px;border:1px solid var(--forest-line);border-radius:10px;font:inherit;font-size:16px;font-weight:400;background:var(--forest-bg);color:var(--forest-ink);resize:vertical}
+.activity-note-hint{margin:4px 0 8px;font-size:14px;color:var(--forest-muted)}
+.activity-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.activity-note-actions button{min-height:44px}
+.activity-note-view{margin:12px 0;padding:12px 14px;border-left:4px solid var(--forest-accent,currentColor);border-radius:10px;background:var(--forest-tint,transparent);color:inherit;text-align:left}
+.activity-note-view p{margin:4px 0 0;white-space:pre-wrap;font-size:15px}
+.activity-note-view b{margin-right:4px}
+.activity-note-pop{position:fixed;top:76px;right:16px;z-index:10050;width:min(360px,calc(100vw - 32px));padding:12px 14px;border:2px solid var(--forest-accent,currentColor);border-radius:14px;background:var(--forest-paper,var(--ui-surface,Canvas));color:var(--forest-ink,CanvasText);box-shadow:0 8px 24px rgb(0 0 0 / .18);text-align:left}
+.activity-note-pop .activity-note-view{margin:0 0 8px;border-left:0;padding:0;background:none}
+.activity-note-pop button{min-height:44px;padding:0 16px}

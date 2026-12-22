@@ -2,7 +2,8 @@
  * 첫 화면용 가벼운 활동 자료. gamesData·phonePlayCatalog·lessonGameCatalog 전체를 받지 않고
  * 미리 만들어 둔 목록(homeIndex.generated.ts)만 본다. 결과는 큰 자료로 계산한 것과 같다(scripts/game-index.test.ts가 확인).
  */
-import { HOME_COUNTS, HOME_FEATURED, HOME_GAMES, HOME_MERGED } from './homeIndex.generated';
+import { HOME_COUNTS, HOME_FEATURED, HOME_GAMES, HOME_MERGED, HOME_THEMES } from './homeIndex.generated';
+import { dailyPicks, weeklyTheme } from './weeklyThemes';
 import { QUICK_PICK_COUNT, type QuickSituationId } from './quickSituations';
 
 export interface HomeGame { type: string; name: string; emoji: string }
@@ -40,4 +41,11 @@ export function homeQuickPicks(id: QuickSituationId, round = 0): HomePick[] {
   if (pool.length <= QUICK_PICK_COUNT) return pool;
   const start = ((Math.max(0, Math.floor(round)) * QUICK_PICK_COUNT) % pool.length + pool.length) % pool.length;
   return Array.from({ length: QUICK_PICK_COUNT }, (_, i) => pool[(start + i) % pool.length]);
+}
+
+/** 이번 주 테마와 오늘의 활동 3개(이 기기 날짜 기준, 같은 날이면 늘 같은 3개). */
+export function homeWeeklyTheme(date: Date) {
+  const theme = weeklyTheme(date);
+  const pool = (HOME_THEMES[theme.id] ?? []).flatMap(id => { const game = homeGame(id); return game ? [game] : []; });
+  return { theme, total: pool.length, picks: dailyPicks(pool, date) };
 }
