@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {KidFigure} from './components/low/KidFigure';
@@ -11,6 +11,7 @@ import {isLowPlay} from '../domain/lowPlays';
 import {LowStampBoard,StampPicture} from './components/low/LowStampBoard';
 import {ClassSwitcher} from './components/ClassSwitcher';
 import {STAMPS_PER_BOARD,STAMP_BOARDS,stampView} from '../domain/lowStamps';
+import {LOW_TIMES,lowTimeFor,lowTimePlays} from '../domain/lowTimes';
 import {useClassProgress} from '../application/classProgressStore';
 import './LowPlayground.css';
 
@@ -41,6 +42,21 @@ export function LowStampPage(){
  </FlowShell>;
 }
 
+const PlayCard=({play:p,time=false}:{play:LowPlayDef;time?:boolean})=><Link to={`/play/${p.id}?${RETURN}`} {...(time?{'data-low-time-card':p.id}:{'data-low-card':p.id})}>
+ <span className="low-ground-art"><span className="low-ground-emoji" aria-hidden="true">{p.emoji}</span><span className="low-ground-kid" aria-hidden="true"><KidFigure move={p.steps[0].move} prop={p.prop} pose title={p.steps[0].cue}/></span></span>
+ <strong>{p.name}</strong><small>{lowPlayMinutes(p)}분 · {gear(p)}</small></Link>;
+
+/** 때에 맞는 놀이: 지금 달의 묶음을 먼저 열고, 다른 때도 눌러 볼 수 있다. */
+function TimePicks(){
+ const [id,setId]=useState(()=>lowTimeFor(new Date()).id),time=LOW_TIMES.find(t=>t.id===id)!;
+ return <section className="low-ground-pack low-ground-time" aria-labelledby="low-time" data-low-time={id}>
+  <h2 id="low-time"><span aria-hidden="true">🗓️</span> 때에 맞는 놀이</h2>
+  <div className="low-ground-times" role="group" aria-label="때 고르기">{LOW_TIMES.map(t=><button key={t.id} type="button" aria-pressed={t.id===id} onClick={()=>setId(t.id)} data-low-time-pick={t.id}><span aria-hidden="true">{t.emoji}</span> {t.label}</button>)}</div>
+  <p role="status">{time.note}</p>
+  <ul>{lowTimePlays(time).map(p=><li key={p.id}><PlayCard play={p} time/></li>)}</ul>
+ </section>;
+}
+
 /** 저학년 놀이터(/hub/low): 1~2학년이 그림을 보고 고르는 큰 카드 모음. */
 export function LowPlayground(){
  const {hash}=useLocation();
@@ -48,12 +64,11 @@ export function LowPlayground(){
  return <FlowShell back="/hub" backLabel="활동 고르기" className="low-ground">
   <section className="low-ground-head"><h1><span aria-hidden="true">🐣</span> 저학년 놀이터</h1><p>1~2학년 놀이예요. 그림을 누르고, 화면의 어린이를 따라 해요.</p>
    <nav aria-label="놀이 묶음">{LOW_PACKS.map(p=><Link key={p.id} to={`#${p.id}`}><span aria-hidden="true">{p.emoji}</span> {p.label}</Link>)}</nav>
-   <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 40분 수업</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/></div></section>
+   <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 40분 수업</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/><Link to="/hub/low/home" data-low-home><span aria-hidden="true">🏠</span> <span><strong>집에서 한 가지 카드</strong><small>골라서 인쇄해 나눠 줘요</small></span></Link></div></section>
+  <TimePicks/>
   {LOW_PACKS.map(pack=>{const plays=LOW_PLAYS.filter(p=>p.pack===pack.id);return <section key={pack.id} id={pack.id} className="low-ground-pack" data-pack={pack.id} aria-labelledby={`low-${pack.id}`}>
    <h2 id={`low-${pack.id}`}><span aria-hidden="true">{pack.emoji}</span> {pack.label} <small>{plays.length}가지</small></h2><p>{pack.note}</p>
-   <ul>{plays.map(p=><li key={p.id}><Link to={`/play/${p.id}?${RETURN}`} data-low-card={p.id}>
-    <span className="low-ground-art"><span className="low-ground-emoji" aria-hidden="true">{p.emoji}</span><span className="low-ground-kid" aria-hidden="true"><KidFigure move={p.steps[0].move} prop={p.prop} pose title={p.steps[0].cue}/></span></span>
-    <strong>{p.name}</strong><small>{lowPlayMinutes(p)}분 · {gear(p)}</small></Link></li>)}</ul>
+   <ul>{plays.map(p=><li key={p.id}><PlayCard play={p}/></li>)}</ul>
   </section>;})}
   <section className="low-ground-pack" aria-labelledby="low-expression"><h2 id="low-expression"><span aria-hidden="true">🎭</span> 몸으로 표현하기 <small>{EXPRESSION.length}가지</small></h2><p>천천히 단계를 따라가며 표현해요.</p>
    <ul>{EXPRESSION.map(g=><li key={g.type}><Link to={`/play/${g.type}?${RETURN}`} data-low-card={g.type}><span className="low-ground-art"><span className="low-ground-emoji" aria-hidden="true">{g.emoji}</span></span><strong>{g.name}</strong><small>{activityFit(g).minutes}분</small></Link></li>)}</ul></section>

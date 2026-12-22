@@ -1,6 +1,6 @@
 import type {LowMove,LowPlayDef} from '../../../domain/lowPlays';
 import type {P} from '../fun/stickFigureJoints';
-import {KID_MOVES,seatedPose,type KidPose} from './kidPoses';
+import {KID_MOVES,seatedPose,type KidMove,type KidPose} from './kidPoses';
 import './KidFigure.css';
 
 type Prop=NonNullable<LowPlayDef['prop']>;
@@ -12,7 +12,7 @@ const EASE='0.4 0 0.6 1;0.4 0 0.6 1';
 const Tween=({attr,a,b,beat,moving}:{attr:string;a:string|number;b:string|number;beat:number;moving:boolean})=>moving&&a!==b
  ?<animate attributeName={attr} values={`${a};${b};${a}`} dur={`${beat*2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines={EASE}/>:null;
 
-function Kid({a,b,beat,moving,prop,basket,tool,round,seated}:{a:KidPose;b:KidPose;beat:number;moving:boolean;prop?:Prop;basket?:boolean;tool?:'umbrella'|'tail';round?:boolean;seated:boolean}){
+function Kid({a,b,beat,moving,prop,basket,tool,round,seated}:{a:KidPose;b:KidPose;beat:number;moving:boolean;prop?:Prop;basket?:boolean;tool?:KidMove['tool'];round?:boolean;seated:boolean}){
  const limb=(key:string,cls:string,pa:P[],pb:P[])=><polyline key={key} className={cls} points={pts(...pa)}><Tween attr="points" a={pts(...pa)} b={pts(...pb)} beat={beat} moving={moving}/></polyline>;
  const dot=(key:string,cls:string,pa:P,pb:P,r:number)=><circle key={key} className={cls} cx={pa[0]} cy={pa[1]} r={r}><Tween attr="cx" a={pa[0]} b={pb[0]} beat={beat} moving={moving}/><Tween attr="cy" a={pa[1]} b={pb[1]} beat={beat} moving={moving}/></circle>;
  const [aL,aR]=shoulders(a),[bL,bR]=shoulders(b);
@@ -24,6 +24,8 @@ function Kid({a,b,beat,moving,prop,basket,tool,round,seated}:{a:KidPose;b:KidPos
  return <>
   {seated&&<path className="kf-chair" d="M30 90 H70 M34 90 V114 M66 90 V114"/>}
   {tool==='tail'&&<path className="kf-tail" d={`M${a.hip[0]+7} ${a.hip[1]-4} q22 8 14 34`}><Tween attr="d" a={`M${a.hip[0]+7} ${a.hip[1]-4} q22 8 14 34`} b={`M${b.hip[0]+7} ${b.hip[1]-4} q30 2 26 30`} beat={beat} moving={moving}/></path>}
+  {tool==='rail'&&<path className="kf-pole" d="M76 61 H112 M96 61 V113"/>}
+  {tool==='rope'&&<path className="kf-pole" d={`M-20 ${seated?66:56} H48`}/>}
   {limb('ll','kf-leg',[hipL(a),a.lKnee,a.lFoot],[hipL(b),b.lKnee,b.lFoot])}
   {limb('rl','kf-leg',[hipR(a),a.rKnee,a.rFoot],[hipR(b),b.rKnee,b.rFoot])}
   {dot('lf','kf-shoe',a.lFoot,b.lFoot,6)}{dot('rf','kf-shoe',a.rFoot,b.rFoot,6)}
@@ -37,6 +39,7 @@ function Kid({a,b,beat,moving,prop,basket,tool,round,seated}:{a:KidPose;b:KidPos
   {dot('c1','kf-cheek',off(a,-8,5),off(b,-8,5),2.2)}{dot('c2','kf-cheek',off(a,8,5),off(b,8,5),2.2)}
   <polyline className="kf-smile" points={smile(a)}><Tween attr="points" a={smile(a)} b={smile(b)} beat={beat} moving={moving}/></polyline>
   {dot('lh','kf-hand',a.lHand,b.lHand,5)}{dot('rh','kf-hand',a.rHand,b.rHand,5)}
+  {tool==='brush'&&limb('brush','kf-brush',[[a.rHand[0]+5,a.rHand[1]-2],[a.rHand[0]-15,a.rHand[1]]],[[b.rHand[0]+5,b.rHand[1]-2],[b.rHand[0]-15,b.rHand[1]]])}
   {tool==='umbrella'&&<g className="kf-umbrella"><path className="kf-pole" d={`M${a.rHand[0]} ${a.rHand[1]+8} V-18`}/><path className="kf-canopy" d={`M${a.rHand[0]-38} -8 Q${a.rHand[0]} -52 ${a.rHand[0]+38} -8 Z`}/></g>}
   {prop&&propA&&propB&&(prop==='bag'
    ?<rect className="kf-bag" x={propA[0]-8} y={propA[1]-5.5} width={16} height={11} rx={4}><Tween attr="x" a={propA[0]-8} b={propB[0]-8} beat={beat} moving={moving}/><Tween attr="y" a={propA[1]-5.5} b={propB[1]-5.5} beat={beat} moving={moving}/></rect>

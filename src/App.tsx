@@ -49,6 +49,7 @@ const SportsClassroom = lazyWithRetry(() => import('./presentation/SportsClassro
 const ClassTools = lazyWithRetry(() => import('./presentation/ClassTools'), m => m.ClassTools);
 const LowPlayground = lazyWithRetry(() => import('./presentation/LowPlayground'), m => m.LowPlayground);
 const LowStampPage = lazyWithRetry(() => import('./presentation/LowPlayground'), m => m.LowStampPage);
+const LowHomeCards = lazyWithRetry(() => import('./presentation/LowHomeCards'), m => m.LowHomeCards);
 const ClassScreenPage = lazyWithRetry(() => import('./presentation/ClassScreenPage'), m => m.ClassScreenPage);
 const ClassProgressPage = lazyWithRetry(() => import('./presentation/ClassProgressPage'), m => m.ClassProgressPage);
 const FunRemotePage = lazyWithRetry(() => import('./presentation/FunRemotePage'), m => m.FunRemotePage);
@@ -149,6 +150,7 @@ function App() {
         <Route path="/hub/extras" element={<GameHub />} />
         <Route path="/hub/low" element={<LowPlayground />} />
         <Route path="/hub/low/board" element={<LowStampPage />} />
+        <Route path="/hub/low/home" element={<LowHomeCards />} />
         <Route path="/hub/screen/:gameType" element={<ClassScreenPage />} />
         <Route path="/hub/tools" element={<MovedTo to="/hub/extras"/>} />
         <Route path="/about" element={<IntroLandingPage />} />

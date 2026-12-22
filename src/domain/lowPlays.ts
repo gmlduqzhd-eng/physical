@@ -1,12 +1,13 @@
 /**
- * 1~2학년 놀이 38개: 동물 걸음 나라 8 · 이야기 따라 움직이기 6 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8.
+ * 1~2학년 놀이 58개: 동물 걸음 나라 8 · 이야기 따라 움직이기 6 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8
+ * · 건강·안전 습관 6 · 계절과 학교생활 8 · 마음 가라앉히기 6.
  * 글을 잘 못 읽어도 그림을 보고 따라 할 수 있게, 한 화면에 동작 하나만 둔다(LowPlay 화면).
  * 글은 모두 이 앱에서 새로 썼다. 성취기준 번호는 확인되지 않아 '연계 확인 필요'로 둔다.
  */
 import type {GameDef} from './gamesData.js';
 import type {LessonGameMeta} from '../data/lessonGameCatalog.js';
 
-export type LowPackId='animal'|'story'|'ball'|'street'|'learn';
+export type LowPackId='animal'|'story'|'ball'|'street'|'learn'|'habit'|'season'|'calm';
 /** 그림 어린이가 하는 동작. 그림은 presentation/components/low/kidPoses.ts에 있다. */
 export const LOW_MOVES=[
  'march','bigStep','tiptoe','sneak','slowWalk','waddle','trunk','hop','bendUp','sideHop','flap','smallFlap','glide','look',
@@ -18,6 +19,8 @@ export const LOW_MOVES=[
  'clap','stomp','clapStomp','tailGuard','arch','ringWalk','hopOne','hopApart','bagFoot',
  'strokeI','strokeA','strokeEo','strokeU','strokeG','strokeN','strokeS','ring','tri','box',
  'handLeft','handRight','footLeft','footRight','clock12','clock3','clock6','clock9',
+ 'rubHands','rubBack','shakeHands','brushFront','brushSide','drink','sitTall','shoulderRoll','neckTilt','handUp','bow','handRail','leafFall',
+ 'pickUp','pickHigh','skate','warmHands','blow','highFive','cheer','tug','balloonArms','squeeze','selfHug','waveArms',
 ] as const;
 export type LowMove=typeof LOW_MOVES[number];
 
@@ -38,6 +41,9 @@ export const LOW_PACKS:readonly LowPack[]=[
  {id:'ball',label:'공이랑 친해지기',emoji:'🎈',note:'굴리고, 던지고, 받고, 차요.'},
  {id:'street',label:'쉬운 골목놀이',emoji:'🎀',note:'빠지는 사람 없이 다 함께 놀아요.'},
  {id:'learn',label:'몸으로 배우기',emoji:'✏️',note:'글자, 수, 모양, 시계를 몸으로 만들어요.'},
+ {id:'habit',label:'건강·안전 습관',emoji:'🧼',note:'씻고, 닦고, 건너는 순서를 몸으로 익혀요.'},
+ {id:'season',label:'계절과 학교생활',emoji:'🌸',note:'계절과 학교에서 만나는 일을 몸으로 해요.'},
+ {id:'calm',label:'마음 가라앉히기',emoji:'🫧',note:'2분이면 돼요. 조용히 숨을 고르고 쉬어요.'},
 ];
 
 /** 한 동작마다 먼저 그림을 보는 시간(초). */
@@ -551,6 +557,270 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
   seated:'손뼉과 무릎 두드리기로 해요.',easy:'손뼉, 발 규칙만 해요.',hard:'세 동작을 이어 규칙을 만들어요.',
   safety:[STEP_SAFE],question:'우리 생활에서 되풀이되는 것은 무엇일까요?',skills:['규칙 찾기','리듬 맞추기']},
+
+ // ── 건강·안전 습관: 물과 칫솔 없이 몸으로 순서를 익힌다 ──
+ {id:'low-habit-hands',pack:'habit',name:'뽀득뽀득 손 씻기',emoji:'🧼',goal:'손을 깨끗이 씻는 순서를 몸으로 익혀요.',
+  rules:['물이 있는 척해요.','화면을 보고 문질러요.','진짜 손도 이렇게 씻어요.'],
+  steps:steps(
+   ['💧','물을 묻혀요','두 손에 물을 묻혀요.','rainTap',8],
+   ['🧼','손바닥','손바닥을 대고 문질러요.','rubHands',15],
+   ['✋','손등','손등을 덮고 문질러요.','rubBack',15],
+   ['🖐️','손가락 사이','손깍지를 끼고 문질러요.','rubHands',15],
+   ['👍','엄지손가락','엄지를 감싸고 돌려요.','rubBack',12],
+   ['🤏','손끝','손끝을 손바닥에 문질러요.','rubHands',12],
+   ['🚿','헹궈요','흐르는 물에 깨끗이 헹궈요.','rainTap',10],
+   ['✨','물기를 털어요','물기를 털고 닦아요.','shakeHands',8]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 그대로 할 수 있어요.',easy:'손바닥, 손등, 손끝만 해요.',hard:'진짜 비누로 30초 넘게 씻어 봐요.',
+  safety:[STEP_SAFE,'진짜로 씻을 때는 바닥의 물기를 조심해요.'],question:'하루 가운데 언제 손을 씻어야 할까요?',skills:['순서 익히기','손 움직이기']},
+ {id:'low-habit-teeth',pack:'habit',name:'치카치카 이 닦기',emoji:'🪥',goal:'이를 골고루 닦는 순서를 몸으로 익혀요.',
+  rules:['칫솔을 든 척해요.','살살 닦아요.','안쪽도 빼놓지 않아요.'],
+  steps:steps(
+   ['🪥','칫솔을 들어요','칫솔을 들고 준비해요.','brushFront',8],
+   ['😁','앞니','앞니를 살살 닦아요.','brushFront',15],
+   ['👈','왼쪽 어금니','왼쪽 안쪽까지 닦아요.','brushSide',15],
+   ['👉','오른쪽 어금니','오른쪽 안쪽까지 닦아요.','brushSide',15],
+   ['😛','혀','혀도 살살 닦아요.','brushFront',8],
+   ['🥤','헹궈요','물을 머금고 헹궈요.','drink',10],
+   ['😄','반짝!','반짝이는 이로 웃어요.','cheer',8]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 그대로 할 수 있어요.',easy:'앞니와 어금니만 해요.',hard:'다른 손으로도 닦는 척해 봐요.',
+  safety:['칫솔 없이 손만 움직여요.','진짜 칫솔을 물고 돌아다니지 않아요.'],question:'어디가 가장 닦기 어려울까요?',skills:['순서 익히기','팔 움직이기']},
+ {id:'low-habit-posture',pack:'habit',name:'허리 쭉 바른 자세',emoji:'🪑',goal:'굽은 등을 펴고 바르게 서고 걸어요.',
+  rules:['등을 천천히 펴요.','어깨 힘을 빼요.','앞을 보고 걸어요.'],
+  steps:steps(
+   ['🌱','등을 펴요','굽은 등을 천천히 펴요.','sitTall',15],
+   ['💫','어깨를 돌려요','어깨를 크게 돌려요.','shoulderRoll',15],
+   ['🦉','고개를 기울여요','고개를 천천히 기울여요.','neckTilt',15],
+   ['🦒','키를 늘려요','두 팔을 위로 쭉 늘려요.','stretchTall',12],
+   ['🎒','바르게 걸어요','앞을 보고 바르게 걸어요.','march',15],
+   ['🌬️','숨을 쉬어요','편하게 숨을 쉬어요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'의자에 앉아서 등을 펴요.',easy:'등 펴기와 어깨 돌리기만 해요.',hard:'머리에 책이 있는 것처럼 걸어요.',
+  safety:['아프지 않을 만큼만 움직여요.',STEP_SAFE],question:'등을 펴면 숨쉬기가 어떻게 달라지나요?',skills:['바르게 서기','몸 늘이기']},
+ {id:'low-habit-crossing',pack:'habit',name:'안전하게 길 건너기',emoji:'🚸',goal:'횡단보도를 건너는 순서를 몸으로 익혀요.',
+  rules:['먼저 멈춰요.','양쪽을 살펴요.','걸어서 건너요.'],
+  steps:steps(
+   ['🛑','먼저 멈춰요','길 앞에서 먼저 멈춰요.','freeze',6],
+   ['👀','양쪽을 봐요','왼쪽과 오른쪽을 살펴요.','look',12],
+   ['🙋','손을 들어요','운전하는 분께 손을 보여요.','handRight',10],
+   ['🚗','차가 멈췄나요?','차가 멈춘 것을 꼭 봐요.','look',10],
+   ['🚶','걸어서 건너요','손을 들고 걸어서 건너요.','handUp',18],
+   ['🎉','다 건넜어요','안전하게 건넜어요!','wave',8],
+   ['🔁','한 번 더','처음부터 차례로 해 봐요.','handUp',20]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 고개와 손으로 순서를 해요.',easy:'멈추기, 보기, 건너기만 해요.',hard:'초록불이 깜빡이면 어떻게 할지 말해요.',
+  safety:['교실 놀이예요. 진짜 길은 어른과 함께 건너요.',STEP_SAFE],question:'초록불이어도 왜 차를 봐야 할까요?',skills:['멈추기','살펴보기','걷기']},
+ {id:'low-habit-line',pack:'habit',name:'사이좋게 줄 서기',emoji:'🚶',goal:'앞사람과 떨어져 차례로 서고 걸어요.',
+  rules:['앞사람을 보고 서요.','팔 길이만큼 떨어져요.','밀지 않고 걸어요.'],
+  steps:steps(
+   ['🧍','바르게 서요','앞을 보고 바르게 서요.','strokeI',8],
+   ['👐','팔을 벌려요','옆 친구와 닿지 않게 서요.','strokeU',8],
+   ['👣','천천히 걸어요','앞사람을 보며 걸어요.','march',20],
+   ['🧊','멈춰요','앞이 멈추면 나도 멈춰요.','freeze',6],
+   ['🤫','조용히 걸어요','복도에서는 조용히 걸어요.','sneak',20],
+   ['🙇','먼저 하세요','친구에게 차례를 양보해요.','bow',10],
+   ['👋','도착했어요','손을 흔들며 인사해요.','wave',8]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 발과 손으로 순서를 해요.',easy:'제자리에서 걸어요.',hard:'말하지 않고 앞사람만 보고 멈춰요.',
+  safety:[WALK_SAFE,'앞사람을 밀거나 당기지 않아요.'],question:'차례를 지키면 무엇이 좋은가요?',skills:['걷기','멈추기','차례 지키기']},
+ {id:'low-habit-stairs',pack:'habit',name:'한 칸씩 계단 걷기',emoji:'🪜',goal:'제자리에서 계단을 걷는 방법을 익혀요.',
+  rules:['난간을 잡아요.','한 칸에 한 발씩!','앞사람을 기다려요.'],
+  steps:steps(
+   ['✋','난간을 잡아요','한 손으로 난간을 잡아요.','handRail',10],
+   ['⬆️','한 칸씩 올라요','한 칸에 한 발씩 올라요.','handRail',20],
+   ['🧊','기다려요','멈춰서 앞 친구를 기다려요.','freeze',6],
+   ['👀','발밑을 봐요','발밑을 잘 살펴요.','look',10],
+   ['⬇️','천천히 내려가요','천천히 내려가는 척해요.','handRail',20],
+   ['🌬️','쉬어요','다 왔어요. 숨을 쉬어요.','breathe',12]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 한 발씩 천천히 들어요.',easy:'난간 잡기와 한 칸 오르기만 해요.',hard:'오른쪽으로 다니는 약속도 말해 봐요.',
+  safety:['제자리에서 해요. 진짜 계단에서는 놀이하지 않아요.',STEP_SAFE],question:'계단에서 하면 안 되는 일은 무엇인가요?',skills:['무릎 들기','멈추기']},
+
+ // ── 계절과 학교생활 ──
+ {id:'low-season-spring',pack:'season',name:'봄 새싹이 쏙',emoji:'🌱',goal:'씨앗에서 꽃이 될 때까지 몸으로 해 봐요.',
+  rules:['이야기를 잘 들어요.','작은 씨앗에서 시작해요.','천천히 자라요.'],
+  steps:steps(
+   ['🌰','씨앗이 돼요','땅속 씨앗처럼 작아져요.','small',12],
+   ['🌧️','봄비가 와요','손가락으로 봄비를 내려요.','rainTap',15],
+   ['🌱','새싹이 쏙','조금씩 자라 쑥 올라와요.','grow',18],
+   ['🌷','꽃이 피어요','팔다리를 활짝 펴요.','star',12],
+   ['🦋','나비가 와요','나비처럼 가볍게 날아요.','flap',15],
+   ['🐝','꿀벌도 왔어요','작은 날개로 붕붕해요.','smallFlap',12],
+   ['🍃','봄바람이 불어요','바람 따라 살랑살랑해요.','sway',15],
+   ['🌸','꽃향기를 맡아요','꽃을 들고 향기를 맡아요.','warmHands',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔로 새싹과 꽃을 만들어요.',easy:'씨앗, 새싹, 꽃만 해요.',hard:'나만의 꽃 모양을 만들어요.',
+  safety:[STEP_SAFE,'무릎은 편한 만큼만 굽혀요.'],question:'봄에 우리 학교에서 볼 수 있는 것은 무엇인가요?',skills:['몸 크기 바꾸기','몸으로 나타내기']},
+ {id:'low-season-summer',pack:'season',name:'첨벙 여름 바다',emoji:'🏖️',goal:'여름 바닷가에서 노는 모습을 몸으로 해 봐요.',
+  rules:['이야기를 잘 들어요.','물속처럼 천천히!','끝나면 그늘에서 쉬어요.'],
+  steps:steps(
+   ['🙆','몸을 풀어요','물놀이 전에 몸을 풀어요.','stretchTall',12],
+   ['⛱️','뜨거운 모래','발끝으로 모래를 밟아요.','tiptoe',12],
+   ['🌊','파도를 넘어요','무릎을 들어 파도를 넘어요.','stepOver',18],
+   ['🏊','헤엄쳐요','두 팔로 물을 갈라요.','swim',18],
+   ['🛟','둥둥 떠요','튜브를 타고 둥둥 떠요.','float',18],
+   ['💦','물을 털어요','손을 흔들어 물을 털어요.','shakeHands',10],
+   ['🥤','물을 마셔요','시원한 물을 마셔요.','drink',10],
+   ['🌳','그늘에서 쉬어요','그늘에서 숨을 쉬어요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔로 헤엄치고 물을 털어요.',easy:'파도와 헤엄만 해요.',hard:'둘이 마주 보고 함께 헤엄쳐요.',
+  safety:[STEP_SAFE,'진짜 물놀이는 구명조끼를 입고 어른과 함께해요.'],question:'더운 날 몸을 지키려면 무엇을 해야 할까요?',skills:['무릎 들기','팔 움직이기']},
+ {id:'low-season-autumn',pack:'season',name:'바스락 가을 산책',emoji:'🍂',goal:'가을 길에서 만나는 것들을 몸으로 해 봐요.',
+  rules:['이야기를 잘 들어요.','낙엽처럼 가볍게!','몸을 숙였다 쭉 펴요.'],
+  steps:steps(
+   ['🍂','낙엽을 밟아요','바스락바스락 크게 걸어요.','bigStep',18],
+   ['🍁','낙엽이 떨어져요','흔들흔들 천천히 내려와요.','leafFall',18],
+   ['🌰','도토리를 주워요','몸을 숙여 도토리를 주워요.','pickUp',18],
+   ['🍎','사과를 따요','팔을 쭉 뻗어 사과를 따요.','pickHigh',18],
+   ['🌾','허수아비가 돼요','두 팔을 펴고 가만히 서요.','strokeU',10],
+   ['🐿️','다람쥐를 봤어요','살금살금 따라가요.','sneak',15],
+   ['🌬️','가을 공기','시원한 공기를 마셔요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔로 줍고 따요.',easy:'줍기와 따기만 해요.',hard:'떨어지는 낙엽을 여러 모양으로 해요.',
+  safety:[STEP_SAFE,WALK_SAFE],question:'가을 길에서 어떤 소리를 들었나요?',skills:['걷기','몸 숙이기','팔 뻗기']},
+ {id:'low-season-winter',pack:'season',name:'뽀드득 겨울 나라',emoji:'⛸️',goal:'추운 겨울에 하는 놀이를 몸으로 해 봐요.',
+  rules:['이야기를 잘 들어요.','얼음판에서는 천천히!','몸이 따뜻해질 때까지!'],
+  steps:steps(
+   ['🧥','옷을 입어요','팔을 쭉 뻗어 옷을 입어요.','stretchTall',12],
+   ['👣','눈을 밟아요','뽀드득뽀드득 크게 걸어요.','bigStep',18],
+   ['🥶','아이 추워','몸을 부르르 떨어요.','wiggle',10],
+   ['🧤','손을 호호','두 손에 따뜻한 숨을 불어요.','warmHands',12],
+   ['⚪','눈을 굴려요','두 손으로 눈을 굴려요.','pushRoll',15],
+   ['⛸️','얼음판을 타요','옆으로 천천히 미끄러져요.','skate',18],
+   ['👼','눈 천사가 돼요','팔다리를 활짝 펴요.','star',12],
+   ['😌','따뜻해졌어요','편하게 숨을 쉬어요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔로 눈을 굴리고 손을 비벼요.',easy:'얼음판은 작은 걸음으로 해요.',hard:'눈으로 만들고 싶은 것을 몸으로 해요.',
+  safety:['진짜로 미끄러지지 않아요. 발은 바닥에서 옮겨요.',STEP_SAFE],question:'몸을 움직이니 얼마나 따뜻해졌나요?',skills:['옆으로 움직이기','몸으로 나타내기']},
+ {id:'low-season-school',pack:'season',name:'우리 학교 한 바퀴',emoji:'🏫',goal:'학교에서 하는 일을 차례대로 몸으로 해 봐요.',
+  rules:['여기가 어디인지 들어요.','그곳에서 하는 일을 해요.','제자리에서 해요.'],
+  steps:steps(
+   ['👋','교문에서 안녕','선생님께 손을 흔들어요.','wave',10],
+   ['🤫','복도','복도에서는 살금살금 걸어요.','sneak',18],
+   ['🪑','교실','의자에 앉았다가 일어나요.','bendUp',12],
+   ['🧼','화장실','손을 깨끗이 씻어요.','rubHands',12],
+   ['🥛','급식실','우유를 천천히 마셔요.','drink',10],
+   ['🏃','운동장','씩씩하게 걸어요.','march',18],
+   ['📚','도서관','높은 곳의 책을 꺼내요.','pickHigh',12],
+   ['🌬️','다시 우리 반','자리로 와서 숨을 쉬어요.','breathe',12]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 손과 팔로 해요.',easy:'세 곳만 골라서 해요.',hard:'다음에 갈 곳을 학생이 말해요.',
+  safety:[STEP_SAFE,'높은 곳의 물건은 어른에게 부탁해요.'],question:'우리 학교에서 어디가 가장 궁금한가요?',skills:['걷기','몸으로 나타내기']},
+ {id:'low-season-friend',pack:'season',name:'안녕, 새 친구',emoji:'🤝',goal:'새 친구와 인사하고 함께 움직여요.',
+  rules:['짝과 마주 보고 서요.','이름을 말하며 인사해요.','닿기 싫으면 손만 흔들어요.'],
+  steps:steps(
+   ['👋','인사해요','짝에게 손을 흔들어요.','wave',10],
+   ['👏','이름 손뼉','이름을 말하며 손뼉 쳐요.','clap',20],
+   ['🙌','하이파이브','짝과 손을 살짝 마주 대요.','highFive',15],
+   ['🪞','거울이 돼요','짝을 거울처럼 따라 해요.','sway',25],
+   ['🔄','바꿔요','이번에는 내가 먼저 해요.','sway',25],
+   ['👣','함께 걸어요','짝과 나란히 천천히 걸어요.','march',15],
+   ['🙇','고마워요','짝에게 고맙다고 인사해요.','bow',10]),
+  equipment:NO_GEAR,people:'짝',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'마주 앉아 손과 팔로 해요.',easy:'인사와 손뼉만 해요.',hard:'짝을 바꿔서 한 번 더 해요.',
+  safety:[STEP_SAFE,'손은 세게 치지 않아요.'],question:'새로 알게 된 친구 이름은 무엇인가요?',skills:['인사하기','따라 하기']},
+ {id:'low-season-cheer',pack:'season',name:'다 함께 응원 연습',emoji:'📣',goal:'손과 발로 소리를 맞춰 모두를 응원해요.',
+  rules:['소리를 맞춰요.','모두를 응원해요.','목은 아끼고 몸으로 해요.'],
+  steps:steps(
+   ['👏','손뼉 응원','짝짝짝 손뼉을 쳐요.','clap',15],
+   ['👣','발 구르기','쿵쿵 발을 굴러요.','stomp',12],
+   ['🥁','손뼉, 발!','손뼉 한 번, 발 한 번!','clapStomp',18],
+   ['🌊','물결 응원','팔로 큰 물결을 만들어요.','waveArms',18],
+   ['🙌','만세!','두 팔을 높이 올려요.','cheer',12],
+   ['🙇','서로 인사','모두에게 꾸벅 인사해요.','bow',10],
+   ['🌬️','숨을 쉬어요','팔을 내리고 숨을 쉬어요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 손뼉과 발로 응원해요.',easy:'손뼉 응원만 해요.',hard:'우리 반 응원을 새로 만들어요.',
+  safety:[STEP_SAFE,'귀가 아프지 않게 소리는 작게 해요.'],question:'어떤 응원을 받을 때 힘이 나나요?',skills:['리듬 맞추기','팔 움직이기']},
+ {id:'low-season-sports',pack:'season',name:'운동회 흉내 놀이',emoji:'🎽',goal:'운동회에서 하는 일을 물건 없이 흉내 내요.',
+  rules:['물건이 있는 척해요.','동작을 크게 해요.','다 함께 끝까지 해요.'],
+  steps:steps(
+   ['🎺','씩씩하게 입장','팔을 흔들며 걸어요.','march',18],
+   ['🙆','몸을 풀어요','두 팔을 위로 쭉 늘려요.','stretchTall',12],
+   ['⚪','큰 공 굴리기','아주 큰 공을 굴려요.','pushRoll',18],
+   ['🪢','줄다리기','줄을 잡고 영차 당겨요.','tug',15],
+   ['🥅','그물 지나기','몸을 낮춰 지나가요.','duckUnder',15],
+   ['🚧','장애물 넘기','무릎을 들어 넘어요.','stepOver',15],
+   ['🙌','만세!','모두 잘했어요. 만세!','cheer',10],
+   ['🌬️','숨을 쉬어요','천천히 숨을 쉬어요.','breathe',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  seated:'앉아서 팔로 굴리고 당겨요.',easy:'세 가지만 골라서 해요.',hard:'다음에 할 일을 학생이 정해요.',
+  safety:[STEP_SAFE,'진짜 줄 없이 흉내만 내요.'],question:'운동회에서 무엇이 가장 기대되나요?',skills:['몸 낮추기','무릎 들기','당기는 동작']},
+
+ // ── 마음 가라앉히기: 2분 안에 끝나는 조용한 놀이 ──
+ {id:'low-calm-balloon',pack:'calm',name:'풍선 숨쉬기',emoji:'🎈',goal:'배를 풍선처럼 부풀리며 천천히 숨을 쉬어요.',
+  rules:['편하게 서요.','숨을 천천히 쉬어요.','내 빠르기로 해요.'],
+  steps:steps(
+   ['😌','편하게 서요','어깨 힘을 빼고 서요.','strokeI',8],
+   ['🎈','크게 부풀려요','배를 풍선처럼 부풀려요.','balloonArms',20],
+   ['🌬️','후우 불어요','입으로 천천히 내쉬어요.','blow',15],
+   ['🎈','한 번 더','다시 천천히 부풀려요.','balloonArms',20],
+   ['💫','어깨를 돌려요','어깨를 천천히 돌려요.','shoulderRoll',12],
+   ['🌙','조용히 쉬어요','눈을 감고 쉬어요.','sleep',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'정리·이완',calm:true,
+  seated:'의자에 앉아 배에 손을 올려요.',easy:'부풀리기 한 번만 해요.',hard:'소리 없이 숨을 쉬어 봐요.',
+  safety:['숨은 참지 않아요.','어지러우면 바로 편하게 쉬어요.'],question:'지금 마음은 어떤 날씨 같나요?',skills:['편하게 숨 쉬기','힘 빼기']},
+ {id:'low-calm-snowman',pack:'calm',name:'녹는 눈사람',emoji:'☃️',goal:'꽁꽁 언 눈사람이 되었다가 스르르 녹아요.',
+  rules:['힘을 주고 서요.','천천히 힘을 빼요.','조용히 쉬어요.'],
+  steps:steps(
+   ['☃️','눈사람이에요','눈사람처럼 가만히 서요.','freeze',6],
+   ['🧊','꽁꽁 얼었어요','두 주먹에 힘을 꼭 줘요.','squeeze',15],
+   ['☀️','해가 떴어요','따뜻한 해를 보며 숨 쉬어요.','breathe',15],
+   ['💧','스르르 녹아요','아주 천천히 작아져요.','melt',20],
+   ['💦','물이 됐어요','힘을 빼고 조용히 쉬어요.','sleep',20],
+   ['🌱','천천히 일어나요','천천히 몸을 펴요.','grow',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'정리·이완',calm:true,
+  seated:'앉아서 팔과 어깨 힘을 빼요.',easy:'무릎은 조금만 굽혀요.',hard:'소리 없이 끝까지 녹아 봐요.',
+  safety:['무릎은 편한 만큼만 굽혀요.','숨은 참지 않아요.'],question:'힘을 뺐을 때 몸이 어떤 느낌이었나요?',skills:['힘 주기와 빼기','몸 낮추기']},
+ {id:'low-calm-flower',pack:'calm',name:'꽃향기 맡고 후우',emoji:'🌸',goal:'꽃향기를 맡고 바람을 불며 숨을 골라요.',
+  rules:['두 손에 꽃이 있어요.','코로 향기를 맡아요.','입으로 후우 불어요.'],
+  steps:steps(
+   ['🌸','꽃을 들어요','두 손에 꽃을 든 척해요.','warmHands',8],
+   ['👃','향기를 맡아요','코로 천천히 향기를 맡아요.','warmHands',15],
+   ['🌬️','꽃잎을 불어요','꽃잎이 날아가게 불어요.','blow',18],
+   ['🌼','다른 꽃이에요','다른 꽃향기도 맡아요.','warmHands',15],
+   ['🍃','멀리 불어요','조금 더 길게 불어요.','blow',18],
+   ['🤗','포근해요','두 팔로 나를 안아요.','selfHug',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'정리·이완',calm:true,
+  seated:'앉아서 그대로 할 수 있어요.',easy:'한 번씩만 해요.',hard:'좋아하는 냄새를 떠올려 봐요.',
+  safety:['어지러우면 바로 편하게 쉬어요.','진짜 꽃은 쓰지 않아요.'],question:'어떤 향기를 떠올렸나요?',skills:['편하게 숨 쉬기']},
+ {id:'low-calm-squeeze',pack:'calm',name:'꼭 쥐고 스르르',emoji:'✊',goal:'힘을 꼭 줬다가 빼면서 몸을 풀어요.',
+  rules:['힘을 꼭 줘요.','스르르 힘을 빼요.','느낌을 살펴봐요.'],
+  steps:steps(
+   ['🍋','레몬을 짜요','두 손을 꼭 쥐었다 펴요.','squeeze',18],
+   ['💫','어깨를 돌려요','어깨를 천천히 돌려요.','shoulderRoll',15],
+   ['🐢','등껍질 속으로','몸을 작게 했다가 펴요.','small',15],
+   ['🤲','손을 털어요','손을 가볍게 털어요.','shakeHands',10],
+   ['🌬️','숨을 쉬어요','편하게 숨을 쉬어요.','breathe',18],
+   ['🌙','조용히 쉬어요','힘을 빼고 가만히 쉬어요.','sleep',18]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'정리·이완',calm:true,
+  seated:'앉아서 손과 어깨만 해요.',easy:'손 쥐기만 해요.',hard:'발가락도 꼭 오므렸다 펴요.',
+  safety:['아프지 않을 만큼만 힘을 줘요.','숨은 참지 않아요.'],question:'어디에 힘이 많이 들어가 있었나요?',skills:['힘 주기와 빼기']},
+ {id:'low-calm-wave',pack:'calm',name:'잔잔한 바닷가',emoji:'🌊',goal:'작은 파도처럼 천천히 흔들리며 쉬어요.',
+  rules:['아주 천천히 해요.','소리 없이 움직여요.','눈을 감아도 좋아요.'],
+  steps:steps(
+   ['🌊','잔잔한 파도','팔로 작은 파도를 만들어요.','waveArms',18],
+   ['🌿','바다풀','물결 따라 살랑살랑해요.','sway',15],
+   ['🕊️','갈매기','팔을 펴고 천천히 기울여요.','glide',15],
+   ['🌊','더 작은 파도','파도가 점점 작아져요.','waveArms',15],
+   ['🌬️','바닷바람','시원한 숨을 쉬어요.','breathe',15],
+   ['🌅','해가 져요','눈을 감고 쉬어요.','sleep',15]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'정리·이완',calm:true,
+  seated:'앉아서 팔만 천천히 움직여요.',easy:'파도와 숨쉬기만 해요.',hard:'숨에 맞춰 파도를 움직여요.',
+  safety:[STEP_SAFE,'흔들리면 두 발로 서요.'],question:'가장 편안했던 동작은 무엇인가요?',skills:['천천히 움직이기','편하게 숨 쉬기']},
+ {id:'low-calm-hug',pack:'calm',name:'토닥토닥 나에게',emoji:'🤗',goal:'따뜻한 손으로 나를 토닥여요.',
+  rules:['손을 따뜻하게 비벼요.','나를 살살 토닥여요.','마음속으로 말해도 돼요.'],
+  steps:steps(
+   ['🙏','손을 비벼요','두 손을 비벼 따뜻하게 해요.','rubHands',12],
+   ['😊','볼에 대요','따뜻한 손을 볼에 대요.','warmHands',12],
+   ['🦉','고개를 기울여요','고개를 천천히 기울여요.','neckTilt',15],
+   ['🤗','나를 안아요','두 팔로 나를 안아요.','selfHug',18],
+   ['💬','수고했어','“오늘도 수고했어” 해요.','selfHug',15],
+   ['🌬️','숨을 쉬어요','편하게 숨을 쉬어요.','breathe',18]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'정리·이완',calm:true,
+  seated:'앉아서 그대로 할 수 있어요.',easy:'안아 주기만 해요.',hard:'고마운 사람을 떠올려 봐요.',
+  safety:['내 몸만 살살 토닥여요.','말하고 싶지 않으면 말하지 않아도 돼요.'],question:'나에게 어떤 말을 해 주고 싶나요?',skills:['편하게 숨 쉬기','몸 늘이기']},
 ];
 
 export const LOW_PLAY_IDS=LOW_PLAYS.map(p=>p.id);
@@ -558,11 +828,12 @@ export const LOW_PLAY_BY_ID:ReadonlyMap<string,LowPlayDef>=new Map(LOW_PLAYS.map
 /** 따로 챙길 준비물이 있는 놀이인지. */
 export const lowPlayNeedsGear=(p:LowPlayDef)=>p.equipment!==NO_GEAR;
 export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
-/** 움직이는 시간과 그림을 먼저 보는 시간, 시작 설명 1분을 더한 분. */
+/** 움직이는 시간과 그림을 먼저 보는 시간(초). */
 export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+LOW_WATCH_SECONDS,0);
-export const lowPlayMinutes=(p:LowPlayDef)=>Math.max(3,Math.ceil((lowPlaySeconds(p)+60)/60));
+/** 시작 설명 1분을 더한 분. 마음 가라앉히기는 설명 없이 바로 시작해 2분이면 끝난다. */
+export const lowPlayMinutes=(p:LowPlayDef)=>p.pack==='calm'?Math.ceil(lowPlaySeconds(p)/60):Math.max(3,Math.ceil((lowPlaySeconds(p)+60)/60));
 
-const PACK_DOMAIN={animal:'운동',story:'표현',ball:'스포츠',street:'스포츠',learn:'표현'} as const;
+const PACK_DOMAIN={animal:'운동',story:'표현',ball:'스포츠',street:'스포츠',learn:'표현',habit:'운동',season:'표현',calm:'운동'} as const;
 const PACK_SPORT:Partial<Record<LowPackId,NonNullable<GameDef['sportType']>>>={ball:'기술형',street:'전략형'};
 const sport=(p:LowPlayDef)=>{const sportType=PACK_SPORT[p.pack];return sportType?{sportType}:{};};
 const PACK_LOOK:Record<LowPackId,Pick<GameDef,'color'|'border'|'glow'>>={
@@ -571,6 +842,9 @@ const PACK_LOOK:Record<LowPackId,Pick<GameDef,'color'|'border'|'glow'>>={
  ball:{color:'from-orange-500 to-rose-600',border:'border-orange-400/40',glow:'hover:shadow-orange-500/30'},
  street:{color:'from-amber-600 to-red-700',border:'border-amber-400/40',glow:'hover:shadow-amber-500/30'},
  learn:{color:'from-teal-600 to-cyan-700',border:'border-teal-400/40',glow:'hover:shadow-teal-500/30'},
+ habit:{color:'from-cyan-600 to-blue-700',border:'border-cyan-400/40',glow:'hover:shadow-cyan-500/30'},
+ season:{color:'from-pink-600 to-rose-700',border:'border-pink-400/40',glow:'hover:shadow-pink-500/30'},
+ calm:{color:'from-indigo-600 to-violet-700',border:'border-indigo-400/40',glow:'hover:shadow-indigo-500/30'},
 };
 export const lowPlayDomain=(p:LowPlayDef)=>PACK_DOMAIN[p.pack];
 export const LOW_GAME_DEFS:GameDef[]=LOW_PLAYS.map((p):GameDef=>({

@@ -17,6 +17,7 @@ const TOOL_KEYWORDS:Record<string,readonly string[]>={
 export const FEATURE_SHORTCUTS:readonly FeatureShortcut[]=[
  ...CLASS_TOOLS.map(t=>({id:`tool-${t.id}`,to:`/tools?tool=${t.id}`,icon:t.icon,title:t.label,summary:t.summary,keywords:[t.label,...(TOOL_KEYWORDS[t.id]??[])]})),
  ...SPORT_SERIES.map(s=>({id:`series-${s.id}`,to:seriesLessonPath(s,1),icon:s.icon,title:s.name,summary:`종목 연속 차시 · ${s.summary}`,keywords:[s.name,s.name.replace(/\s*3차시$/,''),'연속 차시','차시']})),
+ {id:'low-home',to:'/hub/low/home',icon:'🏠',title:'집에서 한 가지 카드',summary:'1~2학년이 집에서 준비물 없이 하는 놀이 카드 인쇄',keywords:['집에서','가족','가정','가정통신','숙제','놀이 카드']},
  {id:'low-stamps',to:'/hub/low/board',icon:'🎨',title:'우리 반 도장판',summary:'1~2학년이 놀이를 마칠 때마다 함께 채우는 그림',keywords:['도장판','도장','스티커판','칭찬 도장']},
  {id:'low',to:'/hub/low',icon:'🐣',title:'저학년 놀이터',summary:'1~2학년이 그림만 보고 따라 하는 놀이',keywords:['저학년','1~2학년','1학년','2학년','동물 걸음','이야기 놀이']},
  {id:'pool-prep',to:'/safety/pool',icon:'🏊',title:'수영장 가기 전',summary:'생존수영 사전 안내 · TV 확인 질문 · 참관 과제 인쇄',keywords:['수영','생존수영','수영장','물놀이','참관']},

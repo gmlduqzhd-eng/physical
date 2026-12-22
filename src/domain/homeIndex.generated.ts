@@ -158,6 +158,26 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["low-learn-clock", "몸으로 시계 만들기", "🕒", 1],
   ["low-learn-measure", "길고 짧게 높고 낮게", "📏", 1],
   ["low-learn-pattern", "되풀이 규칙 찾기", "🔁", 1],
+  ["low-habit-hands", "뽀득뽀득 손 씻기", "🧼", 1],
+  ["low-habit-teeth", "치카치카 이 닦기", "🪥", 1],
+  ["low-habit-posture", "허리 쭉 바른 자세", "🪑", 1],
+  ["low-habit-crossing", "안전하게 길 건너기", "🚸", 1],
+  ["low-habit-line", "사이좋게 줄 서기", "🚶", 1],
+  ["low-habit-stairs", "한 칸씩 계단 걷기", "🪜", 1],
+  ["low-season-spring", "봄 새싹이 쏙", "🌱", 1],
+  ["low-season-summer", "첨벙 여름 바다", "🏖️", 1],
+  ["low-season-autumn", "바스락 가을 산책", "🍂", 1],
+  ["low-season-winter", "뽀드득 겨울 나라", "⛸️", 1],
+  ["low-season-school", "우리 학교 한 바퀴", "🏫", 1],
+  ["low-season-friend", "안녕, 새 친구", "🤝", 1],
+  ["low-season-cheer", "다 함께 응원 연습", "📣", 1],
+  ["low-season-sports", "운동회 흉내 놀이", "🎽", 1],
+  ["low-calm-balloon", "풍선 숨쉬기", "🎈", 1],
+  ["low-calm-snowman", "녹는 눈사람", "☃️", 1],
+  ["low-calm-flower", "꽃향기 맡고 후우", "🌸", 1],
+  ["low-calm-squeeze", "꼭 쥐고 스르르", "✊", 1],
+  ["low-calm-wave", "잔잔한 바닷가", "🌊", 1],
+  ["low-calm-hug", "토닥토닥 나에게", "🤗", 1],
   ["exp-phone-01", "사방 귀환 보급", "🧭", 0],
   ["exp-phone-02", "색깔 환승 미션", "🧭", 0],
   ["exp-phone-03", "거꾸로 옆걸음", "🧭", 1],
@@ -429,15 +449,15 @@ export const HOME_FEATURED: readonly (readonly [type: string, minutes: number, p
   ["taebo_fitness", 3, "반 전체", "five classroom noprep big cold"],
   ["cpr-compression-110", 5, "혼자", "classroom big"],
 ];
-export const HOME_COUNTS = { total: 202, phone: 65, domains: { "운동": 94, "스포츠": 36, "표현": 72 } } as const;
+export const HOME_COUNTS = { total: 222, phone: 65, domains: { "운동": 106, "스포츠": 36, "표현": 80 } } as const;
 /** 이번 주 테마별 활동(추천 활동 먼저). weeklyThemes.inTheme으로 만든다. */
 export const HOME_THEMES: Readonly<Record<string, readonly string[]>> = {
   "together": ["phone-play-104", "phone-play-066", "expedition-map", "expedition-loop", "expedition-boss", "phone-play-065", "phone-play-067", "phone-play-069", "phone-play-070", "phone-play-076", "phone-play-077", "phone-play-078", "phone-play-101"],
   "quick": ["sig-signal-captain", "sig-move-bingo", "sig-memory-relay", "phone-play-103", "phone-play-010", "phone-play-001", "phone-play-004", "phone-play-006", "phone-play-007", "phone-play-008", "phone-play-011", "phone-play-014", "phone-play-079", "phone-play-080", "phone-play-081", "phone-play-085", "phone-play-087", "phone-play-089", "phone-play-090", "stopwatch", "memory", "red_green"],
-  "rhythm": ["sig-mirror-pair", "sig-stage-show", "phone-play-031", "phone-play-036", "phone-play-035", "partner-robot-lab", "seed_sprout", "weather_dance", "cheerleading_team", "ganggangsullae", "taebo_fitness", "phone-play-029", "phone-play-030", "phone-play-032", "phone-play-033", "phone-play-034", "phone-play-037", "phone-play-038", "phone-play-039", "low-story-forest", "low-story-sea", "low-story-space", "low-story-rain", "low-story-firefighter", "low-story-snowman", "low-learn-letter", "low-learn-shape", "low-learn-count", "low-learn-split", "low-learn-side", "low-learn-clock", "low-learn-measure", "low-learn-pattern", "shadow_puppeteer", "sound_painter", "space_traveler", "element_forces", "body_sculpture", "rhythm_clapping", "kpop_easy_challenge", "ribbon_gymnast", "story_drama_relay", "art_gallery_critic", "talchum_korea", "world_folk_dance", "musical_scene_maker", "music_jumprope", "flashmob_creator", "exp-phone-41", "exp-phone-42", "exp-phone-43", "exp-phone-45", "exp-phone-49", "exp-phone-50", "exp-tablet-12", "exp-tablet-13", "exp-tablet-14", "exp-tablet-15", "exp-tablet-16", "exp-tablet-17", "exp-tablet-20"],
+  "rhythm": ["sig-mirror-pair", "sig-stage-show", "phone-play-031", "phone-play-036", "phone-play-035", "partner-robot-lab", "seed_sprout", "weather_dance", "cheerleading_team", "ganggangsullae", "taebo_fitness", "phone-play-029", "phone-play-030", "phone-play-032", "phone-play-033", "phone-play-034", "phone-play-037", "phone-play-038", "phone-play-039", "low-story-forest", "low-story-sea", "low-story-space", "low-story-rain", "low-story-firefighter", "low-story-snowman", "low-learn-letter", "low-learn-shape", "low-learn-count", "low-learn-split", "low-learn-side", "low-learn-clock", "low-learn-measure", "low-learn-pattern", "low-season-spring", "low-season-summer", "low-season-autumn", "low-season-winter", "low-season-school", "low-season-friend", "low-season-cheer", "low-season-sports", "shadow_puppeteer", "sound_painter", "space_traveler", "element_forces", "body_sculpture", "rhythm_clapping", "kpop_easy_challenge", "ribbon_gymnast", "story_drama_relay", "art_gallery_critic", "talchum_korea", "world_folk_dance", "musical_scene_maker", "music_jumprope", "flashmob_creator", "exp-phone-41", "exp-phone-42", "exp-phone-43", "exp-phone-45", "exp-phone-49", "exp-phone-50", "exp-tablet-12", "exp-tablet-13", "exp-tablet-14", "exp-tablet-15", "exp-tablet-16", "exp-tablet-17", "exp-tablet-20"],
   "power": ["sig-boss-raid", "phone-play-102", "phone-play-106", "relay-mission-runner", "zigzag", "shuttle-run-beep", "phone-play-042", "phone-play-044", "phone-play-045", "phone-play-047", "phone-play-053", "phone-play-056", "phone-play-057", "phone-play-059", "phone-play-060", "phone-play-105", "low-animal-parade", "low-animal-freeze", "low-animal-bigsmall", "low-animal-fastslow", "low-animal-jump", "low-animal-fly", "low-street-tail", "low-street-gate", "low-street-hopscotch", "low-street-shadow", "low-street-circle", "space-occupier", "jump", "squat", "plank", "fitness", "pulse-detective", "breath-pacer-478"],
   "ball": ["exp-phone-03", "exp-phone-10", "exp-tablet-02", "exp-tablet-01", "exp-tablet-31", "exp-tablet-34", "exp-tablet-37", "exp-phone-32", "exp-phone-37", "target", "pass-gate-rescue", "dribble-rhythm", "sound-goalball", "low-ball-balloon", "low-ball-roll", "low-ball-stop", "low-ball-around", "low-ball-carry", "low-ball-toss", "low-ball-pair-toss", "low-ball-basket", "low-ball-bounce", "low-ball-kick", "low-street-stones", "exp-phone-05", "exp-phone-06", "exp-phone-07", "exp-phone-12", "exp-phone-19", "exp-phone-30", "exp-phone-31", "exp-phone-33", "exp-phone-35", "exp-phone-36", "exp-phone-38", "exp-tablet-06", "exp-tablet-07", "exp-tablet-21", "exp-tablet-26", "exp-tablet-35", "exp-tablet-42", "base-running-decide", "magic_scarf", "badminton-drop-clear"],
-  "balance": ["phone-play-093", "musical_freeze", "phone-play-015", "phone-play-016", "phone-play-017", "phone-play-018", "phone-play-019", "phone-play-020", "phone-play-024", "phone-play-027", "phone-play-028", "phone-play-091", "phone-play-094", "phone-play-097", "phone-play-098", "phone-play-099", "phone-play-100", "low-animal-balance", "low-animal-sleep", "stretch", "one_leg", "emotion-thermometer"],
+  "balance": ["phone-play-093", "musical_freeze", "phone-play-015", "phone-play-016", "phone-play-017", "phone-play-018", "phone-play-019", "phone-play-020", "phone-play-024", "phone-play-027", "phone-play-028", "phone-play-091", "phone-play-094", "phone-play-097", "phone-play-098", "phone-play-099", "phone-play-100", "low-animal-balance", "low-animal-sleep", "low-calm-balloon", "low-calm-snowman", "low-calm-flower", "low-calm-squeeze", "low-calm-wave", "low-calm-hug", "stretch", "one_leg", "emotion-thermometer"],
 };
 /** 합쳐진 활동 → 이어지는 활동. */
 export const HOME_MERGED: Readonly<Record<string, string>> = {
