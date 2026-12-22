@@ -1,0 +1,83 @@
+/* 1~2학년 놀이 화면: 큰 그림 하나, 짧은 말 하나, 큰 단추. */
+.low-play{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:12px clamp(12px,2.4vw,28px) 20px;color:var(--forest-ink);font-size:18px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.low-play *{box-sizing:border-box}
+.low-play h1{margin:0;font-weight:850;line-height:1.25;color:inherit}
+.low-play h1:focus{outline:none}
+.low-play ol,.low-play ul{list-style:none;margin:0;padding:0}
+.low-play p{margin:0}
+.low-play button{min-height:52px;padding:10px 18px;border:2px solid var(--forest-line);border-radius:16px;background:var(--forest-paper);color:var(--forest-ink);font:inherit;font-weight:750;cursor:pointer}
+.low-play button:disabled{opacity:.45;cursor:default}
+.low-play button:focus-visible{outline:4px solid var(--ui-signal);outline-offset:2px}
+.low-play button[aria-pressed=true]{background:var(--forest-tint);border-color:var(--forest-action)}
+.low-head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:10px}
+.low-eyebrow{font-weight:750;color:var(--forest-muted)}
+.low-play .low-voice{margin-left:auto}
+
+.low-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px 28px;align-items:start}
+.low-intro h1{font-size:clamp(30px,4vw,52px)}
+.low-rules{display:grid;gap:10px;margin:14px 0!important}
+.low-rules li{display:flex;align-items:center;gap:12px;font-size:clamp(20px,2.3vw,29px);font-weight:700}
+.low-rules li>span{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--forest-action);color:var(--forest-on);font-weight:850}
+.low-play .low-start{display:block;width:100%;min-height:76px;margin:14px 0 10px;border-color:var(--forest-action);background:var(--forest-action);color:var(--forest-on);font-size:clamp(24px,2.6vw,32px);font-weight:850}
+.low-options{display:flex;flex-wrap:wrap;gap:10px}
+.low-options button{flex:1 1 auto}
+.low-note{margin-top:10px!important;font-size:17px}
+.low-safe{color:var(--forest-muted)}
+.low-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.low-preview li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:var(--forest-tint);text-align:center;font-size:16px;font-weight:700;line-height:1.3}
+.low-preview li>div{width:100%;height:clamp(96px,15vw,150px)}
+
+.low-dots{display:flex;flex-wrap:wrap;gap:6px}
+.low-dots li{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--forest-line);font-size:20px;opacity:.45}
+.low-dots li[data-state=past]{opacity:.8;background:var(--forest-tint)}
+.low-dots li[data-state=now]{opacity:1;border:3px solid var(--forest-action);background:var(--forest-paper)}
+/* 넓은 화면: 왼쪽에 말, 오른쪽에 그림. 그림 높이를 화면에 맞춰 단추까지 한 화면에 들어오게 한다. */
+.low-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:4px clamp(10px,2vw,28px);padding:12px clamp(10px,2vw,28px) 14px;border-radius:26px;background:var(--forest-tint);text-align:center}
+.low-words{display:flex;flex-direction:column;align-items:center;gap:6px}
+.low-badge{padding:4px 18px;border-radius:999px;background:var(--forest-paper);font-size:clamp(20px,2.4vw,28px);font-weight:850}
+.low-emoji{font-size:clamp(76px,min(12vw,17dvh),190px);line-height:1.15}
+.low-figure{min-width:0;height:clamp(200px,calc(100dvh - var(--game-stage-offset,146px) - 270px),720px)}
+.low-stage h1{font-size:clamp(36px,5vw,80px)}
+.low-say{font-size:clamp(20px,2.4vw,34px);font-weight:700}
+.low-time{position:relative;grid-column:1/-1;justify-self:center;width:min(900px,100%);height:38px;margin-top:8px;border-radius:999px;background:var(--forest-paper);overflow:hidden}
+.low-time i{position:absolute;inset:0 auto 0 0;background:var(--ui-signal);opacity:.7}
+.low-time[data-watch] i{background:var(--forest-line)}
+.low-time span{position:relative;display:grid;place-items:center;height:100%;font-size:20px;font-weight:850;color:var(--forest-ink)}
+.low-controls{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.6fr;gap:10px;margin-top:12px}
+.low-controls button{font-size:clamp(17px,1.9vw,24px);min-height:60px}
+.low-play .low-next{border-color:var(--forest-action);background:var(--forest-action);color:var(--forest-on)}
+.low-play[data-paused] .kid-figure{opacity:.45}
+
+.low-done{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:760px;margin:0 auto;padding:18px 0;text-align:center}
+.low-done-star{font-size:84px;line-height:1}
+.low-done h1{font-size:clamp(36px,5vw,64px)}
+.low-stickers{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.low-stickers li{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;border:3px dashed var(--forest-line);font-size:36px;filter:grayscale(1);opacity:.45}
+.low-stickers li[data-done]{border:4px solid var(--forest-action);background:var(--forest-paper);filter:none;opacity:1}
+.low-question{font-size:clamp(20px,2.4vw,28px);font-weight:700}
+.low-done .low-options{justify-content:center}
+
+@media(max-width:760px){
+ .low-intro{grid-template-columns:minmax(0,1fr)}
+ .low-preview{gap:8px}
+ .low-preview li{font-size:14px}
+ .low-preview li>div{height:86px}
+ .low-play{padding-top:6px}
+ .low-play[data-low-step] .low-eyebrow{display:none}
+ .low-play[data-low-step] .low-head{flex-wrap:nowrap;margin-bottom:6px;gap:6px}
+ .low-play[data-low-step] .tv-voice-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .low-dots{gap:3px}
+ .low-dots li{width:26px;height:26px;font-size:14px;border-width:1px}
+ .low-dots li[data-state=now]{border-width:2px}
+ .low-stage{grid-template-columns:minmax(0,1fr);padding:10px 10px 12px}
+ .low-words{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;text-align:left;align-items:center}
+ .low-words .low-badge{grid-column:1/-1;justify-self:center}
+ .low-words .low-emoji{grid-row:2/4;font-size:64px}
+ .low-stage h1{font-size:34px}
+ .low-say{font-size:19px;line-height:1.35}
+ .low-figure{height:clamp(170px,calc(100dvh - var(--game-stage-offset,146px) - 455px),440px)}
+ .low-controls{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+ .low-controls button{min-height:52px;padding:6px 4px;font-size:17px}
+ .low-controls .low-next{grid-column:1/-1;grid-row:1}
+}
+@media(prefers-reduced-motion:no-preference){.low-time i{transition:width .1s linear}}

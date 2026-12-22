@@ -5,10 +5,11 @@
 import {isFlagship} from '../../../domain/flagship';
 import {EXPEDITION_BY_ID} from '../../../domain/expeditionGames';
 import {getMergedGame,getRemovedGame} from '../../../domain/gameLifecycle';
+import {LOW_PLAY_BY_ID} from '../../../domain/lowPlays';
 import {isSafetyLessonId} from '../../../domain/safetyLessons';
 import { isQuestId } from '../../../domain/movementQuests';
 import type { GameRoom } from '../../../domain/types';
-import {ConsolidatedActivity,ExpeditionActivity,FlagshipActivity,LegacyBombGame,LegacyQuizGame,MovementQuest,RetiredGameNotice,SafetyLesson} from './lazyActivities';
+import {ConsolidatedActivity,ExpeditionActivity,FlagshipActivity,LegacyBombGame,LegacyQuizGame,LowPlay,MovementQuest,RetiredGameNotice,SafetyLesson} from './lazyActivities';
 
 export interface MiniGameContentProps {
   gameRoom: GameRoom;
@@ -30,6 +31,7 @@ export function MiniGameContent({ gameRoom, minigame, groupId, template, handleM
   if(isFlagship(eventType))return <FlagshipActivity key={sessionKey} game={eventType} room={gameRoom.id} group={groupId} onFinish={details=>complete({payload:{id:groupId,amount:100,details}})}/>;
   const native=EXPEDITION_BY_ID.get(eventType);if(native?.kind==='B'&&!getMergedGame(eventType))return <ExpeditionActivity game={native} groupId={groupId} solo={false} enqueueAction={complete}/>;
   const merged=getMergedGame(eventType);if(merged)return <ConsolidatedActivity key={sessionKey} targetId={merged.target} selected={merged.id} solo={false} groupId={groupId} enqueueAction={complete}>{null}</ConsolidatedActivity>;
+  const low=LOW_PLAY_BY_ID.get(eventType);if(low)return <LowPlay key={sessionKey} play={low} enqueueAction={a=>complete({payload:{...a.payload,id:groupId}})} onExit={onDismiss}/>;
   if(isSafetyLessonId(minigame.type))return <SafetyLesson key={sessionKey} gameId={minigame.type} groupId={groupId} enqueueAction={enqueueAction}/>;
   if(isQuestId(minigame.type)) return <MovementQuest key={sessionKey} gameId={minigame.type} groupId={groupId} enqueueAction={enqueueAction}/>;
   // 합쳐진 활동·신체 놀이는 위에서 먼저 처리된다. 여기에는 예전 수업 방식(폭탄·퀴즈)과 정리 안내만 남는다.

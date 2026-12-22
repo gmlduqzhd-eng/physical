@@ -106,6 +106,6 @@ test('수업 단계를 고르면 보관함까지 함께 찾는다(추천 목록�
   // 머리말도 지금 보이는 범위를 말하고, 눌러도 목록이 바뀌지 않는 '보관함까지 모두 보기'는 숨긴다.
   assert.match(libraryLead(false,false,0,{stage:'cooldown'}),/보관함까지 모두/);
   const hub=read('src/presentation/ActivityLibrary.tsx');
-  assert.match(hub,/hubPool\(\{viewAll,query,phoneOnly,stage\}\)/);
+  assert.match(hub,/hubPool\(\{viewAll,query,phoneOnly,stage,grade\}\)/);
   assert.match(hub,/!query && !phoneOnly && !stage && <button type="button" className="activity-view-toggle"/);
 });

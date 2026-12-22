@@ -158,3 +158,6 @@ html[data-design=forest] body .fun-remote-page .frp-primary {
   color: var(--frp-bg, var(--ui-stage));
   border-color: var(--frp-ink, var(--ui-on-stage));
 }
+
+/* 1~2학년 놀이의 그림 어린이 색(밝은 화면·어두운 화면에서 같다). */
+:root{--kid-shadow:#1f3a2c;--kid-pants:#35527d;--kid-shoe:#c8452f;--kid-shirt:#e8a21c;--kid-skin:#e0a878;--kid-hair:#3b2a20;--kid-face:#f3c9a0;--kid-ink:#2a1d14;--kid-cheek:#ee8f78;--kid-chair:#8a6a4a;--kid-ball:#e8602c;--kid-ball-line:#8f3110;--kid-balloon:#d63a5e;--kid-balloon-line:#8d1c39;--kid-bag:#3c7f58;--kid-bag-line:#1f4b32;--kid-basket:#c79a5a;--kid-basket-line:#7a5525;--kid-pole:#5a4a3a;--kid-umbrella:#3b7fc4;--kid-umbrella-line:#1f4f85}

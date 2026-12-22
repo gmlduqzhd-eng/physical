@@ -387,6 +387,33 @@ async function scene(browser, name, viewport, run) {
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
       await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
     });
-    console.log(JSON.stringify({ passed: 20 }));
+    for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+      await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
+        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-card]');
+        assert.equal(await p.locator('[data-low-card]').count(), 29, '24 new plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        await p.locator('[data-low-card] >> text=바구니에 쏙').first().click(); await p.waitForURL(/\/play\/low-ball-basket/);
+        await p.waitForSelector('[data-low-start]'); assert.ok(await noOverflow(p));
+        await p.click('[data-low-start]'); await p.waitForSelector('[data-phase="watch"]');
+        await p.waitForSelector('[data-phase="do"]', { timeout: 12000 });
+        for (const control of ['[data-low-pause]', '[data-low-next]']) {
+          const box = await p.locator(control).boundingBox();
+          assert.ok(box && box.height >= 44 && box.y >= 0 && box.y + box.height <= viewport.height, `${control} is on the first screen`);
+        }
+        await p.click('[data-low-pause]'); await p.waitForSelector('text=잠깐 멈췄어요');
+        const held = await p.locator('.low-time').innerText(); await p.waitForTimeout(1500);
+        assert.equal(await p.locator('.low-time').innerText(), held, 'the timer holds while paused');
+        await p.click('[data-low-pause]');
+        for (let i = 0; i < 20 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]');
+        await p.waitForSelector('[data-low-record]'); assert.ok(await noOverflow(p));
+        await p.locator('.game-toolbar-back').click(); await p.waitForURL(/\/hub\/low$/);
+      });
+    }
+    await scene(browser, 'low grade in the activity list: archive included, low-only first, short rules on the class screen', { width: 1280, height: 900 }, async p => {
+      await p.goto(base + '/hub?grade=' + encodeURIComponent('1~2학년'), { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
+      assert.equal(await p.locator('[data-game-card]').first().locator('[data-low-only]').count(), 1); assert.equal(await p.locator('[data-low-link]').count(), 1);
+      await p.goto(base + '/hub/screen/phone-play-103?low=1', { waitUntil: 'networkidle' }); await p.waitForSelector('text=뛰지 않고 걸어요.');
+      await p.click('[data-low-toggle]'); assert.equal(await p.locator('text=뛰지 않고 걸어요.').count(), 0, 'the original rules come back');
+    });
+    console.log(JSON.stringify({ passed: 23 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

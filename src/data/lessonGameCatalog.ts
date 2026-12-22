@@ -5,6 +5,8 @@ import {isSafetyLessonId,SAFETY_LESSONS} from '../domain/safetyLessons.js';
 import {GAMES} from '../domain/gamesData.js';
 import { EXPEDITION_LESSON_CATALOG } from '../domain/expeditionCatalog.js';
 import { isQuestId, QUEST_META } from '../domain/movementQuests.js';
+import {lowLessonMeta} from '../domain/lowPlays.js';
+import {isNotForLow,reviewedGrades} from '../domain/lowGradeReview.js';
 // 수업 지도안 추천용 게임 메타데이터 카탈로그
 // GameHub.tsx의 GAMES 배열에서 추출하여 수업 설계 전용 구조로 변환
 
@@ -34,6 +36,7 @@ export interface LessonGameMeta {
 const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
   ...READY_SIGNATURE_GAMES.map(signatureLessonMeta),
   ...FLAGSHIP_LESSONS,
+  ...lowLessonMeta(),
   ...PHONE_PLAYS.map(p=>({
     id:p.id,title:p.name,emoji:'🌱',route:'/play/'+p.id,description:p.goal,domain:p.category==='리듬·표현'?'표현' as const:'운동' as const,subCategory:p.category,achievementCode:'연계 확인 필요',
     grades:phoneGrades(p),
@@ -1365,5 +1368,5 @@ export const ALL_LESSON_GAME_CATALOG: LessonGameMeta[] = CATALOG_WITH_QUESTS.map
   noDeviceAlternative:'교사가 상황 카드를 읽고 학생이 안전한 선택과 이유를 말한다. 실제 처치는 전문 교육용 장비와 강사에게 배운다.',
 } : game);
 
-export const LESSON_GAME_CATALOG=ALL_LESSON_GAME_CATALOG.filter(game=>isAvailableGame(game.id));
+export const LESSON_GAME_CATALOG=ALL_LESSON_GAME_CATALOG.filter(game=>isAvailableGame(game.id)).map(game=>isNotForLow(game.id)?{...game,grades:reviewedGrades(game.id,game.grades)}:game);
 import {PHONE_PLAYS,phoneGrades,phonePlayerRange,phoneSafety} from '../domain/phonePlayCatalog.js';

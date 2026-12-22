@@ -10,7 +10,7 @@ const TURNS='모둠이 코스 하나를 차례로 써요.';
 
 export const EXPEDITION_CLARITY:Record<string,ExpeditionClarity>={
  'exp-phone-03':{name:'거꾸로 옆걸음',desc:'“그대로!”면 부른 쪽으로, “거꾸로!”면 반대쪽으로 옆걸음해요. 성공: 네 번 모두 맞는 쪽으로 움직였어요.',equipment:['바닥 표식 3개(왼쪽·가운데·오른쪽, 1~2m 간격) · 코스 1개당'],space:`옆으로 2m씩 움직일 수 있는 줄 · ${TURNS}`,grades:MID},
- 'exp-phone-05':{desc:'화면에 잠깐 나온 색 순서를 기억했다가 그 순서대로 표식을 다녀와요. 성공: 기록한 순서가 정답과 같아요.',equipment:['색 표식 4개(빨강●·파랑▲·노랑■·초록◆) · 코스 1개당'],space:`표식 사이 1~2m · ${TURNS}`,grades:ALL},
+ 'exp-phone-05':{desc:'화면에 잠깐 나온 색 순서를 기억했다가 그 순서대로 표식을 다녀와요. 성공: 기록한 순서가 정답과 같아요.',equipment:['색 표식 4개(빨강●·파랑▲·노랑■·초록◆) · 코스 1개당'],space:`표식 사이 1~2m · ${TURNS}`,grades:MID},
  'exp-phone-06':{desc:'더해서 목표 숫자가 되는 두 숫자 카드를 찾아 다녀와요. 성공: 고른 두 숫자의 합이 목표와 같아요.',equipment:['숫자 카드 1~6 · 코스 1개당(바닥에 한 장씩)'],space:`카드 사이 1~2m · ${TURNS}`,grades:ALL},
  'exp-phone-07':{name:'세우고 눕히는 콘 로봇',desc:'화면이 부른 색 콘을 찾아가 세우거나 눕혀요. 성공: 끝난 뒤 콘 상태가 화면 그림과 같아요.',equipment:['색 콘 4개(빨강·파랑·노랑·초록) · 코스 1개당','접시콘이면 세우기 대신 뒤집기'],space:`콘 사이 1~2m · ${TURNS}`,grades:ALL},
  'exp-phone-10':{desc:'평지는 큰 걸음, 좁은 길은 옆걸음, 풀숲은 무릎 올려 걷기로 구간마다 걷는 방법을 바꿔요. 성공: 세 구간을 다른 걸음으로 지났어요.',equipment:['구간 시작 표식 3개 · 코스 1개당'],space:`세 구간을 이은 5~8m 길 · ${TURNS}`,grades:ALL},
@@ -18,7 +18,7 @@ export const EXPEDITION_CLARITY:Record<string,ExpeditionClarity>={
  'exp-phone-19':{desc:'박자에 맞춰 스카프를 띄우고 받으며 다음 정거장으로 옆걸음해요. 성공: 스카프를 떨어뜨려도 다시 이어서 두 정거장을 지났어요.',equipment:['스카프 1장 · 1인당','정거장 표식 2개 · 코스 1개당'],space:`정거장 사이 2~3m · ${TURNS}`,grades:ALL,minSeconds:12},
  'exp-phone-30':{desc:'두 표식 사이를 세 번 걸어 왕복하며 출발·도착 버튼으로 시간을 재고 비슷한 속도였는지 비교해요. 성공: 세 번의 시간이 크게 다르지 않아요.',equipment:['출발·도착 표식 2개(5~8m 간격) · 코스 1개당'],space:`5~8m 왕복 길 · ${TURNS}`,grades:MID},
  'exp-phone-31':{desc:'화면이 부른 색 표적에 콩주머니를 던지고 모두 멈춘 뒤 주워 와요. 성공: 표적에 세 번 넣었어요.',equipment:['콩주머니 3개 · 코스 1개당','색 표적 2개(후프나 바닥 표식) · 코스 1개당'],space:`던지는 선에서 표적까지 2~3m · 던지는 방향에 사람 없음 · ${TURNS}`,grades:ALL,minSeconds:15},
- 'exp-phone-32':{desc:'스펀지공을 벽에 보내 받은 뒤 옆 표식으로 옮겨 가며 이어서 해요. 성공: 세 자리에서 모두 보내고 받았어요.',equipment:['스펀지공 1개 · 1인당','벽 앞 표식 3개 · 코스 1개당'],space:'튀어도 괜찮은 벽 앞 3m · 벽 하나에 한 명씩',grades:ALL,minSeconds:15},
+ 'exp-phone-32':{desc:'스펀지공을 벽에 보내 받은 뒤 옆 표식으로 옮겨 가며 이어서 해요. 성공: 세 자리에서 모두 보내고 받았어요.',equipment:['스펀지공 1개 · 1인당','벽 앞 표식 3개 · 코스 1개당'],space:'튀어도 괜찮은 벽 앞 3m · 벽 하나에 한 명씩',grades:MID,minSeconds:15},
  'exp-phone-33':{desc:'짝이 왼쪽이나 오른쪽 문으로 공을 굴리면 옆걸음으로 가서 막아요. 성공: 굴리기와 막기를 둘 다 해 봤어요.',equipment:['부드러운 공 1개 · 짝당','문 표식 4개(문 2개) · 짝당'],space:'짝 사이 3~4m · 짝마다 따로 떨어진 자리',grades:ALL,minSeconds:15},
  'exp-phone-35':{desc:'풍선을 띄우며 정거장 세 곳을 차례로 다녀요. 정거장마다 쓰는 손이 바뀌어요. 성공: 떨어뜨려도 그 구간부터 다시 이어 세 곳을 지났어요.',equipment:['풍선 1개 · 1인당(미리 불어 두기)','정거장 표식 3개 · 코스 1개당'],space:`정거장 사이 2m · 짝은 떨어진 풍선을 주워 주는 도우미 · ${TURNS}`,grades:ALL,minSeconds:15},
  'exp-phone-36':{name:'색 콘 드리블 멈춤',desc:'화면이 부른 색 콘까지 발로 공을 몰고 가서 콘 옆에서 발바닥으로 멈춰요. 성공: 세 콘에서 모두 공을 멈췄어요.',equipment:['부드러운 공 1개 · 1인당','색 콘 3개 · 코스 1개당(4~6명이 함께 써요)'],space:'콘 사이 3m · 한 번에 한 명씩 출발',grades:MID,minSeconds:15},
@@ -27,7 +27,7 @@ export const EXPEDITION_CLARITY:Record<string,ExpeditionClarity>={
  'exp-tablet-01':{name:'우리 자리 찾기',desc:'모둠 친구마다 화면에 나온 색·모양 표식을 하나씩 맡아 그 자리로 걸어가 서요. 성공: 모두 자기 표식에 섰어요.',equipment:['색·모양 표식 6개(2줄 × 3칸) · 모둠당'],space:'표식 사이 1.5m · 모둠마다 표식 한 판',grades:ALL},
  'exp-tablet-02':{name:'몸으로 모양 만들기',desc:'모둠이 흩어져 걷다가 신호에 맞춰 화면의 모양(한 줄·세모·네모)으로 서요. 성공: 서로 밀지 않고 모양을 만들었어요.',equipment:['자리 표식 4개 · 모둠당(처음 한 번만 써도 돼요)'],space:'모둠이 팔을 벌려 설 수 있는 4m × 4m',grades:ALL,minSeconds:15},
  'exp-tablet-06':{desc:'화면 글자를 보고 1·2라운드는 글자의 뜻, 3라운드는 글자의 색에 맞는 표식을 다녀와요. 성공: 그 라운드 규칙에 맞는 표식을 골랐어요.',equipment:['색 표식 4개(빨강·파랑·노랑·초록) · 모둠당 1세트'],space:'출발점에서 네 표식까지 2~3m · 한 번에 한 명씩',grades:MID,minSeconds:30},
- 'exp-tablet-07':{desc:'바닥 숫자줄에서 저마다 받은 순서(1→2→3→4, 2→4→6→8 등)대로 걸어요. 성공: 모두 자기 순서대로 다녀왔어요.',equipment:['숫자 카드 1~8 · 모둠당 한 줄'],space:'카드 사이 1m 한 줄 · 한 번에 한 명씩',grades:ALL,minSeconds:40},
+ 'exp-tablet-07':{desc:'바닥 숫자줄에서 저마다 받은 순서(1→2→3→4, 2→4→6→8 등)대로 걸어요. 성공: 모두 자기 순서대로 다녀왔어요.',equipment:['숫자 카드 1~8 · 모둠당 한 줄'],space:'카드 사이 1m 한 줄 · 한 번에 한 명씩',grades:MID,minSeconds:40},
  'exp-tablet-21':{desc:'네 사람이 표식 다섯 개를 쓰고, 공을 보낸 사람은 비어 있는 표식으로 옮겨요. 성공: 모두 받기와 옮기기를 했어요.',equipment:['부드러운 공 1개 · 모둠당','표식 5개 · 모둠당(별 모양으로)'],space:'표식 사이 2~3m',grades:MID,minSeconds:15},
  'exp-tablet-26':{name:'정지 신호 드리블',desc:'공을 발로 몰다가 “정지” 신호에 발바닥으로 멈추고, 다음 신호에 다른 색 출구로 가요. 성공: 세 번 모두 신호에 멈췄어요.',equipment:['부드러운 공 1개 · 1인당','색 출구 표식 3개 · 모둠당'],space:'출구 사이 4m · 서로 부딪히지 않게 한 방향으로 돌아요',grades:MID,minSeconds:15},
  'exp-tablet-31':{desc:'모둠이 천 가장자리를 함께 잡고 가벼운 공을 떨어뜨리지 않게 옮겨요. 성공: 손을 놓지 않고 도착했어요.',equipment:['수건이나 보자기 1장 · 모둠당','가벼운 공 1개 · 모둠당','출발·도착 표식 2개'],space:'출발에서 도착까지 5m · 넓게 돌 수 있는 공간',grades:ALL,minSeconds:15},

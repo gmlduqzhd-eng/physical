@@ -1,0 +1,22 @@
+/* 그림 어린이: 어느 화면 바탕에서도 또렷하게 보이는 색만 쓴다. */
+.kid-figure{display:block;width:100%;height:100%;overflow:visible}
+.kid-figure polyline,.kid-figure path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.kf-ground{fill:var(--kid-shadow);opacity:.13}
+.kf-leg{stroke:var(--kid-pants);stroke-width:11}
+.kf-shoe{fill:var(--kid-shoe)}
+.kf-body{stroke:var(--kid-shirt);stroke-width:26}
+.kf-arm{stroke:var(--kid-skin);stroke-width:8}
+.kf-hand{fill:var(--kid-skin)}
+.kf-hair{fill:var(--kid-hair)}
+.kf-face{fill:var(--kid-face)}
+.kf-ink{fill:var(--kid-ink)}
+.kf-cheek{fill:var(--kid-cheek)}
+.kf-smile{stroke:var(--kid-ink);stroke-width:1.8}
+.kid-figure .kf-chair{stroke:var(--kid-chair);stroke-width:6}
+.kf-ball{fill:var(--kid-ball);stroke:var(--kid-ball-line);stroke-width:2}
+.kf-balloon{fill:var(--kid-balloon);stroke:var(--kid-balloon-line);stroke-width:2}
+.kf-bag{fill:var(--kid-bag);stroke:var(--kid-bag-line);stroke-width:2}
+.kid-figure .kf-basket{fill:var(--kid-basket);stroke:var(--kid-basket-line);stroke-width:3}
+.kid-figure .kf-pole{stroke:var(--kid-pole);stroke-width:3}
+.kid-figure .kf-canopy{fill:var(--kid-umbrella);stroke:var(--kid-umbrella-line);stroke-width:3}
+.kid-figure .kf-arrow{stroke:var(--ui-action);stroke-width:6}
