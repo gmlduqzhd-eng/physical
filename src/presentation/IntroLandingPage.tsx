@@ -26,7 +26,7 @@ export function IntroLandingPage() {
           <Link className="brand" to="/" aria-label="땀방울 원정대 홈">
             <ForestBrand subtitle="함께 움직이는 체육 시간"/>
           </Link>
-          <HeaderToolbar><button className="icon-toolbar-action" type="button" title="참여 QR 크게 보기" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void accessQrDialog.current?.open(); }}><QrCode aria-hidden="true"/><span>참여 QR 크게 보기</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
+          <HeaderToolbar><button className="icon-toolbar-action" type="button" title="참여 QR 크게 보기" aria-label="참여 QR 크게 보기" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void accessQrDialog.current?.open(); }}><QrCode aria-hidden="true"/><span>참여 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
         </header>
         <main className="hero">
           <section className="hero-copy">
