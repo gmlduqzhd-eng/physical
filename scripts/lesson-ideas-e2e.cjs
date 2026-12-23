@@ -548,6 +548,72 @@ async function scene(browser, name, viewport, run) {
       assert.ok(await p.evaluate(() => { const r = document.querySelector('.phone-play').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
       await p.getByRole('button', { name: /반 전체/ }).first().click(); await p.waitForSelector('.pc-ladder li'); const li = await p.locator('.pc-ladder li').count(); assert.equal(await p.locator('.pc-ladder li .move-figure').count(), li); assert.equal(await p.locator('.pc-ladder li[aria-current="step"]').count(), 1);
     });
-    console.log(JSON.stringify({ passed: 47 }));
+    // 3차 묶음: 공·도구 본게임, 이어 하기, 저장 실패와 되돌리기, 저학년 놀이터, 가로 휴대폰, 큰 글씨, 키보드, 고대비.
+    const settings = (p, grade, space) => p.addInitScript(v => { if (!localStorage.getItem('physical_today_settings_v1')) localStorage.setItem('physical_today_settings_v1', JSON.stringify(v)); }, { grade, space, minutes: 40, teams: 2 });
+    await scene(browser, 'a ball main game: gear in sight, one press to a screen game, a round counts once', { width: 1280, height: 800 }, async p => {
+      await settings(p, '3~4학년군', '운동장'); await p.goto(base + '/today', { waitUntil: 'networkidle' });
+      await p.waitForSelector('.today-main [data-main-kind="tool"]'); assert.ok((await p.locator('[data-main-gear]').first().innerText()).trim().length > 3); assert.equal(await p.locator('[data-sport-link]').count(), 1);
+      await p.locator('[data-main-switch]').click(); await p.waitForSelector('.today-main [data-main-kind="screen"]'); await p.locator('[data-main-switch]').click(); await p.waitForSelector('.today-main [data-main-kind="tool"]');
+      const id = await p.locator('[data-today-main]').getAttribute('data-today-main'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector(`[data-today-main="${id}"]`);
+      await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); // 두 번 눌림 막는 시간을 지난 뒤 누른다
+      await p.waitForURL(/\/hub\/screen\//); await p.waitForSelector('[data-lesson-round="playing"]'); await p.locator('[data-lesson-record]').dblclick(); await p.waitForSelector('[data-lesson-round="recorded"]');
+      const plays = () => p.evaluate(() => JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{"plays":[]}').plays.map(x => x.id)); assert.equal((await plays()).filter(x => x === id).length, 1);
+      assert.ok(await p.locator('[data-lesson-more-main]').count() >= 1); await p.locator('[data-lesson-back]').click(); await p.waitForFunction(() => /1판 했어요/.test(document.querySelector('.today-clock')?.textContent || ''));
+    });
+    await scene(browser, 'the last main game is not picked again, and today stays the same after a record', { width: 1280, height: 800 }, async p => {
+      await settings(p, '5~6학년군', '체육관'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]'); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
+      const add = (id, days) => p.evaluate(([id, days]) => { const k = 'physical_class_progress_v1', v = JSON.parse(localStorage.getItem(k) || '{"plays":[],"votes":[]}'); v.plays.push({ id, at: Date.now() - days * 864e5, play: 'e2e-' + id + days }); localStorage.setItem(k, JSON.stringify(v)); }, [id, days]);
+      await add(first, 1); await p.reload({ waitUntil: 'networkidle' }); const second = await main(); assert.notEqual(second, first); await add(second, 0); await p.reload({ waitUntil: 'networkidle' }); assert.equal(await main(), second);
+    });
+    await scene(browser, 'reload in the middle: go on from the task you were at, or start over', { width: 1280, height: 800 }, async p => {
+      const open = async () => { await p.goto(base + '/play/low-animal-parade', { waitUntil: 'networkidle' }); await p.locator('[data-low-start]').click(); await p.waitForSelector('[data-low-step="0"]'); await p.locator('[data-low-next]').click(); await p.waitForFunction(() => !/먼저 봐요/.test(document.querySelector('[data-low-step]')?.textContent || '')); await p.locator('[data-low-next]').click(); await p.waitForSelector('[data-low-step="1"]'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('[data-play-resume]'); };
+      await open(); assert.match(await p.locator('[data-play-resume]').innerText(), /2번째 동작부터 이어 하기/); await p.locator('.play-resume-go').click(); await p.waitForSelector('[data-low-step="1"]');
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('[data-play-resume]'); await p.locator('.play-resume-new').click(); await p.locator('[data-play-resume]').waitFor({ state: 'detached' });
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-start]'); assert.equal(await p.locator('[data-play-resume]').count(), 0);
+    });
+    await scene(browser, 'the seconds are not read out every second, and the running screen has a heading', { width: 1280, height: 800 }, async p => {
+      await p.clock.install(); await p.addInitScript(() => { window.__said = []; addEventListener('DOMContentLoaded', () => new MutationObserver(ms => { for (const m of ms) { const e = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[aria-live]:not([aria-live="off"]),[role=status],[role=alert]'); if (e) window.__said.push(e.textContent); } }).observe(document.body, { childList: true, subtree: true, characterData: true })); });
+      for (const [url, start] of [['/play/jump', '.mq-primary'], ['/play/exp-phone-08', '.expedition-primary']]) {
+        await p.goto(base + url); await p.locator(start).first().click(); await p.clock.runFor(6000); await p.waitForSelector('[data-phase="active"]'); await p.evaluate(() => { window.__said = []; }); await p.clock.runFor(5000);
+        const said = await p.evaluate(() => [...new Set(window.__said)]); assert.ok(said.length <= 2, `${url} ${said.join(' | ')}`); assert.ok(await p.getByRole('heading', { level: 1 }).count() >= 1, url);
+      }
+    });
+    await scene(browser, 'storage full: a memo is not called saved, keeps its text, and saves later', { width: 1280, height: 800 }, async p => {
+      await p.addInitScript(() => { window.__full = true; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); const card = p.locator('[data-game-card]').first(); await card.locator('[data-card-more]>summary').click(); const note = card.locator('[data-activity-note]'); await note.locator('summary').click(); await note.locator('textarea').first().fill('가상 메모예요'); await note.locator('button.primary').click();
+      await note.locator('[data-save-failed]').waitFor(); assert.match(await note.locator('summary').innerText(), /저장 안 됨/); assert.equal(await note.locator('textarea').first().inputValue(), '가상 메모예요');
+      await p.evaluate(() => { window.__full = false; }); await note.locator('[data-save-retry]').click(); await note.locator('[data-save-failed]').waitFor({ state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('physical_activity_notes_v1') || ''), /가상 메모예요/);
+    });
+    await scene(browser, 'importing a file shows now and file side by side, and undo brings everything back', { width: 1100, height: 900 }, async p => {
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); const [file] = await Promise.all([p.waitForEvent('download'), p.locator('[data-class-backup]').click()]); const saved = await file.path(); const buffer = require('node:fs').readFileSync(saved);
+      await p.goto(base + '/journey', { waitUntil: 'networkidle' }); await p.locator('.journey-go').click(); await p.waitForFunction(() => /1 \/ 28/.test(document.querySelector('.journey-status')?.textContent || '')); const stamps = () => p.evaluate(() => localStorage.getItem('physical_class_journey_v1')); const before = await stamps();
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); await p.setInputFiles('[data-class-file]', { name: 'backup.json', mimeType: 'application/json', buffer }); await p.waitForSelector('[data-restore-compare]'); assert.match(await p.locator('[data-restore-compare]').innerText(), /도장 1개/); assert.match(await p.locator('[data-restore-compare]').innerText(), /도장 0개/);
+      await p.locator('[data-class-restore-yes]').click(); await p.waitForSelector('[data-undo]'); assert.notEqual(await stamps(), before); await p.locator('[data-undo]').click(); await p.waitForSelector('[data-undo-done]'); assert.equal(await stamps(), before);
+    });
+    await scene(browser, 'low playground: without gear, draw one, done mark, and back to the same card', { width: 1280, height: 800 }, async p => {
+      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); const cards = () => p.locator('[data-low-card]').count(); await p.locator('[data-low-card]').first().waitFor(); const all = await cards(); await p.locator('[data-low-ground-nogear]').click(); await p.waitForSelector('[data-low-ground-nogear][aria-pressed="true"]'); await p.waitForFunction(n => { const now = document.querySelectorAll('[data-low-card]').length; return now > 0 && now < n; }, all); await p.locator('[data-low-ground-nogear]').click(); await p.waitForFunction(n => document.querySelectorAll('[data-low-card]').length === n, all);
+      await p.locator('[data-low-ground-draw]').click(); await p.waitForSelector('[data-low-picked]'); const one = await p.locator('[data-low-picked]').getAttribute('data-low-picked'); await p.locator('[data-low-ground-draw]').click(); await p.waitForFunction(id => document.querySelector('[data-low-picked]')?.getAttribute('data-low-picked') !== id, one);
+      const id = 'low-calm-hug', back = () => p.waitForFunction(id => [...document.querySelectorAll(`[data-low-card="${id}"]`)].some(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), id);
+      await p.locator(`[data-low-card="${id}"]`).last().click(); await p.locator('[data-low-start]').click(); for (let i = 0; i < 40 && !await p.locator('[data-low-record]').count(); i++) { await p.locator('[data-low-next],[data-low-record]').first().click(); await p.waitForTimeout(150); }
+      await p.locator('[data-low-record]').click(); await p.locator('.result-return', { hasText: '저학년 놀이터로' }).click(); await p.waitForURL(/\/hub\/low$/); await back(); await p.waitForSelector(`[data-low-card="${id}"] [data-low-done]`);
+    });
+    await scene(browser, 'a phone on its side: the move, the figure and the button are all in sight', { width: 740, height: 360 }, async p => {
+      await p.goto(base + '/play/low-animal-parade', { waitUntil: 'networkidle' }); const seen = () => p.waitForFunction(() => { const bar = document.querySelector('.gameplay-toolbar').getBoundingClientRect(), box = q => document.querySelector(q)?.getBoundingClientRect(), t = box('#low-title'), f = box('.low-figure'), n = box('[data-low-next]'); return t && f && n && t.top >= bar.bottom - 1 && f.bottom <= innerHeight + 1 && n.bottom <= innerHeight + 1; });
+      await p.locator('[data-low-start]').click(); await seen(); await p.locator('[data-low-next]').click(); await seen(); assert.ok(await noOverflow(p));
+    });
+    await scene(browser, 'larger text also enlarges what you read on an activity page', { width: 768, height: 1024 }, async p => {
+      const size = async () => { await p.goto(base + '/play/cpr-compression-110', { waitUntil: 'networkidle' }); await p.waitForSelector('.gameplay-content li'); return p.evaluate(() => { const e = document.querySelector('.gameplay-content li'); return parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1); }); };
+      const normal = await size(); await p.evaluate(() => localStorage.setItem('physical_text_scale_v1', 'xlarge')); const large = await size(); assert.ok(large / normal > 1.2, `${normal} → ${large}`); assert.ok(await noOverflow(p));
+    });
+    await scene(browser, 'keyboard: a new page starts at its title, and the dice roll again', { width: 1280, height: 800 }, async p => {
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('a[href="/hub"]').first().focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => location.pathname === '/hub' && document.activeElement?.tagName === 'H1');
+      await p.goto(base + '/tools?tool=dice', { waitUntil: 'networkidle' }); await p.locator('[data-tool-panel=dice] button.tools-go').focus();
+      for (let i = 0; i < 2; i++) { await p.keyboard.press('Enter'); await p.waitForSelector('.tools-dice[data-rolling=yes]'); await p.waitForSelector('.tools-dice[data-rolling=no]'); assert.match(await p.evaluate(() => document.activeElement?.textContent || ''), /굴리기/); }
+    });
+    await scene(browser, 'high contrast: the chosen button looks different', { width: 1280, height: 800 }, async p => {
+      await p.emulateMedia({ forcedColors: 'active' }); await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForSelector('.today-choice button[aria-pressed=true]');
+      const w = q => p.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth)); assert.ok(await w('.today-choice button[aria-pressed=true]') > await w('.today-choice button[aria-pressed=false]'));
+    });
+    console.log(JSON.stringify({ passed: 58 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
