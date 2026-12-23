@@ -57,10 +57,10 @@ test('학기 정리와 공유 요약·보관 파일에 종목 이름과 기록�
 });
 
 test('이미 기록한 수업은 같은 날 같은 차시일 때만 이어지고, 이상한 값은 버린다',()=>{
- const raw={lesson:'badminton/2',day:'2026-11-02',play:'abc'};
- assert.equal(openedSportPlay(raw,'badminton/2','2026-11-02'),'abc');
+ const raw={day:'2026-11-02',plays:{'badminton/2':'abc','soccer':'def'}};
+ assert.equal(openedSportPlay(raw,'badminton/2','2026-11-02'),'abc');assert.equal(openedSportPlay(raw,'soccer','2026-11-02'),'def','다른 종목을 기록해도 앞 종목의 판이 남는다');
  for(const [l,d] of [['badminton/3','2026-11-02'],['badminton','2026-11-02'],['badminton/2','2026-11-03']])assert.equal(openedSportPlay(raw,l,d),null);
- for(const bad of [null,3,'x',[],{...raw,play:''},{...raw,play:7},{...raw,play:'x'.repeat(65)}])assert.equal(openedSportPlay(bad,'badminton/2','2026-11-02'),null);
+ for(const bad of [null,3,'x',[],{...raw,plays:null},{...raw,plays:['abc']},{...raw,plays:{'badminton/2':7}},{...raw,plays:{'badminton/2':''}},{...raw,plays:{'badminton/2':'x'.repeat(65)}}])assert.equal(openedSportPlay(bad,'badminton/2','2026-11-02'),null);
 });
 
 test('종목 기록은 익명 횟수로도 서버에 보내지 않고, recordPlay의 예전 쓰임은 그대로다',()=>{
@@ -75,7 +75,7 @@ test('종목 수업: 시상·돌아보기에서만 직접 눌러 기록한다',(
  const src=read('src/presentation/SportsClassroom.tsx');
  assert.equal(src.match(/recordPlay\(/g)!.length,1);assert.equal(src.match(/<SportRecord /g)!.length,2);
  assert(src.indexOf('<SportRecord ')>src.indexOf("{id==='award'&&"));
- assert.match(src,/이 수업 기록하기/);
+ assert.match(src,/이 수업 기록하기/);assert.match(src,/data-sport-record-again/);assert.equal(openedSportPlay({day:'2026-11-02',plays:{}},'constructor','2026-11-02'),null);
 });
 
 test('경기 단계와 수업 화면: 겹치던 팀 규칙을 나누고, 시계와 점수를 나란히 둔다',()=>{

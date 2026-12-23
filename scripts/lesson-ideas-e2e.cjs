@@ -522,6 +522,10 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/sports/basketball', { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(4).locator('button').click(); assert.deepEqual(await plays(), []);
       await p.locator('[data-sport-record] button').dblclick(); await p.waitForSelector('[data-sport-record="done"]'); assert.deepEqual(await plays(), ['sport:basketball']);
       await p.reload({ waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(5).locator('button').click(); assert.equal(await p.locator('[data-sport-record="done"]').count(), 1);
+      // 다른 종목을 기록하고 돌아와도 기록한 것으로 남고, 같은 날 또 가르친 수업은 눌러서 새로 남긴다.
+      const last = async id => { await p.goto(base + '/sports/' + id, { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(5).locator('button').click(); };
+      await last('soccer'); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); await last('basketball'); assert.equal(await p.locator('[data-sport-record="done"]').count(), 1);
+      await p.locator('[data-sport-record-again]').click(); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); assert.deepEqual(await plays(), ['sport:basketball', 'sport:soccer', 'sport:basketball']);
       await p.goto(base + '/class-progress?tab=term', { waitUntil: 'networkidle' }); assert.match(await p.locator('main').innerText(), /종목 · 농구/); assert.doesNotMatch(await p.locator('main').innerText(), /sport:/);
       await p.goto(base + '/class-progress?tab=map', { waitUntil: 'networkidle' }); await p.locator('[data-steps-hint] a').click(); await p.waitForURL(/journey/); await p.waitForSelector('.journey-status'); assert.match(await p.locator('h1').innerText(), /우리 반 원정 지도/);
     });

@@ -137,6 +137,9 @@ html[data-tv-mode="on"] .phone-play:has(>.pc-ladder) .pp-signal>p{font-size:clam
 .phone-play:has(>.pc-ladder) .pp-signal .pp-move-figure{display:none}
 .phone-play[data-focus]:has(>.pc-ladder) .pp-signal{min-height:0;padding-block:clamp(10px,2vh,24px)}.phone-play:has(>.pc-ladder) .pp-signal>p{margin:6px 0}
 .phone-play>.pc-ladder{margin-top:14px}
+/* 넓은 화면에서는 신호를 한두 줄로 눕히고 낮은 화면에서는 사다리를 납작하게 해, 자세 그림과 '지금 자세'가 스크롤 없이 보이게 한다. */
+@media(min-width:600px){.phone-play:not(.phone-class):has(>.pc-ladder){width:min(94vw,1600px)}.phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder) .pp-signal strong{font-size:clamp(28px,min(5vw,8.5vh),92px);line-height:1.15}}
+@media(min-width:600px) and (max-height:820px){.phone-play:not(.phone-class)>.pc-ladder{margin-top:8px}.phone-play:not(.phone-class)>.pc-ladder .move-figure{width:clamp(40px,9vh,84px)}.phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder) .pp-signal{padding-block:8px}.phone-play:not(.phone-class):has(>.pc-ladder) .pp-signal>p{margin:2px 0}}
 /* 단계는 '1/3단계' 글자 하나로(번호 점·카운트다운 숫자와 섞이지 않게). */
 .phone-class .pc-step-count{margin:0;padding:6px 14px;border-radius:999px;border:2px solid #b9c4b1;background:var(--forest-paper,#fff);font-weight:900;font-size:clamp(18px,1.8vw,26px);white-space:nowrap}
 /* 시작 전 카운트다운: 큰 번호(과제 번호)와 헷갈리지 않게 줄어드는 원 안에 숫자, 아래 '초 뒤 시작'. */

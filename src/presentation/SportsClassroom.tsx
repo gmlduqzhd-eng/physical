@@ -17,7 +17,7 @@ import {currentClassId,useClassRoster} from '../application/classRosterStore';
 import {markSeries,readSeries} from '../application/sportSeriesStore';
 import {newPlayId,progressSaveFailed,recordPlay,useClassProgress} from '../application/classProgressStore';
 import {sportRecordId} from '../domain/classProgress';
-import {openedSportPlay,sportRecordName} from '../domain/classProgressSport';
+import {openedSportPlay,recordedToday,sportRecordName} from '../domain/classProgressSport';
 import {localDate} from '../domain/classJourney';
 import {currentClass} from '../domain/classRoster';
 import './PlayExperiences.css';
@@ -98,14 +98,15 @@ const LESSON_KEY='physical_sport_lesson_v1';
 /** 이 탭에서 이미 기록한 수업(새로고침하거나 다시 들어와도 같은 수업을 두 번 세지 않게). */
 const RECORDED_KEY='physical_sport_recorded_v1';
 /** 이 수업 기록하기: 누를 때만 우리 반 기록에 한 판을 남긴다. 연 수업마다 반에 한 번이고, 두 번 눌러도 늘지 않는다. */
-function SportRecord({event,lesson,day,play}:{event:SportEvent;lesson:string;day:string;play:string}){
+function SportRecord({event,lesson,day,play,onAgain}:{event:SportEvent;lesson:string;day:string;play:string;onAgain:()=>void}){
  const progress=useClassProgress(),roster=useClassRoster(),className=currentClass(roster).name;
  const done=progress.plays.some(p=>p.play===play);
- const record=()=>{if(done)return;writeStorage(RECORDED_KEY,JSON.stringify({lesson,day,play}),'session');recordPlay(sportRecordId(event.id),Date.now(),play);};
+ const record=()=>{if(done)return;writeStorage(RECORDED_KEY,JSON.stringify({day,plays:{...recordedToday(readJsonStorage(RECORDED_KEY,'session'),day),[lesson]:play}}),'session');recordPlay(sportRecordId(event.id),Date.now(),play);};
  return <div className="sports-record" data-sport-record={done?'done':'ready'}>
   <button type="button" className={done?undefined:'primary'} disabled={done} onClick={record}>{done?'✅ 기록했어요':'📝 이 수업 기록하기'}</button>
   <p role="status">{done?<>‘{className}’ 기록에 ‘{sportRecordName(sportRecordId(event.id))}’ 한 판을 남겼어요.</>:<>누르면 ‘{className}’ 기록에 한 판이 남아요. 한 수업에 한 번만 세요.</>}</p>
   {done&&<Link to="/class-progress?tab=term">학기 정리 보기</Link>}
+  {done&&<button type="button" onClick={onAgain} data-sport-record-again>다음 시간에 또 했어요 · 새로 기록하기</button>}
   {done&&progressSaveFailed()&&<p className="sports-record-warning" role="alert" data-save-failed>⚠ 이 기기에 저장하지 못했어요(저장 공간이 꽉 찼거나 막혀 있어요). 화면을 닫으면 이 기록이 사라질 수 있어요.</p>}
  </div>;
 }
@@ -140,7 +141,10 @@ function SportLessonBody({event}:{event:SportEvent}){
  const series=useMemo(()=>seriesFromQuery(event.id,query.get('series'),query.get('lesson')),[event.id,query]);
  // 기록할 때 쓰는 이 수업의 판 번호. 같은 날 같은 수업(차시)이면 이어 쓰고, 다른 날 다시 열면 새 수업으로 센다.
  const lessonName=series?`${event.id}/${series.lesson.no}`:event.id,day=localDate();
- const play=useMemo(()=>openedSportPlay(readJsonStorage(RECORDED_KEY,'session'),lessonName,day)??newPlayId(),[lessonName,day]);
+ const opened=useMemo(()=>openedSportPlay(readJsonStorage(RECORDED_KEY,'session'),lessonName,day)??newPlayId(),[lessonName,day]);
+ // 같은 날 같은 종목을 한 번 더 가르쳤으면 선생님이 눌러서 새 판을 연다.
+ const [again,setAgain]=useState<{lesson:string;play:string}|null>(null);
+ const play=again?.lesson===lessonName?again.play:opened,recordAgain=()=>setAgain({lesson:lessonName,play:newPlayId()});
  const saved=useMemo(()=>parseLessonProgress(readJsonStorage(LESSON_KEY,'session'),event.id),[event.id]);
  const [stage,setStage]=useState(saved?.stage??0),[teams,setTeams]=useState(saved?.teams??2),[level,setLevel]=useState<'easy'|'basic'|'hard'>(series?.lesson.level??saved?.level??'basic');
  const [scores,setScores]=useState<Results>(saved?.scores??blankResults()),[awarded,setAwarded]=useState(saved?.awarded??false),[tally,setTally]=useState<MedalTally>(readTally),[round,setRound]=useState(0);
@@ -189,9 +193,9 @@ function SportLessonBody({event}:{event:SportEvent}){
     <button className="primary" disabled={awarded||!ready} onClick={award}>{awarded?'우리 반 메달에 더했어요':'시상하고 우리 반 메달에 더하기'}</button>
     {ready&&<ExportMenu table={():ExportTable=>({title:`${event.name} 경기 결과`,fileBase:`${event.name}_경기결과`,meta:[['종목',`${event.name} · ${event.sub}`],['팀 수',`${teams}팀`],['저장한 때',new Date().toLocaleString('ko-KR')]],headers:['순위','팀','기록','메달'],rows:ranking.map(r=>[r.rank,TEAM_NAMES[r.team],formatResult(event,r.value),r.medal?MEDAL_LABEL[r.medal]:'-'])})}/>}
     <p className="sports-muted">모두가 끝까지 참여한 것에 박수를 보내요. 순위는 오늘 경기의 결과일 뿐이에요.</p>
-    <SportRecord event={event} lesson={lessonName} day={day} play={play}/>
+    <SportRecord event={event} lesson={lessonName} day={day} play={play} onAgain={recordAgain}/>
     <MedalTable tally={tally}/></>}
-   {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><SportRecord event={event} lesson={lessonName} day={day} play={play}/><div className="flagship-row"><Link to="/journey?suggest=sports">원정 지도에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">신체 놀이 찾기</Link></div></>}
+   {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><SportRecord event={event} lesson={lessonName} day={day} play={play} onAgain={recordAgain}/><div className="flagship-row"><Link to="/journey?suggest=sports">원정 지도에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">신체 놀이 찾기</Link></div></>}
   </section>
   <nav className="sports-nav" aria-label="단계 이동"><button disabled={stage===0} onClick={()=>setStage(stage-1)}>← 이전 단계</button><button className="primary" disabled={stage===LESSON_STAGES.length-1} onClick={()=>setStage(stage+1)}>다음 단계 →</button></nav>
  </section></FlowShell>;

@@ -9,9 +9,15 @@ export function sportRecordName(id:string):string|undefined{
  const e=SPORT_BY_ID.get(id.slice(SPORT_RECORD_PREFIX.length));
  return e?`${e.icon} 종목 · ${e.name}`:SPORT_RECORD_DOMAIN;
 }
-/** 이 탭에 남긴 '이미 기록한 수업'이 같은 날 같은 수업이면 그 판 번호. 다른 종목·다른 차시·다른 날이거나 값이 이상하면 null(새 수업). */
+const isPlayId=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=64;
+/** 이 탭에서 오늘 기록한 수업들(수업 이름 → 마지막 판 번호). 다른 날 것이거나 값이 이상하면 버린다. */
+export function recordedToday(raw:unknown,day:string):Record<string,string>{
+ if(!raw||typeof raw!=='object'||(raw as {day?:unknown}).day!==day)return {};
+ const plays=(raw as {plays?:unknown}).plays;
+ return plays&&typeof plays==='object'&&!Array.isArray(plays)?Object.fromEntries(Object.entries(plays).filter((e):e is [string,string]=>isPlayId(e[1]))):{};
+}
+/** 같은 날 같은 수업(차시)을 이미 기록했으면 그 판 번호. 다른 종목을 기록하고 돌아와도 이어진다. 아니면 null(새 수업). */
 export function openedSportPlay(raw:unknown,lesson:string,day:string):string|null{
- if(!raw||typeof raw!=='object')return null;
- const r=raw as {lesson?:unknown;day?:unknown;play?:unknown};
- return r.lesson===lesson&&r.day===day&&typeof r.play==='string'&&r.play.length>0&&r.play.length<=64?r.play:null;
+ const plays=recordedToday(raw,day);
+ return Object.hasOwn(plays,lesson)?plays[lesson]:null;
 }
