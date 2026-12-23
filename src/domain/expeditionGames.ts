@@ -1,5 +1,5 @@
 /** Approved 92 activities from the S/T specification. Eight sensor/camera activities are intentionally absent. */
-import {EXPEDITION_CLARITY,EXPEDITION_EXPRESSION_CLARITY} from './expeditionClarity.js';
+import {EXPEDITION_CAUTION,EXPEDITION_CLARITY,EXPEDITION_EXPRESSION_CLARITY} from './expeditionClarity.js';
 export interface ExpeditionSpec { id:string; spec:string; kind:'A'|'B'; name:string; desc:string; recommendedDevice:'스마트폰'|'태블릿 PC'; family:'expression'|'route'|'rhythm'|'timing'|'equipment'|'cooperation'; players:number; equipment:string[]; space:string; safety:string; alternative:string; rounds:number; bpm?:number; grades?:('1~2학년'|'3~4학년군'|'5~6학년군')[]; minSeconds?:number; expressionSteps?:{title:string;guide:string;seconds:number;tip?:string}[]; }
 const RAW_EXPEDITION_GAMES: ExpeditionSpec[] = [
   {
@@ -1189,8 +1189,7 @@ const RAW_EXPEDITION_GAMES: ExpeditionSpec[] = [
     "family": "expression",
     "players": 4,
     "equipment": [
-      "부드러운 공 또는 콩주머니",
-      "표식"
+      "바닥 테이프 또는 색 표식"
     ],
     "space": "서로 겹치지 않는 2~4개 통로와 기기 거치 공간",
     "safety": "기기는 고정하고 걸어서 이동해요. 통로를 분리하고 공은 얼굴을 향해 던지지 않아요. 통증이 있으면 멈춰요.",
@@ -1987,12 +1986,20 @@ const RAW_EXPEDITION_GAMES: ExpeditionSpec[] = [
     "rounds": 4
   }
 ];
+/** 안전 문장: 공 문구는 준비물에 공이 있는 활동에만 붙이고, 나머지는 그 활동에 필요한 주의 한 줄로 바꾼다. */
+const BALL_SENTENCE='통로를 분리하고 공은 얼굴을 향해 던지지 않아요.';
+function safetyFor(game:ExpeditionSpec):string{
+  const caution=EXPEDITION_CAUTION[game.id];
+  if(!caution&&game.equipment.some(item=>/공/.test(item)))return game.safety;
+  return game.safety.replace(BALL_SENTENCE,`서로 다른 길로 다녀요.${caution?' '+caution:''}`);
+}
 /** 수업용 안내(준비물 수량·선생님 말투 설명·학년·구간 시간)를 덮어쓴 목록. */
 export const EXPEDITION_GAMES: ExpeditionSpec[] = RAW_EXPEDITION_GAMES.map(game=>{
   const c=EXPEDITION_CLARITY[game.id],a=EXPEDITION_EXPRESSION_CLARITY[game.id];
   let next=c?{...game,...c,name:c.name??game.name}:game;
   // 표현(A형) 원정: 학생이 읽는 설명·단계·단계별 꿀팁을 "~해요" 말투로 덮어쓴다.
   if(a)next={...next,name:a.name??next.name,desc:a.desc,players:a.players??next.players,...(a.grades?{grades:a.grades}:{}),expressionSteps:a.steps??next.expressionSteps!.map((step,i)=>({...step,tip:a.tips?.[i]??step.tip}))};
+  next={...next,safety:safetyFor(next)};
   // 어려운 말 '거치'를 쉬운 말로(공간 안내는 준비 화면에 그대로 보여요).
   return next.space.includes('거치')?{...next,space:next.space.replaceAll('기기 거치 공간','기기를 세워 둘 자리').replaceAll('거치','세워 두기')}:next;
 });

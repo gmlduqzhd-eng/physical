@@ -16,6 +16,15 @@ export const LESSON_STAGES=[
 ] as const;
 export type LessonStage=typeof LESSON_STAGES[number]['id'];
 export const parseLessonStage=(raw:string|null):LessonStage|null=>LESSON_STAGES.some(s=>s.id===raw)?raw as LessonStage:null;
+/** 검색칸에 적은 수업 단계 말. 띄어 써도, 비슷한 말('몸풀기'·'마무리운동')이어도 같은 단계로 본다. */
+const STAGE_WORDS:readonly [RegExp,LessonStage][]=[
+ [/(?:^|\s)(?:준비\s*(?:운동|체조)|몸\s*풀기|워밍\s*업)/,'warmup'],[/(?:^|\s)(?:정리\s*(?:운동|체조)|마무리\s*운동|쿨\s*다운)/,'cooldown'],[/(?:^|\s)(?:본\s*(?:활동|운동|게임)|주\s*활동)/,'main'],
+];
+/** 검색어에 수업 단계 말이 있으면 그 단계와 나머지 낱말로 나눈다(예: '준비운동 교실' → warmup + '교실'). */
+export function splitStageQuery(query:string):{stage:LessonStage|null;rest:string}{
+ for(const [re,stage] of STAGE_WORDS)if(re.test(query))return {stage,rest:query.replace(re,' ').replace(/\s+/g,' ').trim()};
+ return {stage:null,rest:query};
+}
 
 /** 몸을 깨우기 좋은 묶음: 반응·민첩, 이동·공간, 체력, 리듬, 균형·협응. 표현 활동(발표·장면 만들기)은 준비운동 후보에서 뺀다. */
 const WARM_GROUPS=new Set(['reaction','moving','fitness','rhythm','balance']);

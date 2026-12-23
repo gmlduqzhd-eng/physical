@@ -264,7 +264,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['⬇️','낮게 톡톡','풍선을 낮게 톡톡 쳐요.','tapLow',20],
    ['⬆️','높게 톡!','풍선을 높이 톡 쳐요.','tossHigh',20],
    ['🤗','꼭 안아요','풍선을 살살 안고 쉬어요.','hugBall',10]),
-  equipment:['풍선 (1명에 1개)'],people:'개인',spaces:INDOOR,subCategory:'조작 움직임',
+  equipment:['풍선 (1명에 1개)'],people:'개인',/* 풍선은 바람에 날아가서 운동장에서는 하지 않는다. */spaces:['교실','체육관'],subCategory:'조작 움직임',
   seated:'앉아서 풍선을 톡톡 쳐요.',easy:'한 번 치고 바로 잡아요.',hard:'앉았다 일어나며 쳐요.',
   safety:['풍선만 보다가 부딪히지 않게 넓게 서요.','터진 풍선 조각은 선생님이 바로 치워요.',BALL_SAFE],question:'풍선을 어떻게 치면 천천히 내려오나요?',skills:['치기','눈으로 따라가기']},
  {id:'low-ball-roll',pack:'ball',prop:'ball',name:'데굴데굴 굴리기',emoji:'🟠',goal:'공을 바닥에 붙여 곧게 굴려요.',

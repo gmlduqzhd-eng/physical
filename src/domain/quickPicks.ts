@@ -6,6 +6,7 @@ import type { GameDef } from './gamesData';
 import { FEATURED_GAMES } from './featuredGames';
 import { FIT_SPACES, activityFit } from './activityFit';
 import { isMovementActivity } from './activityShelves';
+import { activityGroup, type ActivityGroupId } from './activityGroups';
 
 import { QUICK_PICK_COUNT, type QuickSituationId } from './quickSituations';
 export { QUICK_PICK_COUNT, QUICK_SITUATIONS, type QuickSituation, type QuickSituationId } from './quickSituations';
@@ -32,6 +33,10 @@ export function needsNoSetup(game: GameDef): boolean {
 
 /** 정리·이완 활동(몸을 데우거나 힘을 쓰는 날에는 빼요). */
 const COOL_DOWN = /정리|이완/;
+/** 비 오는 날에 빼는 묶음: 숨 고르기·스트레칭(정리·이완), 제자리에서 서서 버티기(균형·협응), 손 씻기·줄 서기 같은 습관 익히기(안전). */
+const QUIET_GROUPS: readonly ActivityGroupId[] = ['calm', 'balance', 'safety'];
+/** 묶음은 체력이지만 가만히 버티는 활동. */
+const HOLD_IDS: readonly string[] = ['plank'];
 /** 몸을 데우는 활동: 체력·심폐·순발력·민첩·이동·술래·체조·에어로빅·치어리딩·왕복 걷기. */
 const WARM_UP = /체력|심폐|순발|민첩|이동|(?<!강강)술래|체조|에어로빅|치어리딩|왕복/;
 /** 서로 알아 가는 활동: 협력·소통·협동·짝·파트너. */
@@ -44,8 +49,8 @@ export function fitsSituation(game: GameDef, id: QuickSituationId): boolean {
   if (id === 'classroom') return fit.spaces.includes(CLASSROOM);
   if (id === 'noprep') return needsNoSetup(game);
   const about = `${game.subCategory} ${game.name}`;
-  // 비 오는 날: 밖에 못 나가 남은 힘을 교실에서 쓰는 날. 교실에서 되는 움직임 활동 가운데 정리·이완과 표현 활동은 빼요.
-  if (id === 'rain') return fit.spaces.includes(CLASSROOM) && isMovementActivity(game) && game.domain !== '표현' && !COOL_DOWN.test(about);
+  // 비 오는 날: 밖에 못 나가 남은 힘을 교실에서 쓰는 날. 교실에서 되는 움직임 활동 가운데 정리·이완, 버티기, 습관 익히기, 표현 활동은 빼요.
+  if (id === 'rain') return fit.spaces.includes(CLASSROOM) && isMovementActivity(game) && game.domain !== '표현' && !COOL_DOWN.test(about) && !QUIET_GROUPS.includes(activityGroup(game).id) && !HOLD_IDS.includes(game.type);
   // 추운 날: 10분 안에 끝나며 심장이 빨리 뛰는 활동(체력·민첩·이동·체조류)으로 몸을 데운다.
   if (id === 'cold') return isMovementActivity(game) && fit.minutes <= 10 && !COOL_DOWN.test(about) && WARM_UP.test(about);
   // 학기 초: 짝과 하거나 서로 말·몸짓을 주고받는 협동 활동으로 서로 알아 간다.
