@@ -82,7 +82,8 @@ async function scene(browser, name, viewport, run) {
       // 전에는 0.2초만 기다려서, 느린 연결에서는 버튼이 아직 없다고 보고 멈췄다.
       const done = p.locator('[data-rain-done]'), next = p.locator('button', { hasText: /다음 단계|오늘 수업 마치기/ }).first();
       for (let i = 0; i < 12; i++) {
-        await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }); if (await done.count()) break;
+        await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }).catch(async () => { throw new Error(`다음 단추가 없어요: ${p.url()} · ${(await p.locator('button:visible, h1:visible').allInnerTexts()).join(' | ').slice(0, 400)}`); });
+        if (await done.count()) break;
         // 단계가 바뀐 직후 0.9초 안의 누름은 앱이 두 번 누름으로 보고 넘기지 않는다. 넘어갔는지 보고, 그대로면 사람처럼 다시 누른다.
         const from = p.url(); await next.click({ timeout: 5000 }).catch(() => {});
         await p.waitForFunction(u => location.href !== u || !!document.querySelector('[data-rain-done]'), from, { timeout: 3000 }).catch(() => {});
@@ -474,8 +475,10 @@ async function scene(browser, name, viewport, run) {
       await run(); await p.waitForTimeout(300); const again = await p.locator('[data-low-again]').boundingBox(); assert.ok(again.y >= 0 && again.y + again.height <= 664, JSON.stringify(again));
       await p.reload({ waitUntil: 'networkidle' }); await p.click('[data-low-start]'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
       await p.goto(base + '/today', { waitUntil: 'networkidle' }); assert.match(await p.locator('.today-clock').innerText(), /2번 했어요/);
-      await p.click('.today-big'); await p.waitForSelector('[data-low-start]'); await p.waitForTimeout(1000); await p.dblclick('.today-bar-next', { delay: 20 }); await p.waitForTimeout(400);
-      assert.equal(await p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index), 1, 'two quick presses are one step');
+      const index = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index);
+      // 그날 첫 놀이의 계획 횟수(2번 또는 3번)에 따라 큰 단추가 '한 번 더'이거나 '다음 단계'이다. 누른 뒤의 단계에서 한 칸만 가는지 본다.
+      await p.click('.today-big'); await p.waitForSelector('[data-low-start]'); await p.waitForTimeout(1000); const from = await index(); await p.dblclick('.today-bar-next', { delay: 20 }); await p.waitForTimeout(400);
+      assert.equal(await index(), from + 1, 'two quick presses are one step');
     });
     await scene(browser, 'low play sitting down: the words never ask for walking or jumping, and freeze comes at once', { width: 1280, height: 800 }, async p => {
       await p.goto(base + '/play/low-animal-freeze', { waitUntil: 'networkidle' }); await p.click('[data-low-seated]'); await p.click('[data-low-start]');
