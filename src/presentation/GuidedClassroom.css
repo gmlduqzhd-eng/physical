@@ -254,3 +254,7 @@
   }
 }
 .guided-activity-trail{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:12px 0;counter-reset:activity}.guided-activity-trail li{counter-increment:activity;padding:6px 12px;border-radius:999px;border:1px solid currentColor;opacity:.7;font-size:14px}.guided-activity-trail li::before{content:counter(activity) ". "}.guided-activity-trail li[aria-current=step]{opacity:1;font-weight:800}
+.guided-classroom .guided-closeout h2+p{margin:0 0 14px}
+.guided-classroom .guided-closeout-activity{margin-top:16px}
+.guided-classroom .guided-closeout-activity h3{margin:0 0 8px;font-size:18px}
+.guided-classroom .guided-closeout>.muted{margin:14px 0 0}

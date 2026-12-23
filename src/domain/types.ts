@@ -33,6 +33,9 @@ export interface GameRoom {
   setup_minutes?: number | null;
   goal_percent?: number;
   started_at: string | null;
+  finished_at?: string | null;
+  /** 게임 점수를 선생님이 확인한 뒤 올리는지. 모르면 undefined. */
+  score_review_enabled?: boolean;
   announcement: string | null;
   active_minigame: any;
   flash_sale?: boolean;

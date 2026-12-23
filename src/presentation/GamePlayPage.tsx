@@ -1,6 +1,6 @@
 import {ActivityNoteToolbar} from './components/ActivityNote';
 import {recordRecentActivity} from '../application/recentActivities';
-import {ActivityPauseBoundary} from '../application/ActivityPauseContext';
+import {ActivityPauseBoundary,pauseNotice} from '../application/ActivityPauseContext';
 import {classroomResultMessage} from '../domain/fourthGameRules';
 import {studentResultMessage} from '../domain/studentResultMessage';
 import {StartLabel} from './components/StartLabel';
@@ -201,6 +201,9 @@ const GamePlaySession = () => {
   const missionId = soloMode ? null : searchParams.get('mission');
   const guidedMode = hasBattle && !!missionId;
   const classroomActivity=useClassroomActivityStatus(hasBattle?battleRoomId:null);
+  const pause=pauseNotice(classroomActivity.status,`/mobile/${battleRoomId}/${battleGroupId}`,guidedMode);
+  // 잠깐 기다리는 동안에는 위쪽 나가기 단추도 쉬게 한다(누르면 하던 놀이가 사라진다). 연결이 끊긴 때에는 나갈 길을 남긴다.
+  const holdExit=classroomActivity.paused&&!pause.link&&!['checking','unavailable'].includes(classroomActivity.status);
   const variantId=searchParams.get('variant');
   useEffect(()=>{if(!soloMode&&!hasBattle)recordRecentActivity(gameType);},[gameType,soloMode,hasBattle]); // 홈의 '지난번에 한 활동'
   const selectedVariant=useMemo(()=>variantsFor(gameType||'').find(v=>v.id===variantId),[gameType,variantId]);
@@ -357,8 +360,8 @@ const GamePlaySession = () => {
     setLastEarnedScore(earned);
     setFinishedAt(Date.now());
     setGameFinished(true);
-    // 혼자 해 보기는 반 기록(학기 정리·반 원정 지도·이번 주 판 수)에 넣지 않는다. 이름 없는 활동 판 수만 센다.
-    if(gameType){if(soloMode)countActivityPlay(gameType);else recordPlay(gameType,Date.now(),openPlayId(gameType)??sessionPlayId);}
+    // 혼자 해 보기와 수업방 학생 폰은 반 기록(학기 정리·반 원정 지도·이번 주 판 수)에 넣지 않는다(수업방은 선생님 마무리 화면이 남긴다). 이름 없는 활동 판 수만 센다.
+    if(gameType){if(soloMode||hasBattle)countActivityPlay(gameType);else recordPlay(gameType,Date.now(),openPlayId(gameType)??sessionPlayId);}
     if (guidedMode&&canReportCompletion(details)) {
       enqueueGuidedCompletion();
     }
@@ -492,8 +495,8 @@ const GamePlaySession = () => {
 
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
-      <div className="game-utilities-bar">{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><span>{returnLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
-      <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...(classroomActivity.status==='event'?guidedMode?{detail:'잠시 기다려요. 이벤트가 끝나면 남은 부분부터 이어가요.'}:{detail:'참여 화면에서 모둠과 함께해요.',href:`/mobile/${battleRoomId}/${battleGroupId}`}:{})}>
+      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><span>{returnLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
+      <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
       {!hasStarted && !gameFinished && (
@@ -573,7 +576,7 @@ const GamePlaySession = () => {
         <div className="game-result-overlay fixed inset-0 z-[10001] bg-black/80 backdrop-blur-md flex flex-col items-center overflow-y-auto p-4 font-sans animate-in fade-in duration-200">
           <div className="game-result-card bg-slate-900/95 border border-slate-700 rounded-3xl p-5 my-auto shrink-0 max-w-sm w-full flex flex-col items-center shadow-2xl">
             {/* 학생 폰(수업방)에서는 교육과정 코드 칩을 숨기고 '선생님용 설명'에 둔다. */}
-            {!hasBattle&&<div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-stone-100 mb-4">
+            {!hasBattle&&<div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 mb-4">
               {gameInfo.code!=='연계 확인 필요'&&<><span>{gameInfo.code}</span><span className="text-slate-500">|</span></>}<span className="text-slate-300">{gameInfo.target}</span>
             </div>}
             <span className="text-6xl mb-3">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span>
@@ -594,12 +597,12 @@ const GamePlaySession = () => {
               </div>
             )}
             {guidedMode && !quietResult && resultDetails?.completion!=='partial' && guidedSubmission.error && (
-              <div role="status" className="mb-4 text-center text-sm text-stone-100">
+              <div role="status" className="mb-4 text-center text-sm text-slate-200">
                 <p>{guidedSubmission.error}</p>
-                {!guidedSubmission.receipt?.completed && <button className="mt-2 rounded-lg border border-stone-100 px-3 py-2" onClick={guidedSubmission.retry}>지금 다시 보내기</button>}
+                {!guidedSubmission.receipt?.completed && <button className="mt-2 min-h-11 rounded-lg border border-slate-600 px-3 py-2" onClick={guidedSubmission.retry}>지금 다시 보내기</button>}
               </div>
             )}
-            {guidedMode && !quietResult && resultDetails?.completion!=='partial' && <fieldset className="w-full rounded-2xl bg-slate-800/70 border border-slate-700 p-4 mb-4"><legend className="px-2 text-sm font-bold text-white">오늘 잘한 움직임 하나</legend><div className="grid gap-2">{GUIDED_REFLECTIONS.map(choice => <button key={choice.value} type="button" aria-pressed={guidedSubmission.receipt?.reflection === choice.value} onClick={() => guidedSubmission.chooseReflection(choice.value)} className={`rounded-xl border px-3 py-3 text-sm text-left ${guidedSubmission.receipt?.reflection === choice.value ? 'border-stone-100 bg-stone-800 text-white' : 'border-slate-600 text-slate-200'}`}>{choice.label}</button>)}</div><p role="status" className={`mt-2 ${guidedSubmission.receipt?.saved ? 'text-lg font-black text-emerald-300' : 'text-base text-stone-100'}`}>{guidedSubmission.receipt?.reflection ? guidedSubmission.receipt.saved ? <><span aria-hidden="true">✅ </span><span>선생님 화면에 저장했어요.</span></> : '선택을 저장하고 있어요.' : '한 가지만 골라요.'}</p></fieldset>}
+            {guidedMode && !quietResult && resultDetails?.completion!=='partial' && <fieldset className="w-full rounded-2xl bg-slate-800/70 border border-slate-700 p-4 mb-4"><legend className="px-2 text-sm font-bold text-white">오늘 잘한 움직임 하나</legend><div className="grid gap-2">{GUIDED_REFLECTIONS.map(choice => <button key={choice.value} type="button" aria-pressed={guidedSubmission.receipt?.reflection === choice.value} onClick={() => guidedSubmission.chooseReflection(choice.value)} className={`rounded-xl border px-3 py-3 text-sm text-left ${guidedSubmission.receipt?.reflection === choice.value ? 'border-[color:var(--forest-action)] bg-stone-800 font-bold text-white ring-2 ring-[color:var(--forest-action)]' : 'border-slate-600 text-slate-200'}`}>{choice.label}</button>)}</div><p role="status" className={`mt-2 ${guidedSubmission.receipt?.saved ? 'text-lg font-black text-emerald-300' : 'text-base text-slate-200'}`}>{guidedSubmission.receipt?.reflection ? guidedSubmission.receipt.saved ? <><span aria-hidden="true">✅ </span><span>선생님 화면에 저장했어요.</span></> : '선택을 저장하고 있어요.' : '한 가지만 골라요.'}</p></fieldset>}
             {hasBattle ? <details className="student-result-teacher-note w-full mb-4 rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"><summary className="cursor-pointer font-bold">선생님용 설명</summary><p className="mt-2">{classroomResultMessage({quiet:quietResult,partial:resultDetails?.completion==='partial',queue:queueLength,online:isOnline,warning:syncWarning??'',score:classroomResultScore(lastEarnedScore,resultDetails)})}</p><p className="mt-2">{gameInfo.code!=='연계 확인 필요'&&<>{gameInfo.code} · </>}{gameInfo.target}</p><p className="mt-2 leading-relaxed">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요(자동 체력 측정 아님). 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p></details> : stampPlay ? <LowStampBoard since={finishedAt}/> : <>{!soloMode&&<p className="text-sm leading-relaxed mb-4">이 점수는 이 활동의 참여·감상·화면 규칙 기록이에요. 게임마다 기준이 달라 서로 다른 게임의 점수를 체력이나 운동 능력 순위로 비교하지 않아요.</p>}<div className="result-score w-full bg-slate-800 rounded-2xl p-5 mb-3 flex flex-col items-center border border-slate-700">
               <span className="text-slate-400 text-sm font-bold mb-1">{soloMode?'이번 점수':'참여·감상·화면 규칙 점수 · 자동 체력 측정 아님'}</span>
               <span className={`result-score-value text-5xl font-black font-mono ${lastEarnedScore > 0 ? 'text-stone-50' : lastEarnedScore < 0 ? 'text-red-500' : 'text-slate-500'}`}>
@@ -611,8 +614,8 @@ const GamePlaySession = () => {
               <div className="flex items-center gap-2 text-yellow-500"><Trophy className="w-4 h-4" /><span className="text-sm font-bold">{gameType==='rolling-curling'?'참여 확인 점수':'최고 기록'}</span></div>
               <span className="text-yellow-400 font-black">{bestScore}점</span>
             </div>}
-            {/* 결과 → 반응(👍/👎) → 다음 순서(대표 게임 결과 발표와 같게). 힘든 정도·쿨다운·자세한 결과는 그 아래에 둔다. */}
-            {gameType&&!soloMode&&<ClassFeedbackSlot gameId={gameType} playId={sessionPlayId}/>}
+            {/* 결과 → 반응(👍/👎, 선생님 질문이라 학생 폰에는 없다) → 다음 순서(대표 게임 결과 발표와 같게). 힘든 정도·쿨다운·자세한 결과는 그 아래에 둔다. */}
+            {gameType&&!soloMode&&!hasBattle&&<ClassFeedbackSlot gameId={gameType} playId={sessionPlayId}/>}
             {lastEarnedScore > 300 && (
               <div className="w-full bg-orange-950/50 border border-orange-500/30 rounded-xl px-4 py-2.5 mb-4 text-center">
                 <p className="text-sm font-bold text-orange-300">💪 훌륭해요! 다음에는 자신의 기록을 넘어 보세요!</p>
@@ -657,12 +660,12 @@ const GamePlaySession = () => {
                     }`}
                   >
                     <span className={`text-2xl transition-transform ${rpeSelected === value ? 'scale-125' : ''}`}>{emoji}</span>
-                    <span className={`text-sm font-bold ${rpeSelected === value ? 'text-stone-100' : 'text-slate-300'}`}>{label}</span>
+                    <span className={`text-sm font-bold ${rpeSelected === value ? 'text-slate-200' : 'text-slate-300'}`}>{label}</span>
                   </button>
                 ))}
               </div>
               {rpeSelected && (
-                <p className="text-center text-sm text-stone-100 font-bold mt-2 animate-in fade-in duration-200">
+                <p className="text-center text-sm text-slate-200 font-bold mt-2 animate-in fade-in duration-200">
                   ✅ 자각도 {rpeSelected}/5 기록 완료!
                 </p>
               )}
