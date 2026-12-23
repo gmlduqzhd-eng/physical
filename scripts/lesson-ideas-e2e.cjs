@@ -504,12 +504,13 @@ async function scene(browser, name, viewport, run) {
         const read = () => p.locator('.today-stages .today-stage-text').allInnerTexts(); const titles = await read(); assert.ok(titles.length >= 3, titles.join('|'));
         for (const title of titles.filter(t => !/^돌아보기/.test(t)).map(t => t.split(' · ').slice(1).join(' · ').replace(/^[^가-힣A-Za-z0-9]+/, '').trim())) assert.ok(title && card.includes(title), `${title} is on the card: ${card}`);
         await p.reload({ waitUntil: 'networkidle' }); assert.deepEqual(await read(), titles);
-        await p.getByRole('button', { name: /다른 활동으로/ }).click(); assert.equal(await p.locator('[data-planned-lesson]').count(), 0); assert.equal(new URL(p.url()).search, '');
+        await p.getByRole('button', { name: /다른 활동으로/ }).click(); await p.locator('[data-planned-lesson]').waitFor({ state: 'detached' }); // 주소가 바뀐 뒤에 다시 그려진다
+        assert.equal(new URL(p.url()).search, '');
       });
     }
     for (const [width, height] of [[1280, 800], [1366, 650], [1920, 1080]]) {
       await scene(browser, `scores at ${width}x${height}: clock and every +1 are in the first screen`, { width, height }, async p => {
-        const inside = async sel => { const r = await p.evaluate(q => { scrollTo(0, 0); return [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect().bottom); }, sel); assert.ok(r.length && r.every(b => b <= height + 1), `${sel} ${r}`); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); };
+        const inside = async sel => { for (const one of sel.split(', ')) await p.locator(one).first().waitFor(); const r = await p.evaluate(q => { scrollTo(0, 0); return [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect().bottom); }, sel); assert.ok(r.length && r.every(b => b <= height + 1), `${sel} ${r}`); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); };
         await p.goto(base + '/sports/baseball', { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(3).locator('button').click();
         for (const n of ['2', '4']) { await p.getByLabel('팀 수').selectOption(n); await inside('.sports-match .sports-team button, .sports-match .sports-timer > strong'); }
         await p.goto(base + '/hub/screen/zigzag', { waitUntil: 'networkidle' }); await inside('.class-screen-team button.primary, .class-screen-clock');
@@ -521,10 +522,10 @@ async function scene(browser, name, viewport, run) {
       const plays = () => p.evaluate(() => (JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{}').plays || []).map(x => x.id));
       await p.goto(base + '/sports/basketball', { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(4).locator('button').click(); assert.deepEqual(await plays(), []);
       await p.locator('[data-sport-record] button').dblclick(); await p.waitForSelector('[data-sport-record="done"]'); assert.deepEqual(await plays(), ['sport:basketball']);
-      await p.reload({ waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(5).locator('button').click(); assert.equal(await p.locator('[data-sport-record="done"]').count(), 1);
+      await p.reload({ waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(5).locator('button').click(); await p.waitForSelector('[data-sport-record="done"]');
       // 다른 종목을 기록하고 돌아와도 기록한 것으로 남고, 같은 날 또 가르친 수업은 눌러서 새로 남긴다.
       const last = async id => { await p.goto(base + '/sports/' + id, { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(5).locator('button').click(); };
-      await last('soccer'); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); await last('basketball'); assert.equal(await p.locator('[data-sport-record="done"]').count(), 1);
+      await last('soccer'); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); await last('basketball'); await p.waitForSelector('[data-sport-record="done"]');
       await p.locator('[data-sport-record-again]').click(); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); assert.deepEqual(await plays(), ['sport:basketball', 'sport:soccer', 'sport:basketball']);
       await p.goto(base + '/class-progress?tab=term', { waitUntil: 'networkidle' }); assert.match(await p.locator('main').innerText(), /종목 · 농구/); assert.doesNotMatch(await p.locator('main').innerText(), /sport:/);
       await p.goto(base + '/class-progress?tab=map', { waitUntil: 'networkidle' }); await p.locator('[data-steps-hint] a').click(); await p.waitForURL(/journey/); await p.waitForSelector('.journey-status'); assert.match(await p.locator('h1').innerText(), /우리 반 원정 지도/);
