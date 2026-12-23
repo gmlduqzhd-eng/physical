@@ -30,5 +30,5 @@ test('series progress travels in the backup; old files still load; empty progres
   assert.doesNotMatch(backupSummary(old), /연속 차시/);
   const store = read('src/application/classBackupStore.ts');
   assert.match(store, /series:readJson\(classStorageKey\(SERIES,id\)\)/);
-  assert.match(store, /else window\.localStorage\.removeItem\(classStorageKey\(SERIES,id\)\)/, 'an old file clears stale progress');
+  assert.match(store, /put\(classStorageKey\(SERIES,id\),Object\.keys\(d\.series\)\.length\?d\.series:undefined\)/, 'an old file clears stale progress');
 });

@@ -1,0 +1,5 @@
+/* 저장하지 못했을 때의 알림. 색·글씨는 공용 토큰, 단추 44px 이상(화면별 button 규칙에 밀리지 않게 속성 선택자). */
+.save-failed{flex:1 1 100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0;padding:10px 14px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-danger);background:var(--ui-paper);color:var(--ui-ink);font-size:15px;font-weight:700;line-height:1.5;text-align:left}
+.save-failed[data-save-failed]>p{flex:1 1 14rem;margin:0;color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+.save-failed[data-save-failed]>button{min-height:44px;min-width:44px;padding:6px 16px;border-radius:999px;border:2px solid var(--ui-action);background:var(--ui-paper);color:var(--ui-ink);font-size:15px;font-weight:800;cursor:pointer}
+.save-failed[data-save-failed]>button:hover,.save-failed[data-save-failed]>button:focus-visible{background:var(--ui-action);color:var(--ui-on-action)}

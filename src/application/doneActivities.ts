@@ -60,5 +60,5 @@ export function useDoneActivities(){
   writeStorage(classKey(DONE_KEY),JSON.stringify(next));setMarks(next);
   try{window.dispatchEvent(new Event(EVENT));}catch{/* 서버 렌더링 등 */}
  },[played,done]);
- return {isDone,toggleDone,doneCount:done.size};
+ return {isDone,toggleDone,doneCount:done.size,doneKey:classKey(DONE_KEY)};
 }

@@ -8,7 +8,9 @@ import {BREATH_SECONDS,SOLO_COOLDOWN,SOLO_WARMUP,courseMission,courseSeconds,lev
 import {SOLO_FEEL_TEXT,SOLO_LEVEL_TEXT,finishCourse,localDay,nextLevelLine,stampedOn,type SoloFeel,type SoloLevel} from '../domain/soloStamps';
 import {useTvVoice} from '../application/useTvVoice';
 import {sfxEarcon,unlockAudio} from '../application/soundEffects';
-import {clearSoloLog,readCourseProgress,readSoloLog,writeCourseProgress,writeSoloLog,type CourseStep} from '../application/soloStampsStore';
+import {SaveFailed} from './components/SaveFailed';
+import {useStorageWatch} from '../application/storageSync';
+import {SOLO_LOG_KEY,clearSoloLog,readCourseProgress,readSoloLog,writeCourseProgress,writeSoloLog,type CourseStep} from '../application/soloStampsStore';
 import './SoloToday.css';
 
 const STEP_LIST:{id:CourseStep;label:string}[]=[
@@ -75,6 +77,7 @@ export function SoloToday(){
  const mission=useMemo(()=>courseMission(day,from),[day,from]);
  const play=mission.play;
  const [log,setLog]=useState(readSoloLog);
+ useStorageWatch(SOLO_LOG_KEY,()=>setLog(readSoloLog()));
  const [progress,setProgress]=useState(()=>readCourseProgress(day,play.id));
  const [result,setResult]=useState<{before:SoloLevel;after:SoloLevel;newStamp:boolean}|null>(null);
  const step=progress.step;
@@ -144,6 +147,7 @@ export function SoloToday(){
    </section>}
 
    {step!=='done'&&<SoloStampCard log={log} compact/>}
+   <SaveFailed keys={[SOLO_LOG_KEY]} what="도장을">이 창을 닫으면 오늘 도장이 사라질 수 있어요.</SaveFailed>
    <div className="solo-privacy"><p>도장은 이름 없이 이 기기에만 남아요. 학교에서 여럿이 쓰는 기기라면 다 한 뒤 도장을 지워요.</p><button type="button" className="solo-ghost" onClick={clear} data-solo-clear>도장 지우기</button></div>
   </section>
  </FlowShell>;

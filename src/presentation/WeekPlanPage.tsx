@@ -9,13 +9,14 @@ import {loadTodaySettings,saveTodaySettings} from '../application/todayLessonPre
 import {currentClass} from '../domain/classRoster';
 import {TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,STAGE_LABEL,MAIN_KIND,mainOf,parseTodaySettings,planGear,stagePlanText,type TodaySettings} from '../domain/todayLesson';
 import {DEFAULT_WEEK_LESSONS,WEEK_LESSONS,buildWeekPlan,isShortPlan,lessonNote,lessonPath,lessonsDone,parsePinnedWeek,pinWeek,pinnedPlan,weekHeaders,weekKeyOf,weekRows,type PinnedWeek,type WeekLesson,type WeekLessons} from '../domain/weekPlan';
-import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
+import {isUnsaved,readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
 import {classStorageKey} from '../domain/classRoster';
 import type {ExportTable} from '../application/documentExport';
 import './TodayLesson.css';
 import './WeekPlanPage.css';
 import {OfflineReady} from './components/OfflineReady';
+import {SaveFailed} from './components/SaveFailed';
 import {CloudSyncPrompt} from './components/CloudSyncPrompt';
 import {SportSeriesCard} from './components/SportSeriesCard';
 
@@ -58,7 +59,8 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
    <p className="week-lead">{short?'1~2학년은 짧은 놀이를 이어 해요. 차시마다 되도록 다른 놀이가 나오고, 👍가 많았던 놀이와 아직 안 해 본 놀이를 먼저 골라요.':'본게임은 우리 반 반응을 보고 골라요. 👍가 많았던 활동과 아직 안 해 본 활동이 먼저 나와요. 공·도구 활동이 있는 차시에는 챙길 것을 함께 적어요.'}</p>
    <ClassSwitcher manage={false}/>
    <CloudSyncPrompt/>
-   {pin?<p className="week-pinned" role="status" data-week-pinned>📌 이번 주 계획을 정해 두었어요. 수업을 하고 반응을 남겨도 순서는 그대로예요. 마친 차시는 {done.filter(Boolean).length} / {plan.lessons.length}</p>:<>
+   {pin&&<SaveFailed keys={[pinKey]} what="이번 주 계획을">이 창을 닫으면 정한 순서가 사라져요. 아래 ‘인쇄하기’로 남겨 두거나 다시 저장해 주세요.</SaveFailed>}
+   {pin?<p className="week-pinned" role="status" data-week-pinned>{isUnsaved(pinKey)?'':'📌 이번 주 계획을 정해 두었어요. 수업을 하고 반응을 남겨도 순서는 그대로예요. '}마친 차시는 {done.filter(Boolean).length} / {plan.lessons.length}</p>:<>
    <div className="today-quick" role="group" aria-label="학년과 장소">
     <div className="today-choice" role="group" aria-label="학년">{TODAY_GRADES.map(g=><button key={g.id} type="button" aria-pressed={settings.grade===g.id} onClick={()=>set('grade',g.id)}>{g.label}</button>)}</div>
     <div className="today-choice" role="group" aria-label="어디서">{TODAY_SPACES.map(s=><button key={s} type="button" aria-pressed={settings.space===s} onClick={()=>set('space',s)}>{s}</button>)}</div>

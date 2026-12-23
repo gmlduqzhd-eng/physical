@@ -67,7 +67,10 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
       assert.equal(await p.locator('[data-class-select] option').count(), 1);
       await openPanel(p); await p.setInputFiles('[data-class-file]', file);
       await p.waitForSelector('[data-class-restore-yes]');
-      assert.match(await p.textContent('.class-switcher-confirm'), /우리 반: 0판 · 도장 1개 \/ 6학년 1반: 0판 · 도장 2개/);
+      // 지금 기록과 가져올 기록을 나란히 견준 표가 다 채워진 뒤에 확인한다.
+      await p.waitForSelector('[data-restore-compare]');
+      assert.deepEqual(await p.$$eval('[data-restore-compare] tbody tr', trs => trs.map(tr => [...tr.children].map(td => td.textContent))),
+        [['우리 반', '0판 · 도장 0개', '0판 · 도장 1개'], ['6학년 1반', '이 기기에 없어요', '0판 · 도장 2개']]);
       await p.click('[data-class-restore-yes]');
       await p.waitForFunction(() => document.querySelector('h1').textContent === '6학년 1반 원정 지도');
       assert.match(await p.textContent('.journey-status'), /도장 2 \/ 28/);
