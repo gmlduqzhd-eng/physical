@@ -1,6 +1,6 @@
 import {MAP_TILES,mapView,type ClassProgress,type MapView} from './classProgress';
 
-/** 수업 끝 화면의 '지도 칸이 열렸어요' 장면에 쓸 값. */
+/** 수업 끝 화면의 '활동 발자국이 찼어요' 장면에 쓸 값. */
 export interface LessonMapMoment {
  /** 이번 수업에서 기록한 판 수(= 새로 연 칸 수). */ gained:number;
  /** 화면에 그릴 지도. 이번 수업으로 한 바퀴를 딱 채웠으면 빈 새 지도 대신 가득 찬 지도를 보여 준다. */ view:MapView;
@@ -22,13 +22,13 @@ export function lessonMapMoment(p:ClassProgress,since:number,until:number):Lesso
   const last=tiles[MAP_TILES-1];
   const view:MapView={...now,opened:MAP_TILES,tiles,current:{name:last.region,icon:last.icon},nextRegion:null};
   const fresh=Array.from({length:Math.min(gained,MAP_TILES)},(_,i)=>MAP_TILES-Math.min(gained,MAP_TILES)+i);
-  return {gained,view,fresh,wrapped,full:true,line:'지도를 한 바퀴 다 채웠어요!'};
+  return {gained,view,fresh,wrapped,full:true,line:`활동 발자국 ${MAP_TILES}칸을 다 채웠어요!`};
  }
  const from=wrapped?0:now.opened-gained;
  const fresh=Array.from({length:Math.max(0,now.opened-from)},(_,i)=>from+i);
  const line=wrapped
-  ?`지도를 한 바퀴 다 돌았어요! 새 지도 ${now.opened}/${MAP_TILES}칸`
-  :`지도 칸이 ${gained}칸 열렸어요!`;
+  ?`활동 발자국을 한 바퀴 다 돌았어요! 새 발자국 ${now.opened}/${MAP_TILES}칸`
+  :`활동 발자국이 ${gained}칸 찼어요!`;
  return {gained,view:now,fresh,wrapped,full:false,line};
 }
 

@@ -405,7 +405,7 @@ export function ClassTools(){
    <nav className="tools-records" aria-label="우리 반 기록" data-tools-records>
     <Link to="/class-progress"><strong>👍 우리 반 반응</strong><span>반 관리 · 기록 보관</span></Link>
     <Link to="/class-progress?tab=term"><strong>📄 학기 정리</strong><span>한 장으로 인쇄·내보내기</span></Link>
-    <Link to="/journey"><strong>🗺 원정 지도</strong><span>수업마다 도장 찍기</span></Link>
+    <Link to="/journey"><strong>🗺 우리 반 원정 지도</strong><span>선생님이 직접 도장 찍기</span></Link>
     <Link to="/week"><strong>📅 여러 차시 계획</strong><span>반응을 보고 한 번에 짜기</span></Link>
    </nav>
    {TOOL_GROUPS.map(g=><section key={g.id} className="tools-group" aria-labelledby={`tools-group-${g.id}`} data-tools-group={g.id}>

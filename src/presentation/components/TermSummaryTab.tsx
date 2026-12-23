@@ -7,14 +7,16 @@ import {readJsonStorage} from '../../application/browserStorage';
 import {classStorageKey} from '../../domain/classRoster';
 import {parseJourney} from '../../domain/classJourney';
 import {GAMES} from '../../domain/gamesData';
+import {isSportRecord} from '../../domain/classProgress';
+import {SPORT_RECORD_DOMAIN,sportRecordName} from '../../domain/classProgressSport';
 import {TERM_HEADERS,buildTermSummary,sampleTermData,termMeta,termRows} from '../../domain/termSummary';
 import type {ExportTable} from '../../application/documentExport';
 import {readSeries} from '../../application/sportSeriesStore';
 import {seriesStatus,seriesStatusText} from '../../domain/sportSeries';
 
 const BY_ID=new Map(GAMES.map(g=>[g.type,g]));
-const nameOf=(id:string)=>{const g=BY_ID.get(id);return g?`${g.emoji??''} ${g.name}`.trim():id;};
-const domainOf=(id:string)=>BY_ID.get(id)?.domain;
+const nameOf=(id:string)=>{const g=BY_ID.get(id);return g?`${g.emoji??''} ${g.name}`.trim():sportRecordName(id)??id;};
+const domainOf=(id:string)=>BY_ID.get(id)?.domain??(isSportRecord(id)?SPORT_RECORD_DOMAIN:undefined);
 
 /**
  * 학기 정리 한 장: 이 반이 한 활동·영역별 판 수·반응이 좋았던 활동·원정 지도 도장.
@@ -39,7 +41,7 @@ export function TermSummaryTab({className:realName}:{className:string}){
   {sample
    ?<p className="cp-sample" role="note" data-term-sample>👀 <b>예시 화면이에요.</b> 실제 기록이 아니에요. 한 학기 동안 TV로 수업하고 끝에 👍·👎를 남기면 이런 한 장이 돼요. <button type="button" className="cp-share-btn" onClick={()=>setParams({tab:'term'},{replace:true})} data-term-sample-close>우리 반 기록 보기</button></p>
    :<p className="cp-hint">‘{className}’이 TV로 한 수업 기록을 한 장으로 모아요. 인쇄하거나 파일로 받아 평가·학부모 안내 자료에 써요. 학생 개인 기록은 없어요.</p>}
-  {empty?<div role="status" className="cp-empty"><p>아직 기록이 없어요. 게임을 마치면 판 수가 쌓이고, 끝 화면에서 👍/👎를 남기면 반응이 모여요.</p><button type="button" className="cp-share-btn" onClick={()=>setParams({tab:'term',sample:'1'},{replace:true})} data-term-sample-open>👀 기록이 쌓이면 어떻게 되는지 예시 보기</button></div>:<>
+  {empty?<div role="status" className="cp-empty"><p>아직 기록이 없어요. 게임을 마치면 판 수가 쌓이고, 끝 화면에서 👍/👎를 남기면 반응이 모여요. 종목 교실은 시상·돌아보기 단계에서 ‘이 수업 기록하기’를 눌러요.</p><button type="button" className="cp-share-btn" onClick={()=>setParams({tab:'term',sample:'1'},{replace:true})} data-term-sample-open>👀 기록이 쌓이면 어떻게 되는지 예시 보기</button></div>:<>
    <dl className="cp-term-facts">
     <div><dt>기간</dt><dd>{summary.from?`${summary.from} ~ ${summary.to}`:'-'}</dd></div>
     <div><dt>수업한 날</dt><dd data-term-days>{summary.days}일</dd></div>

@@ -101,3 +101,5 @@ html .class-progress .cp-tabs button:not([aria-current]){background:transparent}
 .class-progress>.eyebrow+h1{margin-top:0}
 .cp-empty p{margin:0 0 10px}
 .cp-sample{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--ui-signal);background:var(--ui-tint);color:var(--ui-ink);line-height:1.55}
+/* 활동 발자국 안내 줄: 도장 지도로 가는 링크가 글과 구분되게 한다. */
+.class-progress [data-steps-hint]{margin:0 0 6px}.class-progress [data-steps-hint] a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline}

@@ -1,8 +1,15 @@
 /**
- * 우리 반 반응(👍/👎)과 반 원정 지도. 화면·저장소와 상관없는 순수 함수만 둔다.
+ * 우리 반 반응(👍/👎)과 활동 발자국(활동을 기록하면 저절로 차는 30칸). 화면·저장소와 상관없는 순수 함수만 둔다.
  * 기록은 이 기기의 localStorage에만 남는다(학생 이름 없이 활동 id와 시각만).
  */
 export type Vote='up'|'down';
+/**
+ * 종목 교실 수업의 기록 번호('sport:basketball'). 놀이 번호와 겹치지 않게 앞에 'sport:'를 붙인다.
+ * 저장 모양은 놀이 판과 같아서 예전 화면·보관 파일도 그대로 읽는다. 이름은 classProgressSport.ts에서 찾는다.
+ */
+export const SPORT_RECORD_PREFIX='sport:';
+export const sportRecordId=(sportId:string)=>`${SPORT_RECORD_PREFIX}${sportId}`;
+export const isSportRecord=(id:string)=>id.startsWith(SPORT_RECORD_PREFIX);
 /**
  * play: 한 판을 가리키는 id(게임을 시작할 때 만든다). 반응은 이 id로 판에 붙는다.
  * 예전 기록에는 play가 없을 수 있다(그때는 시각으로 판을 가른다).
@@ -164,9 +171,9 @@ export const SUGGESTION_RULES={
 export function archiveCandidates(rows:ReactionRow[],isFeatured:(id:string)=>boolean):ReactionRow[]{
  return rows.filter(r=>isFeatured(r.id)&&r.plays>=MIN_PLAYS_FOR_SUGGESTION&&r.down>=MIN_DOWN_FOR_ARCHIVE&&r.ratio!==null&&r.ratio<ARCHIVE_RATIO);
 }
-/** 대표로 올릴 후보: 보관함 활동 중 충분히 해 봤고 👍가 분명한 것. */
+/** 대표로 올릴 후보: 보관함 활동 중 충분히 해 봤고 👍가 분명한 것. 종목 교실 기록은 추천 활동으로 올릴 수 없어 뺀다. */
 export function featuredCandidates(rows:ReactionRow[],isFeatured:(id:string)=>boolean):ReactionRow[]{
- return rows.filter(r=>!isFeatured(r.id)&&r.plays>=MIN_PLAYS_FOR_SUGGESTION&&r.up>=MIN_UP_FOR_FEATURED&&r.ratio!==null&&r.ratio>=FEATURED_RATIO);
+ return rows.filter(r=>!isFeatured(r.id)&&!isSportRecord(r.id)&&r.plays>=MIN_PLAYS_FOR_SUGGESTION&&r.up>=MIN_UP_FOR_FEATURED&&r.ratio!==null&&r.ratio>=FEATURED_RATIO);
 }
 
 export const MAP_TILES=30;
@@ -194,7 +201,7 @@ export function weekCompare(p:ClassProgress,now:number):WeekCompare{
 }
 
 export interface ClassBadge {id:string;icon:string;name:string;desc:string;earned:boolean}
-const PLAY_MILESTONES:[number,string,string][]=[[1,'🌱','첫 걸음'],[5,'🥾','꾸준한 탐험대'],[10,'🧭','길잡이 반'],[20,'⛰️','언덕을 넘은 반'],[30,'🏰','지도 완성'],[50,'🌟','전설의 원정대']];
+const PLAY_MILESTONES:[number,string,string][]=[[1,'🌱','첫 걸음'],[5,'🥾','꾸준한 탐험대'],[10,'🧭','길잡이 반'],[20,'⛰️','언덕을 넘은 반'],[30,'🏰','발자국 완성'],[50,'🌟','전설의 원정대']];
 const VARIETY_MILESTONES:[number,string,string][]=[[5,'🎨','다섯 가지 놀이'],[10,'🌈','열 가지 놀이']];
 export function classBadges(p:ClassProgress):ClassBadge[]{
  const total=totalPlays(p),distinct=new Set(p.plays.map(x=>x.id)).size;
