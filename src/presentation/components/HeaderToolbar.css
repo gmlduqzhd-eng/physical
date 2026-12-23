@@ -64,6 +64,18 @@ html[data-design=forest] body .icon-toolbar .settings-trigger:is([data-display=o
   html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student)>.icon-toolbar-action { margin:0; }
   html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.icon-toolbar-action):has(>span) { width:auto; min-width:48px; max-width:96px; min-height:52px; padding:4px 6px; }
 }
+/* 뒤로 가기 이름: 좁은 휴대폰(430px 이하)에서는 짧은 이름('저학년 놀이터' → '놀이터')만 보인다. 전체 이름은 화면 낭독기에 그대로 읽힌다. */
+.back-label-short { display:none; }
+@media(min-width:341px) and (max-width:380px) {
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.icon-toolbar-action):has(>span) { padding-inline:4px; }
+}
+@media(max-width:430px) {
+  .icon-toolbar:not(.icon-toolbar-student) .back-label-full { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .icon-toolbar:not(.icon-toolbar-student) .back-label-short { display:inline; }
+}
+@media(min-width:431px) and (max-width:760px) {
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student)>.icon-toolbar-action:has(>.back-label) { max-width:150px; }
+}
 /* 로고 글자는 한 줄에 들어가지 않는 폭에서만 그림(물방울)만 보인다. 링크 이름은 화면 낭독기에 그대로 읽힌다. */
 @media(min-width:341px) and (max-width:560px) {
   html[data-design=forest] body :is(header,.hub-header-row):has(>.icon-toolbar:not(.icon-toolbar-student)) .forest-brand-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

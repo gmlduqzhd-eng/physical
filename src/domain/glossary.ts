@@ -33,3 +33,8 @@ export function screenNameFor(path:string):string|undefined{
  const bare=path.split(/[?#]/)[0].replace(/\/+$/,'')||'/';
  return SCREEN_BY_PATH[bare];
 }
+/** 좁은 휴대폰 머리글에 보일 짧은 이름. 늘 원래 이름의 한 부분이라, 보이는 글자로 단추를 부를 수 있다. */
+export function shortScreenName(name:string):string{
+ const bare=name.replace(/ 돌아가기$/,'').replace(/ 고르기$/,'');
+ return bare.length>5?bare.split(' ').at(-1)!:bare;
+}

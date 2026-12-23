@@ -230,3 +230,30 @@ html[data-tv-mode="on"] .phone-play:has(>.pc-ladder) .pp-signal>p{font-size:clam
  .phone-play.phone-class[data-board] .pc-bingo-grid button{font-size:16px;min-height:44px}
  .phone-class .pc-controls button{min-height:44px;font-size:18px;padding:4px 16px}
 }
+/* 눕힌 휴대폰에서 혼자·기기 1대로 할 때: 시작 단추와 큰 신호·동작 그림·진화 사다리가 위쪽 막대 아래 한 화면에 보이게 한다. */
+@media (max-height:499px) and (min-width:600px){
+ .game-tools-layout .gameplay-page.has-game-toolbar .phone-play:not(.phone-class){width:calc(100% - 20px);max-width:1000px;margin:4px auto 8px;padding:6px 14px;border-radius:16px;line-height:1.5}
+ .phone-play:not(.phone-class) .pp-eyebrow{display:none}
+ .phone-play:not(.phone-class) .pp-title{gap:10px;margin:0 0 6px}.phone-play:not(.phone-class) .pp-title h1{font-size:22px}
+ .phone-play:not(.phone-class) .pp-rule-card{gap:4px;margin:4px 0 8px}.phone-play:not(.phone-class) .pp-rule-card li{padding:4px 12px;font-size:17px;line-height:1.4}
+ .phone-play:not(.phone-class) .pp-start{gap:6px 10px;margin:0 0 8px}.phone-play:not(.phone-class) .pp-start button,.phone-play:not(.phone-class) .pp-start .pp-primary{min-height:52px;padding:4px 14px}
+ .phone-play:not(.phone-class):not([data-solo]) .pp-start{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.phone-play:not(.phone-class) .pp-start>:not(button){grid-column:1/-1}
+ .phone-play:not(.phone-class) .pp-setup-first{padding:4px 12px;font-size:16px}.phone-play:not(.phone-class) .pp-setup-first strong{display:inline}
+ /* 과제 준비 화면은 길어서, 시작 단추를 화면 아래에 붙여 둔다. */
+ .phone-play[data-phase=plan]>.pp-primary{position:sticky;bottom:6px;z-index:1}
+ .phone-play[data-focus] .pp-signal{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:2px 20px;min-height:calc(100dvh - var(--game-stage-offset,52px) - 74px);padding:6px 18px}
+ .phone-play[data-focus] .pp-signal>p,.phone-play[data-focus] .pp-signal .pp-rule-line{margin:0;font-size:17px;line-height:1.35}
+ .phone-play[data-focus] .pp-signal strong{font-size:clamp(30px,min(6.4vw,14dvh),60px);line-height:1.2}
+ .phone-play[data-focus]:not(:has(>.pc-ladder)) .pp-signal:has(.pp-move-figure){grid-template-columns:auto minmax(0,1fr)}
+ .phone-play[data-focus] .pp-signal .pp-move-figure{grid-column:1;grid-row:1/7;margin:0}.phone-play[data-focus] .pp-signal .pp-move-figure .move-figure{width:clamp(96px,32dvh,150px)}
+ .phone-play[data-focus]:not(:has(>.pc-ladder)) .pp-signal:has(.pp-move-figure)>:not(.pp-move-figure){grid-column:2}
+ /* 쉬기 단추를 신호 바로 아래로 올리고, 긴 안내 글과 기록 단추는 그 뒤에 둔다. */
+ .phone-play[data-focus]{display:flex;flex-direction:column}.phone-play[data-focus]>p{order:1}.phone-play[data-focus]>:is(.pp-panel,.pp-exit){order:2}
+ .phone-play[data-focus]>button{min-height:44px;margin:6px 0;padding:4px 16px}
+ .phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder) .pp-signal{min-height:0;padding-block:4px}.phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder) .pp-signal strong{font-size:clamp(26px,min(4.6vw,9dvh),44px)}
+ .phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder)>button{margin:2px 0}
+ /* 사다리에 '⬆ 이기면'이 적혀 있으므로 같은 규칙 줄은 접는다. */
+ .phone-play[data-focus]:has(>.pc-ladder) .pp-signal .pp-rule-line{display:none}
+ .phone-class[data-board] .pc-signal{padding-block:2px}
+ .phone-play:not(.phone-class)>.pc-ladder{margin:6px 0 4px;gap:6px}.phone-play:not(.phone-class)>.pc-ladder li{border-radius:12px;border-width:1px;font-size:14px}.phone-play:not(.phone-class)>.pc-ladder li[data-now]{box-shadow:0 0 0 2px var(--forest-accent)}
+}

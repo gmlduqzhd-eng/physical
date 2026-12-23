@@ -187,14 +187,16 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  html[data-design=forest] .activity-library-head .forest-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  html[data-design=forest] .activity-library-head .forest-hero-actions a{min-height:44px;padding:6px 8px;justify-content:center;white-space:nowrap}
  /* 상황 버튼은 한 줄 네 칸(그림 위, 글 아래). 상황 일곱 개 + '하나 뽑기'로 두 줄을 꽉 채운다(옆으로 숨기지 않는다).
+    글씨를 키웠거나 아주 좁은 화면(340px 이하)이면 칸이 낱말보다 좁아져 '남았어/요'처럼 끊기므로, 그때만 칸 수를 줄인다.
     휴대폰에서는 '하나 뽑기'를 목록 제목 줄 대신 여기에 두어, 첫 추천 활동이 첫 화면 안에 남는다.
     그림은 글 앞에 붙여 버튼마다 두 줄로 끝낸다(그림을 위에 따로 두면 세 줄이 되어 카드가 밀린다). */
  .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(auto-fit,minmax(max(64px,(100% - 18px)/4),1fr))}
  .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations .quick-picks-draw{display:block}
  /* 상황이 아니라 '뽑기'라는 것을 보이게: 테두리를 진하게(숲 테마 버튼 배경 규칙이 덮어써서 !important) */
  .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations .quick-picks-draw{border-color:var(--forest-accent) !important;background:var(--forest-tint) !important}
  .flow.activity-tools-scope .activity-list-tools{display:none}
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{display:block;gap:2px;min-height:54px;padding:4px 2px;border-radius:var(--ui-radius-2,14px);white-space:normal;line-height:1.2;font-size:14px;text-align:center;word-break:keep-all}
+ .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{display:block;gap:2px;min-height:54px;padding:4px 0;border-radius:var(--ui-radius-2,14px);white-space:normal;line-height:1.2;font-size:14px;text-align:center;word-break:keep-all}
  /* 안내 글과 상황 제목은 화면에서 숨긴다(목록 제목과 버튼 이름으로 충분하다). 화면 낭독기에는 그대로 읽힌다. */
  .activity-library-head [data-library-lead],.flow.activity-tools-scope .hub-quick-picks h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .flow.activity-tools-scope .hub-quick-picks{padding:6px 10px}
@@ -205,6 +207,7 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  .hub-more-toggle{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0}
  .hub-more[data-open="no"]>:not(h2,.hub-more-toggle){display:none}
 }
+@media(max-width:340px){.flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* 활동 목록 밖의 세 곳(수업 도구·종목 교실·안전 교실)으로 가는 길을 맨 위에 둔다. 전에는 맨 아래 '더 찾기' 안에만 있었다. */
 .library-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .library-places a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-action);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none;text-align:center;line-height:1.25}
