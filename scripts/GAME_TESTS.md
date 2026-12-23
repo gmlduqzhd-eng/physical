@@ -22,9 +22,11 @@ node scripts/game-catalog-smoke.cjs http://127.0.0.1:5173 scream,multi_touch,cir
 
 The same catalog startup check can target a preview or production URL after deployment. JSON reports and screenshots are saved under the ignored `test-results/game-catalog/` directory. Set `TEST_OUTPUT_DIR` to save them elsewhere. The regression fixtures require the development server.
 
+Add `--shard=1/2` or `--shard=2/2` to open only that half of the list. The split takes every other activity in registry order, so it is always the same and the parts together cover each activity once. A shard that is mistyped or empty stops the run with an error. `--list` prints the chosen activities without opening a browser.
+
 ## Catalog check in CI
 
-The `catalog` job of `Application checks` builds the app, serves it with `vite preview` and runs `npm run test:catalog:ci`: every registered activity at 390×844 with the Playwright Chromium build. It takes about eight minutes. Locally:
+The `catalog` job of `Application checks` builds the app, serves it with `vite preview` and runs `npm run test:catalog:ci`: every registered activity at 390×844 with the Playwright Chromium build. CI runs it as two parallel jobs (`catalog (1/2)` and `catalog (2/2)`), each opening half of the activities; without `--shard` the command opens all of them. Locally:
 
 ```sh
 npm run build
