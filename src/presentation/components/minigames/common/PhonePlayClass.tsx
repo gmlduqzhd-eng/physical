@@ -43,9 +43,12 @@ function GroupNumber({cue}:{cue:string}){
  return <div className="pc-number" aria-hidden="true"><strong>{n}</strong><span>{'🧍'.repeat(n)}</span></div>;
 }
 
-/** 진화 산책: 자세는 가위바위보로 바뀌므로 사다리를 고정해 보여 준다. */
-function EvolutionLadder({top}:{top:number}){
- return <ol className="pc-ladder" aria-label="진화 단계">{CLASSIC_LADDER.slice(0,top+1).map((step,i)=><li key={step.name}><b>{i+1}. {step.name}</b><span>{step.pose}</span></li>)}</ol>;
+/**
+ * 진화 산책: 자세는 가위바위보로 바뀌므로 사다리를 고정해 보여 준다. 단계마다 자세 그림을 붙인다.
+ * 표시하는 단계(now): 반 전체는 이번 과제에서 올라갈 곳, 기기 1대는 지금 신호의 자세. 앉아서 할 때는 서서 걷는 그림을 빼요.
+ */
+export function EvolutionLadder({top,now=top,nowText='이번 목표',figures=true}:{top:number;now?:number;nowText?:string;figures?:boolean}){
+ return <ol className="pc-ladder" aria-label="진화 단계" data-steps={top+1}>{CLASSIC_LADDER.slice(0,top+1).map((step,i)=><li key={step.name} data-now={i===now||undefined} aria-current={i===now?'step':undefined}>{figures&&<MoveFigures text={`${step.name}: ${step.pose}`} size={120} className="pc-ladder-figure"/>}<b>{i+1}. {step.name}</b><span>{step.pose}</span>{i===now&&<em>★ {nowText}</em>}</li>)}</ol>;
 }
 
 /**
@@ -166,7 +169,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
    {running&&!stopped&&<p className="pc-rule">{phase==='brief'&&view.memory?'이 순서를 기억해요':ruleLine}</p>}
    {(running||phase==='countdown')&&shownSequence.length>0&&<ol className="pc-sequence" aria-label={phase==='active'?'기억할 순서':'먼저 이 순서를 기억해요'}>{shownSequence.map((c,i)=><li key={i} data-now={phase==='active'&&i===step||undefined}>{c}</li>)}</ol>}
    {phase==='brief'&&view.plan&&<p className="pc-plan">👍 좋은 방법 · {view.plan}</p>}
-   {running&&p.id==='phone-play-104'&&<EvolutionLadder top={ladderTop(round,level==='쉬운 방법')}/>}
+   {running&&p.id==='phone-play-104'&&<EvolutionLadder top={ladderTop(round,level==='쉬운 방법')} figures={!seated}/>}
    {running&&p.id==='phone-play-105'&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}
    {setupHint&&phase!=='countdown'&&<p className="pc-hint">준비 · {setupHint}</p>}
    {phase==='brief'&&view.memory&&(p.id==='phone-play-006'||level==='추가 도전')&&<p className="pc-left">{p.id==='phone-play-006'?'시작하면 한 동작이 ?로 숨어요':'시작하면 순서가 가려져요'}</p>}

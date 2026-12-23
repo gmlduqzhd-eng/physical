@@ -15,9 +15,9 @@ import {PhonePlayClass} from './PhonePlayClass';
 import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,deviceMemorySignals,deviceRuleLine} from '../../../../domain/phoneClassMode';
 import {moveHint} from '../../../../domain/moveFigures';
 import {MoveFigures} from '../../MoveFigure';
-import {MovementBingoBoard,PhoneRuleCard} from './PhonePlayClass';
+import {EvolutionLadder,MovementBingoBoard,PhoneRuleCard} from './PhonePlayClass';
 import {useReportLessonActivity} from '../../todayLessonActivity';
-import {adaptClassicPlay,fitGroupCues,isClassicPlay} from '../../../../domain/phonePlayClassicsMode';
+import {adaptClassicPlay,CLASSIC_LADDER,fitGroupCues,isClassicPlay,ladderTop} from '../../../../domain/phonePlayClassicsMode';
 type Phase='intro'|'plan'|'countdown'|'active'|'record'|'done';
 interface Props {play:Play;solo:boolean;groupId:string;onExit:()=>void;/** 돌아가기 버튼 글(오늘의 5분 코스에서 왔으면 '코스로 돌아가기'). */exitLabel?:string;/** 첫 화면(규칙 세 줄)을 건너뛰고 과제 준비부터(코스 미션 카드가 규칙을 이미 보여 줬다). */skipIntro?:boolean;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
 export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skipIntro=false,enqueueAction}:Props){
@@ -176,7 +176,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
     <p>{phase==='active'&&p.kind!=='estimate'?`${Math.ceil((duration-elapsed)/1000)}초 남음`:phase==='active'?'시간 표시는 가렸어요.':'4초 뒤 시작해요.'}</p>
    {phase==='active'&&!seated&&hint&&hint!==ruleLine&&<p className="pp-move-hint" data-move-hint>몸으로: {hint}</p>}
    {phase==='active'&&!seated&&<p className="pp-rule-line">{ruleLine}</p>}
-   </div>{phase==='active'&&p.id==='phone-play-105'&&!seated&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}{!compact&&<p>{seated?p.seated:p.goal}</p>}
+   </div>{phase==='active'&&p.id==='phone-play-105'&&!seated&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}{phase==='active'&&p.id==='phone-play-104'&&!seated&&<EvolutionLadder top={ladderTop(round,level==='쉬운 방법')} now={CLASSIC_LADDER.findIndex(step=>bigCue.startsWith(step.name+':'))} nowText="지금 자세"/>}{!compact&&<p>{seated?p.seated:p.goal}</p>}
    {phase==='active'&&players>1&&<p data-phone-leader={leader}>지금 이끄는 사람: {leader}번 · 다른 친구도 자기 공간에서 함께 움직여요.</p>}
    {phase==='active'&&p.kind==='estimate'&&!practice&&<button className="pp-primary" disabled={paused||elapsed<1000} onClick={()=>{setPhase('record');window.speechSynthesis?.cancel();}}>멈췄어요 · 시간 확인</button>}
    <button onClick={()=>{setPaused(v=>!v);window.speechSynthesis?.cancel();}}>{paused?'이어서 하기':'잠깐 쉬기'}</button>
