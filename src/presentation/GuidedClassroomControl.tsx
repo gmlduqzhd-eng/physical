@@ -18,7 +18,7 @@ import { chooseClass, getRoster, useClassRoster } from '../application/classRost
 import { currentClass } from '../domain/classRoster';
 import { ClassFeedbackSlot, ClassMapLink } from './components/ClassFeedbackSlot';
 import { totalPlays } from '../domain/classProgress';
-import { recordPlay, useClassProgress } from '../application/classProgressStore';
+import { progressSaveFailed, recordPlay, useClassProgress } from '../application/classProgressStore';
 import { ActivityPicker } from './ActivityLibrary';
 import type { GameDef } from '../domain/gamesData';
 import { QRCodePanel } from './components/admin/QRCodePanel';
@@ -54,7 +54,8 @@ function CloseoutRecords({ activities, scores, finishedAt }: { activities: Guide
   return <section className="card guided-closeout" aria-label="우리 반 기록" data-closeout-records><h2>우리 반 기록</h2>
     {unsettled.length > 0 && <div className="notice" data-closeout-ask><p>어느 반 수업이었나요? 고른 반의 기록에 활동 {unsettled.length}개를 남겨요.</p><div className="guided-closeout-classes">{roster.classes.map(item => <button key={item.id} type="button" onClick={() => recordTo(item.id)}>{item.name}</button>)}</div></div>}
     {gone.length > 0 && <div className="notice" data-closeout-gone><p>이 수업의 활동 {gone.length}개는 지금 ‘{now.name}’ 기록에 없어요.</p><button type="button" onClick={() => gone.forEach(row => recordPlay(row.entry.gameType, endedAt(), row.play))}>다시 남기기</button></div>}
-    {here.length > 0 && <p role="status">‘{now.name}’ 기록에 활동 {here.length}개를 남겼어요. 어땠는지 눌러 주시면 다음 추천에 반영해요.</p>}
+    {/* 저장이 막혔으면 남겼다고 말하지 않는다(알림은 아래 ClassMapLink가 보여 준다). */}
+    {here.length > 0 && <p role="status">{progressSaveFailed() ? '' : `‘${now.name}’ 기록에 활동 ${here.length}개를 남겼어요. `}어땠는지 눌러 주시면 다음 추천에 반영해요.</p>}
     {elsewhere.map(cls => <div key={cls} className="notice"><p>이 수업의 활동 {rows.filter(row => row.cls === cls).length}개는 ‘{nameOf(cls)}’ 기록에 남겼어요.</p><button type="button" onClick={() => chooseClass(cls)}>‘{nameOf(cls)}’ 기록 열기</button></div>)}
     {here.map(({ entry, play }) => <div key={play} className="guided-closeout-activity"><h3>{GAMES.find(item => item.type === entry.gameType)?.name || entry.mission.title}</h3><ClassFeedbackSlot gameId={entry.gameType} playId={play} tone="light" showMap={false}/></div>)}
     {here.length > 0 && <ClassMapLink progress={progress}/>}

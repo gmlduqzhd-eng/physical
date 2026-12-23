@@ -22,6 +22,9 @@ export function getRoster():ClassRoster{return cache??=load();}
 /** 반 목록을 바꾸기 직전에 저장된 목록을 다시 읽는다(다른 탭에서 만든 반이 사라지지 않게). */
 function latest():ClassRoster{if(!blocked){const now=load();if(JSON.stringify(now)!==JSON.stringify(getRoster()))cache=now;}return getRoster();}
 export const currentClassId=()=>getRoster().current;
+/** 반 목록을 마지막으로 바꿀 때 저장이 막혔는지(이 탭에만 있다). */
+export const rosterSaveFailed=()=>blocked;
+export function retryRoster():boolean{if(blocked)try{window.localStorage.setItem(CLASS_ROSTER_KEY,JSON.stringify(getRoster()));blocked=false;listeners.forEach(l=>l());}catch{/* 아직 막혀 있다 */}return !blocked;}
 /** 지금 고른 반의 저장 자리 이름. */
 export const classKey=(base:string)=>classStorageKey(base,currentClassId());
 
@@ -59,9 +62,6 @@ export function restoreClass(token:DeletedClass):'ok'|'changed'|'storage'{
  save(token.before);
  return 'ok';
 }
-/** 파일에서 가져온 반 목록으로 바꾼다. */
-export function replaceRoster(next:ClassRoster){cache=null;save(parseRoster(next));}
-
 function subscribe(listener:()=>void){
  listeners.add(listener);
  return()=>{listeners.delete(listener);};
@@ -73,6 +73,8 @@ export function onClassChange(listener:()=>void){classListeners.add(listener);re
 
 /** 저장된 목록을 다시 읽는다. cleared: 기록까지 지워졌을 수 있어서, 고른 반이 그대로여도 기록을 다시 읽게 한다. */
 const reload=(cleared:boolean)=>{const was=currentClassId();cache=null;blocked=false;if(cleared||currentClassId()!==was)tellAll();else listeners.forEach(l=>l());};
+/** 기록 파일을 가져오거나 되돌려 저장 값이 한꺼번에 바뀐 뒤, 반 목록과 반 기록을 다시 읽게 한다. */
+export const reloadRoster=()=>reload(true);
 if(typeof window!=='undefined'){
  // '기기 정보 지우기'를 누르면 반 목록도 처음으로 돌린다.
  window.addEventListener?.('physical-device-cleared',()=>reload(true));

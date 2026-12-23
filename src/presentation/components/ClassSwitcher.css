@@ -9,11 +9,19 @@
 .class-switcher-panel{flex:1 1 100%;display:grid;gap:12px;padding-top:12px;border-top:1px solid var(--ui-line)}
 .class-switcher-row{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 .class-switcher-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--ui-tint)}
+.class-switcher>.class-switcher-confirm{flex:1 1 100%}
 .class-switcher-confirm p{flex:1 1 100%;margin:0;font-weight:700}
 .class-switcher-note{margin:0;font-size:14px;color:var(--ui-muted)}
 .class-switcher-row>.class-switcher-note{flex:1 1 100%;line-height:1.55}
 .class-switcher-confirm .class-switcher-note{font-weight:600;line-height:1.55}
 .class-switcher-confirm .class-switcher-warn{padding-left:10px;border-left:4px solid var(--ui-danger);font-size:15px}
+/* 가져오기 전 견주어 보기: 반(기록) · 지금 · 가져올 것 세 칸. 좁은 화면에서도 옆으로 넘치지 않게 칸 안에서 줄을 바꾼다. */
+.backup-compare{flex:1 1 100%;width:100%;table-layout:fixed;border-collapse:collapse;border-radius:10px;background:var(--ui-paper);color:var(--ui-ink);font-size:15px;line-height:1.5}
+.backup-compare :is(th,td){padding:8px 10px;border:1px solid var(--ui-line);text-align:left;vertical-align:top;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.backup-compare th{font-weight:800}
+.backup-compare th:first-child{width:26%}
+.backup-compare tr[data-lost] td:last-child{color:var(--ui-danger);font-weight:800}
+[data-cloud-sync-note]:empty{display:none}
 @media(max-width:700px){.class-switcher label,.class-switcher select,.class-switcher input:not([type=file]){width:100%}.class-switcher-row button{flex:1 1 auto}}
 /* 보관 알림: 반 고르기 칸과 같은 모양의 한 줄 */
 .backup-nudge{margin:0 0 16px;border:2px solid var(--ui-signal)}

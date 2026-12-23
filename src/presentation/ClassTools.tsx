@@ -15,6 +15,7 @@ import {ROPE_GROUPS,ROPE_MEMBERS,ROPE_MOTIONS,ROPE_ROLE_EMOJI,ROPE_TARGETS,compl
 import {SWAP_GROUPS,SWAP_ROLE_TEXT,SWAP_SECONDS,everyoneChallenged,newSwapState,parseSwapState,roleOfGroup,swap,type SwapState} from '../domain/roleSwap';
 import {BEAT_CARDS,BEAT_GROUPS,BEAT_REFLECTION,BEAT_TEMPOS,beatMs,cycleBeat,hasMove,newBeatState,parseBeatState,showAt,type BeatState} from '../domain/beatMoves';
 import {OfflineReady} from './components/OfflineReady';
+import {SaveFailed} from './components/SaveFailed';
 import {useStorageWatch} from '../application/storageSync';
 import {LEAGUE_KEY,readLeague,undoLeagueStep,writeLeague,type LeagueState,type LeagueStep} from '../application/leagueStore';
 
@@ -61,6 +62,7 @@ function League(){
   {history.length>0&&<details className="tools-log"><summary>최근 점수 기록 ({history.length})</summary><ol reversed>{history.slice(-5).reverse().map((h,i)=><li key={history.length-i}>{h.label}</li>)}</ol></details>}
   {confirm&&<Confirm message="대진표의 경기 기록을 모두 지울까요?" yes="모두 지우기" onNo={()=>setConfirm(false)} onYes={()=>{save({teams:state.teams,scores:{}});setHistory([]);setConfirm(false);}}/>}
   {pendingTeams!==null&&<Confirm message={`팀 수를 ${pendingTeams}팀으로 바꾸면 기록한 ${played}경기가 모두 지워져요. 바꿀까요?`} yes="지우고 바꾸기" onNo={()=>setPendingTeams(null)} onYes={()=>{save({teams:pendingTeams,scores:{}});setHistory([]);setPendingTeams(null);}}/>}
+  <SaveFailed keys={[LEAGUE_KEY]} what="경기 점수를"/>
   <div className="tools-rounds">{rounds.map(round=><section key={round.round} className="tools-round" aria-label={`${round.round}라운드`}><h3>{round.round}라운드{round.rest!==null&&<small> · {name(round.rest)} 쉼(심판·기록)</small>}</h3>
    {round.matches.map(m=>{const s=scoreOf(m);return <div key={matchKey(m)} className="tools-match" data-played={s?'yes':'no'}>
     {([0,1] as const).map(side=>{const team=side?m.away:m.home;return <div key={side} className="tools-side"><strong>{name(team)}</strong>

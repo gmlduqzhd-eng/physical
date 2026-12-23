@@ -18,6 +18,8 @@ let memory:ClassProgress=EMPTY_PROGRESS;
  */
 let saveFailed=false;
 export const progressSaveFailed=()=>saveFailed;
+/** 저장하지 못한 기록을 다시 저장해 본다(그사이 다른 탭이 남긴 기록과 합쳐서). 저장됐으면 true. */
+export function retryProgress():boolean{if(saveFailed)write(readProgress());return !saveFailed;}
 /**
  * 저장이 실패한 동안 이 탭에서 지운 것. 저장소의 예전 값과 합칠 때 지운 이유나 '모두 지우기'가 되살아나지 않게 한다.
  * 저장이 다시 되면 비운다.

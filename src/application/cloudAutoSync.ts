@@ -1,7 +1,7 @@
 import {useSyncExternalStore} from 'react';
 import {readStorage} from './browserStorage';
-import {exportBackupText} from './classBackupStore';
 import {readAccount,saveToAccount} from './classCloudStore';
+import {SYNC_KEY,exportBackupText} from './classBackupStore';
 import {EMPTY_SYNC,contentKey,decideSync,isEmptyBackup,parseSyncRecord,type SyncRecord} from '../domain/cloudSync';
 import type {ClassBackup} from '../domain/classBackup';
 
@@ -11,7 +11,7 @@ import type {ClassBackup} from '../domain/classBackup';
  * - 다른 기기에서 그 뒤에 다른 기록을 올렸으면 올리지 않고 선생님께 묻는다.
  * - 이 기기가 비어 있고 계정에 기록이 있으면 가져올지 묻는다.
  */
-export const SYNC_KEY='physical_class_cloud_sync_v1';
+export {SYNC_KEY};
 export type SyncPrompt={kind:'conflict'|'offer-load';serverAt:string|null};
 
 const listeners=new Set<()=>void>();
@@ -36,30 +36,32 @@ export async function syncOnce(force=false):Promise<SyncResult>{
  if(!force&&key===rec.key)return 'same';
  const server=await readAccount();
  if(typeof server==='string')return server;
+ // 계정을 읽는 사이 기록을 가져오거나 되돌렸으면(또는 새 기록이 생겼으면) 옛 비교로 정하지 않고 다음 차례에 다시 본다.
+ const still=localBackup();
+ if(!still||contentKey(still)!==key||JSON.stringify(readSyncRecord())!==JSON.stringify(rec))return 'skipped';
  const serverBackup=server.payload&&typeof server.payload==='object'&&Array.isArray((server.payload as ClassBackup).classes)?server.payload as ClassBackup:null;
  const decision=decideSync(rec,{key,empty:isEmptyBackup(local)},{key:serverBackup?contentKey(serverBackup):null,at:server.updatedAt});
- if(decision==='same'){writeSyncRecord({...rec,key,serverAt:server.updatedAt,dismissedAt:null});setPrompt(null);return 'same';}
+ if(decision==='same'){writeSyncRecord({...rec,key,serverAt:server.updatedAt,dismissedAt:null,own:rec.key===key&&rec.serverAt===server.updatedAt?rec.own:undefined});setPrompt(null);return 'same';}
  if(decision==='skip-empty')return 'skipped';
  if(decision==='conflict'||decision==='offer-load'){
   // '나중에'를 고른 그 서버 기록이면 다시 묻지 않는다(자동 보관은 멈춘 채).
   setPrompt(rec.dismissedAt===server.updatedAt?null:{kind:decision,serverAt:server.updatedAt});
   return 'asked';
  }
- const saved=await saveToAccount();
- if(saved.status!=='ready')return saved.status==='signed-out'?'signed-out':'unavailable';
- writeSyncRecord({...rec,key,serverAt:saved.savedAt,dismissedAt:null});setPrompt(null);
- return 'uploaded';
+ const saved=await uploadNow();
+ return saved.status==='ready'?'uploaded':saved.status==='signed-out'?'signed-out':'unavailable';
 }
 
 function setPrompt(next:SyncPrompt|null){if(JSON.stringify(next)!==JSON.stringify(prompt)){prompt=next;emit();}}
 /** '나중에': 이 서버 기록으로는 다시 묻지 않는다. */
 export function dismissPrompt(){const rec=readSyncRecord();writeSyncRecord({...rec,dismissedAt:prompt?.serverAt??null});setPrompt(null);}
-/** 이 기기 기록을 계정에 올린다(다른 기기에서 올린 것을 덮어쓴다). */
-export async function keepThisDevice():Promise<boolean>{
- const local=localBackup();if(!local)return false;
- const saved=await saveToAccount();if(saved.status!=='ready')return false;
- writeSyncRecord({...readSyncRecord(),key:contentKey(local),serverAt:saved.savedAt,dismissedAt:null});setPrompt(null);return true;
+/** 이 기기 기록을 계정에 올리고, 이 기기가 올린 것으로 적어 둔다(다른 기기에서 올린 것을 덮어쓴다). */
+export async function uploadNow(){
+ const local=localBackup(),saved=await saveToAccount();
+ if(local&&saved.status==='ready'){writeSyncRecord({...readSyncRecord(),key:contentKey(local),serverAt:saved.savedAt,dismissedAt:null,own:true});setPrompt(null);}
+ return saved;
 }
+export const keepThisDevice=async():Promise<boolean>=>(await uploadNow()).status==='ready';
 export function setAutoSync(on:boolean){writeSyncRecord({...readSyncRecord(),off:on?undefined:true});if(on)void syncOnce(true);else setPrompt(null);}
 
 const getPrompt=()=>prompt;

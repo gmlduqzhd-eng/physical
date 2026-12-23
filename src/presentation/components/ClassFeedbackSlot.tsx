@@ -1,9 +1,10 @@
 import {Link} from 'react-router-dom';
 import {useEffect,useRef,useState} from 'react';
-import {holdPlayId,newPlayId,recordReasons,recordVote,releasePlayId,useClassProgress} from '../../application/classProgressStore';
+import {holdPlayId,newPlayId,progressSaveFailed,recordReasons,retryProgress,recordVote,releasePlayId,useClassProgress} from '../../application/classProgressStore';
 import {MAX_NOTE,REASONS,currentVote,mapView,reasonsForVote,reasonsOf,weekCompare,type ClassProgress,type ReasonId,type Vote} from '../../domain/classProgress';
 import {useClassRoster} from '../../application/classRosterStore';
 import {currentClass} from '../../domain/classRoster';
+import {SaveFailedNote} from './SaveFailed';
 import './ClassFeedbackSlot.css';
 
 const VOTE_OF=new Map(REASONS.map(r=>[r.id,r.vote]));
@@ -70,13 +71,14 @@ function ReasonPicker({progress,gameId,play,vote}:{progress:ClassProgress;gameId
  </details>;
 }
 
-/** 활동 발자국 한 줄(발자국 화면으로 가는 링크). */
+/** 활동 발자국 한 줄(발자국 화면으로 가는 링크). 화면마다 한 번만 나오므로, 판과 반응을 저장하지 못했다는 알림도 여기에 둔다. */
 export function ClassMapLink({progress}:{progress:ClassProgress}){
  const map=mapView(progress);
  const week=weekCompare(progress,Date.now());
- return <Link className="class-feedback-map" to="/class-progress?tab=map">
+ return <>{progressSaveFailed()&&<SaveFailedNote what="우리 반 기록을" retry={retryProgress}/>}
+ <Link className="class-feedback-map" to="/class-progress?tab=map">
   <span aria-hidden="true">{map.current.icon}</span>
   <span><b>활동 발자국 {map.opened}/{map.tiles.length}칸</b>{map.lap>1?` · ${map.lap}바퀴째`:''} · {week.line}</span>
   <span aria-hidden="true">→</span>
- </Link>;
+ </Link></>;
 }

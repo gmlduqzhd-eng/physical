@@ -11,6 +11,7 @@ import {SCREEN_MINUTES,parseScreenScores} from '../domain/classScreen';
 import {sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
 import {useDoneActivities} from '../application/doneActivities';
 import {ActivityNoteView} from './components/ActivityNote';
+import {SaveFailed} from './components/SaveFailed';
 import './SportsClassroom.css';
 import './ClassScreenPage.css';
 
@@ -64,7 +65,7 @@ export function ClassScreenPage(){
  const {gameType=''}=useParams(),[params]=useSearchParams();
  const id=mergedTargetId(gameType)||gameType,game=AVAILABLE_GAMES.find(g=>g.type===id);
  const back=safeReturnPath(params.get('returnTo'))??'/hub';
- const {isDone,toggleDone}=useDoneActivities();
+ const {isDone,toggleDone,doneKey}=useDoneActivities();
  const [full,setFull]=useState(false),[low,setLow]=useState(()=>params.get('low')==='1');
  const canFull=typeof document!=='undefined'&&!!document.documentElement.requestFullscreen;
  useEffect(()=>{const on=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',on);return()=>document.removeEventListener('fullscreenchange',on);},[]);
@@ -78,7 +79,7 @@ export function ClassScreenPage(){
     <button type="button" onClick={()=>window.print()} data-print>🖨 규칙 인쇄</button>
     <button type="button" aria-pressed={isDone(game.type)} onClick={()=>toggleDone(game.type)} data-done-toggle>{isDone(game.type)?'✅ 해 봤어요':'해 봤어요 표시'}</button>
     <Link className="secondary" to={`/play/${game.type}?${new URLSearchParams({returnTo:`/hub/screen/${game.type}?${new URLSearchParams({returnTo:back})}`})}`}>앱으로 활동 열기</Link>
-   </div></section>
+   </div><SaveFailed keys={[doneKey]} what="‘해 봤어요’ 표시를"/></section>
   <div className="class-screen-grid">
    <section className="class-screen-box class-screen-rules" aria-labelledby="class-screen-rules-title" data-class-screen-rules>
     <h2 id="class-screen-rules-title">📋 규칙{kid&&low?' · 1~2학년':''}</h2>
