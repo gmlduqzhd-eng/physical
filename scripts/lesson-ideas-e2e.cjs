@@ -80,9 +80,12 @@ async function scene(browser, name, viewport, run) {
       // 단계마다 다음 화면(활동 화면의 '다음 단계' 띠는 늦게 불러오는 조각)이 그려질 때까지 기다린다.
       // 전에는 0.2초만 기다려서, 느린 연결에서는 버튼이 아직 없다고 보고 멈췄다.
       const done = p.locator('[data-rain-done]'), next = p.locator('button', { hasText: /다음 단계|오늘 수업 마치기/ }).first();
-      for (let i = 0; i < 8; i++) { await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }); if (await done.count()) break; const from = p.url(); await next.click();
-        // 화면이 넘어간 뒤에 다음 단추를 찾는다. 넘어가기 전에 찾으면 곧 사라질 단추를 누르려고 기다리다 멈춘다.
-        await p.waitForFunction(u => location.href !== u || !!document.querySelector('[data-rain-done]'), from); }
+      for (let i = 0; i < 12; i++) {
+        await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }); if (await done.count()) break;
+        // 단계가 바뀐 직후 0.9초 안의 누름은 앱이 두 번 누름으로 보고 넘기지 않는다. 넘어갔는지 보고, 그대로면 사람처럼 다시 누른다.
+        const from = p.url(); await next.click({ timeout: 5000 }).catch(() => {});
+        await p.waitForFunction(u => location.href !== u || !!document.querySelector('[data-rain-done]'), from, { timeout: 3000 }).catch(() => {});
+      }
       await p.waitForSelector('[data-rain-done]'); assert.match(await p.textContent('[data-rain-done]'), /원래 본게임/);
       // 수업 끝: 집에서 이어 하기 QR(활동 번호만 담긴 혼자 5분 코스 주소)
       assert.match(await p.getAttribute('[data-followup]', 'data-followup'), /^\/solo\/today\?from=/);
