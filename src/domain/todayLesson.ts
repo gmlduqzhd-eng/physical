@@ -72,7 +72,7 @@ const pick=<T,>(list:readonly T[],seed:number,salt:number):T|undefined=>{
 
 export const DEFAULT_REFLECTION='오늘 가장 즐거웠던 순간은 언제였나요? 친구에게 고마웠던 일을 하나 말해 볼까요?';
 
-/** 1~2학년은 짧은 놀이를 이어 한다. 본게임을 직접 고르면(여러 차시 계획 포함) 다른 학년처럼 본게임 하나를 길게 한다. */
+/** 1~2학년은 짧은 놀이를 이어 한다(여러 차시 계획도 같다). 본게임을 직접 고르면 다른 학년처럼 본게임 하나를 길게 한다. */
 export const isShortLesson=(settings:TodaySettings)=>settings.grade==='1~2학년'&&!(settings.mainId&&mainCandidates(settings.grade,settings.space).some(g=>g.id===settings.mainId));
 /** 진행 중인 수업이 짧은 놀이를 잇는 수업인지. */
 export const isShortRun=(run:TodayRun)=>run.plan.stages.some(s=>s.kind==='play');
@@ -141,6 +141,29 @@ export function parseTodaySettings(raw:unknown):TodaySettings{
  const minutes=(TODAY_MINUTES as readonly unknown[]).includes(v.minutes)?v.minutes as TodayMinutes:DEFAULT_TODAY.minutes;
  const teams=(TODAY_TEAMS as readonly unknown[]).includes(v.teams)?v.teams as number:DEFAULT_TODAY.teams;
  return {grade,space,minutes,teams,...(v.noGear===true?{noGear:true}:{})};
+}
+
+/**
+ * 여러 차시 계획의 한 차시를 '오늘 수업'으로 그대로 여는 주소. 계획을 짠 조건과 씨앗값을 모두 담아,
+ * 오늘 날짜나 이 기기에 저장한 설정(준비물 없는 놀이 등)과 상관없이 계획표와 똑같은 수업이 열린다.
+ */
+export interface PlannedLesson {no:number;settings:TodaySettings;seed:number}
+export const MAX_PLANNED_NO=8;
+/** 계획한 차시를 담는 주소 값 이름. 계획에서 벗어날 때 주소에서 함께 지운다. */
+export const PLANNED_KEYS=['main','lesson','seed','grade','space','minutes','teams','gear'] as const;
+export function plannedLessonPath({no,settings,seed}:PlannedLesson):string{
+ const {grade,space,minutes,teams,mainId,noGear}=settings;
+ return `/today?${new URLSearchParams({...(mainId?{main:mainId}:{}),lesson:String(no),seed:String(seed),grade,space,minutes:String(minutes),teams:String(teams),...(noGear?{gear:'none'}:{})}).toString()}`;
+}
+/** 주소의 값을 믿지 않고 하나씩 확인한다. 하나라도 이상하면 계획한 차시로 보지 않는다(null). */
+export function parsePlannedLesson(q:URLSearchParams):PlannedLesson|null{
+ const no=Number(q.get('lesson')),rawSeed=q.get('seed')??'',gear=q.get('gear'),main=q.get('main')??undefined;
+ if(!Number.isInteger(no)||no<1||no>MAX_PLANNED_NO||!/^\d{1,9}$/.test(rawSeed)||(gear!==null&&gear!=='none'))return null;
+ const raw={grade:q.get('grade'),space:q.get('space'),minutes:Number(q.get('minutes')),teams:Number(q.get('teams'))},s=parseTodaySettings(raw);
+ if(s.grade!==raw.grade||s.space!==raw.space||s.minutes!==raw.minutes||s.teams!==raw.teams)return null;
+ // 본게임이 없는 차시는 짧은 놀이를 잇는 1~2학년 수업뿐이다.
+ if(main===undefined?s.grade!=='1~2학년':!mainCandidates(s.grade,s.space).some(g=>g.id===main))return null;
+ return {no,seed:Number(rawSeed),settings:{...s,...(main?{mainId:main}:{}),...(gear?{noGear:true}:{})}};
 }
 
 /** 단계 하나의 결과: 다 했어요 / 건너뛰었어요. 걸린 시간(초)을 함께 남긴다. */
