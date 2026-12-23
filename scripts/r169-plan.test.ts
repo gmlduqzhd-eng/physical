@@ -74,7 +74,7 @@ test("'아직 안 해 본 활동'은 그 게임이 처음 나온 차시에만 �
   }
  }
  const field=buildWeekPlan({...DEFAULT_TODAY,space:'운동장'},6,EMPTY_PROGRESS,WEEK).lessons;
- assert.deepEqual(field.map(l=>Object.keys(l.repeats).length),[0,0,0,0,1,1],'운동장 게임 네 개를 모두 쓴 뒤에 되풀이한다');
+ assert.deepEqual(field.map(l=>Object.keys(l.repeats).length),[0,0,0,0,0,0],'공·도구 활동이 들어와(round 170) 운동장도 여섯 차시까지 되풀이하지 않는다');
 });
 test('1~2학년 내보내기 표에는 놀이마다 횟수·시간과 준비물이 모두 있다',()=>{
  const plan=buildWeekPlan(low({space:'체육관·강당'}),8,EMPTY_PROGRESS,WEEK),rows=weekRows(plan),head=weekHeaders(plan);

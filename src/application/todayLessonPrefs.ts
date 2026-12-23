@@ -14,11 +14,14 @@ export function loadTodaySettings():TodaySettings{
 export function saveTodaySettings(s:TodaySettings){
  writeStorage(SETTINGS_KEY,JSON.stringify({grade:s.grade,space:s.space,minutes:s.minutes,teams:s.teams,...(s.noGear?{noGear:true}:{})}));
 }
-/** 오늘 '다른 활동으로'를 몇 번 눌렀는지(날이 바뀌면 0). */
-export function loadTodayShuffle(now:number):number{
+const readShuffle=(now:number,key:'n'|'step'):number=>{
  try{
-  const v=JSON.parse(readStorage(SHUFFLE_KEY)??'null') as {day?:unknown;n?:unknown}|null;
-  return v&&v.day===localDayKey(now)&&typeof v.n==='number'&&Number.isInteger(v.n)&&v.n>=0?v.n:0;
+  const v=JSON.parse(readStorage(SHUFFLE_KEY)??'null') as {day?:unknown;n?:unknown;step?:unknown}|null,n=v?.[key];
+  return v&&v.day===localDayKey(now)&&typeof n==='number'&&Number.isSafeInteger(n)&&n>=0?n:0;
  }catch{return 0;}
-}
-export function saveTodayShuffle(now:number,n:number){writeStorage(SHUFFLE_KEY,JSON.stringify({day:localDayKey(now),n}));}
+};
+/** 오늘 '다른 활동으로'를 몇 번 눌렀는지(날이 바뀌면 0). */
+export const loadTodayShuffle=(now:number)=>readShuffle(now,'n');
+/** 오늘 본게임을 '화면 게임 ↔ 공·도구 활동'으로 바꾸며 넘긴 칸 수(날이 바뀌면 0, 예전 저장 값에는 없다). */
+export const loadTodayMainStep=(now:number)=>readShuffle(now,'step');
+export function saveTodayShuffle(now:number,n:number,step=0){writeStorage(SHUFFLE_KEY,JSON.stringify({day:localDayKey(now),n,...(step?{step}:{})}));}

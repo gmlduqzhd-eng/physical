@@ -3,9 +3,10 @@ import {useEffect,useSyncExternalStore} from 'react';
 /**
  * '오늘 수업' 막대가 지금 화면의 게임이 어디까지 왔는지 알 수 있게 하는 작은 알림판.
  * 대표 게임은 진행 중(playing)·결과(기록 전 result, 기록 후 recorded)를 적어 두고, 막대는 진행 중이면 '다음 단계'를 낮추고 확인을 받는다.
+ * 수업 화면에서 하는 공·도구 활동은 시작 단추가 따로 없어 ready(아직 기록 전)로 적는다. 막대는 묻지 않고 넘어가되 '했어요'면 record를 부른다.
  * 확인하면 finish(결과 발표로 보내기)나 cleanup(이어 할 판·리모컨 방 정리)을 부른다.
  */
-export type LessonActivityPhase='playing'|'result'|'recorded';
+export type LessonActivityPhase='ready'|'playing'|'result'|'recorded';
 export interface LessonActivity {gameId:string;phase:LessonActivityPhase;
  /** 결과 발표 화면으로 보낸다(기록하고 넘어가도록). 결과 화면이 따로 없는 활동은 없다. */
  finish?:()=>void;

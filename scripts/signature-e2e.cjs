@@ -79,7 +79,8 @@ async function guideOnce(browser) {
 // 연습 판만 하고 끝낸 판은 기록 버튼이 없어야 합니다.
 async function lessonConfirm(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  await context.addInitScript(key => { try { localStorage.setItem(key, '1'); } catch { /* 무시 */ } }, GUIDE_KEY);
+  // 본게임이 날마다 화면 게임과 공·도구 활동으로 번갈아 나오므로, 대표 게임을 확인하는 이 장면은 '준비물 없는 게임으로만'으로 고정합니다.
+  await context.addInitScript(key => { try { localStorage.setItem(key, '1'); localStorage.setItem('physical_today_settings_v1', JSON.stringify({ grade: '3~4학년군', space: '교실', minutes: 40, teams: 2, noGear: true })); } catch { /* 무시 */ } }, GUIDE_KEY);
   await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
   const page = await context.newPage();
   const errors = [];

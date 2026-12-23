@@ -26,9 +26,10 @@ export function TodayLessonBar(){
  const run=useTodayRun();
  const activity=useLessonActivity();
  const [asking,setAsking]=useState<null|{status:'done'|'skipped';key:string}>(null);
- const playId=/^\/play\/([^/?#]+)/.exec(pathname)?.[1];
+ // 공·도구 본게임은 활동 화면 대신 수업 화면(/hub/screen/:활동)에서 한다.
+ const playId=/^\/(?:play|hub\/screen)\/([^/?#]+)/.exec(pathname)?.[1];
  const stage=run?currentStage(run):undefined;
- // 본게임 단계에서 '다른 대표 게임으로 한 판 더'로 연 게임도 지금 단계로 본다.
+ // 본게임 단계에서 '다른 본게임으로 한 판 더'로 연 게임도 지금 단계로 본다.
  const onStage=!!playId&&!!run&&!!stage&&isStageGame(run,playId);
  const extra=onStage&&stage?.gameId!==playId;
  const mine=onStage&&activity&&activity.gameId===playId?activity:null;
@@ -80,7 +81,7 @@ export function TodayLessonBar(){
   // 다 하고 기록만 남은 1~2학년 놀이는 묻지 않고 도장을 찍은 뒤 넘어간다.
   if(status==='done'&&unrecorded&&mine?.record){recordAndGo();return;}
   // 두 번 이어 누르면 다음 활동까지 열어 보지도 않고 지나간다. 방금 넘어왔고 아직 시작하지 않은 활동은 넘기지 않는다.
-  if(!mine||!(playing||unrecorded)){if(performance.now()-movedAt.current>=JUST_MOVED_MS)go(status);return;}
+  if(!mine||!(playing||unrecorded)){if(performance.now()-movedAt.current<JUST_MOVED_MS)return;if(status==='done'&&mine?.phase==='ready'&&mine.record)recordAndGo();else go(status);return;}
   held.current=playing&&!!mine.hold?.();
   setAsking({status,key:`${playId}:${mine.phase}`});
  };
