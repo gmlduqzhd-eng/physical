@@ -255,7 +255,7 @@ function RainSwap({run,now}:{run:TodayRun;now:number}){
  * 그런 판이 없으면 이 수업·이 단계로 정해지는 판 id를 써서 새로고침해도 같은 칸으로 이어진다.
  */
 /**
- * 수업 끝: 반 원정 지도 칸이 열리는 장면. 칸이 차례로 튀어나온 뒤에도 선생님이 '닫기'를 누를 때까지 그대로 둔다.
+ * 수업 끝: 활동 발자국이 차는 장면. 칸이 차례로 튀어나온 뒤에도 선생님이 '닫기'를 누를 때까지 그대로 둔다.
  * 저절로 접히면 아래 내용(👍/👎 반응 칸)이 갑자기 위로 올라와 잘못 누르기 쉽기 때문이다.
  * 소리로 읽는 것은 제목 한 줄뿐이고(30칸을 다 읽지 않게), 닫은 뒤에는 한 줄 안내로 초점을 옮긴다.
  * 움직임 줄이기를 켠 기기에서는 칸이 움직이지 않고 그대로 보인다(CSS).
@@ -265,9 +265,9 @@ function MapMoment({moment,onClose}:{moment:LessonMapMoment;onClose:()=>void}){
  const first=moment.fresh[0]??0;
  return <div className="today-map-moment" data-full={moment.full||undefined}>
   <p className="today-map-moment-title" role="status" aria-live="polite"><span aria-hidden="true">🗺️</span> {moment.line}</p>
-  <ol className="today-map-moment-tiles" aria-label={`반 원정 지도 ${moment.view.opened}/${moment.view.tiles.length}칸`}>{moment.view.tiles.map(t=><li key={t.index} data-open={t.open||undefined} data-fresh={fresh.has(t.index)||undefined} style={fresh.has(t.index)?{animationDelay:`${Math.min(MAP_MOMENT_MS-600,(t.index-first)*160)}ms`}:undefined}><span aria-hidden="true">{t.open?t.icon:'·'}</span></li>)}</ol>
-  <p className="today-map-moment-sub">{moment.full?`${moment.view.current.icon} ${moment.view.current.name}까지 모두 다녀왔어요. 다음 수업부터 새 지도를 열어요.`:<>지금 {moment.view.current.icon} {moment.view.current.name}{moment.view.nextRegion?` · ${moment.view.nextRegion.icon} ${moment.view.nextRegion.name}까지 ${moment.view.nextRegion.left}칸`:''}</>}</p>
-  <div className="today-map-moment-actions"><Link className="today-map-moment-link" to="/class-progress?tab=map">반 원정 지도 보기</Link><button type="button" className="today-map-moment-skip" onClick={onClose}>닫기</button></div>
+  <ol className="today-map-moment-tiles" aria-label={`활동 발자국 ${moment.view.opened}/${moment.view.tiles.length}칸`}>{moment.view.tiles.map(t=><li key={t.index} data-open={t.open||undefined} data-fresh={fresh.has(t.index)||undefined} style={fresh.has(t.index)?{animationDelay:`${Math.min(MAP_MOMENT_MS-600,(t.index-first)*160)}ms`}:undefined}><span aria-hidden="true">{t.open?t.icon:'·'}</span></li>)}</ol>
+  <p className="today-map-moment-sub">{moment.full?`${moment.view.current.icon} ${moment.view.current.name}까지 모두 다녀왔어요. 다음 수업부터 새 발자국을 채워요.`:<>지금 {moment.view.current.icon} {moment.view.current.name}{moment.view.nextRegion?` · ${moment.view.nextRegion.icon} ${moment.view.nextRegion.name}까지 ${moment.view.nextRegion.left}칸`:''}</>}</p>
+  <div className="today-map-moment-actions"><Link className="today-map-moment-link" to="/class-progress?tab=map">활동 발자국 보기</Link><button type="button" className="today-map-moment-skip" onClick={onClose}>닫기</button></div>
  </div>;
 }
 
@@ -286,7 +286,7 @@ function TodaySummary({run:stored}:{run:TodayRun}){
  // '한 판 더' 링크를 눌렀다가 바로 나온 게임처럼 실제로 하지 않은 게임은 단계 이름과 반응 칸에서 뺀다.
  const did=didInLesson(progress,run,finished);
  const count=(o:StageOutcome)=>outcomes.filter(x=>x===o).length;
- // 수업을 마치면 지도 칸이 열리는 장면을 한 번 크게 보여 준다(같은 수업은 새로고침해도 다시 띄우지 않는다).
+ // 수업을 마치면 활동 발자국이 차는 장면을 한 번 크게 보여 준다(같은 수업은 새로고침해도 다시 띄우지 않는다).
  const moment=lessonMapMoment(progress,since,finished);
  const momentKey=`physical_today_map_moment_${finished}`;
  const [momentOpen,setMomentOpen]=useState(()=>readStorage(momentKey,'session')!=='seen');
@@ -302,7 +302,7 @@ function TodaySummary({run:stored}:{run:TodayRun}){
   <h1 id="today-summary-title">🎉 오늘 수업을 마쳤어요</h1>
   {short&&<><LowStampBoard since={since}/><p className="today-map-line">🏠 집에서도 이어 하고 싶으면 <Link to="/hub/low/home" data-low-home-link>한 가지 카드 인쇄하기</Link></p></>}
   {!short&&moment&&momentOpen&&<MapMoment moment={moment} onClose={closeMoment}/>}
-  {!short&&moment&&!momentOpen&&<p ref={mapLineRef} tabIndex={-1} className="today-map-line">🗺️ {moment.line} <Link to="/class-progress?tab=map">반 원정 지도 보기</Link></p>}
+  {!short&&moment&&!momentOpen&&<p ref={mapLineRef} tabIndex={-1} className="today-map-line">🗺️ {moment.line} <Link to="/class-progress?tab=map">활동 발자국 보기</Link></p>}
   <p className="today-lead">{run.plan.stages.length}단계 중 {parts.join(' · ')}.</p>
   {run.rainFrom&&<p className="today-rain-done" data-rain-done>☔ 비가 와서 {run.plan.settings.space} 수업으로 바꿨어요 (원래 본게임: {mainGameLabel(run.rainFrom)})</p>}
   <StageList plan={run.plan} run={run} outcomes={outcomes} shown={did}/>

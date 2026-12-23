@@ -38,7 +38,7 @@ function JourneyOf({classId,className}:{classId:string;className:string}){
  return <FlowShell utilities><section className="play-experiences sports-classroom class-journey" aria-label="우리 반 원정 지도">
   <p className="eyebrow">체육수업 대백과 · 우리 반 원정 지도</p><h1>{className} 원정 지도</h1>
   <ClassSwitcher/>
-  <p>체육 수업을 마칠 때마다 도장을 하나 찍어요. 도장 네 개마다 섬 하나에 도착하고, 일곱 섬을 건너면 원정이 끝나요.</p>
+  <p>선생님이 직접 도장을 찍어요. 체육 수업을 마칠 때마다 도장을 하나 찍어요. 도장 네 개마다 섬 하나에 도착하고, 일곱 섬을 건너면 원정이 끝나요.</p>
   <p className="journey-status" role="status">{progress.finished?'일곱 섬을 모두 건넜어요. 원정 완주!':`도장 ${progress.total} / ${JOURNEY_TOTAL} · ${target!.name}까지 ${progress.stepsToNext}번 남았어요`}</p>
   {arrival&&<section className="journey-arrival" role="alert"><p className="eyebrow">섬 도착</p><h2><span aria-hidden="true">{arrival.icon}</span> {arrival.name}에 도착했어요</h2><p>{arrival.value}</p><p className="sports-guide">도착 미션 · {arrival.quest}</p><button onClick={()=>setFresh(false)}>미션을 마쳤어요</button></section>}
   <ol className="journey-map" aria-label="원정 지도">{JOURNEY_ISLANDS.map((island,i)=>{const got=islandStamps(stamps,i),state=i<progress.arrived?'arrived':i===progress.sailingTo?'sailing':'ahead';
@@ -55,6 +55,6 @@ function JourneyOf({classId,className}:{classId:string;className:string}){
    {undoNote&&<p className="sports-muted" role="status" data-undo-done>{undoNote}</p>}
    {stamps.length>0&&<p className="sports-muted">지금까지 · {kindCounts(stamps).filter(k=>k.count).map(k=>`${k.label} ${k.count}번`).join(', ')}</p>}
    <p className="sports-muted">도장은 수업 종류와 날짜만 담아요. 학생 이름이나 개인 기록은 담지 않아요. <StorageNote/> 다른 기기에서 보려면 ‘반 관리 · 기록 보관’에서 가져와요.</p></section>
-  <div className="flagship-row"><Link to="/sports">종목 교실</Link><Link to="/hub">신체 놀이 찾기</Link><Link to="/safety">안전 교실</Link></div>
+  <div className="flagship-row"><Link to="/class-progress?tab=map">활동 발자국 보기</Link><Link to="/sports">종목 교실</Link><Link to="/hub">신체 놀이 찾기</Link><Link to="/safety">안전 교실</Link></div>
  </section></FlowShell>;
 }

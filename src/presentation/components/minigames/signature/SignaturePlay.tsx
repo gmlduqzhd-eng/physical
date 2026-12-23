@@ -24,7 +24,7 @@ import {getLessonActivity,setLessonConfirming,useLessonConfirming,useReportLesso
 import {useModalDialog} from '../../../../application/useModalDialog';
 import '../../fun/fun.css';
 
-interface Props {gameId:string;/** 혼자 해 보기: 선생님 반응·반 원정 지도 칸을 보이지 않는다. */solo?:boolean;groupId?:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;
+interface Props {gameId:string;/** 혼자 해 보기: 선생님 반응·활동 발자국 칸을 보이지 않는다. */solo?:boolean;groupId?:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;
  /** '한 판 더'를 누르면 부른다(게임 화면 바깥이 '이미 기록함' 상태를 풀어 다음 판도 기록되게). */
  onRoundReset?:()=>void}
 const PHASE_LABEL:Record<FunState['phase'],string>=FUN_PHASE_LABEL;

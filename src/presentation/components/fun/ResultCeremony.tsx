@@ -9,7 +9,7 @@ const MEDAL=['🥇','🥈','🥉','🏅'];
  */
 export function ResultCeremony({summary,teams,scoreLabel,mvpMove,mvpLabel='가장 잘한 동작',endedBy,extra,afterRecord,onRecord,onReplay,onExit,recorded,exitLabel='활동 목록으로'}:{
  summary:ResultSummary;teams:number;scoreLabel:string;mvpMove?:string;mvpLabel?:string;endedBy:'time'|'goal'|'teacher'|null;extra?:ReactNode;
- /** 선생님 반응(👍/👎)·반 원정 지도 칸. 결과 화면이 열리면 바로 보인다(기록 전에도 반응을 남길 수 있다). */ afterRecord?:ReactNode;
+ /** 선생님 반응(👍/👎)·활동 발자국 칸. 결과 화면이 열리면 바로 보인다(기록 전에도 반응을 남길 수 있다). */ afterRecord?:ReactNode;
  onRecord:(participation:'performed'|'rested')=>void;onReplay:()=>void;onExit:()=>void;recorded:boolean;
  /** 나가는 버튼 이름. '오늘 수업'에서 열었으면 '오늘 수업으로'. */ exitLabel?:string;
 }){

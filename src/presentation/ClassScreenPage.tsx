@@ -35,11 +35,11 @@ function ScreenTimer(){
  const start=()=>{unlockAudio();const from=left>0?left:total;if(left<=0)setLeft(total);endAt.current=Date.now()+from*1000;lastBeep.current=-1;setRunning(true);};
  const pause=()=>{setLeft(Math.max(0,(endAt.current-Date.now())/1000));setRunning(false);};
  return <section className="class-screen-box class-screen-timer" aria-labelledby="class-screen-timer-title" data-class-screen-timer>
-  <h2 id="class-screen-timer-title">⏱ 시간</h2>
-  <div className="class-screen-presets" role="group" aria-label="시간 고르기">{SCREEN_MINUTES.map(m=><button key={m} type="button" aria-pressed={total===m*60} onClick={()=>choose(m)}>{m}분</button>)}</div>
+  <div className="class-screen-box-head"><h2 id="class-screen-timer-title">⏱ 시간</h2>
+   <div className="class-screen-presets" role="group" aria-label="시간 고르기">{SCREEN_MINUTES.map(m=><button key={m} type="button" aria-pressed={total===m*60} onClick={()=>choose(m)}>{m}분</button>)}</div></div>
   <strong className="class-screen-clock" role="timer" aria-live="off" aria-label={`남은 시간 ${clock(left)}`} data-done={done?'yes':'no'} data-last={running&&left<=5?'yes':'no'}>{clock(left)}</strong>
-  <p className="class-screen-status" role="status">{done?'끝! 모두 멈춰요':running?'시간이 가고 있어요':fresh?'시작을 눌러요':'멈췄어요'}</p>
-  <div className="class-screen-row">{running?<button type="button" onClick={pause}>멈춤</button>:<button type="button" className="primary" onClick={start}>{done?'▶ 다시 시작':fresh?'▶ 시작':'▶ 이어서'}</button>}
+  <div className="class-screen-row"><p className="class-screen-status" role="status">{done?'끝! 모두 멈춰요':running?'시간이 가고 있어요':fresh?'시작을 눌러요':'멈췄어요'}</p>
+   {running?<button type="button" onClick={pause}>멈춤</button>:<button type="button" className="primary" onClick={start}>{done?'▶ 다시 시작':fresh?'▶ 시작':'▶ 이어서'}</button>}
    <button type="button" disabled={fresh} onClick={()=>choose(total/60)}>처음으로</button></div>
  </section>;
 }
@@ -50,14 +50,13 @@ function ScreenScores({type}:{type:string}){
  const save=(next:[number,number])=>{setScores(next);writeStorage(SCORE_KEY,JSON.stringify({type,scores:next}),'session');};
  const add=(team:0|1,amount:number)=>{const next:[number,number]=[...scores];next[team]=Math.min(999,Math.max(0,next[team]+amount));save(next);};
  return <section className="class-screen-box class-screen-scores" aria-labelledby="class-screen-score-title" data-class-screen-scores>
-  <h2 id="class-screen-score-title">🏁 점수</h2>
+  <div className="class-screen-box-head"><h2 id="class-screen-score-title">🏁 점수</h2>{!confirm&&<button type="button" className="class-screen-reset" disabled={!scores[0]&&!scores[1]} onClick={()=>setConfirm(true)}>점수 0으로</button>}</div>
+  {confirm&&<div className="sports-confirm" role="alert"><p>두 팀 점수를 모두 0으로 할까요?</p><button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{save([0,0]);setConfirm(false);}}>0으로 하기</button></div>}
   <div className="class-screen-teams">{TEAMS.map((team,i)=><article key={team.name} className="class-screen-team" style={{borderColor:team.color}}>
    <h3 style={{color:team.color}}>{team.name}</h3>
    <strong className="class-screen-score" aria-live="polite"><span className="sports-sr">{team.name} </span>{scores[i]}</strong>
    <div className="class-screen-row"><button type="button" onClick={()=>add(i as 0|1,-1)} disabled={scores[i]===0} aria-label={`${team.name} 1점 빼기`}>−1</button><button type="button" className="primary" onClick={()=>add(i as 0|1,1)} aria-label={`${team.name} 1점 더하기`}>+1</button></div>
   </article>)}</div>
-  {confirm?<div className="sports-confirm" role="alert"><p>두 팀 점수를 모두 0으로 할까요?</p><button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{save([0,0]);setConfirm(false);}}>0으로 하기</button></div>
-   :<button type="button" className="class-screen-reset" disabled={!scores[0]&&!scores[1]} onClick={()=>setConfirm(true)}>점수 0으로</button>}
  </section>;
 }
 

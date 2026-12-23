@@ -11,8 +11,13 @@ import {LESSON_STAGES,MEDAL_LABEL,awardReady,blankResults,parseLessonProgress,st
 import {hasDeepDive} from '../domain/sportDeepDive';
 import {OfflineReady} from './components/OfflineReady';
 import {markLesson,seriesFromQuery,seriesLessonPath,type SeriesLesson,type SportSeries} from '../domain/sportSeries';
-import {currentClassId} from '../application/classRosterStore';
+import {currentClassId,useClassRoster} from '../application/classRosterStore';
 import {readSeries,writeSeries} from '../application/sportSeriesStore';
+import {newPlayId,progressSaveFailed,recordPlay,useClassProgress} from '../application/classProgressStore';
+import {sportRecordId} from '../domain/classProgress';
+import {openedSportPlay,sportRecordName} from '../domain/classProgressSport';
+import {localDate} from '../domain/classJourney';
+import {currentClass} from '../domain/classRoster';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
 
@@ -64,7 +69,7 @@ function ScoreMatch({event,teams,scores,setScores}:{event:SportEvent;teams:numbe
     <button className="primary" onClick={()=>{unlockAudio();if(!running&&left===0){clock.reset();ended.current=false;}if(!running){sfxWhistle();setScores(startScores(event,scores));}setRunning(!running);}}>{running?'멈춤':left===0?'다시 시작':'시작'}</button>
     <button disabled={running} onClick={()=>{clock.reset();ended.current=false;}}>시계 되돌리기</button></div></div>
   <div className="sports-teams">{Array.from({length:teams},(_,i)=><article key={i} className="sports-team" style={{borderColor:TEAM_COLORS[i]}}><h3 style={{color:TEAM_COLORS[i]}}>{TEAM_NAMES[i]}</h3>
-   <strong className="sports-score" aria-live="polite"><span className="sports-sr">{TEAM_NAMES[i]} </span>{scores[i]??(event.lowerWins?'–':0)}<small>{unit}</small></strong>
+   <strong className="sports-score" aria-live="polite" data-long={(scores[i]??0)>99||undefined}><span className="sports-sr">{TEAM_NAMES[i]} </span>{scores[i]??(event.lowerWins?'–':0)}<small>{unit}</small></strong>
    <div className="flagship-row">{(event.values??[1]).map(v=><button key={v} className="primary" onClick={()=>add(i,v)}>{event.btnLabel??'점수'} +{v}</button>)}<button onClick={()=>add(i,-1)} disabled={scores[i]===null} aria-label={`${TEAM_NAMES[i]} 1 줄이기`}>−1</button></div></article>)}</div>
   {event.lowerWins&&<p className="sports-muted">이 종목은 {unit} 수가 적은 팀이 이겨요. 모든 팀이 기록해야 시상할 수 있어요.</p>}
  </>;
@@ -89,6 +94,20 @@ function TimeMatch({event,teams,scores,setScores}:{event:SportEvent;teams:number
 }
 
 const LESSON_KEY='physical_sport_lesson_v1';
+/** 이 탭에서 이미 기록한 수업(새로고침하거나 다시 들어와도 같은 수업을 두 번 세지 않게). */
+const RECORDED_KEY='physical_sport_recorded_v1';
+/** 이 수업 기록하기: 누를 때만 우리 반 기록에 한 판을 남긴다. 연 수업마다 반에 한 번이고, 두 번 눌러도 늘지 않는다. */
+function SportRecord({event,lesson,day,play}:{event:SportEvent;lesson:string;day:string;play:string}){
+ const progress=useClassProgress(),roster=useClassRoster(),className=currentClass(roster).name;
+ const done=progress.plays.some(p=>p.play===play);
+ const record=()=>{if(done)return;writeStorage(RECORDED_KEY,JSON.stringify({lesson,day,play}),'session');recordPlay(sportRecordId(event.id),Date.now(),play);};
+ return <div className="sports-record" data-sport-record={done?'done':'ready'}>
+  <button type="button" className={done?undefined:'primary'} disabled={done} onClick={record}>{done?'✅ 기록했어요':'📝 이 수업 기록하기'}</button>
+  <p role="status">{done?<>‘{className}’ 기록에 ‘{sportRecordName(sportRecordId(event.id))}’ 한 판을 남겼어요.</>:<>누르면 ‘{className}’ 기록에 한 판이 남아요. 한 수업에 한 번만 세요.</>}</p>
+  {done&&<Link to="/class-progress?tab=term">학기 정리 보기</Link>}
+  {done&&progressSaveFailed()&&<p className="sports-record-warning" role="alert" data-save-failed>⚠ 이 기기에 저장하지 못했어요(저장 공간이 꽉 찼거나 막혀 있어요). 화면을 닫으면 이 기록이 사라질 수 있어요.</p>}
+ </div>;
+}
 /** 종목 연속 차시의 이번 차시 띠: 할 것 3줄과 지켜볼 동작. 돌아보기 단계에서 '마쳤어요'를 누르면 반에 기록하고 다음 차시를 알려 준다. */
 function SeriesBanner({series,lesson,last,mission}:{series:SportSeries;lesson:SeriesLesson;last:boolean;mission:boolean}){
  const classId=currentClassId();
@@ -118,6 +137,9 @@ function SportLessonBody({event}:{event:SportEvent}){
  // 종목 연속 차시에서 열었으면(?series=…&lesson=…) 그 차시의 규칙 수준으로 시작하고 차시 띠를 보여 준다.
  const [query]=useSearchParams();
  const series=useMemo(()=>seriesFromQuery(event.id,query.get('series'),query.get('lesson')),[event.id,query]);
+ // 기록할 때 쓰는 이 수업의 판 번호. 같은 날 같은 수업(차시)이면 이어 쓰고, 다른 날 다시 열면 새 수업으로 센다.
+ const lessonName=series?`${event.id}/${series.lesson.no}`:event.id,day=localDate();
+ const play=useMemo(()=>openedSportPlay(readJsonStorage(RECORDED_KEY,'session'),lessonName,day)??newPlayId(),[lessonName,day]);
  const saved=useMemo(()=>parseLessonProgress(readJsonStorage(LESSON_KEY,'session'),event.id),[event.id]);
  const [stage,setStage]=useState(saved?.stage??0),[teams,setTeams]=useState(saved?.teams??2),[level,setLevel]=useState<'easy'|'basic'|'hard'>(series?.lesson.level??saved?.level??'basic');
  const [scores,setScores]=useState<Results>(saved?.scores??blankResults()),[awarded,setAwarded]=useState(saved?.awarded??false),[tally,setTally]=useState<MedalTally>(readTally),[round,setRound]=useState(0);
@@ -133,13 +155,16 @@ function SportLessonBody({event}:{event:SportEvent}){
  const undoScores=()=>{const last=undoStack.at(-1);if(!last)return;setUndoStack(u=>u.slice(0,-1));setScores(last);};
  const resetMatch=()=>{setScores(blankResults());setAwarded(false);setRound(r=>r+1);setUndoStack([]);};
  const award=()=>{if(awarded||!ready)return;const next=addMedals(readTally(),ranking);writeStorage(MEDAL_KEY,JSON.stringify(next));setTally(next);setAwarded(true);sfxWhistle();};
+ // 경기 단계는 시계·점수·+1 단추가 한 화면에 들어오도록 제목과 단계를 한 줄로 줄인다(CSS의 [data-stage=match]).
+ const banner=series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>;
  return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
   <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1><span aria-hidden="true">{event.icon}</span> {event.name} <small>{event.sub}</small></h1>
-  {hasDeepDive(event.id)&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}
-  {series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>}
+  {hasDeepDive(event.id)&&id!=='match'&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}
+  {id!=='match'&&banner}
   <div className="sports-progress" aria-hidden="true"><span style={{width:`${((stage+1)/LESSON_STAGES.length)*100}%`}}/></div>
   <p className="sports-progress-label" aria-live="polite">{LESSON_STAGES.length}단계 중 {stage+1}단계 · {LESSON_STAGES[stage].label}</p>
   <ol className="sports-stages" aria-label="수업 단계">{LESSON_STAGES.map((s,i)=><li key={s.id}><button aria-current={i===stage?'step':undefined} onClick={()=>setStage(i)}>{i+1}. {s.label}</button></li>)}</ol>
+  {id==='match'&&banner}
   <section className="recipe-card sports-stage">
    {confirmClear&&<div className="sports-confirm" role="alert"><p>{confirmClear.teams?`팀 수를 ${confirmClear.teams}팀으로 바꾸면 이번 경기 기록이 처음으로 돌아가요. 바꿀까요?`:'이번 경기 기록과 되돌리기 목록을 모두 지울까요?'}</p><button onClick={()=>setConfirmClear(null)}>그대로 두기</button><button className="primary" onClick={()=>{if(confirmClear.teams)setTeams(confirmClear.teams);resetMatch();setConfirmClear(null);}}>{confirmClear.teams?'지우고 바꾸기':'모두 지우기'}</button></div>}
    {id==='warmup'&&<><h2>몸을 깨우는 준비운동</h2><p>다치지 않게, 천천히 따라 해요.</p><ul className="sports-picture-list">{event.warmup.map(([icon,text])=><li key={text}><span aria-hidden="true">{icon}</span>{text}</li>)}</ul><p className="sports-guide">{event.guide}</p></>}
@@ -152,17 +177,19 @@ function SportLessonBody({event}:{event:SportEvent}){
     <h3>안전 약속</h3><ul className="sports-rules">{event.safety.map(s=><li key={s}>{s}</li>)}</ul>
     <h3>역할 나누기</h3><ul className="sports-roles">{event.roles.map(([role,count])=><li key={role}><strong>{role}</strong> {count?`팀마다 ${count}명`:'나머지 모두'}</li>)}</ul>
     <p className="sports-muted">{placeLabels(event.place).join('·')}에서 해요. 권장 학년군: {event.grades.map(g=>g.replace('-','~')+'학년군').join(', ')} · 팀 수는 다음 ‘경기’ 단계에서 정해요.</p></>}
-   {id==='match'&&<><h2>{event.mode==='time'?'레이스':'경기'} · {teams}팀</h2>
-    <label className="sports-teams">팀 수<select aria-label="팀 수" value={teams} onChange={e=>{const n=Number(e.target.value);if(hasRecord)setConfirmClear({teams:n});else{setTeams(n);resetMatch();}}}>{[2,3,4].map(n=><option key={n} value={n}>{n}팀</option>)}</select>{hasRecord&&<small> · 바꾸면 경기 기록이 처음으로 돌아가요</small>}</label>
-{event.mode==='time'?<TimeMatch key={`${teams}-${round}`} event={event} teams={teams} scores={scores} setScores={recordScores}/>:<ScoreMatch key={`${teams}-${round}`} event={event} teams={teams} scores={scores} setScores={recordScores}/>}
-    <div className="flagship-row"><button onClick={undoScores} disabled={!undoStack.length||awarded}>↶ 되돌리기</button><button disabled={!hasRecord} onClick={()=>setConfirmClear({})}>기록 처음으로</button></div>
+   {id==='match'&&<><div className="sports-match-head"><h2>{event.mode==='time'?'레이스':'경기'}</h2>
+    <label className="sports-team-count">팀 수<select aria-label="팀 수" value={teams} onChange={e=>{const n=Number(e.target.value);if(hasRecord)setConfirmClear({teams:n});else{setTeams(n);resetMatch();}}}>{[2,3,4].map(n=><option key={n} value={n}>{n}팀</option>)}</select></label>{hasRecord&&<small>팀 수를 바꾸면 경기 기록이 처음으로 돌아가요</small>}
+    <div className="flagship-row"><button onClick={undoScores} disabled={!undoStack.length||awarded}>↶ 되돌리기</button><button disabled={!hasRecord} onClick={()=>setConfirmClear({})}>기록 처음으로</button></div></div>
+    <div className="sports-match" data-teams={teams} data-mode={event.mode}>{event.mode==='time'?<TimeMatch key={`${teams}-${round}`} event={event} teams={teams} scores={scores} setScores={recordScores}/>:<ScoreMatch key={`${teams}-${round}`} event={event} teams={teams} scores={scores} setScores={recordScores}/>}</div>
     <p className="sports-muted">점수는 이 탭에 저장돼서 새로고침해도 이어져요. 잘못 누른 점수는 되돌리기로 하나씩 취소해요.</p></>}
    {id==='award'&&<><h2>시상식</h2>{ready?<ol className="sports-podium">{ranking.map(r=><li key={r.team} data-medal={r.medal??'none'}><span aria-hidden="true">{r.medal?MEDAL_ICON[r.medal]:'👏'}</span><strong style={{color:TEAM_COLORS[r.team]}}>{TEAM_NAMES[r.team]}</strong><span>{r.rank}위 · {formatResult(event,r.value)}{r.medal?` · ${MEDAL_LABEL[r.medal]}메달`:''}</span></li>)}</ol>
      :<p className="sports-guide" role="status">{event.mode==='time'?'모든 팀의 도착 기록이 있어야 시상할 수 있어요.':event.lowerWins?'모든 팀이 기록해야 시상할 수 있어요.':'경기를 시작해야 시상할 수 있어요.'} 경기 단계에서 기록을 남겨 주세요.</p>}
     <button className="primary" disabled={awarded||!ready} onClick={award}>{awarded?'우리 반 메달에 더했어요':'시상하고 우리 반 메달에 더하기'}</button>
     {ready&&<ExportMenu table={():ExportTable=>({title:`${event.name} 경기 결과`,fileBase:`${event.name}_경기결과`,meta:[['종목',`${event.name} · ${event.sub}`],['팀 수',`${teams}팀`],['저장한 때',new Date().toLocaleString('ko-KR')]],headers:['순위','팀','기록','메달'],rows:ranking.map(r=>[r.rank,TEAM_NAMES[r.team],formatResult(event,r.value),r.medal?MEDAL_LABEL[r.medal]:'-'])})}/>}
-    <p className="sports-muted">모두가 끝까지 참여한 것에 박수를 보내요. 순위는 오늘 경기의 결과일 뿐이에요.</p><MedalTable tally={tally}/></>}
-   {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><div className="flagship-row"><Link className="primary" to="/journey?suggest=sports">원정 지도에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">신체 놀이 찾기</Link></div></>}
+    <p className="sports-muted">모두가 끝까지 참여한 것에 박수를 보내요. 순위는 오늘 경기의 결과일 뿐이에요.</p>
+    <SportRecord event={event} lesson={lessonName} day={day} play={play}/>
+    <MedalTable tally={tally}/></>}
+   {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><SportRecord event={event} lesson={lessonName} day={day} play={play}/><div className="flagship-row"><Link to="/journey?suggest=sports">원정 지도에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">신체 놀이 찾기</Link></div></>}
   </section>
   <nav className="sports-nav" aria-label="단계 이동"><button disabled={stage===0} onClick={()=>setStage(stage-1)}>← 이전 단계</button><button className="primary" disabled={stage===LESSON_STAGES.length-1} onClick={()=>setStage(stage+1)}>다음 단계 →</button></nav>
  </section></FlowShell>;

@@ -17,7 +17,7 @@ test('수업 끝 지도 장면: 이번 수업에 기록한 판만큼 칸이 열�
  assert.equal(m.gained,3);
  assert.deepEqual(m.fresh,[5,6,7]);
  assert.equal(m.wrapped,false);
- assert.equal(m.line,'지도 칸이 3칸 열렸어요!');
+ assert.equal(m.line,'활동 발자국이 3칸 찼어요!');
  assert.equal(m.view.opened,8);
  // 수업 시간 밖의 판은 세지 않는다.
  assert.equal(lessonMapMoment(p,t0+10000,t0+60000),null);
@@ -33,7 +33,7 @@ test('수업 끝 지도 장면: 이번 수업으로 한 바퀴를 딱 채우면 
  assert.equal(m.view.opened,MAP_TILES);
  assert.ok(m.view.tiles.every(t=>t.open),'모든 칸이 열린 지도');
  assert.deepEqual(m.fresh,[MAP_TILES-3,MAP_TILES-2,MAP_TILES-1]);
- assert.equal(m.line,'지도를 한 바퀴 다 채웠어요!');
+ assert.equal(m.line,'활동 발자국 30칸을 다 채웠어요!');
  assert.equal(m.view.nextRegion,null);
 });
 
