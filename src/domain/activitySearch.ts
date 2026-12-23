@@ -5,8 +5,9 @@ import {LEGACY_GAME_NAMES} from './legacyGameNames';
 import {PREVIOUS_GAME_NAMES} from './previousGameNames';
 import {mergedMovementMeta} from './mergedMovementVariants';
 import {activityFit,lessonMeta,minutesQueryBucket,timeBucket} from './activityFit';
-import {SPORT_EVENTS} from './sportsClassroom';
+import {SPORT_EVENTS,type SportEvent} from './sportsClassroom';
 import {activityGroup} from './activityGroups';
+import {fitsStage,splitStageQuery} from './lessonStage';
 import {placeLabels} from './glossary';
 import {LOW_PACKS,LOW_PLAY_BY_ID} from './lowPlays';
 import {getSignatureGame} from './signatureGames';
@@ -25,7 +26,10 @@ const signatureWords=(id:string)=>{const g=getSignatureGame(id);return g?[...g.r
 const lowWords=(id:string)=>{const p=LOW_PLAY_BY_ID.get(id);return p?['저학년 놀이터',LOW_PACKS.find(x=>x.id===p.pack)!.label,...p.steps.map(s=>s.cue)]:[];};
 const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
 export function matchesActivitySearch(game:GameDef,query:string):boolean {
- const words=normalize(query).split(' ').filter(Boolean);
+ // '준비운동'·'본활동'·'정리운동'은 수업 단계 조건과 같은 답을 준다. 나머지 낱말은 그대로 찾는다.
+ const {stage,rest}=splitStageQuery(normalize(query));
+ if(stage&&!fitsStage(game,stage))return false;
+ const words=rest.split(' ').filter(Boolean);
  const phone=PHONE_PLAY_BY_ID.get(game.type);
  // 장소 낱말은 '어디서' 조건과 같은 자료(활동의 공간, 없으면 수업 자료의 공간)에서 읽어 검색과 조건이 서로 다르게 답하지 않게 한다.
  const fit=activityFit(game),spaces=game.spaces??lessonMeta(game.type)?.space??[];
@@ -45,6 +49,16 @@ const RELATED:readonly [RegExp,string[],string][]=[
  [/줄넘기/,['줄','점프'],'줄 없이 하는 줄넘기 활동이 있어요.'],
  [/춤|댄스/,['춤','리듬','표현'],'몸으로 표현하는 활동이 있어요.'],
 ];
+/** 종목 교실 이름 대신 많이 적는 말(종목 교실 자료의 놀이 이름에 나오는 말 위주). 검색어가 이 말과 똑같을 때만 쓴다. */
+const SPORT_ALIASES:Readonly<Record<string,readonly string[]>>={
+ softtennis:['테니스'],baseball:['티볼'],soccer:['볼링'],judo:['씨름'],weightlifting:['플랭크'],roller:['스케이트','스케이팅','롤러스케이트','인라인'],
+ relay:['달리기','이어달리기','계주','릴레이'],basketball:['자유투'],rowing:['줄다리기','노젓기'],hurdle:['장애물달리기'],breaking:['브레이크댄스','비보잉'],esports:['이스포츠'],skateboard:['스케이트','보드'],
+};
+/** 종목 이름(또는 자주 쓰는 다른 말)과 맞는 종목 교실. 활동이 몇 개 나오든 검색 결과 맨 위에 보여 준다. */
+export function matchSports(query:string):SportEvent[]{
+ const q=normalize(query).replace(/ /g,'');if(q.length<2)return [];
+ return SPORT_EVENTS.filter(e=>{const name=normalize(e.name).replace(/ /g,'');return q.includes(name)||name.startsWith(q)||!!SPORT_ALIASES[e.id]?.includes(q);});
+}
 export interface SearchSuggestions {games:GameDef[];sports:{id:string;name:string}[];reason:string;length:number}
 /** 검색어로 찾은 활동이 없을 때: 비슷한 낱말의 활동과, 같은 이름의 종목 교실을 추천한다. */
 export function similarSuggestions(query:string,pool:readonly GameDef[],limit=4):SearchSuggestions{
