@@ -54,12 +54,12 @@ export const startScores=(event:Pick<SportEvent,'mode'|'lowerWins'>,values:reado
 export const blankResults=()=>Array<number|null>(4).fill(null);
 
 /** 새로고침해도 이어지도록 이 탭에 남기는 수업 진행 상태. */
-export interface LessonProgress {sport:string;stage:number;teams:number;level:'easy'|'basic'|'hard';scores:(number|null)[];awarded:boolean}
+export interface LessonProgress {sport:string;stage:number;teams:number;level:'easy'|'basic'|'hard';scores:(number|null)[];awarded:boolean;/** 시상했지만 메달을 저장하지 못했을 때의 메달 수(저장하려던 글 그대로). */pendingTally?:string}
 export function parseLessonProgress(raw:unknown,sport:string):LessonProgress|null{
  if(!raw||typeof raw!=='object')return null;const r=raw as Record<string,unknown>;
  if(r.sport!==sport||!Number.isInteger(r.stage)||Number(r.stage)<0||Number(r.stage)>=LESSON_STAGES.length||![2,3,4].includes(Number(r.teams))||!['easy','basic','hard'].includes(String(r.level))||!Array.isArray(r.scores)||r.scores.length!==4)return null;
  if(!r.scores.every(v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<100000)))return null;
- return {sport,stage:Number(r.stage),teams:Number(r.teams),level:r.level as LessonProgress['level'],scores:r.scores as (number|null)[],awarded:r.awarded===true};
+ return {sport,stage:Number(r.stage),teams:Number(r.teams),level:r.level as LessonProgress['level'],scores:r.scores as (number|null)[],awarded:r.awarded===true,...(typeof r.pendingTally==='string'?{pendingTally:r.pendingTally}:{})};
 }
 export function formatResult(event:Pick<SportEvent,'mode'|'unit'>,value:number):string{
  if(event.mode!=='time')return `${value}${event.unit??'점'}`;

@@ -566,7 +566,7 @@ async function scene(browser, name, viewport, run) {
       assert.ok(await p.locator('[data-lesson-more-main]').count() >= 1); await p.locator('[data-lesson-back]').click(); await p.waitForFunction(() => /1판 했어요/.test(document.querySelector('.today-clock')?.textContent || ''));
     });
     await scene(browser, 'the last main game is not picked again, and today stays the same after a record', { width: 1280, height: 800 }, async p => {
-      await settings(p, '5~6학년군', '체육관'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]'); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
+      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]'); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
       const add = (id, days) => p.evaluate(([id, days]) => { const k = 'physical_class_progress_v1', v = JSON.parse(localStorage.getItem(k) || '{"plays":[],"votes":[]}'); v.plays.push({ id, at: Date.now() - days * 864e5, play: 'e2e-' + id + days }); localStorage.setItem(k, JSON.stringify(v)); }, [id, days]);
       await add(first, 1); await p.reload({ waitUntil: 'networkidle' }); const second = await main(); assert.notEqual(second, first); await add(second, 0); await p.reload({ waitUntil: 'networkidle' }); assert.equal(await main(), second);
     });
@@ -619,6 +619,40 @@ async function scene(browser, name, viewport, run) {
       await p.emulateMedia({ forcedColors: 'active' }); await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForSelector('.today-choice button[aria-pressed=true]');
       const w = q => p.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth)); assert.ok(await w('.today-choice button[aria-pressed=true]') > await w('.today-choice button[aria-pressed=false]'));
     });
-    console.log(JSON.stringify({ passed: 58 }));
+    await scene(browser, 'from one ball activity to another: a clean card, its own score, and the first vote stays', { width: 1280, height: 900 }, async p => {
+      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today?main=exp-phone-33', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-today-main="exp-phone-33"]');
+      await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); await p.waitForURL(/\/hub\/screen\/exp-phone-33/);
+      assert.match(await p.locator('[data-class-gear]').innerText(), /짝당/); const score = () => p.locator('.class-screen-score').first().innerText(); await p.locator('.class-screen-team .primary').first().click(); assert.match(await score(), /1/);
+      await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); await p.locator('[data-lesson-round] button:has-text("👍")').first().click();
+      const saved = () => p.evaluate(() => { const v = JSON.parse(localStorage.getItem('physical_class_progress_v1')); return { plays: v.plays.map(x => x.id), votes: v.votes.map(x => [x.id, x.vote]) }; }); const first = await saved(); assert.deepEqual(first.plays, ['exp-phone-33']); assert.equal(first.votes.length, 1);
+      const more = p.locator('[data-lesson-more-main]').first(), id = await more.getAttribute('data-lesson-more-main'); await more.click(); await p.waitForURL(u => u.pathname === `/hub/screen/${id}`);
+      await p.waitForSelector('[data-lesson-round="playing"]'); assert.doesNotMatch(await score(), /1/); assert.deepEqual((await saved()).votes, first.votes);
+      await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); assert.deepEqual((await saved()).plays, ['exp-phone-33', id]);
+      await p.locator('[data-lesson-again]').focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.activeElement?.classList.contains('lesson-more-clock')); await p.keyboard.press('Enter'); assert.equal((await saved()).plays.length, 2);
+    });
+    await scene(browser, 'journey: a class that could not be saved is told, and an import from another class shows its undo', { width: 390, height: 844 }, async p => {
+      await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+      await p.goto(base + '/journey', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); await p.evaluate(() => { window.__full = true; });
+      await p.locator('[data-class-new]').fill('가상 2반'); await p.locator('[data-class-add]').click(); await p.waitForFunction(() => /가상 2반/.test(document.querySelector('h1')?.textContent || '')); const warn = p.locator('.class-switcher [data-save-failed]'); await warn.first().waitFor();
+      await p.evaluate(() => { window.__full = false; }); await warn.first().locator('[data-save-retry]').click(); await warn.first().waitFor({ state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('physical_classes_v1') || ''), /가상 2반/);
+      if (!await p.locator('[data-class-backup]').isVisible()) await p.locator('.class-switcher-toggle').click(); const [file] = await Promise.all([p.waitForEvent('download'), p.locator('[data-class-backup]').click()]); const buffer = require('node:fs').readFileSync(await file.path());
+      await p.locator('[data-class-select]').selectOption({ index: 0 }); await p.waitForFunction(() => !/가상 2반/.test(document.querySelector('h1')?.textContent || '')); if (!await p.locator('[data-class-restore]').isVisible()) await p.locator('.class-switcher-toggle').click();
+      await p.setInputFiles('[data-class-file]', { name: 'backup.json', mimeType: 'application/json', buffer }); await p.locator('[data-class-restore-yes]').click(); await p.waitForFunction(() => /가상 2반/.test(document.querySelector('h1')?.textContent || ''));
+      await p.waitForFunction(() => { const r = document.querySelector('[data-undo]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; });
+    });
+    await scene(browser, 'medals that could not be saved are not given twice after a retry', { width: 1280, height: 900 }, async p => {
+      await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+      const lesson = { sport: 'soccer', stage: 4, teams: 2, level: 'basic', scores: [2, 1, null, null], awarded: false };
+      await p.goto(base + '/sports', { waitUntil: 'networkidle' }); await p.evaluate(v => sessionStorage.setItem('physical_sport_lesson_v1', JSON.stringify(v)), lesson); await p.goto(base + '/sports/soccer', { waitUntil: 'networkidle' });
+      await p.evaluate(() => { window.__full = true; }); await p.getByRole('button', { name: '시상하고 우리 반 메달에 더하기' }).click(); await p.getByRole('button', { name: /아직 저장 전/ }).waitFor();
+      // 새로고침 없이 종목 목록에 다녀온다.
+      const away = async () => { await p.evaluate(() => { history.pushState({}, '', '/sports'); dispatchEvent(new PopStateEvent('popstate')); }); await p.waitForFunction(() => !document.querySelector('.sports-lesson')); };
+      const back = async () => { await p.evaluate(() => { history.pushState({}, '', '/sports/soccer'); dispatchEvent(new PopStateEvent('popstate')); }); await p.waitForSelector('.sports-lesson .sports-podium'); };
+      await away(); await back(); await p.getByRole('button', { name: /아직 저장 전/ }).waitFor();
+      await away(); await p.evaluate(() => { window.__full = false; }); await p.locator('[data-save-retry]').first().click(); await p.waitForFunction(() => /"gold":1/.test(localStorage.getItem('physical_class_medals_v1') || '')); await back();
+      const given = p.getByRole('button', { name: '우리 반 메달에 더했어요' }); await given.waitFor(); await given.click({ force: true }); await p.reload({ waitUntil: 'networkidle' }); await given.waitFor();
+      assert.doesNotMatch(await p.evaluate(() => localStorage.getItem('physical_class_medals_v1')), /"gold":2/);
+    });
+    console.log(JSON.stringify({ passed: 61 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

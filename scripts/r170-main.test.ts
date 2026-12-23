@@ -30,7 +30,7 @@ test('본게임 후보는 실제로 있는 활동이고 학년·공간이 맞으
   for(const m of list.filter(x=>x.kind==='tool')){
    const g=games.get(m.id);assert(g,m.id);
    assert(!g.grades?.length||(g.grades as readonly string[]).includes(grade));assert(activityFit(g).spaces.includes(space));
-   assert.deepEqual(m.gear,g.equipment);assert(m.gear.length>0&&m.kit.length>0,`${m.id} 챙길 것`);
+   assert(m.gear.every(x=>/· (모둠당|짝당|한 줄당)$|인원보다|^선택/.test(x)),`${m.id}: 챙길 것마다 양의 기준을 적는다 ${m.gear}`);assert(!/라운드|교대음/.test([...m.gear,m.how,...(m.rules??activityDetail(g).rules)].join()),`${m.id}: 수업 화면에 없는 라운드·교대 소리를 말하지 않는다`);assert(m.gear.length>0&&m.kit.length>0,`${m.id} 챙길 것`);
    for(const text of [m.how,m.reflection,m.seatedNote])assert(text&&text.trim().length>8,m.id);
    assert(activityDetail(g).rules.length>=2,`${m.id}: 수업 화면에 보일 규칙`);
   }
@@ -123,7 +123,7 @@ test('여러 차시 계획: 두 갈래가 섞이고, 어떤 기록이 있어도 
   if(!noGear&&space!==FIELD_SPACE)assert(kinds.includes('screen'));
   if(!noGear&&space===FIELD_SPACE)assert.equal(kinds[0],'tool');
   const col=weekHeaders(plan).indexOf('준비물');assert(col>0);
-  weekRows(plan).forEach((r,i)=>assert.equal(r[col],mainOf(plan.lessons[i].mainId)!.gear.join(' · ')||'-'));
+  weekRows(plan).forEach((r,i)=>assert.equal(r[col],mainOf(plan.lessons[i].mainId)!.gear.join(' / ')||'-'));
  }
  // 공 활동을 '준비물 없는' 차시 주소로 억지로 열 수 없다.
  const tool=lessonPath(buildWeekPlan(set({space:FIELD_SPACE}),3,EMPTY_PROGRESS,WEEK).lessons[0]).split('?')[1];
@@ -164,6 +164,8 @@ test('시작한 뒤에도 갈래를 한 번에 바꾸고, 비 오는 날 바꾸�
  const now=mainOf(currentStage(swapped)?.gameId)!;assert.equal(now.kind,'screen');assert.equal(swapped.plan.reflection,now.reflection);
  assert.equal(swapped.stageStartedAt,run.stageStartedAt);assert.deepEqual(parseRun(json(swapped)),json(swapped));
  assert.equal(swapMainKind(atMain(set({noGear:true}))),undefined);
+ // 다시 누르면 처음에 고른(또는 계획한) 본게임으로 돌아온다.
+ for(const space of TODAY_SPACES)for(const m of mainCandidates('5~6학년군',space)){const from=atMain(set({grade:'5~6학년군',space,mainId:m.id})),once=swapMainKind(from)!,twice=swapMainKind(once)!;assert.equal(currentStage(twice)?.gameId,m.id);assert.equal(twice.plan.reflection,m.reflection);assert.equal(currentStage(swapMainKind(twice)!)?.gameId,currentStage(once)?.gameId);}
  for(const grade of UPPER)for(const space of [GYM_SPACE,CLASSROOM_SPACE])for(const m of mainCandidates(grade,FIELD_SPACE)){
   const out=atMain(set({grade,space:FIELD_SPACE,mainId:m.id})),list=rainCandidates(out,space);
   assert(list.length>=2&&list.length<=3);assert(list.every(g=>g.kind==='screen'||g.id===m.id),'새 준비물이 드는 활동은 권하지 않는다');
@@ -191,9 +193,18 @@ test('씨앗값은 예전과 같다(오늘 만들어 둔 계획의 준비·정�
 test('화면 연결: 막대가 수업 화면을 알아보고, 결과 화면과 수업 화면에 다른 본게임이 붙는다',()=>{
  const bar=read('src/presentation/components/TodayLessonBar.tsx'),screen=read('src/presentation/ClassScreenPage.tsx'),sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx'),today=read('src/presentation/TodayLesson.tsx');
  assert(bar.includes('(?:play|hub\\/screen)'));assert.match(bar,/mine\?\.phase==='ready'&&mine\.record\)recordAndGo\(\)/);
- assert.match(screen,/<LessonRound gameId=\{game\.type\}\/>/);assert.match(sig,/recorded&&<LessonMainMore gameId=\{game\.id\}\/>/);
+ assert.match(screen,/<LessonRound key=\{game\.type\} gameId=\{game\.type\}\/>/);assert.match(sig,/recorded&&<LessonMainMore gameId=\{game\.id\}\/>/);
  assert.match(today,/planned\?buildTodayPlan\(settings,seed\):todayPlan\(day,settings,shuffle,step,history\)/,'계획한 차시에는 지난 기록을 섞지 않는다');
  assert.match(today,/<optgroup key=\{kind\} label=\{MAIN_KIND\[kind\]\.label\}>/);assert(!today.includes('4~6분쯤'));
  assert(read('src/App.tsx').includes("||pathname.startsWith('/sports/')"),'수업 중에 종목 수업을 열어도 돌아갈 막대가 있다');
  for(const f of ['components/LessonRound.tsx','components/LessonMainMore.tsx','TodayLesson.css'])assert(!/#[0-9a-f]{3,8}\b/i.test(read(`src/presentation/${f}`).split('/* 오늘 본게임:').at(-1)!),f);
+});
+
+test('다른 본게임은 지금 꺼내 둔 양으로 할 수 있는 것만 권한다',()=>{
+ const ids=(mainId:string)=>otherMains(atMain(set({grade:'5~6학년군',space:FIELD_SPACE,mainId})),9,mainId).filter(m=>m.kind==='tool').map(m=>m.id);
+ // 모둠에 공 하나·표식 둘인 활동에서 사람 수만큼의 표식이나 둘에 하나씩인 공이 드는 활동으로 보내지 않는다.
+ for(const from of ['exp-tablet-31','pass-gate-rescue','target'])assert(!ids(from).some(id=>['exp-phone-33','exp-phone-37'].includes(id)),from);
+ assert(!ids('exp-tablet-31').includes('pass-gate-rescue'));
+ // 둘에 하나씩 공을 꺼낸 활동에서는 모둠 활동으로도 이어 갈 수 있다.
+ assert(ids('exp-phone-33').includes('pass-gate-rescue'));
 });

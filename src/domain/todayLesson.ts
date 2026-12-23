@@ -208,6 +208,7 @@ export interface TodayStageResult {status:'done'|'skipped';seconds:number}
  */
 export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageStartedAt:number;results:TodayStageResult[];finishedAt?:number;recordsSince?:number;stagePlays?:string[];extraMains?:string[];extraPlays?:string[];
  /** 비가 와서 교실로 바꾼 수업이면 원래 본게임 id(끝 화면에 '교실로 바꿨어요'를 적는다). */ rainFrom?:string;
+ /** 본게임 갈래(화면 게임 ↔ 공·도구 활동)를 바꾸기 전의 본게임 id. 다시 바꾸면 이것으로 돌아온다. */ swapFrom?:string;
  /** 여러 차시 계획에서 연 수업이면 어느 반의 어느 차시인지. 반마다 같은 차시의 주소가 닮아서 이것으로 구분한다. */ planKey?:string}
 /** 이 수업의 판·반응을 찾는 시작 시각. */
 export const recordsSince=(run:TodayRun)=>run.recordsSince??run.startedAt;
@@ -306,7 +307,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(r.stagePlays!==undefined&&(!Array.isArray(r.stagePlays)||r.stagePlays.length!==p.stages.length||!r.stagePlays.every(x=>typeof x==='string'&&x.length<=64)))return null;
  if(r.extraMains!==undefined&&(!Array.isArray(r.extraMains)||r.extraMains.length>MAX_EXTRA_MAINS||!r.extraMains.every(isMainId)||new Set(r.extraMains).size!==r.extraMains.length))return null;
  if(r.extraPlays!==undefined&&(!Array.isArray(r.extraPlays)||r.extraPlays.length!==(r.extraMains?.length??0)||!r.extraPlays.every(x=>typeof x==='string'&&x.length>0&&x.length<=64)))return null;
- if(r.rainFrom!==undefined&&!isMainId(r.rainFrom))return null;
+ if(r.rainFrom!==undefined&&!isMainId(r.rainFrom)||r.swapFrom!==undefined&&!isMainId(r.swapFrom))return null;
  if(r.planKey!==undefined&&(typeof r.planKey!=='string'||r.planKey.length>300))return null;
  if((r.index===p.stages.length)!==(r.finishedAt!==undefined))return null;
  const st=p.settings as Partial<TodaySettings>;
@@ -364,8 +365,9 @@ export function otherMains(run:TodayRun,limit=3,except=currentStage(run)?.gameId
 export function swapMainKind(run:TodayRun,history:readonly string[]=[]):TodayRun|undefined{
  const stage=currentStage(run),{grade,space,noGear}=run.plan.settings,kind=mainOf(stage?.gameId)?.kind;
  if(stage?.kind!=='main'||!kind)return undefined;
- const next=mainOrder(grade,space,!!noGear,run.plan.seed,history).find(m=>m.kind!==kind);
- return next&&{...run,plan:{...run.plan,reflection:next.reflection,settings:{...run.plan.settings,mainId:next.id},stages:run.plan.stages.map((s,i)=>i===run.index?mainStage(next,s.minutes):s.kind==='reflect'?{...s,note:next.reflection}:s)}};
+ const back=mainCandidates(grade,space,!!noGear).find(m=>m.id===run.swapFrom&&m.kind!==kind);
+ const next=back??mainOrder(grade,space,!!noGear,run.plan.seed,history).find(m=>m.kind!==kind);
+ return next&&{...run,swapFrom:stage.gameId,plan:{...run.plan,reflection:next.reflection,settings:{...run.plan.settings,mainId:next.id},stages:run.plan.stages.map((s,i)=>i===run.index?mainStage(next,s.minutes):s.kind==='reflect'?{...s,note:next.reflection}:s)}};
 }
 /* ── 비 오는 날: 진행 중인 수업을 실내로 ── */
 export const CLASSROOM_SPACE:FitSpace=FIT_SPACES[0];

@@ -186,6 +186,8 @@ test('계정 맞춤 표시: 되돌리면 다른 기기가 올린 기록을 말�
  assert.equal(backup.undoImport(second),'ok');assert.equal(ask(uploaded),'upload');
  // 가져온 뒤의 새 기록을 버리고 되돌렸으면 늘 묻는 쪽.
  assert.deepEqual(syncAfterUndo({key:'a',serverAt:'t1'},{key:'b',serverAt:'t3',own:true},true),{key:'a',serverAt:'t1',off:undefined});
+ // 전에 이 기기가 올린 표시(own)가 있어도, 가져온 뒤 새로 올린 것이 없으면 가져오기 전으로 돌아가 다시 묻는다.
+ assert.deepEqual(syncAfterUndo({key:'a',serverAt:'t1',own:true},{key:'a',serverAt:'t1',own:true,dismissedAt:'t2'}),{key:'a',serverAt:'t1',own:true,off:undefined});
  // 바뀐 것이 없으면 표시도 그대로 둔다.
  store.set(SYNC,JSON.stringify({key:mine,serverAt:'t1'}));const same=store.get(SYNC),third=backup.importBackup(parsed)!;backup.undoImport(third);assert.equal(store.get(SYNC),same);
 });

@@ -24,7 +24,7 @@ function latest():ClassRoster{if(!blocked){const now=load();if(JSON.stringify(no
 export const currentClassId=()=>getRoster().current;
 /** 반 목록을 마지막으로 바꿀 때 저장이 막혔는지(이 탭에만 있다). */
 export const rosterSaveFailed=()=>blocked;
-export function retryRoster():boolean{if(blocked)try{window.localStorage.setItem(CLASS_ROSTER_KEY,JSON.stringify(getRoster()));blocked=false;listeners.forEach(l=>l());}catch{/* 아직 막혀 있다 */}return !blocked;}
+export function retryRoster():boolean{if(blocked)try{window.localStorage.setItem(CLASS_ROSTER_KEY,JSON.stringify(getRoster()));blocked=false;cache={...getRoster()};listeners.forEach(l=>l());}catch{/* 아직 막혀 있다 */}return !blocked;}
 /** 지금 고른 반의 저장 자리 이름. */
 export const classKey=(base:string)=>classStorageKey(base,currentClassId());
 

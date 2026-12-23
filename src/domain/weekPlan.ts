@@ -123,7 +123,7 @@ export function weekRows(plan:WeekPlan):(string|number)[][]{
   return [`${l.no}차시`,STAGE_LABEL[x.kind],x.kind==='reflect'?l.plan.reflection:x.title,stagePlanText(x),p&&lowPlayNeedsGear(p)?p.equipment.join(' · '):'-',i===0?lessonNote(l):from?`${from}차시에도 해요`:''];
  }));
  const title=(p:TodayPlan,kind:string)=>{const s=p.stages.find(x=>x.kind===kind);return s?`${s.title} (${s.minutes}분)`:'-';};
- return plan.lessons.map(l=>[`${l.no}차시`,title(l.plan,'warmup'),title(l.plan,'main'),planGear(l.plan).flatMap(g=>g.items).join(' · ')||'-',title(l.plan,'cooldown'),l.plan.reflection,lessonNote(l)]);
+ return plan.lessons.map(l=>[`${l.no}차시`,title(l.plan,'warmup'),title(l.plan,'main'),planGear(l.plan).flatMap(g=>g.items).join(' / ')||'-',title(l.plan,'cooldown'),l.plan.reflection,lessonNote(l)]);
 }
 
 /**

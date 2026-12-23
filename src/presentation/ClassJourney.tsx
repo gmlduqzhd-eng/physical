@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
-import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
+import {isUnsaved,readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
 import {sfxPop,sfxSuccess,unlockAudio} from '../application/soundEffects';
 import {JOURNEY_ISLANDS,JOURNEY_KINDS,JOURNEY_TOTAL,STAMPS_PER_ISLAND,addStamp,islandStamps,isJourneyKind,journeyProgress,kindCounts,localDate,parseJourney,restoreStamps,sameStamps,undoStamp,type JourneyKind,type JourneyStamp} from '../domain/classJourney';
@@ -38,7 +38,7 @@ function JourneyOf({classId,className}:{classId:string;className:string}){
  const progress=journeyProgress(stamps),save=(next:JourneyStamp[])=>{setStamps(next);setSaveFailed(!writeStorage(JOURNEY_KEY,JSON.stringify(next)));};
  // 다른 탭에서 도장이 바뀌면 다시 그린다. 묻고 있던 확인 칸은 닫는다(보던 도장과 달라졌으므로).
  const adopt=(next:JourneyStamp[])=>{if(sameStamps(next,stamps))return false;setStamps(next);setConfirm(false);setConfirmUndo(false);setFresh(false);return true;};
- useStorageWatch(JOURNEY_KEY,()=>{adopt(stored());});
+ useStorageWatch(JOURNEY_KEY,()=>{adopt(stored());if(!isUnsaved(JOURNEY_KEY))setSaveFailed(false);});
  const CHANGED='다른 화면에서 도장이 바뀌어서 새로 보여 드려요. 확인하고 다시 눌러 주세요.';
  const cancelLast=()=>{setConfirmUndo(false);if(adopt(stored())){setUndoNote(CHANGED);return;}setUndoNote('');save(undoStamp(stamps));setFresh(false);};
  const restart=()=>{if(adopt(stored())){setUndoNote(CHANGED);return;}setWiped({stamps,at:Date.now()});setUndoNote('');setSaveFailed(false);removeStorage(JOURNEY_KEY);setStamps([]);setConfirm(false);setFresh(false);};

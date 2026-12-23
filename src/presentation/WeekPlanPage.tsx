@@ -101,6 +101,6 @@ function ShortLesson({l}:{l:WeekLesson}){
    <span><small>{STAGE_LABEL[s.kind]}</small> <b><span aria-hidden="true">{s.emoji}</span> {s.title}</b>{from&&<small> · {from}차시에도 해요</small>}</span>
    <span className="week-stage-time">{stagePlanText(s)}</span>
   </li>;})}</ol>
-  <p className="week-sub" data-week-gear>🎒 챙길 것 · {gear.length?gear.map(g=>`${g.title}: ${g.items.join(' · ')}`).join(' / '):'따로 챙길 것이 없어요. TV만 켜면 돼요.'}</p>
+  <p className="week-sub" data-week-gear>🎒 챙길 것 · {gear.length?gear.map(g=>`${g.title}: ${g.items.join(', ')}`).join(' / '):'따로 챙길 것이 없어요. TV만 켜면 돼요.'}</p>
  </>;
 }

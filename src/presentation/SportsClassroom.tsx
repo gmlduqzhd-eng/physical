@@ -5,7 +5,7 @@ import {placeLabels} from '../domain/glossary';
 import {useRunningClock} from '../application/useRunningClock';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
-import {isUnsaved,readJsonStorage,writeStorage} from '../application/browserStorage';
+import {isUnsaved,readJsonStorage,readStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
 import {MEDAL_KEY,awardMedals,clearTally,readTally} from '../application/medalStore';
 import {sfxWhistle,sfxCountdown,unlockAudio} from '../application/soundEffects';
@@ -152,10 +152,11 @@ function SportLessonBody({event}:{event:SportEvent}){
  const play=again?.lesson===lessonName?again.play:opened,recordAgain=()=>setAgain({lesson:lessonName,play:newPlayId()});
  const saved=useMemo(()=>parseLessonProgress(readJsonStorage(LESSON_KEY,'session'),event.id),[event.id]);
  const [stage,setStage]=useState(saved?.stage??0),[teams,setTeams]=useState(saved?.teams??2),[level,setLevel]=useState<'easy'|'basic'|'hard'>(series?.lesson.level??saved?.level??'basic');
- const [scores,setScores]=useState<Results>(saved?.scores??blankResults()),[awarded,setAwarded]=useState(saved?.awarded??false),[tally,setTally]=useState<MedalTally>(readTally),[round,setRound]=useState(0);
+ const [scores,setScores]=useState<Results>(saved?.scores??blankResults()),[awarded,setAwarded]=useState(()=>!!saved?.awarded||!!saved?.pendingTally&&saved.pendingTally===readStorage(MEDAL_KEY)),[tally,setTally]=useState<MedalTally>(readTally),[round,setRound]=useState(0);
  // 메달을 저장하지 못했으면 '시상함'도 적지 않는다. 새로고침으로 메달이 사라져도 다시 시상할 수 있게.
+ // 대신 그때의 메달 수(pendingTally)를 적어, 메달이 남아 있거나 나중에 저장됐으면 같은 경기를 두 번 시상하지 않는다.
  const awardKept=awarded&&!isUnsaved(MEDAL_KEY);
- useEffect(()=>{writeStorage(LESSON_KEY,JSON.stringify({sport:event.id,stage,teams,level,scores,awarded:awardKept}),'session');},[event.id,stage,teams,level,scores,awardKept]);
+ useEffect(()=>{writeStorage(LESSON_KEY,JSON.stringify({sport:event.id,stage,teams,level,scores,awarded:awardKept,...(awarded&&!awardKept?{pendingTally:readStorage(MEDAL_KEY)??undefined}:{})}),'session');},[event.id,stage,teams,level,scores,awarded,awardKept]);
  useStorageWatch(MEDAL_KEY,()=>setTally(readTally()));
  useEffect(()=>{window.scrollTo(0,0);},[stage]);
  const id=LESSON_STAGES[stage].id,played=scores.slice(0,teams),ranking=rankTeams(event,played.map((value,team)=>({team,value}))),ready=awardReady(played);

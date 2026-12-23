@@ -87,11 +87,12 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
     {lost.length>0&&<p className="class-switcher-warn" data-restore-lost>가져올 내용에 없는 반({lost.map(c=>c.name).join(', ')})은 그 반의 기록과 함께 이 기기에서 지워져요.</p>}
     {kept.length>0&&<p className="class-switcher-note" data-restore-kept>가져올 내용에 없어서 이 기기의 것을 그대로 두는 것 · {kept.join('·')}</p>}
     <button type="button" onClick={()=>setPending(null)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{const ok=restoreBackup(pending,'switcher',UNDO_SECONDS);setImportFailed(!ok);setPending(null);if(ok){closeUndo();lastUndoNote=null;setUndoNote('');}}} data-class-restore-yes>네, 가져와요</button></div>}
-   {rosterSaveFailed()&&<SaveFailedNote what="반 목록을" retry={retryRoster}/>}
    {importFailed&&!pending&&!note&&<ImportFailed/>}
    {note&&<p className="class-switcher-note" role="status">{note}</p>}
    <p className="class-switcher-note">반 이름과 기록은 이 기기에 저장돼요{cloud?.status==='ready'?(autoOn?'. 기록이 바뀌면 선생님 계정에도 한 벌이 자동으로 보관돼요':'. ‘계정에 올리기’를 누를 때만 선생님 계정에 한 벌 보관돼요'):''}. 학생 이름이나 개인 기록은 담지 않아요.</p>
   </div>}
+  {/* 반을 더하면 원정 지도는 새로 그려지며 관리 칸이 닫힌다. 그래도 보이게 칸 밖에 둔다. */}
+  {manage&&rosterSaveFailed()&&<SaveFailedNote what="반 목록을" retry={retryRoster}/>}
   {manage&&<RestoreUndo place="switcher"/>}
   {deleted&&<UndoNotice key={deleted.at} seconds={Math.max(1,undoLeft())} message={`‘${deleted.name}’ 반을 지웠어요.`} onUndo={()=>{const r=restoreClass(deleted.token);lastUndoNote={text:r==='ok'?`‘${deleted.name}’ 반과 기록을 되살렸어요.`:r==='changed'?'그사이 반을 새로 만들거나 지워서 되돌릴 수 없어요.':'이 기기에 저장하지 못해 되돌리지 못했어요. 저장 공간을 확인해 주세요.',at:Date.now()};setUndoNote(lastUndoNote.text);}} onClose={closeUndo}/>}
   {undoNote&&<p className="class-switcher-note class-switcher-undo-done" role="status" data-undo-done>{undoNote}</p>}

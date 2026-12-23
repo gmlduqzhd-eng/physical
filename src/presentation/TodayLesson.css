@@ -140,7 +140,7 @@ html.dark-theme .today-map-moment-skip{background:#1c1917;color:#fefce8;border-c
 /* 수업 화면에서 하는 본게임: 지금 몇 분째인지와 한 판 기록하기. 결과 발표(어두운 바탕)에서도 쓰는 줄은 둘레 글자색을 따른다. */
 .lesson-round{display:flex;flex-direction:column;gap:12px;margin-bottom:12px;padding:8px 16px;border-radius:18px;border:2px solid var(--ui-action);background:var(--ui-tint);color:var(--ui-ink)}
 .lesson-round[data-lesson-round=playing]{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.lesson-round h2{margin:0;font-size:clamp(22px,2.4vw,30px)}.lesson-round h2:focus{outline:none}
+.lesson-round h2{margin:0;font-size:clamp(22px,2.4vw,30px)}.lesson-round h2:focus,.lesson-round .lesson-more-clock:focus{outline:none}
 .lesson-round-row,.lesson-more-list{display:flex;flex-wrap:wrap;gap:10px}
 .lesson-round-row button,.lesson-round>button{min-height:52px;font-size:18px}
 .lesson-more{display:flex;flex-direction:column;gap:6px;text-align:left}
