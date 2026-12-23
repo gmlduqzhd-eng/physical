@@ -262,5 +262,5 @@ test('저장이 막힌 동안 지운 이유와 모두 지우기는 저장소의 
 test('오늘 수업의 본게임 시간은 여러 판을 하는 시간임을 알려 준다',()=>{
  const page=readFileSync('src/presentation/TodayLesson.tsx','utf8');
  assert.match(readFileSync('src/domain/todayLesson.ts','utf8'),/여러 판 · 약 \$\{stage\.minutes\}분/);
- assert.match(page,/한 판은 4~6분쯤이에요/);
+ assert.match(page,/게임 한 판은 3~4분쯤이에요\. 설명하고 점수를 나누는 시간까지 더해/,'round 170: 실제 게임 길이에 맞게');
 });

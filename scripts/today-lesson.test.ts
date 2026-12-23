@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {activityFit} from '../src/domain/activityFit';
-import {READY_SIGNATURE_GAMES} from '../src/domain/signatureGames';
 import {
  COOLDOWN_IDS,DEFAULT_TODAY,STAGE_MINUTES,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,WARMUP_IDS,
- advanceRun,isShortLesson,buildTodayPlan,currentStage,mainCandidates,parseRun,stagePath,startRun,type TodaySettings,
+ advanceRun,isShortLesson,buildTodayPlan,currentStage,mainCandidates,mainPath,parseRun,stagePath,startRun,type TodaySettings,
 } from '../src/domain/todayLesson';
 
 const BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
@@ -39,11 +38,11 @@ test('모든 학년·공간·시간 조합에서 단계가 학년과 공간에 �
    assert.ok(activityFit(g).spaces.includes(s.space),`${st.gameId} ${s.space}`);
   }
   const main=plan.stages[1]!;
-  const sig=READY_SIGNATURE_GAMES.find(g=>g.id===main.gameId);
-  assert.ok(sig,`본게임은 대표 게임: ${main.gameId}`);
-  assert.ok(sig.grades.includes(s.grade));
-  assert.equal(plan.reflection,sig.reflection,'돌아보기 질문은 대표 게임의 질문');
-  assert.equal(plan.stages[3]!.note,sig.reflection);
+  // round 170: 본게임은 화면 게임이거나 공·도구 활동이고, 어느 쪽이든 그 학년·공간의 후보 안에서 나온다.
+  const picked=mainCandidates(s.grade,s.space).find(g=>g.id===main.gameId);
+  assert.ok(picked,`본게임은 후보 안에서: ${main.gameId}`);
+  assert.equal(plan.reflection,picked.reflection,'돌아보기 질문은 그 본게임의 질문');
+  assert.equal(plan.stages[3]!.note,picked.reflection);
  }
 });
 
@@ -70,7 +69,7 @@ test('맞는 본게임을 고르면 그대로, 맞지 않으면 알아서 고른
 });
 
 test('진행: 다음 단계·건너뛰기 결과와 끝 표시, 활동 주소', ()=>{
- const plan=buildTodayPlan(DEFAULT_TODAY,5);
+ const plan=buildTodayPlan({...DEFAULT_TODAY,mainId:'sig-memory-relay'},5);
  let run=startRun(plan,1000);
  assert.equal(currentStage(run)?.kind,'warmup');
  assert.match(stagePath(currentStage(run)!,3)!,/^\/play\/[\w-]+\?returnTo=%2Ftoday$/);
@@ -78,6 +77,7 @@ test('진행: 다음 단계·건너뛰기 결과와 끝 표시, 활동 주소', 
  assert.deepEqual(run.results,[{status:'done',seconds:60}]);
  const main=currentStage(run)!;
  assert.equal(stagePath(main,3),`/play/${main.gameId}?returnTo=%2Ftoday&teams=3`);
+ assert.equal(mainPath('target',3),'/hub/screen/target?returnTo=%2Ftoday','공·도구 본게임은 규칙·시간·점수가 있는 수업 화면으로 연다');
  run=advanceRun(run,'skipped',62000);
  run=advanceRun(run,'done',70000);
  assert.equal(run.finishedAt,undefined);

@@ -6,6 +6,8 @@ import {safetyChoiceOrder} from '../../../../domain/fourthGameRules';
 import type {GameResultDetails} from '../../../../domain/gameResultDetails';
 import './MovementQuest.css';
 import './SafetyLesson.css';
+import '../../PlayResumeCard.css';
+import {useStepFocus} from '../../../../application/useStepFocus';
 import {ActivityReviewRecord} from '../../ActivityReviewRecord';
 import {AVAILABLE_GAMES} from '../../../../domain/gamesData';
 import {ActivityProgress} from './ActivityProgress';
@@ -35,6 +37,7 @@ export function SafetyLesson({gameId,groupId='standalone-player',enqueueAction,o
  const started=useRef(0),saved=useRef(false),transition=useRef(false);
  const current=safetyScenarios(gameId,reviewing?(scenarioSet==='core'?'alternate':'core'):scenarioSet)[index];
  useEffect(()=>{window.scrollTo(0,0);},[phase,index]);
+ const titleRef=useRef<HTMLHeadingElement>(null);useStepFocus(titleRef,`${phase}|${index}|${reviewing}`);
  const finish=(mode:SafetyLearningRecord['mode'])=>{
   if(phase!=='explain'||saved.current||transition.current)return;
   transition.current=true;
@@ -56,7 +59,7 @@ export function SafetyLesson({gameId,groupId='standalone-player',enqueueAction,o
  const sourceLinks=<details className="mq-panel"><summary>확인한 공식 자료 · 2026-10-22</summary><ul>{spec.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}</ul></details>;
  const nextLabel=reviewing||index===2?'학습 정리':'다음 상황';
  return <section className="movement-quest safety-lesson" data-safety={gameId} data-phase={phase} aria-label={spec.name}>
-  <header className="mq-heading"><span aria-hidden="true">{spec.emoji}</span><div><p>안전 상황 학습</p><h1>{spec.name}</h1></div><span className="mq-pill">{phase==='intro'?'준비':reviewing?'이유 다시 확인':phase==='summary'||phase==='done'?'학습 정리':`${index+1} / 3`}</span></header>
+  <header className="mq-heading"><span aria-hidden="true">{spec.emoji}</span><div><p>안전 상황 학습</p><h1 ref={titleRef} tabIndex={-1} data-play-title>{spec.name}</h1></div><span className="mq-pill">{phase==='intro'?'준비':reviewing?'이유 다시 확인':phase==='summary'||phase==='done'?'학습 정리':`${index+1} / 3`}</span></header>
   {phase==='intro'&&<>
    <ol className="safety-rules3" aria-label="학습 방법 3줄">{spec.rules3.map((rule,i)=><li key={i}><strong>{['무엇을','어떻게','언제 끝나요'][i]}</strong><span>{rule}</span></li>)}</ol>
    <button className="mq-primary safety-start" onClick={()=>{started.current=performance.now();setPhase('scenario');}}><StartLabel sub="안전 상황 살펴보기"/></button>

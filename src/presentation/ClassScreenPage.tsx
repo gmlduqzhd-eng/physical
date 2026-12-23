@@ -10,7 +10,11 @@ import {readJsonStorage,writeStorage} from '../application/browserStorage';
 import {SCREEN_MINUTES,parseScreenScores} from '../domain/classScreen';
 import {sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
 import {useDoneActivities} from '../application/doneActivities';
+import {LessonRound} from './components/LessonRound';
+import {mainOf} from '../domain/todayMains';
 import {ActivityNoteView} from './components/ActivityNote';
+import {softDisabled} from './softDisabled';
+import {SaveFailed} from './components/SaveFailed';
 import './SportsClassroom.css';
 import './ClassScreenPage.css';
 
@@ -40,7 +44,7 @@ function ScreenTimer(){
   <strong className="class-screen-clock" role="timer" aria-live="off" aria-label={`남은 시간 ${clock(left)}`} data-done={done?'yes':'no'} data-last={running&&left<=5?'yes':'no'}>{clock(left)}</strong>
   <div className="class-screen-row"><p className="class-screen-status" role="status">{done?'끝! 모두 멈춰요':running?'시간이 가고 있어요':fresh?'시작을 눌러요':'멈췄어요'}</p>
    {running?<button type="button" onClick={pause}>멈춤</button>:<button type="button" className="primary" onClick={start}>{done?'▶ 다시 시작':fresh?'▶ 시작':'▶ 이어서'}</button>}
-   <button type="button" disabled={fresh} onClick={()=>choose(total/60)}>처음으로</button></div>
+   <button type="button" {...softDisabled(fresh,()=>choose(total/60))}>처음으로</button></div>
  </section>;
 }
 
@@ -55,7 +59,7 @@ function ScreenScores({type}:{type:string}){
   <div className="class-screen-teams">{TEAMS.map((team,i)=><article key={team.name} className="class-screen-team" style={{borderColor:team.color}}>
    <h3 style={{color:team.color}}>{team.name}</h3>
    <strong className="class-screen-score" aria-live="polite"><span className="sports-sr">{team.name} </span>{scores[i]}</strong>
-   <div className="class-screen-row"><button type="button" onClick={()=>add(i as 0|1,-1)} disabled={scores[i]===0} aria-label={`${team.name} 1점 빼기`}>−1</button><button type="button" className="primary" onClick={()=>add(i as 0|1,1)} aria-label={`${team.name} 1점 더하기`}>+1</button></div>
+   <div className="class-screen-row"><button type="button" {...softDisabled(scores[i]===0,()=>add(i as 0|1,-1))} aria-label={`${team.name} 1점 빼기`}>−1</button><button type="button" className="primary" onClick={()=>add(i as 0|1,1)} aria-label={`${team.name} 1점 더하기`}>+1</button></div>
   </article>)}</div>
  </section>;
 }
@@ -63,31 +67,34 @@ function ScreenScores({type}:{type:string}){
 export function ClassScreenPage(){
  const {gameType=''}=useParams(),[params]=useSearchParams();
  const id=mergedTargetId(gameType)||gameType,game=AVAILABLE_GAMES.find(g=>g.type===id);
- const back=safeReturnPath(params.get('returnTo'))??'/hub';
- const {isDone,toggleDone}=useDoneActivities();
+ const back=safeReturnPath(params.get('returnTo'))??'/hub',fromToday=back.startsWith('/today'),backLabel=fromToday?'오늘 수업으로':'활동 목록으로';
+ const {isDone,toggleDone,doneKey}=useDoneActivities();
  const [full,setFull]=useState(false),[low,setLow]=useState(()=>params.get('low')==='1');
  const canFull=typeof document!=='undefined'&&!!document.documentElement.requestFullscreen;
  useEffect(()=>{const on=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',on);return()=>document.removeEventListener('fullscreenchange',on);},[]);
  const toggleFull=()=>{if(document.fullscreenElement)void document.exitFullscreen?.().catch(()=>{});else void document.documentElement.requestFullscreen?.().catch(()=>{});};
- if(!game)return <FlowShell back={back} backLabel="활동 목록으로"><div role="status" className="notice"><p>이 활동을 찾을 수 없어요.</p><Link to="/hub">활동 고르기로</Link></div></FlowShell>;
- const d=activityDetail(game),kid=game.grades.includes(LOW_GRADE)?lowRules(game.type):undefined,rules=kid&&low?kid:d.rules;
- return <FlowShell back={back} backLabel="활동 목록으로" className="class-screen-page">
+ if(!game)return <FlowShell back={back} backLabel={backLabel}><div role="status" className="notice"><p>이 활동을 찾을 수 없어요.</p><Link to="/hub">활동 고르기로</Link></div></FlowShell>;
+ const d=activityDetail(game),kid=game.grades.includes(LOW_GRADE)?lowRules(game.type):undefined,main=mainOf(game.type),rules=kid&&low?kid:main?.rules??d.rules,how=main?.how;
+ return <FlowShell back={back} backLabel={backLabel} className="class-screen-page">
   <section className="class-screen-head"><h1><span aria-hidden="true">{game.emoji}</span> {game.name}</h1>
    <div className="class-screen-row class-screen-actions">
     {canFull&&<button type="button" onClick={toggleFull} aria-pressed={full}>{full?'전체 화면 끝내기':'⛶ 전체 화면'}</button>}
     <button type="button" onClick={()=>window.print()} data-print>🖨 규칙 인쇄</button>
     <button type="button" aria-pressed={isDone(game.type)} onClick={()=>toggleDone(game.type)} data-done-toggle>{isDone(game.type)?'✅ 해 봤어요':'해 봤어요 표시'}</button>
-    <Link className="secondary" to={`/play/${game.type}?${new URLSearchParams({returnTo:`/hub/screen/${game.type}?${new URLSearchParams({returnTo:back})}`})}`}>앱으로 활동 열기</Link>
-   </div></section>
+    <Link className="secondary" to={`/play/${game.type}?${new URLSearchParams({returnTo:fromToday?back:`/hub/screen/${game.type}?${new URLSearchParams({returnTo:back})}`})}`}>앱으로 활동 열기</Link>
+   </div><SaveFailed keys={[doneKey]} what="‘해 봤어요’ 표시를"/></section>
   <div className="class-screen-grid">
+   <div><LessonRound key={game.type} gameId={game.type}/>
    <section className="class-screen-box class-screen-rules" aria-labelledby="class-screen-rules-title" data-class-screen-rules>
     <h2 id="class-screen-rules-title">📋 규칙{kid&&low?' · 1~2학년':''}</h2>
     {kid&&<button type="button" className="class-screen-low" aria-pressed={low} onClick={()=>setLow(!low)} data-low-toggle>🐣 1~2학년용 짧은 규칙</button>}
     <ol>{rules.map((r,i)=><li key={r}><span className="class-screen-num" aria-hidden="true">{i+1}</span><span>{r}</span></li>)}</ol>
+    {!!main?.gear.length&&<p className="class-screen-safety" data-class-gear><strong>챙길 것</strong> · {main.gear.join(' / ')}</p>}
+    {how&&<p className="class-screen-safety" data-class-how><strong>반 전체로 하기</strong> · {how}</p>}
     {d.safety[0]&&<p className="class-screen-safety"><strong>안전</strong> · {d.safety[0]}</p>}
     <ActivityNoteView id={game.type} className="class-screen-note"/>
-   </section>
-   <div className="class-screen-side"><ScreenTimer/><ScreenScores type={game.type}/></div>
+   </section></div>
+   <div className="class-screen-side"><ScreenTimer key={game.type}/><ScreenScores key={game.type} type={game.type}/></div>
   </div>
  </FlowShell>;
 }

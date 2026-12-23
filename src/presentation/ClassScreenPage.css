@@ -37,9 +37,15 @@
  .class-screen-team{padding:4px 8px 8px}.class-screen-team h3{font-size:22px;line-height:1.3}
  .class-screen-score{font-size:clamp(52px,min(8vw,12vh),120px);line-height:1.05;margin-bottom:2px}
 }
+/* '오늘 수업' 중에는 위에 단계 막대가 있어 그만큼 낮은 화면이 된다. 시계와 점수를 조금 줄여 +1까지 첫 화면에 둔다. */
+@media(min-width:901px){
+ body:has(.today-bar) .class-screen-side{top:calc(var(--today-bar-h) + 8px)}
+ body:has(.today-bar) .class-screen-clock{font-size:clamp(52px,min(8vw,11vh),130px)}
+ body:has(.today-bar) .class-screen-score{font-size:clamp(44px,min(7vw,10vh),110px)}
+}
 /* 인쇄: 규칙·안전·메모만 한 장에 남기고 시간·점수와 머리 단추는 뺀다. */
 @media print{
- .class-screen-page header,.class-screen-actions,.class-screen-side,.class-screen-page footer{display:none!important}
+ .class-screen-page header,.class-screen-actions,.class-screen-side,.lesson-round,.class-screen-page footer{display:none!important}
  .class-screen-grid{display:block}
  .class-screen-box{border:1px solid currentColor}
 }

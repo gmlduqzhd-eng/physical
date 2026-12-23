@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from 'react';
-import {readJsonStorage,writeStorage,isRecord} from './browserStorage';
+import {readJsonStorage,writeStorage,isRecord,isUnsaved} from './browserStorage';
 import {watchStorage} from './storageSync';
 import {mergedTargetId} from '../domain/homeCatalog';
 
@@ -38,6 +38,13 @@ export function withNote(notes:Record<string,ActivityNote>,id:string,caution:str
 export const readNotes=()=>parseNotes(readJsonStorage(NOTES_KEY));
 export const readNote=(id:string):ActivityNote|undefined=>readNotes()[live(id)];
 
+/** 이 활동의 메모가 저장이 막혀 이 탭에만 있는지. 다른 활동의 메모가 막힌 것과 섞지 않게, 기기에 저장된 것과 견준다. */
+export function noteUnsaved(id:string):boolean{
+ if(!isUnsaved(NOTES_KEY))return false;
+ let saved:unknown=null;try{saved=JSON.parse(window.localStorage.getItem(NOTES_KEY)??'null');}catch{/* 저장소를 못 읽으면 저장된 것이 없다고 본다 */}
+ return JSON.stringify(readNote(id))!==JSON.stringify(parseNotes(saved)[live(id)]);
+}
+
 export function useActivityNote(id:string){
  const [note,setNote]=useState<ActivityNote|undefined>(()=>readNote(id));
  useEffect(()=>{
@@ -46,9 +53,11 @@ export function useActivityNote(id:string){
   window.addEventListener(EVENT,on);
   return()=>{off();window.removeEventListener(EVENT,on);};
  },[id]);
+ /** 저장했으면 true. 막혔으면 적은 글은 이 탭에만 남는다. */
  const save=useCallback((caution:string,tip:string)=>{
-  writeStorage(NOTES_KEY,JSON.stringify(withNote(readNotes(),id,caution,tip)));
+  const saved=writeStorage(NOTES_KEY,JSON.stringify(withNote(readNotes(),id,caution,tip)));
   try{window.dispatchEvent(new Event(EVENT));}catch{/* 서버 렌더링 등 */}
+  return saved;
  },[id]);
  return {note,save};
 }

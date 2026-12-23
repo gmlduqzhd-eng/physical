@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {SERIES_BASE,markSeries,readSeries} from '../../application/sportSeriesStore';
+import {SaveFailed} from './SaveFailed';
 import {useStorageWatch} from '../../application/storageSync';
 import {classStorageKey} from '../../domain/classRoster';
 import {SPORT_SERIES,nextLesson,seriesLessonPath,type SeriesProgress} from '../../domain/sportSeries';
@@ -20,6 +21,7 @@ export function SportSeriesCard({classId}:{classId:string}){
   <p className="eyebrow">여러 차시 · 종목 연속 차시</p>
   <h2 id="series-title">한 종목을 차시 순서대로 이어 가요</h2>
   <p className="week-lead">쉬운 기능부터 경기까지 순서를 지켜요. 차시마다 지켜볼 동작 한 가지와 다시 할지 고르는 기준이 있어요.</p>
+  <SaveFailed keys={[classStorageKey(SERIES_BASE,classId)]} what="마친 차시를"/>
   <div className="week-series-pick" role="group" aria-label="종목 고르기">{SPORT_SERIES.map(series=>{const n=(progress[series.id]??[]).length;return <button key={series.id} type="button" aria-expanded={openId===series.id} aria-pressed={openId===series.id} onClick={()=>setOpenId(openId===series.id?null:series.id)} data-series-open={series.id}>
    <span className="week-series-icon" aria-hidden="true">{series.icon}</span><b>{series.name}</b><small>{series.summary}</small><span className="week-series-count" data-all={n===series.lessons.length?'yes':undefined}>마친 차시 {n} / {series.lessons.length}</span>
   </button>;})}</div>

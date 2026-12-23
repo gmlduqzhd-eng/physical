@@ -36,7 +36,7 @@
 .sports-series button.sports-series-head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:1.1rem;text-align:left;cursor:pointer}
 .sports-series[data-open="no"]{padding-block:6px}
 /* 이 수업 기록하기(시상·돌아보기 단계) */
-.sports-record{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0;padding:12px 14px;border-radius:14px;background:var(--forest-tint)}.sports-record p{margin:0;flex:1 1 240px}.sports-record a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}.sports-record .sports-record-warning{flex-basis:100%;font-weight:700}
+.sports-record{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0;padding:12px 14px;border-radius:14px;background:var(--forest-tint)}.sports-record p{margin:0;flex:1 1 240px}.sports-record a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 /* 경기 단계: 시계·모든 팀 점수·점수 단추가 첫 화면에 함께 보이게 한다.
    제목과 단계를 한 줄로 줄이고, 팀은 한 줄에 하나씩(이름 · 점수 · 단추) 둔다. 넓은 화면은 시계를 왼쪽에, 두 팀이면 큰 카드 두 장으로 둔다. */
 html[data-design=forest] .flow .flow-wrap:has(>.sports-lesson[data-stage=match])>header{padding-block:8px;margin-bottom:0}

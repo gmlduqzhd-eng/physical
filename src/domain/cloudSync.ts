@@ -13,13 +13,23 @@ export interface SyncRecord {
  off?:boolean;
  /** 선생님께 물었는데 '나중에'를 고른 서버 시각. 같은 서버 기록으로는 다시 묻지 않는다(자동 보관은 멈춘 채). */
  dismissedAt?:string|null;
+ /** 계정에 있는 그 기록을 이 기기가 올렸는지(가져오거나 비교만 했으면 없음). 가져오기를 되돌릴 때 쓴다. */
+ own?:true;
 }
 export const EMPTY_SYNC:SyncRecord={key:null,serverAt:null};
 
 export function parseSyncRecord(raw:unknown):SyncRecord{
  if(!raw||typeof raw!=='object')return EMPTY_SYNC;
  const r=raw as Record<string,unknown>,text=(v:unknown)=>typeof v==='string'?v:null;
- return {key:text(r.key),serverAt:text(r.serverAt),off:r.off===true||undefined,dismissedAt:text(r.dismissedAt)};
+ return {key:text(r.key),serverAt:text(r.serverAt),off:r.off===true||undefined,dismissedAt:text(r.dismissedAt),...(r.own===true?{own:true as const}:{})};
+}
+/**
+ * 가져오기를 되돌린 뒤의 맞춤 표시. 가져오기 전 표시로 돌아가야, 다른 기기가 올린 기록을 되돌린 기록으로 말없이 덮어쓰지 않고 다시 묻는다.
+ * 그사이 이 기기가 가져온 기록을 계정에 올렸으면(own이고 서버 시각이 달라졌으면) 그 표시를 둔다. 그래야 내가 올린 것을 '다른 기기'로 잘못 보지 않고 되돌린 기록을 다시 올린다.
+ * asked: 가져온 뒤의 새 기록을 버리고 되돌렸으면 무엇이 올라갔는지 알 수 없으니 늘 묻는 쪽을 고른다.
+ */
+export function syncAfterUndo(before:SyncRecord,now:SyncRecord,asked=false):SyncRecord{
+ return now.own&&now.serverAt!==before.serverAt&&!asked?now:{...before,off:now.off};
 }
 
 /** 짧은 문자열 지문(FNV-1a). 같은 내용이면 같은 값. */

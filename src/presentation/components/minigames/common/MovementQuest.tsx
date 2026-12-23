@@ -9,6 +9,10 @@ import { makeQuestRound, questAccurate, questCue, questDuration, questResult, QU
 import type { QuestId, QuestRecord, QuestSettings } from '../../../../domain/movementQuests';
 import type { GameResultDetails } from '../../../../domain/gameResultDetails';
 import { sfxTap, unlockAudio } from '../../../../application/soundEffects';
+import {clearPlayResume,loadPlay,savePlayResume} from '../../../../application/playResume';
+import {parseQuestResume} from '../../../../application/playResumeQuest';
+import {canSpeak,useStepFocus} from '../../../../application/useStepFocus';
+import {PlayResumeCard} from '../../PlayResumeCard';
 import './MovementQuest.css';
 import {ActivityDemo} from './ActivityDemo';
 import {ActivityMoveFigure} from '../../MoveFigure';
@@ -38,6 +42,9 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const [answer, setAnswer] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>('intro');
   const [round, setRound] = useState(0);
+  // 새로고침 이어 하기: 이 탭에 확인한 작전 기록이 남아 있으면 시작 화면에서 고를 수 있다.
+  const resumeId=variantId??gameId;
+  const [resume,setResume]=useState(()=>loadPlay(resumeId,s=>parseQuestResume(s,{solo,team:!!meta.team,maxPlayers:meta.maxPlayers??4,build:(r,q,c)=>variantId?makeMergedMovementRound(variantId,r,q,c):makeQuestRound(gameId,r,q,c)})));
   // 첫 방법을 미리 골라 둔다. 판단 미션(정답을 고르는 미션)은 학생이 직접 고르게 비워 둔다.
   const defaultChoice=(r:number,s:QuestSettings=settings)=>{const p=variantId?makeMergedMovementRound(variantId,r,s):makeQuestRound(gameId,r,s);return p.decision?'':p.choices.find(c=>!c.path||safeRoute(c.path,p.blocked!))?.id??'';};
   const [choice, setChoice] = useState(()=>defaultChoice(0));
@@ -66,6 +73,16 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   ] : meta.rules;
 
   useEffect(() => { window.scrollTo(0, 0); }, [phase, round]);
+  // 확인한 작전이 생기면 적어 두고, 새로 시작했거나 다 마쳤으면 지운다.
+  useEffect(() => {
+    if (phase === 'done' || (!records.length && phase !== 'intro' && phase !== 'plan')) clearPlayResume(resumeId);
+    else if (records.length) savePlayResume(resumeId, records.length, { settings, records, pace, compact, sound, voice });
+  }, [resumeId, phase, records, settings, pace, compact, sound, voice]);
+  const resumeRun = () => {
+    if (!resume) return;
+    unlockAudio(); setSettings(resume.settings); setRecords(resume.records); setPace(resume.pace); setCompact(resume.compact); setSound(resume.sound); setVoice(resume.voice);
+    setRound(resume.records.length); setChoice(defaultChoice(resume.records.length, resume.settings)); setResume(null); setPhase('plan');
+  };
 
   useEffect(() => {
     const hide = () => { if (document.hidden) { setPaused(true); window.speechSynthesis?.cancel(); } };
@@ -134,6 +151,10 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const retry = () => { setRetries(retries + 1); setActiveMs(0); setPhase('plan'); };
 
   const focus=phase==='preview'||phase==='countdown'||phase==='active';
+  const title=useRef<HTMLHeadingElement>(null);
+  useStepFocus(title,`${focus?'run':phase}|${round}|${!!resume}`);
+  // 앱이 신호를 소리로 읽는 동안에는 낭독기가 같은 말을 겹쳐 읽지 않게 한다.
+  const spoken=voice&&phase==='active'&&canSpeak();
   // 첫 작전이 판단 작전이 아니고 방법이 이미 골라져 있으면, 고르는 화면 없이 바로 시작할 수 있다.
   const directStart=round===0&&records.length===0&&!plan.decision&&validChoice;
   const view=questCueView(gameId,cue);
@@ -141,9 +162,10 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const map=focus&&phase!=='preview'?questMapView(gameId,round,plan,phase==='active'?cueIndex:-1,!!variantId):null;
   const bigSpot=map?.spot&&cueMain!==map.spot?map.spot:'';
   return <section className="movement-quest" data-quest={gameId} data-movement-variant={variantId} data-phase={phase} data-focus={focus||undefined} data-active-ms={Math.floor(activeMs)} aria-label={meta.name}>
-    {!focus&&<header className="mq-heading"><span aria-hidden="true">{meta.emoji}</span><div><p>몸으로 하는 미션</p><h1>{meta.name}</h1></div></header>}
+    {!focus&&<header className="mq-heading"><span aria-hidden="true">{meta.emoji}</span><div><p>몸으로 하는 미션</p><h1 ref={phase==='intro'?title:undefined} tabIndex={-1} data-play-title>{meta.name}</h1></div></header>}
     {!focus&&phase!=='intro'&&phase!=='done'&&<ActivityProgress steps={[0,1,2].map(n=>(variantId?makeMergedMovementRound(variantId,n,settings):makeQuestRound(gameId,n,settings)).title)} current={round} results={records.map(r=>r.outcome)}/>}
     {phase === 'intro' && <>
+      {resume&&<PlayResumeCard label={`${resume.records.length+1}번째 작전`} note={`작전 ${resume.records.length}개는 기록했어요`} onResume={resumeRun} onRestart={()=>{clearPlayResume(resumeId);setResume(null);}}/>}
       <p className="mq-lead">{meta.description}</p>
       <ol className="mq-rules mq-rules-three" aria-label="놀이 방법 세 줄">{introRules.map(rule => <li key={rule}>{rule}</li>)}</ol>
       {/* 첫 작전에 고를 것이 없으면(방법이 미리 골라져 있어요) 시작 버튼 한 번으로 바로 첫 작전을 시작한다. 판단 작전만 고르는 화면을 거친다. */}
@@ -154,9 +176,9 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
         {!!plan.roles?.length&&<><h2>첫 작전 출발 순서</h2><p>{plan.roles.join(' → ')}</p></>}
       </div>}
       {directStart
-        ?<div className="mq-start-row"><button className="mq-primary" onClick={() => start(false)}><StartLabel sub="바로 첫 작전"/></button>
+        ?<div className="mq-start-row"><button className={resume?'mq-secondary':'mq-primary'} onClick={() => start(false)}><StartLabel sub="바로 첫 작전"/></button>
           <button className="mq-secondary" onClick={() => { unlockAudio(); setPhase('plan'); }}>작전 고르고 시작</button></div>
-        :<button className="mq-primary" onClick={() => { unlockAudio(); setPhase('plan'); }}><StartLabel sub="작전 고르기"/></button>}
+        :<button className={resume?'mq-secondary':'mq-primary'} onClick={() => { unlockAudio(); setPhase('plan'); }}><StartLabel sub="작전 고르기"/></button>}
       </div>
       <ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact}/>
       <div className="mq-panel"><h2>이렇게 준비해요</h2><p>{meta.setup}</p><LayoutDiagram activity={variantId&&layoutFor(variantId)?variantId:gameId}/><p>내 자리를 넓게 잡고, 기기는 내려놓아요. 이동은 걷기로 해요.</p>
@@ -174,7 +196,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
     </>}
     {phase === 'plan' && <>
       {records.length>0&&<p className="activity-brief">앞 작전: {records.at(-1)!.outcome==='complete'?'참여를 직접 확인했어요. 다음 선택을 비교해요.':'도전한 부분을 남겼어요. 이번에는 쉬운 방법이나 다른 작전을 골라도 돼요.'}</p>}
-      <p className="mq-kicker">작전 {round + 1} · {plan.title}</p><h2>{compact?plan.title:plan.goal}</h2>{!compact&&<p>{plan.hint}</p>}
+      <p className="mq-kicker">작전 {round + 1} · {plan.title}</p><h2 ref={title} tabIndex={-1} data-play-title>{compact?plan.title:plan.goal}</h2>{!compact&&<p>{plan.hint}</p>}
       {/* 고를 필요가 없는 작전은 시작 버튼을 맨 위에 둔다(첫 방법이 미리 골라져 있어요). */}
       {!plan.decision&&<div className="mq-start-row"><button className="mq-primary" disabled={!validChoice} onClick={() => start(false)}>작전 시작 · 기기 내려놓기</button>
       <button className="mq-secondary" disabled={!validChoice} onClick={() => start(true)}>짧게 연습하기 (점수 없음 · 고르고 싶을 때만)</button></div>}
@@ -193,8 +215,8 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
     {focus && <>
       <div className="mq-signal mq-focus-signal" data-with-map={!!map||undefined} data-cue-tone={phase==='active'&&!paused?view.tone:undefined} style={phase==='active'&&!paused&&view.color?{background:view.color}:undefined}>
         {/* 읽기 도구로 알리는 것은 신호뿐이다. 1초마다 바뀌는 남은 시간과 지도는 이 칸 밖에 둔다. */}
-        <div className="mq-focus-main" role="status" aria-live={gameId === 'dribble-rhythm' ? 'off' : 'polite'}>
-        <p className="mq-focus-title">{rehearsal ? '짧게 연습 · 점수 없음' : `작전 ${round + 1}/3 · ${plan.title}`}</p>
+        <div className="mq-focus-main" role="status" aria-live={gameId === 'dribble-rhythm'||spoken ? 'off' : 'polite'} aria-atomic="false">
+        <p role="heading" aria-level={1} ref={title} tabIndex={-1} data-play-title className="mq-focus-title">{rehearsal ? '짧게 연습 · 점수 없음' : `작전 ${round + 1}/3 · ${plan.title}`}</p>
         {phase==='preview'&&!paused?<><p>이 순서를 기억해요!</p><div className="mq-preview-tiles" aria-label={`기억할 순서: ${plan.preview?.join(' → ')}`}>{plan.preview?.map((symbol,i)=>{const tile=memoryTile(symbol);return <span key={i}><b aria-hidden="true">{tile.icon}</b><small>{i+1}. {tile.name}</small></span>;})}</div></>
         :phase==='countdown'&&!paused?<><p>기기를 내려놓고 준비해요</p><strong className="mq-focus-count" aria-hidden="true">{Math.max(1, Math.ceil((3000 - activeMs) / 1000))}</strong></>
         :paused?<><p>잠깐 쉬고 있어요</p><strong className="mq-focus-cue">일시정지</strong></>
@@ -216,11 +238,11 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
       <p className="mq-away">{plan.timing?'활동을 마칠 때 위 버튼을 한 번 눌러요.':'활동 중에는 화면을 누르지 않아도 돼요.'}</p>
     </>}
     {phase === 'record' && (rehearsal ? <>
-      <h2>어떤 동작인지 익혔나요?</h2><p>기록이나 점수 없이 연습했어요. 이제 작전을 시작해요.</p>
+      <h2 ref={title} tabIndex={-1} data-play-title>어떤 동작인지 익혔나요?</h2><p>기록이나 점수 없이 연습했어요. 이제 작전을 시작해요.</p>
       <button className="mq-primary" onClick={() => { setPhase('plan'); setActiveMs(0); }}>연습 마치고 작전으로</button>
       <button className="mq-secondary" onClick={() => start(true)}>연습 한 번 더</button>
     </> : <>
-      <h2>직접 해 본 결과는 어땠나요?</h2><p className="mq-confirmation">{plan.confirmation}</p>
+      <h2 ref={title} tabIndex={-1} data-play-title>직접 해 본 결과는 어땠나요?</h2><p className="mq-confirmation">{plan.confirmation}</p>
       {plan.reflection&&<fieldset className="mq-choices"><legend>{plan.reflection.prompt}</legend>{plan.reflection.options.map(option=><button key={option} aria-pressed={reflection===option} onClick={()=>setReflection(option)}>{option}</button>)}</fieldset>}
       {plan.question&&<fieldset className="mq-choices"><legend>{plan.question.prompt}</legend><p>{answer.join(' → ')||'아직 고르지 않았어요'}</p>{plan.question.options.map(option=><button key={option} disabled={answer.length>=plan.question!.answer.length} onClick={()=>setAnswer([...answer,option])}>{option}</button>)}<button onClick={()=>setAnswer([])}>답 다시 고르기</button>{answer.length===plan.question.answer.length&&<p>{questAccurate(plan,{answer,activeMs})?'기록한 답이 안내 규칙과 같아요.':'답이 달라요. 다시 도전하거나 연습으로 남겨요.'}</p>}</fieldset>}
       {plan.timing&&<p>목표 {plan.timing.targetSeconds}초 · 직접 종료한 시간 {Math.round(activeMs/100)/10}초 · 차이 {Math.round(Math.abs(activeMs/1000-plan.timing.targetSeconds)*10)/10}초. {questAccurate(plan,{activeMs})?'정한 시간 범위 안에 들어왔어요.':'시간 차이를 보고 다음 시도를 조절해요.'}</p>}
@@ -230,7 +252,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
       <button className="mq-secondary" onClick={() => record('partial')}>연습 기록으로 {round === 2 ? '마치기' : '다음으로'} · 이번 작전 0점</button>
       {error && <p role="alert">{error}</p>}
     </>)}
-    {phase === 'done' && <div className="mq-panel"><h2>세 작전을 마쳤어요!</h2><p>다음에는 경로나 동작을 바꾸어 다시 도전해 보세요.</p><p>기록은 직접 확인한 결과이며 운동량 측정값이 아니에요.</p>{onExit && <button className="mq-primary" onClick={onExit}>활동 목록으로</button>}</div>}
+    {phase === 'done' && <div className="mq-panel"><h2 ref={title} tabIndex={-1} data-play-title>세 작전을 마쳤어요!</h2><p>다음에는 경로나 동작을 바꾸어 다시 도전해 보세요.</p><p>기록은 직접 확인한 결과이며 운동량 측정값이 아니에요.</p>{onExit && <button className="mq-primary" onClick={onExit}>활동 목록으로</button>}</div>}
     {phase !== 'done' && !focus && <div className="mq-options"><label><input type="checkbox" checked={sound} onChange={e => { unlockAudio(); setSound(e.target.checked); }}/>신호음</label>{gameId !== 'dribble-rhythm' && <label><input type="checkbox" checked={voice} onChange={e => setVoice(e.target.checked)}/>동작 읽어 주기</label>}</div>}
     {!focus&&<p className="mq-footnote">아프면 멈추고 쉬어요. 기록은 직접 확인해서 남겨요.</p>}
   </section>;

@@ -1,4 +1,4 @@
-import {parseProgress,type ClassProgress} from './classProgress';
+import {parseProgress,totalPlays,type ClassProgress} from './classProgress';
 import {parseJourney,type JourneyStamp} from './classJourney';
 import {DEFAULT_CLASS_ID,parseRoster,type ClassRoster} from './classRoster';
 import {parseSeriesProgress,type SeriesProgress} from './sportSeries';
@@ -45,12 +45,16 @@ export interface BackupExtras {
 /** 모든 반이 함께 쓰는 기록의 이름. 화면 문구와 가져오기 안내가 같은 말을 쓴다. */
 export const DEVICE_RECORD_LABEL:Record<keyof BackupExtras['device'],string>={notes:'선생님 메모',favorites:'즐겨찾기',gear:'가진 준비물',medals:'종목 메달',league:'리그전 점수'};
 const DEVICE_RECORDS=Object.keys(DEVICE_RECORD_LABEL) as (keyof BackupExtras['device'])[];
-/** 파일에 든, 모든 반이 함께 쓰는 기록 한 줄(없으면 빈 글). */
-export function deviceSummary({device:d}:BackupExtras):string{
- const count:Record<keyof BackupExtras['device'],string>={
+/** 모든 반이 함께 쓰는 기록마다 몇 개인지. */
+function deviceCounts({device:d}:BackupExtras):Record<keyof BackupExtras['device'],string>{
+ return {
   notes:`${Object.keys(d.notes??{}).length}개`,favorites:`${d.favorites?.length??0}개`,gear:`${d.gear?.length??0}가지`,
   medals:`${Object.values(d.medals??{}).reduce((a,m)=>a+m.gold+m.silver+m.bronze,0)}개`,league:`${Object.keys(d.league?.scores??{}).length}경기`};
- return DEVICE_RECORDS.filter(k=>d[k]).map(k=>`${DEVICE_RECORD_LABEL[k]} ${count[k]}`).join(' · ');
+}
+/** 파일에 든, 모든 반이 함께 쓰는 기록 한 줄(없으면 빈 글). */
+export function deviceSummary(extras:BackupExtras):string{
+ const count=deviceCounts(extras);
+ return DEVICE_RECORDS.filter(k=>extras.device[k]).map(k=>`${DEVICE_RECORD_LABEL[k]} ${count[k]}`).join(' · ');
 }
 /** 파일에 들어 있지 않아 이 기기의 것을 그대로 두는 기록의 이름. */
 export function keptRecords(extras:BackupExtras):string[]{
@@ -58,7 +62,24 @@ export function keptRecords(extras:BackupExtras):string[]{
  return [...(all.some(c=>c.done)?[]:['‘해 봤어요’ 표시']),...(all.some(c=>c.week)?[]:['이번 주 계획']),...DEVICE_RECORDS.filter(k=>!extras.device[k]).map(k=>DEVICE_RECORD_LABEL[k])];
 }
 
+type Contents=NonNullable<ReturnType<typeof parseBackup>>&{extras?:BackupExtras};
+/** 한 반에 든 것 한 줄: '120판 · 도장 14개 · …'. */
+function classLine(parsed:Contents,id:string,showDone=true,showWeek=true):string{
+ const d=parsed.data.get(id)!,lessons=Object.values(d.series).reduce((a,v)=>a+v.length,0),more=parsed.extras?.classes.get(id),done=Object.keys(more?.done??{}).length;
+ return `${totalPlays(d.progress)}판 · 도장 ${d.journey.length}개${lessons?` · 연속 차시 ${lessons}개`:''}${showDone&&done?` · ‘해 봤어요’ 표시 ${done}개`:''}${showWeek&&more?.week?' · 이번 주 계획':''}`;
+}
 /** 보관 파일에 든 내용 한 줄 요약(가져오기 전에 보여 준다). */
-export function backupSummary(parsed:NonNullable<ReturnType<typeof parseBackup>>&{extras?:BackupExtras}):string{
- return parsed.roster.classes.map(c=>{const d=parsed.data.get(c.id)!;const lessons=Object.values(d.series).reduce((a,v)=>a+v.length,0);const more=parsed.extras?.classes.get(c.id),done=Object.keys(more?.done??{}).length;return `${c.name}: ${d.progress.plays.length}판 · 도장 ${d.journey.length}개${lessons?` · 연속 차시 ${lessons}개`:''}${done?` · ‘해 봤어요’ 표시 ${done}개`:''}${more?.week?' · 이번 주 계획':''}`;}).join(' / ');
+export const backupSummary=(parsed:Contents):string=>parsed.roster.classes.map(c=>`${c.name}: ${classLine(parsed,c.id)}`).join(' / ');
+
+export interface CompareRow {name:string;now:string;next:string;/** 가져올 기록에 없어서 이 기기에서 지워지는 반 */ lost?:true}
+/** 가져오기 전에 나란히 보여 줄 줄: 반마다, 그리고 모든 반이 함께 쓰는 기록 가운데 파일에 든 것(바뀌는 것)만. */
+export function compareBackups(now:Contents,next:Contents):CompareRow[]{
+ // 파일에 '해 봤어요'나 이번 주 계획이 아예 없으면 그 칸은 이 기기 것을 그대로 두므로, 사라지는 것처럼 보이지 않게 뺀다.
+ const more=[...(next.extras?.classes.values()??[])],hasDone=more.some(x=>x.done),hasWeek=more.some(x=>x.week);
+ const rows:CompareRow[]=next.roster.classes.map(c=>({name:c.name,now:now.data.has(c.id)?classLine(now,c.id,hasDone,hasWeek):'이 기기에 없어요',next:classLine(next,c.id)}));
+ for(const c of now.roster.classes)if(!next.data.has(c.id))rows.push({name:c.name,now:classLine(now,c.id),next:'지워져요',lost:true});
+ const extras=next.extras;
+ if(!extras)return rows;
+ const a=deviceCounts(now.extras??{classes:new Map(),device:{}}),b=deviceCounts(extras);
+ return rows.concat(DEVICE_RECORDS.filter(k=>extras.device[k]).map(k=>({name:DEVICE_RECORD_LABEL[k],now:a[k],next:b[k]})));
 }

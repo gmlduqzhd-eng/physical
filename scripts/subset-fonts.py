@@ -8,6 +8,7 @@ downloads only the letters the app's own text uses.
     -> public/fonts/<Family>-ks.<hash>.woff2    the other everyday Hangul (KS X 1001)
     -> public/fonts/<Family>-rest.<hash>.woff2  everything else in the font
     -> src/presentation/fontFaces.css           the @font-face rules (generated)
+    -> video/art/fonts.css                      the same rules for the intro video's scenes
 
 The browser picks pieces by unicode-range, so text typed by a teacher or student that
 uses a rare letter still renders in the same font; it only costs one more download.
@@ -15,6 +16,9 @@ Re-run after large text changes to keep the first piece complete:
 
   python3 -m venv .venv-fonts && .venv-fonts/bin/pip install fonttools brotli
   .venv-fonts/bin/python -B scripts/subset-fonts.py
+
+scripts/r170-ops.test.ts fails and names the letters when the app's text uses a syllable that
+the first piece does not have yet.
 
 The output is deterministic: the same source fonts and the same app text give the same
 files and the same hashes. A hash changes only when a letter is added to or removed from
@@ -37,6 +41,7 @@ from fontTools.ttLib import TTFont  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'fonts'
 CSS = ROOT / 'src' / 'presentation' / 'fontFaces.css'
+VIDEO_CSS = ROOT / 'video' / 'art' / 'fonts.css'
 FAMILIES = [
     # family, source, font-weight descriptor, split everyday Hangul into its own piece?
     ('ForestSans', ROOT / 'fonts' / 'ForestSans.woff2', '45 920', True),
@@ -133,6 +138,8 @@ def main():
                 preload[family] = name
             print(f'{name}: {len(codepoints)} letters, {len(data) // 1024} KB')
     CSS.write_text('\n'.join(rules) + '\n', encoding='utf-8')
+    # The video scenes open these files straight from disk, so they must follow the new names too.
+    VIDEO_CSS.write_text('\n'.join(rules).replace("url('/fonts/", "url('../../public/fonts/") + '\n', encoding='utf-8')
     # index.html preloads the first piece of each family; keep its file names in step.
     index = ROOT / 'index.html'
     html = index.read_text(encoding='utf-8')

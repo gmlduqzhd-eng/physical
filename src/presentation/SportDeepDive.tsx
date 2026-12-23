@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {softDisabled} from './softDisabled';
 import {DEEP_TABS,deepDive,quizResult,termTopics,type DeepTabId} from '../domain/sportDeepDive';
 import {SPORT_BY_ID} from '../domain/sportsClassroom';
 import './PlayExperiences.css';
@@ -26,7 +27,7 @@ export function SportDeepDive(){
     <h3>따라 하기</h3><ol className="sports-rules">{s.steps.map(x=><li key={x}>{x}</li>)}</ol>
     <h3>이런 실수가 많아요</h3><ul className="sports-rules">{s.mistakes.map(x=><li key={x}>{x}</li>)}</ul>
     <h3>연습해 봐요</h3><ul className="sports-rules">{s.drills.map(x=><li key={x}>{x}</li>)}</ul>
-    <div className="sports-nav"><button disabled={skill===0} onClick={()=>setSkill(skill-1)}>← 이전 기술</button>{skill<dive.skills.length-1?<button className="primary" onClick={()=>setSkill(skill+1)}>다음 기술 →</button>:<button className="primary" onClick={()=>setTab('positions')}>포지션 알아보기 →</button>}</div></>}
+    <div className="sports-nav"><button {...softDisabled(skill===0,()=>setSkill(skill-1))}>← 이전 기술</button>{skill<dive.skills.length-1?<button className="primary" onClick={()=>setSkill(skill+1)}>다음 기술 →</button>:<button className="primary" onClick={()=>setTab('positions')}>포지션 알아보기 →</button>}</div></>}
    {tab==='positions'&&<><div className="sports-filters" role="group" aria-label="포지션 고르기">{dive.positions.map((x,i)=><button key={x.id} aria-pressed={position===i} onClick={()=>setPosition(i)}>{x.name}</button>)}</div>
     <h2><span className="deep-symbol" aria-hidden="true">{p.abbreviation}</span> {p.name} <small className="deep-sub">{p.subtitle}</small></h2>
     <h3>이런 일을 해요</h3><ul className="sports-rules">{p.responsibilities.map(x=><li key={x}>{x}</li>)}</ul><h3>처음 해 보는 친구에게</h3><ul className="sports-rules">{p.tips.map(x=><li key={x}>{x}</li>)}</ul>
@@ -36,7 +37,7 @@ export function SportDeepDive(){
      <div className="safety-choices deep-choices" role="group" aria-label={`${i+1}번 문제`}>{q.choices.map((c,o)=><button key={c} aria-pressed={picked[i]===o} data-result={picked[i]===null?'open':o===q.answer?'safe':picked[i]===o?'risky':'open'} onClick={()=>{if(picked[i]!==null)return;const next=[...picked];next[i]=o;setAnswers(next);}}>{c}</button>)}</div>
      {picked[i]!==null&&<p className="sports-muted" role="status">{picked[i]===q.answer?'정답이에요! ':'다음에는 기억할 수 있어요. '}{q.explanation}</p>}</li>)}</ol>
     {done&&<div className="sports-guide" role="status">{result.total}문제 가운데 {result.correct}문제를 맞혔어요.</div>}
-    <div className="sports-nav"><button disabled={picked.every(a=>a===null)} onClick={()=>setAnswers([])}>다시 풀기</button><Link className="primary" to={`/sports/${dive.sportId}`}>{sport.name} 수업 하러 가기 →</Link></div></>}
+    <div className="sports-nav"><button {...softDisabled(picked.every(a=>a===null),()=>setAnswers([]))}>다시 풀기</button><Link className="primary" to={`/sports/${dive.sportId}`}>{sport.name} 수업 하러 가기 →</Link></div></>}
   </section>
  </section></FlowShell>;
 }

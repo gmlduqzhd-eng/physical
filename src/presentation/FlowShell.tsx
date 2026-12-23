@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, CircleHelp, Home } from 'lucide-react';
 import './SimpleFlow.css';
 import { HeaderToolbar } from './components/HeaderToolbar';
+import { BackLabel } from './components/BackLabel';
 import {ForestBrand} from './components/ForestIdentity';
 import {screenNameFor} from '../domain/glossary';
 import {FlowSubnavContext} from './flowSubnav';
@@ -11,5 +12,5 @@ export function FlowShell({ children, back = '/', backLabel: givenBackLabel, cla
   // 뒤로 가기가 이미 이용 안내로 가면 물음표 단추는 두지 않는다(같은 이름 단추가 두 개 생긴다).
   const subnav = useContext(FlowSubnavContext);
   const backLabel = givenBackLabel ?? (back === '/' ? '처음으로' : screenNameFor(back) ?? '처음으로');
-  return <main className={`flow activity-tools-scope ${className}`}><div className="flow-wrap"><header><Link className="activity-brand" to="/" style={{textDecoration:'none'}}><ForestBrand/></Link><HeaderToolbar studentMode={studentMode}><Link className="icon-toolbar-action" to={back} title={backLabel}>{back === '/' ? <Home aria-hidden="true"/> : <ArrowLeft aria-hidden="true"/>}<span>{backLabel}</span></Link>{!studentMode && back !== '/manual' && <Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link>}</HeaderToolbar></header>{subnav}{children}<footer><Link to="/demo">예시로 사용법 둘러보기</Link> · <Link to="/privacy">개인정보·공용 기기 관리</Link></footer></div></main>;
+  return <main className={`flow activity-tools-scope ${className}`}><div className="flow-wrap"><header><Link className="activity-brand" to="/" style={{textDecoration:'none'}}><ForestBrand/></Link><HeaderToolbar studentMode={studentMode}><Link className="icon-toolbar-action" to={back} title={backLabel}>{back === '/' ? <Home aria-hidden="true"/> : <ArrowLeft aria-hidden="true"/>}<BackLabel name={backLabel}/></Link>{!studentMode && back !== '/manual' && <Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link>}</HeaderToolbar></header>{subnav}{children}<footer><Link to="/demo">예시로 사용법 둘러보기</Link> · <Link to="/privacy">개인정보·공용 기기 관리</Link></footer></div></main>;
 }

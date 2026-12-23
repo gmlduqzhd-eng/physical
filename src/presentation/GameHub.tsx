@@ -1,4 +1,5 @@
-import {useActivityFavorites} from '../application/useActivityFavorites';
+import {FAVORITES_KEY,useActivityFavorites} from '../application/useActivityFavorites';
+import {SaveFailed} from './components/SaveFailed';
 import {FEATURED_GAMES} from '../domain/featuredGames';
 import {achievementLabel,PENDING_CURRICULUM_CODE} from '../domain/curriculumCode';
 import {RecentGameRecords} from './components/RecentGameRecords';
@@ -397,6 +398,7 @@ export const GameHub = () => {
             </button>
           </div></div>
       <div className="px-4 md:px-8 pb-8 max-w-5xl mx-auto">
+        <SaveFailed keys={[FAVORITES_KEY]} what="즐겨찾기를"/>
         {favoriteGames.length === 0 ? (
           <div className="text-center py-12 text-slate-400 bg-slate-900/40 rounded-3xl border border-slate-800">
             <MascotBadge name="ball" className="mx-auto mb-3"/>

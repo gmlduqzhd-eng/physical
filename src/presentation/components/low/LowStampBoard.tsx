@@ -1,5 +1,6 @@
 import {STAMPS_PER_BOARD,stampLine,stampView,type StampView} from '../../../domain/lowStamps';
-import {useClassProgress} from '../../../application/classProgressStore';
+import {progressSaveFailed,retryProgress,useClassProgress} from '../../../application/classProgressStore';
+import {SaveFailedNote} from '../SaveFailed';
 import './LowStampBoard.css';
 
 /** 그림 한 장: 찍힌 조각은 색으로, 남은 조각은 흐린 그림자로 보인다. 새 조각은 톡 튀어나온다. */
@@ -18,5 +19,7 @@ export function LowStampBoard({since,big=false}:{since?:number;big?:boolean}){
   <p className="stamp-board-title" role={view.fresh.length?'status':undefined}>{view.fresh.length?`도장 ${view.fresh.length}개를 모았어요!`:`${view.board.name} 그림`} <strong>{view.filled}/{STAMPS_PER_BOARD}</strong></p>
   <StampPicture view={view}/>
   <p className="stamp-board-line">{stampLine(view)}</p>
+  {/* 큰 도장판 화면에만. 놀이 끝·수업 끝 화면에서는 반응 칸이 같은 알림을 보여 준다. */}
+  {big&&progressSaveFailed()&&<SaveFailedNote what="도장을" retry={retryProgress}/>}
  </section>;
 }

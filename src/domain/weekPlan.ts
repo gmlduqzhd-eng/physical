@@ -1,10 +1,12 @@
 import {reactionRows,type ClassProgress} from './classProgress';
-import {STAGE_LABEL,buildTodayPlan,isShortLesson,localDayKey,mainCandidates,plannedLessonPath,stagePlanText,type TodayPlan,type TodaySettings} from './todayLesson';
+import {STAGE_LABEL,buildTodayPlan,isShortLesson,localDayKey,mainCandidates,planGear,plannedLessonPath,stagePlanText,type TodayPlan,type TodaySettings} from './todayLesson';
+import {FIELD_SPACE} from './todayMains';
 import {LOW_PLAY_BY_ID,lowPlayNeedsGear} from './lowPlays';
 
 /**
  * 여러 차시 계획: 한 번에 2~8차시의 수업(준비운동·본게임·정리운동·돌아보기)을 짠다.
  * 본게임은 우리 반 반응을 보고 고른다 — 👍가 많았던 활동과 아직 안 해 본 활동을 앞에, 👎가 많았던 활동은 뒤로.
+ * 반응이 같으면 화면 게임과 공·도구 활동을 번갈아 두고, 운동장은 큰 화면 없이 할 수 있는 공·도구 활동을 먼저 쓴다.
  * 1~2학년은 '오늘 수업'처럼 짧은 놀이를 이어 하고, 차시마다 되도록 다른 놀이가 나오게 한다.
  * 같은 주·같은 설정이면 늘 같은 계획이 나온다.
  */
@@ -90,8 +92,14 @@ export function buildWeekPlan(input:TodaySettings,count:number,progress:ClassPro
  const reason=(id:string)=>{const r=rows.get(id);return reasonOf(r?.plays??0,r?.up??0,r?.down??0);};
  const base=hash(`${weekKey}|${settings.grade}|${settings.space}|${settings.minutes}|${shuffle}`);
  if(isShortLesson(settings))return {settings,weekKey,lessons:markRepeats(shortLessons(settings,count,base,reason))};
- const ranked=mainCandidates(settings.grade,settings.space).map(g=>({id:g.id,reason:reason(g.id),tie:hash(`${base}|${g.id}`)}))
+ const ranked=mainCandidates(settings.grade,settings.space,settings.noGear).map(g=>({id:g.id,kind:g.kind,reason:reason(g.id),tie:hash(`${base}|${g.id}`)}))
   .sort((a,b)=>RANK[a.reason]-RANK[b.reason]||a.tie-b.tie);
+ // 반응이 같은 것끼리는 앞 차시와 다른 갈래를 먼저 고른다(운동장은 늘 공·도구 활동 먼저).
+ for(let i=0;i<ranked.length;i++){
+  const want=settings.space===FIELD_SPACE?'tool':i?(ranked[i-1].kind==='tool'?'screen':'tool'):undefined;
+  const j=want?ranked.findIndex((g,k)=>k>=i&&g.kind===want&&g.reason===ranked[i].reason):-1;
+  if(j>i)ranked.splice(i,0,...ranked.splice(j,1));
+ }
  const lessons:Omit<WeekLesson,'repeats'>[]=[];
  for(let i=0;i<count&&ranked.length;i++){
   // 후보가 차시 수보다 적으면 앞에서부터 다시 돈다(바로 앞 차시와는 겹치지 않게).
@@ -104,7 +112,7 @@ export function buildWeekPlan(input:TodaySettings,count:number,progress:ClassPro
 export const lessonPath=(l:WeekLesson)=>plannedLessonPath({no:l.no,settings:l.plan.settings,seed:l.plan.seed});
 
 /** 계획을 표로(내보내기·인쇄용). */
-export const WEEK_HEADERS=['차시','준비운동','본게임','정리운동','돌아보기 질문','고른 까닭'];
+export const WEEK_HEADERS=['차시','준비운동','본게임','준비물','정리운동','돌아보기 질문','고른 까닭'];
 /** 1~2학년은 놀이마다 횟수와 준비물이 달라 한 단계를 한 줄로 적는다. */
 export const SHORT_WEEK_HEADERS=['차시','순서','활동','시간','준비물','참고'];
 const isShortWeek=(plan:WeekPlan)=>plan.lessons.some(l=>isShortPlan(l.plan));
@@ -115,7 +123,7 @@ export function weekRows(plan:WeekPlan):(string|number)[][]{
   return [`${l.no}차시`,STAGE_LABEL[x.kind],x.kind==='reflect'?l.plan.reflection:x.title,stagePlanText(x),p&&lowPlayNeedsGear(p)?p.equipment.join(' · '):'-',i===0?lessonNote(l):from?`${from}차시에도 해요`:''];
  }));
  const title=(p:TodayPlan,kind:string)=>{const s=p.stages.find(x=>x.kind===kind);return s?`${s.title} (${s.minutes}분)`:'-';};
- return plan.lessons.map(l=>[`${l.no}차시`,title(l.plan,'warmup'),title(l.plan,'main'),title(l.plan,'cooldown'),l.plan.reflection,lessonNote(l)]);
+ return plan.lessons.map(l=>[`${l.no}차시`,title(l.plan,'warmup'),title(l.plan,'main'),planGear(l.plan).flatMap(g=>g.items).join(' / ')||'-',title(l.plan,'cooldown'),l.plan.reflection,lessonNote(l)]);
 }
 
 /**
@@ -132,13 +140,13 @@ export function pinWeek(plan:WeekPlan,now:number):PinnedWeek{
  return {weekKey:plan.weekKey,pinnedAt:now,settings:{grade,space,minutes,teams,...(noGear?{noGear:true}:{})},lessons:plan.lessons.map(l=>({mainId:l.mainId,reason:l.reason,seed:l.plan.seed}))};
 }
 /** 고정한 차시의 수업. 본게임이 있으면(1~2학년의 예전 계획 포함) 그 게임을 길게, 없으면 짧은 놀이를 잇는다. */
-const pinnedLessonPlan=(settings:TodaySettings,l:PinnedLesson)=>buildTodayPlan(mainCandidates(settings.grade,settings.space).some(g=>g.id===l.mainId)?{...settings,mainId:l.mainId}:settings,l.seed);
+const pinnedLessonPlan=(settings:TodaySettings,l:PinnedLesson)=>buildTodayPlan(mainCandidates(settings.grade,settings.space,settings.noGear).some(g=>g.id===l.mainId)?{...settings,mainId:l.mainId}:settings,l.seed);
 /** 저장소에서 읽은 값을 믿지 않고 걸러 낸다. 이번 주 것이 아니거나 모양이 이상하면 null. */
 export function parsePinnedWeek(raw:unknown,weekKey:string,parseSettings:(raw:unknown)=>TodaySettings):PinnedWeek|null{
  if(!raw||typeof raw!=='object')return null;
  const input=raw as Partial<PinnedWeek>;
  if(input.weekKey!==weekKey||!Number.isFinite(input.pinnedAt)||!Array.isArray(input.lessons))return null;
- const settings=parseSettings(input.settings),valid=new Set<string>(mainCandidates(settings.grade,settings.space).map(g=>g.id));
+ const settings=parseSettings(input.settings),valid=new Set<string>(mainCandidates(settings.grade,settings.space,settings.noGear).map(g=>g.id));
  const lessons=input.lessons.filter((l):l is PinnedLesson=>!!l&&typeof l==='object'&&typeof l.mainId==='string'&&(valid.has(l.mainId)||(settings.grade==='1~2학년'&&LOW_PLAY_BY_ID.has(l.mainId)))&&REASONS.has(String(l.reason))&&Number.isFinite(l.seed)).slice(0,MAX_LESSONS).map(l=>({mainId:l.mainId,reason:l.reason,seed:Math.abs(Math.trunc(l.seed))%1e9}));
  if(lessons.length<2)return null;
  return {weekKey,pinnedAt:Number(input.pinnedAt),settings,lessons};

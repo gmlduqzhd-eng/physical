@@ -206,3 +206,16 @@ html[data-tv-mode="on"] .movement-quest[data-focus]{--mq-stage:calc(var(--mq-roo
 @media (max-width:599px) and (max-height:780px){
  .movement-quest .mq-live-cells>div{aspect-ratio:4/3}.movement-quest .mq-live-cells>[data-state=now] b{font-size:13.5cqw}.movement-quest .mq-live-map[data-rows="2"]{width:min(100%,42dvh)}
 }
+/* 눕힌 휴대폰의 시작·작전 고르기 화면: 시작 단추가 첫 화면 아래에 있어, 화면 아래쪽에 붙여 늘 누를 수 있게 한다. */
+@media (min-width:600px) and (max-height:499px){
+ .movement-quest:not([data-focus]):not(.consolidated-course-bar){padding-top:10px}
+ .movement-quest[data-phase=intro]>.mq-start-area{display:contents}
+ .movement-quest .mq-start-row{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ /* 이어 하기 칸이 있으면 붙이지 않는다: 글씨를 키우면 시작 단추가 '이어 하기'를 덮어, 누르면 남은 판이 지워졌다. */
+ .movement-quest:not(:has([data-play-resume])):is([data-phase=intro],[data-phase=plan]) :is(.mq-start-row,.mq-start-area>.mq-primary),.safety-lesson>.safety-start{position:sticky;bottom:4px;z-index:1;margin:6px 0}
+ .movement-quest .mq-start-row :is(.mq-primary,.mq-secondary),.safety-lesson>.safety-start{margin:0;padding:6px 14px}
+ /* 스트레칭: 그림을 왼쪽에 두어 동작·남은 시간·단추가 한 화면에 들어오게 한다. */
+ .movement-quest[aria-label="스트레칭 타이머"]>header :is(h1,p:first-child){display:none}
+ .movement-quest[aria-label="스트레칭 타이머"]>header+div{float:left;margin:0 24px 0 0}
+ .movement-quest[aria-label="스트레칭 타이머"] p,.movement-quest[aria-label="스트레칭 타이머"] label{margin:4px 0}
+}

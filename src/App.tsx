@@ -9,6 +9,7 @@ import { syncServerTime } from './application/timeSync';
 import { ThemeProvider } from './application/ThemeContext';
 import { KakaoInAppNotice } from './presentation/components/KakaoInAppNotice';
 import { RouteTitle } from './presentation/components/RouteTitle';
+import { FocusKeeper } from './presentation/components/FocusKeeper';
 import { BackgroundMusicProvider } from './application/BackgroundMusicContext';
 
 // 교사 인증·구글 로그인 화면은 필요할 때만 받는다(Supabase·zod가 첫 화면 묶음에 들어가지 않게).
@@ -66,10 +67,10 @@ const PoolPrepPage = lazyWithRetry(() => import('./presentation/PoolPrepPage'), 
 const SignatureCardsPrint = lazyWithRetry(() => import('./presentation/SignatureCardsPrint'), m => m.SignatureCardsPrint);
 const loadTodayLessonBar=()=>import('./presentation/components/TodayLessonBar');
 const TodayLessonBar = lazyWithRetry(loadTodayLessonBar, m => m.TodayLessonBar);
-/** 활동 화면(/play/…)과 활동 목록(/hub, /games)에서만 단계 막대를 그린다. '오늘 수업' 화면에서 미리 불러 두어 활동 화면에서 바로 뜬다. */
+/** 활동 화면(/play/…)과 활동 목록(/hub, /games), 오늘 수업에서 여는 종목 수업(/sports/…)에서만 단계 막대를 그린다. '오늘 수업' 화면에서 미리 불러 두어 활동 화면에서 바로 뜬다. */
 function TodayBarGate(){
   const {pathname}=useLocation();
-  const shown=pathname.startsWith('/play/')||pathname==='/hub'||pathname.startsWith('/hub/')||pathname==='/games';
+  const shown=pathname.startsWith('/play/')||pathname==='/hub'||pathname.startsWith('/hub/')||pathname==='/games'||pathname.startsWith('/sports/');
   useEffect(()=>{if(shown||pathname.startsWith('/today'))void loadTodayLessonBar().catch(()=>{});},[shown,pathname]);
   return shown?<Suspense fallback={null}><TodayLessonBar /></Suspense>:null;
 }
@@ -111,6 +112,7 @@ function App() {
     <BrowserRouter>
       <RouteScrollReset />
       <RouteTitle />
+      <FocusKeeper />
       <BackgroundMusicProvider>
       <KakaoInAppNotice />
       <Suspense fallback={<RouteLoading />}>

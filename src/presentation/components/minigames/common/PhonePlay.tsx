@@ -17,6 +17,10 @@ import {moveHint} from '../../../../domain/moveFigures';
 import {MoveFigures} from '../../MoveFigure';
 import {EvolutionLadder,MovementBingoBoard,PhoneRuleCard} from './PhonePlayClass';
 import {useReportLessonActivity} from '../../todayLessonActivity';
+import {clearPlayResume,loadPlay,savePlayResume} from '../../../../application/playResume';
+import {parsePhoneResume,type PhoneClassResume} from '../../../../application/playResumePhone';
+import {canSpeak,useStepFocus} from '../../../../application/useStepFocus';
+import {PlayResumeCard} from '../../PlayResumeCard';
 import {adaptClassicPlay,CLASSIC_LADDER,fitGroupCues,isClassicPlay,ladderTop} from '../../../../domain/phonePlayClassicsMode';
 type Phase='intro'|'plan'|'countdown'|'active'|'record'|'done';
 interface Props {play:Play;solo:boolean;groupId:string;onExit:()=>void;/** 돌아가기 버튼 글(오늘의 5분 코스에서 왔으면 '코스로 돌아가기'). */exitLabel?:string;/** 첫 화면(규칙 세 줄)을 건너뛰고 과제 준비부터(코스 미션 카드가 규칙을 이미 보여 줬다). */skipIntro?:boolean;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
@@ -36,7 +40,28 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  const [comparison,setComparison]=useState(''),[fill,setFill]=useState(''),[rawCount,setRawCount]=useState(''),[carry,setCarry]=useState(0),[goals,setGoals]=useState<string[]>([]),[individual,setIndividual]=useState<string[]>([]);
  const [bingo,setBingo]=useState<boolean[]>(()=>Array(9).fill(false));
  const submitted=useRef(false),transition=useRef(false);
- const [classRun,setClassRun]=useState(false),[taskSeconds,setTaskSeconds]=useState<number>(CLASS_DEFAULT_SECONDS);
+ const [classRun,setClassRun]=useState<boolean|PhoneClassResume>(false),[taskSeconds,setTaskSeconds]=useState<number>(CLASS_DEFAULT_SECONDS);
+ // 새로고침 이어 하기: 이 탭에 확인한 과제 기록(반 전체 진행이면 하던 과제)이 남아 있으면 첫 화면에서 고를 수 있다.
+ const loadResume=()=>loadPlay(play.id,s=>parsePhoneResume(s,play,solo));
+ const [resume,setResume]=useState(loadResume);
+ useEffect(()=>{
+  // 반 전체 진행은 그 화면이 적는다. 첫 과제를 시작하기 전에는 남은 판을 그대로 둔다.
+  if(classRun||phase==='intro'||(phase==='plan'&&!records.length))return;
+  if(phase==='done'||!records.length)clearPlayResume(play.id);
+  else savePlayResume(play.id,records.length,{mode:'device',players,seated,level,pace,compact,sound,voice,records,bingo});
+ },[play.id,classRun,phase,records,players,seated,level,pace,compact,sound,voice,bingo]);
+ const resumeRun=()=>{
+  if(!resume)return;
+  unlockAudio();setSeated(resume.seated);setLevel(resume.level);setPace(resume.pace);setSound(resume.sound);setResume(null);
+  if(resume.mode==='class'){setTaskSeconds(resume.taskSeconds);setClassRun(resume);return;}
+  // 앞 과제에서 이어지는 값(남은 동작·동작 문장·느낌·목표)은 마지막 기록에서 다시 만든다.
+  const last=resume.records.at(-1)!;
+  setPlayers(resume.players);setCompact(resume.compact);setVoice(resume.voice);setRecords(resume.records);setBingo(resume.bingo);setRound(resume.records.length);setNextHint(phoneNextHint(p,last.outcome,last.round));
+  if(p.id==='phone-play-009')setCarry(last.remainder??0);
+  if(p.kind==='create'&&last.created)setCreated([...last.created].reverse());
+  if(p.kind==='observe')setBefore(last.after||last.before||'');
+  setGoals([...resume.records].reverse().find(r=>r.goals)?.goals?.map(String)??[]);setPhase('plan');
+ };
  // '오늘 수업' 막대가 활동 중인지 알 수 있게 알린다(활동 중에 다음 단계로 가려 하면 한 번 묻는다). 반 전체 진행은 그 화면이 알린다.
  // 시작 전(첫 화면·방법 고르기)과 연습 뒤 확인 화면에서는 묻지 않는다. 기록 화면은 '아직 기록 전'으로 알리고, 확인 창이 떠 있는 동안에는 시간을 멈춘다.
  const pausedRef=useRef(paused);pausedRef.current=paused;
@@ -95,6 +120,10 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   if(voice&&(p.kind!=='memory'||memorySignals)&&p.kind!=='estimate'&&window.speechSynthesis){const text=new SpeechSynthesisUtterance(bigCue+(seated?' 앉은 대안으로 해요.':''));text.lang='ko-KR';window.speechSynthesis.cancel();window.speechSynthesis.speak(text);}
   return()=>window.speechSynthesis?.cancel();
  },[phase,paused,voice,sound,p.kind,bigCue,memorySignals,cueIndex,seated,classroomPaused]);
+ const run=phase==='countdown'||phase==='active',title=useRef<HTMLHeadingElement>(null);
+ useStepFocus(title,classRun?'class':`${run?'run':phase}|${round}|${!!resume}`);
+ // 낭독기에는 신호가 바뀔 때 한 번만 알린다. 앱이 신호를 읽어 주는 동안에는 겹쳐 알리지 않는다.
+ const announce=phase!=='active'||paused||(voice&&(p.kind!=='memory'||memorySignals)&&p.kind!=='estimate'&&canSpeak())?'':bigCue;
  const resetRecord=()=>{setMoved(false);setChecked(false);setParticipants([]);setAnswer([]);setCount('');setQuick(false);setAfter('');setComparison('');setIndividual([]);setRawCount('');};
  const start=(isPractice:boolean)=>{
   if(transition.current||!decisionReady)return;transition.current=true;unlockAudio();resetRecord();setPractice(isPractice);setElapsed(0);setPaused(false);setPhase('countdown');queueMicrotask(()=>{transition.current=false;});
@@ -125,18 +154,20 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {p.kind==='create'&&<fieldset><legend>우리 동작 문장 만들기 · 두 개 이상 순서대로 선택</legend><p>{created.join(' → ')||'선택한 동작이 활동 중 순서대로 나타나요.'}</p>{p.cues.map(c=><button key={c} disabled={created.includes(c)} onClick={()=>setCreated(old=>[...old,c])}>{c}</button>)}<button onClick={()=>setCreated([])}>동작 문장 다시 만들기</button><p>다음 과제에서는 앞서 만든 문장을 거꾸로 받아 바꾸어 볼 수 있어요.</p></fieldset>}
    {p.id==='phone-play-033'&&<label>네 번째 빈 박자에 넣을 동작<select value={fill} onChange={e=>setFill(e.target.value)}><option value="">{phoneFillOptions(round)[0]} (기본)</option>{phoneFillOptions(round).map(c=><option key={c}>{c}</option>)}</select></label>}{p.id==='phone-play-061'&&<fieldset><legend>자리별 스스로 고른 목표 (0~99묶음 · 운동 처방 아님)</legend>{Array.from({length:players},(_,i)=><label key={i}>{i+1}번 목표<input type="number" min="0" max="99" value={goals[i]??''} onChange={e=>setGoals(old=>Array.from({length:players},(_,j)=>j===i?e.target.value:old[j]??''))}/></label>)}</fieldset>}{p.id==='phone-play-009'&&<p>앞 묶음에서 남은 동작: {carry}회. 두 동작이 모여야 한 묶음이에요.</p>}{p.kind==='observe'&&<label>{observation.label} · 활동 전 (고르지 않아도 돼요)<select value={before} onChange={e=>setBefore(e.target.value)}><option value="">고르지 않음</option><option value="응답 생략 · 관찰 방법 익히기">느낌 응답 없이 관찰 방법만 익혀요</option>{observation.options.map(v=><option key={v}>{v}</option>)}</select></label>}
   </>;
- if(classRun)return <PhonePlayClass play={play} taskSeconds={taskSeconds} seated={seated} level={level} sound={sound} pace={pace} onLeave={()=>setClassRun(false)} enqueueAction={enqueueAction} rolesReady/>;
+ if(classRun)return <PhonePlayClass play={play} taskSeconds={taskSeconds} seated={seated} level={level} sound={sound} pace={pace} onLeave={()=>{setClassRun(false);setResume(loadResume());}} enqueueAction={enqueueAction} resume={classRun===true?undefined:classRun} rolesReady/>;
  return <section className="phone-play" data-solo={solo||undefined} data-phone-play={p.id} data-phase={phase} data-focus={phase==='countdown'||phase==='active'||undefined} data-active-ms={Math.floor(elapsed)} aria-label={p.name}>
-  <header><p className="pp-eyebrow">준비물 없는 신체 놀이 · {p.category}</p><div className="pp-title"><PhonePlayIcon gameType={p.id} size={40}/><h1>{p.name}</h1></div>{phase!=='intro'&&<p>{`${round+1} / 3 과제 · ${practice&&phase!=='plan'?'연습':solo&&range.min>1?'혼자 규칙 연습':p.players}`}</p>}</header>
+  <header><p className="pp-eyebrow">준비물 없는 신체 놀이 · {p.category}</p><div className="pp-title"><PhonePlayIcon gameType={p.id} size={40}/><h1 ref={phase==='intro'||phase==='done'?title:undefined} tabIndex={-1} data-play-title>{p.name}</h1></div>{phase!=='intro'&&<p>{`${round+1} / 3 과제 · ${practice&&phase!=='plan'?'연습':solo&&range.min>1?'혼자 규칙 연습':p.players}`}</p>}</header>
   {phase!=='intro'&&<ActivityProgress steps={p.rounds} current={round} results={records.map(r=>r.outcome)}/>}
+  <p className="sr-only" role="status">{announce}</p>
+  {resume&&(phase==='intro'||(skipIntro&&phase==='plan'&&!records.length))&&<PlayResumeCard label={resume.mode==='class'?resume.round>2?'기록 화면':`${resume.round+1}번째 과제`:`${resume.records.length+1}번째 과제`} note={resume.mode==='class'?'반 전체 진행':`과제 ${resume.records.length}개는 기록했어요`} onResume={resumeRun} onRestart={()=>{clearPlayResume(play.id);setResume(null);}}/>}
   {phase==='intro'&&<>
    {/* 처음 본 사람도 5초 안에 알 수 있게: 3줄 규칙과 시작 버튼을 맨 위에 둔다. 나머지 준비·설정은 접어 둔다. */}
    <PhoneRuleCard rule3={p.rule3}/>
    <div className="pp-start">
     {/* 역할을 정해야 하는 놀이는 시작 버튼 바로 위에서 먼저 정하게 한다. 그러면 시작 버튼 한 번으로 바로 진행된다. */}
     {!solo&&classSetup&&<p className="pp-setup-first" role="note"><strong>시작하기 전에 정해요</strong> {classSetup}</p>}
-    {!solo&&<button className="pp-primary" onClick={()=>{unlockAudio();setVoice('speechSynthesis' in window);setClassRun(true);}}>{classSetup?<StartLabel sub="역할 정했어요 · 반 전체"/>:<StartLabel sub="반 전체"/>}</button>}
-    <button className={solo?'pp-primary':''} onClick={()=>setPhase('plan')}>{solo?'놀이 방법 익히기':'짝·모둠이 기기 1대로 하기'}</button>
+    {!solo&&<button className={resume?undefined:'pp-primary'} onClick={()=>{unlockAudio();setVoice('speechSynthesis' in window);setClassRun(true);}}>{classSetup?<StartLabel sub="역할 정했어요 · 반 전체"/>:<StartLabel sub="반 전체"/>}</button>}
+    <button className={solo&&!resume?'pp-primary':''} onClick={()=>setPhase('plan')}>{solo?'놀이 방법 익히기':'짝·모둠이 기기 1대로 하기'}</button>
     {!solo&&<p className="pp-start-note">반 전체: 이 화면을 TV에 띄우면 학생은 기기 없이 참여해요 · 기기 1대: 과제마다 직접 기록해요</p>}
    </div>
    <div className="pp-badges"><span>약 {p.minutes}분</span><span>{p.intensity} 강도</span><span>{p.players} · {range.min===range.max?range.min:`${range.min}~${range.max}`}명</span><span>{p.space}</span></div>
@@ -155,7 +186,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    </details>
   </>}
   {phase==='plan'&&<>
-   <h2>{p.rounds[round]}</h2>{!solo&&nextHint&&<p className="pp-notice">앞 과제에서 이어가기 · {nextHint}</p>}{/* 혼자일 때는 규칙을 첫 화면(또는 코스 미션 카드)에서 이미 읽었다: 방법을 바꿨을 때만 다시 보여 준다. */}{!compact&&!(solo&&!seated&&level==='기본 방법')&&<p>{seated?p.seated:level==='쉬운 방법'?p.easy:level==='추가 도전'?p.hard:p.rules.join(' ')}</p>}
+   <h2 ref={title} tabIndex={-1} data-play-title>{p.rounds[round]}</h2>{!solo&&nextHint&&<p className="pp-notice">앞 과제에서 이어가기 · {nextHint}</p>}{/* 혼자일 때는 규칙을 첫 화면(또는 코스 미션 카드)에서 이미 읽었다: 방법을 바꿨을 때만 다시 보여 준다. */}{!compact&&!(solo&&!seated&&level==='기본 방법')&&<p>{seated?p.seated:level==='쉬운 방법'?p.easy:level==='추가 도전'?p.hard:p.rules.join(' ')}</p>}
    <section className="pp-panel"><h3>{p.kind==='memory'?'기억할 동작 순서':'이번에 할 동작'}</h3><ol className="pp-move-list" data-move-list>{sequence.map((c,i)=><li key={i}><span className="pp-move-no" aria-hidden="true">{i+1}.</span><MoveFigures text={c} size={36}/><span>{c}</span></li>)}</ol>{(!solo||p.kind==='memory')&&<p>{p.kind==='memory'?memory.rule:roundCheck}</p>}{p.kind==='estimate'&&<strong>목표: {phoneTarget(round)}초 · 먼저 멈춘 뒤 버튼을 눌러요.</strong>}{players>1&&<p>함께할 {players}명 모두 실제로 움직여요. 먼저 이끄는 사람은 {round%players+1}번이며, {(6*pace).toFixed(1)}초마다 이끄는 사람이 다음 번호로 바뀌어요. 마지막 번호 다음에는 1번으로 돌아와요.</p>}</section>
    {players>1&&<section className="pp-panel"><h3>이번 과제의 자리별 동작·신호</h3><div className="activity-role-cards">{roles.map(r=><p key={r.seat}><strong>{r.seat}번 자리</strong>{r.role}</p>)}</div><p>실명 대신 이 놀이 안의 자리 번호예요. 과제가 바뀌면 담당도 바뀌며 모두 몸으로 참여해요.</p></section>}
    {!solo&&planChoices}
@@ -169,8 +200,8 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {!solo&&<ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact} paceDisabled={false}/>}
   </>}
   {(phase==='countdown'||phase==='active')&&<>
-   <div className="pp-signal" role="status" aria-live={phase==='countdown'?'polite':'off'}>
-    <p>{paused?'잠깐 쉬고 있어요':phase==='countdown'?'기기를 내려놓고 주변을 확인해요':p.rounds[round]}</p>
+   <div className="pp-signal">
+    <p role="heading" aria-level={2} ref={title} tabIndex={-1} data-play-title>{paused?'잠깐 쉬고 있어요':phase==='countdown'?'기기를 내려놓고 주변을 확인해요':p.rounds[round]}</p>
     {phase==='active'&&!paused&&!seated&&<MoveFigures text={bigCue} size={compact?96:132} className="pp-move-figure"/>}
     <strong>{paused?'일시정지':phase==='countdown'?Math.max(1,Math.ceil((duration-elapsed)/1000)):bigCue}</strong>
     <p>{phase==='active'&&p.kind!=='estimate'?`${Math.ceil((duration-elapsed)/1000)}초 남음`:phase==='active'?'시간 표시는 가렸어요.':'4초 뒤 시작해요.'}</p>
@@ -181,8 +212,8 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {phase==='active'&&p.kind==='estimate'&&!practice&&<button className="pp-primary" disabled={paused||elapsed<1000} onClick={()=>{setPhase('record');window.speechSynthesis?.cancel();}}>멈췄어요 · 시간 확인</button>}
    <button onClick={()=>{setPaused(v=>!v);window.speechSynthesis?.cancel();}}>{paused?'이어서 하기':'잠깐 쉬기'}</button>
   </>}
-  {phase==='record'&&(practice?<section className="pp-panel"><h2>연습을 마쳤어요</h2><p>동작과 공간을 확인했나요? 연습은 기록과 점수에 포함되지 않아요.</p><button className="pp-primary" onClick={()=>{setRehearsed(true);setPractice(false);setElapsed(0);setPhase('plan');}}>연습 마치고 현재 과제로</button></section>:<>
-   {soloRecord?<h2>이번 과제, 어땠어요?</h2>:<><h2>몸으로 해 본 뒤 확인해요</h2><p>{roundCheck}</p></>}
+  {phase==='record'&&(practice?<section className="pp-panel"><h2 ref={title} tabIndex={-1} data-play-title>연습을 마쳤어요</h2><p>동작과 공간을 확인했나요? 연습은 기록과 점수에 포함되지 않아요.</p><button className="pp-primary" onClick={()=>{setRehearsed(true);setPractice(false);setElapsed(0);setPhase('plan');}}>연습 마치고 현재 과제로</button></section>:<>
+   <div ref={title} tabIndex={-1} data-play-title>{soloRecord?<h2>이번 과제, 어땠어요?</h2>:<><h2>몸으로 해 본 뒤 확인해요</h2><p>{roundCheck}</p></>}</div>
    {!soloRecord&&<><label className="pp-notice"><input type="checkbox" checked={quick} onChange={e=>{setQuick(e.target.checked);setMoved(e.target.checked);setChecked(e.target.checked);setParticipants(e.target.checked?Array.from({length:players},(_,i)=>i+1):[]);}}/>{players===1?'실제 동작과 이번 목표를 직접 확인했어요.':`참여한 ${players}명 모두의 동작·역할과 이번 목표를 함께 확인했어요.`}</label><p>일부만 참여했으면 아래 세부 기록을 골라요.</p><details><summary>일부 참여·세부 기록 직접 확인</summary>
    <label><input type="checkbox" checked={moved} onChange={e=>{setQuick(false);setMoved(e.target.checked);}}/>실제로 몸을 움직였어요</label>
    <fieldset><legend>실제로 참여한 사람</legend>{Array.from({length:players},(_,i)=>i+1).map(n=><label key={n}><input type="checkbox" checked={participants.includes(n)} onChange={e=>{setQuick(false);setParticipants(list=>e.target.checked?[...list,n].sort((a,b)=>a-b):list.filter(v=>v!==n));}}/>{players===1?'나':`${n}번 친구`}</label>)}</fieldset>

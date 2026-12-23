@@ -20,6 +20,8 @@ export function totalPlaysAllClasses():number{
  return total;
 }
 export function noteBackedUp(cloud:boolean,now=Date.now()){save(markBackedUp(getBackupMark(),totalPlaysAllClasses(),now,cloud));}
+/** 가져오기를 되돌려 저장 값이 바뀌었을 때 다시 읽는다. */
+export function reloadBackupMark(){cache=null;listeners.forEach(l=>l());}
 export function snoozeBackupNudge(){save(markSnoozed(getBackupMark(),totalPlaysAllClasses()));}
 
 function subscribe(listener:()=>void){
@@ -29,4 +31,4 @@ function subscribe(listener:()=>void){
  return()=>{listeners.delete(listener);window.removeEventListener('storage',onStorage);};
 }
 export function useBackupMark():BackupMark{return useSyncExternalStore(subscribe,getBackupMark,()=>NO_BACKUP);}
-if(typeof window!=='undefined')window.addEventListener?.('physical-device-cleared',()=>{cache=null;listeners.forEach(l=>l());});
+if(typeof window!=='undefined')window.addEventListener?.('physical-device-cleared',reloadBackupMark);

@@ -9,6 +9,7 @@ const base = (process.argv[2] || 'http://127.0.0.1:4173').replace(/\/$/, '');
 const shots = process.argv[3];
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
+let passed = 0; const pass = name => { passed++; console.log(`PASS ${name}`); };
 async function scene(browser, name, viewport, run) {
   const context = await browser.newContext({ viewport });
   // 처음 쓰는 선생님 안내 창은 이 검사의 대상이 아니다(signature-e2e가 따로 본다). 본 것으로 표시해 두어 뜨지 않게 한다.
@@ -16,7 +17,7 @@ async function scene(browser, name, viewport, run) {
   await context.addInitScript(() => { try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* 저장소가 막힌 창 */ } });
   const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  try { await run(page, context); assert.deepEqual(errors, [], 'page errors'); console.log(`PASS ${name}`); }
+  try { await run(page, context); assert.deepEqual(errors, [], 'page errors'); pass(name); }
   finally { await context.close(); }
 }
 (async () => {
@@ -80,7 +81,13 @@ async function scene(browser, name, viewport, run) {
       // 단계마다 다음 화면(활동 화면의 '다음 단계' 띠는 늦게 불러오는 조각)이 그려질 때까지 기다린다.
       // 전에는 0.2초만 기다려서, 느린 연결에서는 버튼이 아직 없다고 보고 멈췄다.
       const done = p.locator('[data-rain-done]'), next = p.locator('button', { hasText: /다음 단계|오늘 수업 마치기/ }).first();
-      for (let i = 0; i < 8; i++) { await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }); if (await done.count()) break; await next.click(); }
+      for (let i = 0; i < 12; i++) {
+        await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }).catch(async () => { throw new Error(`다음 단추가 없어요: ${p.url()} · ${(await p.locator('button:visible, h1:visible').allInnerTexts()).join(' | ').slice(0, 400)}`); });
+        if (await done.count()) break;
+        // 단계가 바뀐 직후 0.9초 안의 누름은 앱이 두 번 누름으로 보고 넘기지 않는다. 넘어갔는지 보고, 그대로면 사람처럼 다시 누른다.
+        const from = p.url(); await next.click({ timeout: 5000 }).catch(() => {});
+        await p.waitForFunction(u => location.href !== u || !!document.querySelector('[data-rain-done]'), from, { timeout: 3000 }).catch(() => {});
+      }
       await p.waitForSelector('[data-rain-done]'); assert.match(await p.textContent('[data-rain-done]'), /원래 본게임/);
       // 수업 끝: 집에서 이어 하기 QR(활동 번호만 담긴 혼자 5분 코스 주소)
       assert.match(await p.getAttribute('[data-followup]', 'data-followup'), /^\/solo\/today\?from=/);
@@ -239,7 +246,7 @@ async function scene(browser, name, viewport, run) {
       assert.match(await p.textContent('.class-switcher-confirm'), /연속 차시 2개/); await p.click('[data-class-restore-yes]');
       await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.click('[data-series-open="badminton-3"]');
       assert.equal(await p.getAttribute('[data-series-lesson="2"]', 'data-done'), 'yes'); assert.equal(await p.getAttribute('[data-series-lesson="3"]', 'data-next'), 'yes');
-      assert.deepEqual(errors, []); await ctx.close(); console.log('PASS series progress travels in the backup file');
+      assert.deepEqual(errors, []); await ctx.close(); pass('series progress travels in the backup file');
 
       // 첫 화면만 연 기기에서 인터넷을 끊어도 종목 교실·안전 교실·수영장 가기 전이 열린다
       const off = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const q = await off.newPage();
@@ -249,7 +256,7 @@ async function scene(browser, name, viewport, run) {
         await q.goto(base + route, { waitUntil: 'load' }).catch(() => {}); await q.waitForSelector('h1'); await q.waitForTimeout(600);
         assert.match(await q.textContent('h1'), title, `${route} opens offline`);
       }
-      await off.close(); console.log('PASS sports, safety and pool screens open offline after one visit');
+      await off.close(); pass('sports, safety and pool screens open offline after one visit');
     }
     await scene(browser, 'the week plan prints as a clean sheet', { width: 794, height: 1123 }, async p => {
       await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-week-print]');
@@ -468,8 +475,10 @@ async function scene(browser, name, viewport, run) {
       await run(); await p.waitForTimeout(300); const again = await p.locator('[data-low-again]').boundingBox(); assert.ok(again.y >= 0 && again.y + again.height <= 664, JSON.stringify(again));
       await p.reload({ waitUntil: 'networkidle' }); await p.click('[data-low-start]'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
       await p.goto(base + '/today', { waitUntil: 'networkidle' }); assert.match(await p.locator('.today-clock').innerText(), /2번 했어요/);
-      await p.click('.today-big'); await p.waitForSelector('[data-low-start]'); await p.waitForTimeout(1000); await p.dblclick('.today-bar-next', { delay: 20 }); await p.waitForTimeout(400);
-      assert.equal(await p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index), 1, 'two quick presses are one step');
+      const index = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index);
+      // 그날 첫 놀이의 계획 횟수(2번 또는 3번)에 따라 큰 단추가 '한 번 더'이거나 '다음 단계'이다. 누른 뒤의 단계에서 한 칸만 가는지 본다.
+      await p.click('.today-big'); await p.waitForSelector('[data-low-start]'); await p.waitForTimeout(1000); const from = await index(); await p.dblclick('.today-bar-next', { delay: 20 }); await p.waitForTimeout(400);
+      assert.equal(await index(), from + 1, 'two quick presses are one step');
     });
     await scene(browser, 'low play sitting down: the words never ask for walking or jumping, and freeze comes at once', { width: 1280, height: 800 }, async p => {
       await p.goto(base + '/play/low-animal-freeze', { waitUntil: 'networkidle' }); await p.click('[data-low-seated]'); await p.click('[data-low-start]');
@@ -548,6 +557,110 @@ async function scene(browser, name, viewport, run) {
       assert.ok(await p.evaluate(() => { const r = document.querySelector('.phone-play').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
       await p.getByRole('button', { name: /반 전체/ }).first().click(); await p.waitForSelector('.pc-ladder li'); const li = await p.locator('.pc-ladder li').count(); assert.equal(await p.locator('.pc-ladder li .move-figure').count(), li); assert.equal(await p.locator('.pc-ladder li[aria-current="step"]').count(), 1);
     });
-    console.log(JSON.stringify({ passed: 47 }));
+    // 3차 묶음: 공·도구 본게임, 이어 하기, 저장 실패와 되돌리기, 저학년 놀이터, 가로 휴대폰, 큰 글씨, 키보드, 고대비.
+    const settings = (p, grade, space) => p.addInitScript(v => { if (!localStorage.getItem('physical_today_settings_v1')) localStorage.setItem('physical_today_settings_v1', JSON.stringify(v)); }, { grade, space, minutes: 40, teams: 2 });
+    await scene(browser, 'a ball main game: gear in sight, one press to a screen game, a round counts once', { width: 1280, height: 800 }, async p => {
+      await settings(p, '3~4학년군', '운동장'); await p.goto(base + '/today', { waitUntil: 'networkidle' });
+      await p.waitForSelector('.today-main [data-main-kind="tool"]'); assert.ok((await p.locator('[data-main-gear]').first().innerText()).trim().length > 3); assert.equal(await p.locator('[data-sport-link]').count(), 1);
+      await p.locator('[data-main-switch]').click(); await p.waitForSelector('.today-main [data-main-kind="screen"]'); await p.locator('[data-main-switch]').click(); await p.waitForSelector('.today-main [data-main-kind="tool"]');
+      const id = await p.locator('[data-today-main]').getAttribute('data-today-main'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector(`[data-today-main="${id}"]`);
+      await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); // 두 번 눌림 막는 시간을 지난 뒤 누른다
+      await p.waitForURL(/\/hub\/screen\//); await p.waitForSelector('[data-lesson-round="playing"]'); await p.locator('[data-lesson-record]').dblclick(); await p.waitForSelector('[data-lesson-round="recorded"]');
+      const plays = () => p.evaluate(() => JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{"plays":[]}').plays.map(x => x.id)); assert.equal((await plays()).filter(x => x === id).length, 1);
+      assert.ok(await p.locator('[data-lesson-more-main]').count() >= 1); await p.locator('[data-lesson-back]').click(); await p.waitForFunction(() => /1판 했어요/.test(document.querySelector('.today-clock')?.textContent || ''));
+    });
+    await scene(browser, 'the last main game is not picked again, and today stays the same after a record', { width: 1280, height: 800 }, async p => {
+      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]'); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
+      const add = (id, days) => p.evaluate(([id, days]) => { const k = 'physical_class_progress_v1', v = JSON.parse(localStorage.getItem(k) || '{"plays":[],"votes":[]}'); v.plays.push({ id, at: Date.now() - days * 864e5, play: 'e2e-' + id + days }); localStorage.setItem(k, JSON.stringify(v)); }, [id, days]);
+      await add(first, 1); await p.reload({ waitUntil: 'networkidle' }); const second = await main(); assert.notEqual(second, first); await add(second, 0); await p.reload({ waitUntil: 'networkidle' }); assert.equal(await main(), second);
+    });
+    await scene(browser, 'reload in the middle: go on from the task you were at, or start over', { width: 1280, height: 800 }, async p => {
+      const open = async () => { await p.goto(base + '/play/low-animal-parade', { waitUntil: 'networkidle' }); await p.locator('[data-low-start]').click(); await p.waitForSelector('[data-low-step="0"]'); await p.locator('[data-low-next]').click(); await p.waitForFunction(() => !/먼저 봐요/.test(document.querySelector('[data-low-step]')?.textContent || '')); await p.locator('[data-low-next]').click(); await p.waitForSelector('[data-low-step="1"]'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('[data-play-resume]'); };
+      await open(); assert.match(await p.locator('[data-play-resume]').innerText(), /2번째 동작부터 이어 하기/); await p.locator('.play-resume-go').click(); await p.waitForSelector('[data-low-step="1"]');
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('[data-play-resume]'); await p.locator('.play-resume-new').click(); await p.locator('[data-play-resume]').waitFor({ state: 'detached' });
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-start]'); assert.equal(await p.locator('[data-play-resume]').count(), 0);
+    });
+    await scene(browser, 'the seconds are not read out every second, and the running screen has a heading', { width: 1280, height: 800 }, async p => {
+      await p.clock.install(); await p.addInitScript(() => { window.__said = []; addEventListener('DOMContentLoaded', () => new MutationObserver(ms => { for (const m of ms) { const e = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[aria-live]:not([aria-live="off"]),[role=status],[role=alert]'); if (e) window.__said.push(e.textContent); } }).observe(document.body, { childList: true, subtree: true, characterData: true })); });
+      for (const [url, start] of [['/play/jump', '.mq-primary'], ['/play/exp-phone-08', '.expedition-primary']]) {
+        await p.goto(base + url); await p.locator(start).first().click(); await p.clock.runFor(6000); await p.waitForSelector('[data-phase="active"]'); await p.evaluate(() => { window.__said = []; }); await p.clock.runFor(5000);
+        const said = await p.evaluate(() => [...new Set(window.__said)]); assert.ok(said.length <= 2, `${url} ${said.join(' | ')}`); assert.ok(await p.getByRole('heading', { level: 1 }).count() >= 1, url);
+      }
+    });
+    await scene(browser, 'storage full: a memo is not called saved, keeps its text, and saves later', { width: 1280, height: 800 }, async p => {
+      await p.addInitScript(() => { window.__full = true; const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); const card = p.locator('[data-game-card]').first(); await card.locator('[data-card-more]>summary').click(); const note = card.locator('[data-activity-note]'); await note.locator('summary').click(); await note.locator('textarea').first().fill('가상 메모예요'); await note.locator('button.primary').click();
+      await note.locator('[data-save-failed]').waitFor(); assert.match(await note.locator('summary').innerText(), /저장 안 됨/); assert.equal(await note.locator('textarea').first().inputValue(), '가상 메모예요');
+      await p.evaluate(() => { window.__full = false; }); await note.locator('[data-save-retry]').click(); await note.locator('[data-save-failed]').waitFor({ state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('physical_activity_notes_v1') || ''), /가상 메모예요/);
+      // 칸이 열린 직후(열림 알림이 오기 전)에 적은 글도 지워지지 않는다.
+      const other = p.locator('[data-game-card]').nth(1); await other.locator('[data-card-more]>summary').click();
+      await other.locator('[data-activity-note]').evaluate(d => { d.open = true; const t = d.querySelector('textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(t, '바로 적은 글'); t.dispatchEvent(new Event('input', { bubbles: true })); });
+      await p.waitForTimeout(300); assert.equal(await other.locator('textarea').first().inputValue(), '바로 적은 글'); assert.ok(await other.locator('[data-activity-note] button.primary').isEnabled());
+    });
+    await scene(browser, 'importing a file shows now and file side by side, and undo brings everything back', { width: 1100, height: 900 }, async p => {
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); const [file] = await Promise.all([p.waitForEvent('download'), p.locator('[data-class-backup]').click()]); const saved = await file.path(); const buffer = require('node:fs').readFileSync(saved);
+      await p.goto(base + '/journey', { waitUntil: 'networkidle' }); await p.locator('.journey-go').click(); await p.waitForFunction(() => /1 \/ 28/.test(document.querySelector('.journey-status')?.textContent || '')); const stamps = () => p.evaluate(() => localStorage.getItem('physical_class_journey_v1')); const before = await stamps();
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); await p.setInputFiles('[data-class-file]', { name: 'backup.json', mimeType: 'application/json', buffer }); await p.waitForSelector('[data-restore-compare]'); assert.match(await p.locator('[data-restore-compare]').innerText(), /도장 1개/); assert.match(await p.locator('[data-restore-compare]').innerText(), /도장 0개/);
+      await p.locator('[data-class-restore-yes]').click(); await p.waitForSelector('[data-undo]'); assert.notEqual(await stamps(), before); await p.locator('[data-undo]').click(); await p.waitForSelector('[data-undo-done]'); assert.equal(await stamps(), before);
+    });
+    await scene(browser, 'low playground: without gear, draw one, done mark, and back to the same card', { width: 1280, height: 800 }, async p => {
+      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); const cards = () => p.locator('[data-low-card]').count(); await p.locator('[data-low-card]').first().waitFor(); const all = await cards(); await p.locator('[data-low-ground-nogear]').click(); await p.waitForSelector('[data-low-ground-nogear][aria-pressed="true"]'); await p.waitForFunction(n => { const now = document.querySelectorAll('[data-low-card]').length; return now > 0 && now < n; }, all); await p.locator('[data-low-ground-nogear]').click(); await p.waitForFunction(n => document.querySelectorAll('[data-low-card]').length === n, all);
+      await p.locator('[data-low-ground-draw]').click(); await p.waitForSelector('[data-low-picked]'); const one = await p.locator('[data-low-picked]').getAttribute('data-low-picked'); await p.locator('[data-low-ground-draw]').click(); await p.waitForFunction(id => document.querySelector('[data-low-picked]')?.getAttribute('data-low-picked') !== id, one);
+      const id = 'low-calm-hug', back = () => p.waitForFunction(id => [...document.querySelectorAll(`[data-low-card="${id}"]`)].some(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), id);
+      await p.locator(`[data-low-card="${id}"]`).last().click(); await p.locator('[data-low-start]').click(); for (let i = 0; i < 40 && !await p.locator('[data-low-record]').count(); i++) { await p.locator('[data-low-next],[data-low-record]').first().click(); await p.waitForTimeout(150); }
+      await p.locator('[data-low-record]').click(); await p.locator('.result-return', { hasText: '저학년 놀이터로' }).click(); await p.waitForURL(/\/hub\/low$/); await back(); await p.waitForSelector(`[data-low-card="${id}"] [data-low-done]`);
+    });
+    await scene(browser, 'a phone on its side: the move, the figure and the button are all in sight', { width: 740, height: 360 }, async p => {
+      await p.goto(base + '/play/low-animal-parade', { waitUntil: 'networkidle' }); const seen = () => p.waitForFunction(() => { const bar = document.querySelector('.gameplay-toolbar').getBoundingClientRect(), box = q => document.querySelector(q)?.getBoundingClientRect(), t = box('#low-title'), f = box('.low-figure'), n = box('[data-low-next]'); return t && f && n && t.top >= bar.bottom - 1 && f.bottom <= innerHeight + 1 && n.bottom <= innerHeight + 1; });
+      await p.locator('[data-low-start]').click(); await seen(); await p.locator('[data-low-next]').click(); await seen(); assert.ok(await noOverflow(p));
+    });
+    await scene(browser, 'larger text also enlarges what you read on an activity page', { width: 768, height: 1024 }, async p => {
+      const size = async () => { await p.goto(base + '/play/cpr-compression-110', { waitUntil: 'networkidle' }); await p.waitForSelector('.gameplay-content li'); return p.evaluate(() => { const e = document.querySelector('.gameplay-content li'); return parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1); }); };
+      const normal = await size(); await p.evaluate(() => localStorage.setItem('physical_text_scale_v1', 'xlarge')); const large = await size(); assert.ok(large / normal > 1.2, `${normal} → ${large}`); assert.ok(await noOverflow(p));
+    });
+    await scene(browser, 'keyboard: a new page starts at its title, and the dice roll again', { width: 1280, height: 800 }, async p => {
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('a[href="/hub"]').first().focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => location.pathname === '/hub' && document.activeElement?.tagName === 'H1');
+      await p.goto(base + '/tools?tool=dice', { waitUntil: 'networkidle' }); await p.locator('[data-tool-panel=dice] button.tools-go').focus();
+      for (let i = 0; i < 2; i++) { await p.keyboard.press('Enter'); await p.waitForSelector('.tools-dice[data-rolling=yes]'); await p.waitForSelector('.tools-dice[data-rolling=no]'); assert.match(await p.evaluate(() => document.activeElement?.textContent || ''), /굴리기/); }
+    });
+    await scene(browser, 'high contrast: the chosen button looks different', { width: 1280, height: 800 }, async p => {
+      await p.emulateMedia({ forcedColors: 'active' }); await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForSelector('.today-choice button[aria-pressed=true]');
+      const w = q => p.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth)); assert.ok(await w('.today-choice button[aria-pressed=true]') > await w('.today-choice button[aria-pressed=false]'));
+    });
+    await scene(browser, 'from one ball activity to another: a clean card, its own score, and the first vote stays', { width: 1280, height: 900 }, async p => {
+      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today?main=exp-phone-33', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-today-main="exp-phone-33"]');
+      await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); await p.waitForURL(/\/hub\/screen\/exp-phone-33/);
+      assert.match(await p.locator('[data-class-gear]').innerText(), /짝당/); const score = () => p.locator('.class-screen-score').first().innerText(); await p.locator('.class-screen-team .primary').first().click(); assert.match(await score(), /1/);
+      await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); await p.locator('[data-lesson-round] button:has-text("👍")').first().click();
+      const saved = () => p.evaluate(() => { const v = JSON.parse(localStorage.getItem('physical_class_progress_v1')); return { plays: v.plays.map(x => x.id), votes: v.votes.map(x => [x.id, x.vote]) }; }); const first = await saved(); assert.deepEqual(first.plays, ['exp-phone-33']); assert.equal(first.votes.length, 1);
+      const more = p.locator('[data-lesson-more-main]').first(), id = await more.getAttribute('data-lesson-more-main'); await more.click(); await p.waitForURL(u => u.pathname === `/hub/screen/${id}`);
+      await p.waitForSelector('[data-lesson-round="playing"]'); assert.doesNotMatch(await score(), /1/); assert.deepEqual((await saved()).votes, first.votes);
+      await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); assert.deepEqual((await saved()).plays, ['exp-phone-33', id]);
+      await p.locator('[data-lesson-again]').focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.activeElement?.classList.contains('lesson-more-clock')); await p.keyboard.press('Enter'); assert.equal((await saved()).plays.length, 2);
+    });
+    await scene(browser, 'journey: a class that could not be saved is told, and an import from another class shows its undo', { width: 390, height: 844 }, async p => {
+      await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+      await p.goto(base + '/journey', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); await p.evaluate(() => { window.__full = true; });
+      await p.locator('[data-class-new]').fill('가상 2반'); await p.locator('[data-class-add]').click(); await p.waitForFunction(() => /가상 2반/.test(document.querySelector('h1')?.textContent || '')); const warn = p.locator('.class-switcher [data-save-failed]'); await warn.first().waitFor();
+      await p.evaluate(() => { window.__full = false; }); await warn.first().locator('[data-save-retry]').click(); await warn.first().waitFor({ state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('physical_classes_v1') || ''), /가상 2반/);
+      if (!await p.locator('[data-class-backup]').isVisible()) await p.locator('.class-switcher-toggle').click(); const [file] = await Promise.all([p.waitForEvent('download'), p.locator('[data-class-backup]').click()]); const buffer = require('node:fs').readFileSync(await file.path());
+      await p.locator('[data-class-select]').selectOption({ index: 0 }); await p.waitForFunction(() => !/가상 2반/.test(document.querySelector('h1')?.textContent || '')); if (!await p.locator('[data-class-restore]').isVisible()) await p.locator('.class-switcher-toggle').click();
+      await p.setInputFiles('[data-class-file]', { name: 'backup.json', mimeType: 'application/json', buffer }); await p.locator('[data-class-restore-yes]').click(); await p.waitForFunction(() => /가상 2반/.test(document.querySelector('h1')?.textContent || ''));
+      await p.waitForFunction(() => { const r = document.querySelector('[data-undo]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; });
+    });
+    await scene(browser, 'medals that could not be saved are not given twice after a retry', { width: 1280, height: 900 }, async p => {
+      await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+      const lesson = { sport: 'soccer', stage: 4, teams: 2, level: 'basic', scores: [2, 1, null, null], awarded: false };
+      await p.goto(base + '/sports', { waitUntil: 'networkidle' }); await p.evaluate(v => sessionStorage.setItem('physical_sport_lesson_v1', JSON.stringify(v)), lesson); await p.goto(base + '/sports/soccer', { waitUntil: 'networkidle' });
+      await p.evaluate(() => { window.__full = true; }); await p.getByRole('button', { name: '시상하고 우리 반 메달에 더하기' }).click(); await p.getByRole('button', { name: /아직 저장 전/ }).waitFor();
+      // 새로고침 없이 종목 목록에 다녀온다.
+      const away = async () => { await p.evaluate(() => { history.pushState({}, '', '/sports'); dispatchEvent(new PopStateEvent('popstate')); }); await p.waitForFunction(() => !document.querySelector('.sports-lesson')); };
+      const back = async () => { await p.evaluate(() => { history.pushState({}, '', '/sports/soccer'); dispatchEvent(new PopStateEvent('popstate')); }); await p.waitForSelector('.sports-lesson .sports-podium'); };
+      await away(); await back(); await p.getByRole('button', { name: /아직 저장 전/ }).waitFor();
+      await away(); await p.evaluate(() => { window.__full = false; }); await p.locator('[data-save-retry]').first().click(); await p.waitForFunction(() => /"gold":1/.test(localStorage.getItem('physical_class_medals_v1') || '')); await back();
+      const given = p.getByRole('button', { name: '우리 반 메달에 더했어요' }); await given.waitFor(); await given.click({ force: true }); await p.reload({ waitUntil: 'networkidle' }); await given.waitFor();
+      assert.doesNotMatch(await p.evaluate(() => localStorage.getItem('physical_class_medals_v1')), /"gold":2/);
+    });
+    console.log(JSON.stringify({ passed }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

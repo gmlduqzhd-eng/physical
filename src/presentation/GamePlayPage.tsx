@@ -32,6 +32,7 @@ import './GameTheme.css';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { readParticipationCues } from '../domain/participationCues';
 import { HeaderToolbar } from './components/HeaderToolbar';
+import { BackLabel } from './components/BackLabel';
 import { CircleHelp } from 'lucide-react';
 import { useBackgroundMusic } from '../application/BackgroundMusicContext';
 import { useSyncQueue } from '../application/useSyncQueue';
@@ -45,6 +46,7 @@ import {useReportLessonActivity} from './components/todayLessonActivity';
 import {READY_SIGNATURE_GAMES,isSignatureId} from '../domain/signatureGames';
 import {newPlayId,openPlayId,recordPlay} from '../application/classProgressStore';
 import {countActivityPlay} from '../application/activityStats';
+import {loadPlayResume} from '../application/playResume';
 import {ClassFeedbackSlot} from './components/ClassFeedbackSlot';
 import {TvModeButton} from './components/DisplayButtons';
 import {useDisplayPrefs} from '../application/displayPrefs';
@@ -243,7 +245,8 @@ const GamePlaySession = () => {
   const [showDetailedResult, setShowDetailedResult] = useState(false);
   const [lastEarnedScore, setLastEarnedScore] = useState(0);
   const ownsPreparation=isSignatureId(gameType||'')||isFlagship(gameType||'')||isPhonePlay(gameType||'')||isLowPlay(gameType||'')||isQuestId(gameType||'')||isSafetyLessonId(gameType||'')||EXPEDITION_BY_ID.get(gameType||'')?.kind==='B'||['stretch','rolling-curling','emotion-thermometer','partner-robot-lab','body-rhythm-orchestrator'].includes(gameType||'');
-  const [hasStarted, setHasStarted] = useState(!!routeState?.activityPrepared||ownsPreparation);
+  // 하던 판이 이 탭에 남아 있으면 준비 화면 대신 활동 화면이 '이어 하기'를 바로 묻는다.
+  const [hasStarted, setHasStarted] = useState(()=>!!routeState?.activityPrepared||ownsPreparation||!!loadPlayResume(selectedVariant?.id??gameType??''));
   const [isCountingDown, setIsCountingDown] = useState(false);
   // '오늘 수업' 막대가 활동 중인지 알 수 있게 알린다(활동 중에 다음 단계로 가려 하면 한 번 묻는다).
   // 자기 시작 화면이 있는 활동(대표 게임·준비물 없는 놀이 등)은 그 화면이 직접 알린다.
@@ -261,18 +264,23 @@ const GamePlaySession = () => {
     const layout = gameLayoutRef.current;
     const toolbar = gameToolbarRef.current;
     if (!hasStarted || !layout || !toolbar) return;
+    const utilityBar = layout.querySelector<HTMLElement>(':scope > .game-utilities-bar');
     // Reserve the actual wrapped heading height, including after fonts or viewport changes.
     const measure = () => {
       const declared = parseFloat(getComputedStyle(layout).getPropertyValue('--game-utility-height'));
       const utilities = Number.isFinite(declared) ? declared : 68;
       layout.style.setProperty('--game-stage-offset', `${utilities + Math.ceil(toolbar.getBoundingClientRect().height)}px`);
+      // 눕힌 휴대폰에서는 두 막대가 한 줄이다: 도구 단추가 차지한 만큼 놀이 이름 자리를 비운다.
+      layout.style.setProperty('--game-utility-width', `${utilityBar?.offsetWidth ?? 0}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(toolbar);
+    if (utilityBar) observer.observe(utilityBar);
     return () => {
       observer.disconnect();
       layout.style.removeProperty('--game-stage-offset');
+      layout.style.removeProperty('--game-utility-width');
     };
   }, [hasStarted, tvMode]);
   const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -404,7 +412,8 @@ const GamePlaySession = () => {
   const handleReturnToCatalog = () => {
     // Stop active animation timers before rendering the full catalog on mobile.
     setHasStarted(false);
-    navigate(hubPath);
+    // 저학년 놀이터는 카드가 많아, 연 카드 자리로 돌아가게 알려 준다.
+    navigate(hubPath, hubPath === '/hub/low' ? { state: { lowCard: gameType } } : undefined);
   };
 
   // 대표 게임('한 판 더'를 게임 안에서 처리): 다음 판도 기록되도록 '이미 기록함' 상태만 푼다(게임 화면은 그대로).
@@ -495,7 +504,7 @@ const GamePlaySession = () => {
 
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
-      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><span>{returnLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
+      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><BackLabel name={returnLabel}/></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
       <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause} {...(classroomActivity.status==='finished'&&(queueLength>0||syncWarning)?{detail:'아직 보내지 못한 점수가 있어요. 선생님께 말해요.'}:{})}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
@@ -628,7 +637,7 @@ const GamePlaySession = () => {
                 <RotateCcw className="w-5 h-5" /> 다시 하기
               </button>
               <button onClick={handleReturnToCatalog} className="result-return flex-1 py-4 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">
-                <Home className="w-5 h-5" /> {soloMode ? '활동 목록으로' : guidedRequested ? '모둠으로' : '홈으로'}
+                <Home className="w-5 h-5" /> {soloMode ? '활동 목록으로' : guidedRequested ? '모둠으로' : hubPath === '/hub/low' ? returnLabel : '홈으로'}
               </button>
             </div>}
 

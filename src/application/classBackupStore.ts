@@ -1,9 +1,10 @@
 import {MAX_BACKUP_BYTES,buildBackup,parseBackup,type BackupExtras,type ClassBackup} from '../domain/classBackup';
-import {classStorageKey} from '../domain/classRoster';
-import {CLASS_DATA_KEYS,getRoster,replaceRoster} from './classRosterStore';
+import {classStorageKey,parseRoster} from '../domain/classRoster';
+import {parseSyncRecord,syncAfterUndo} from '../domain/cloudSync';
+import {CLASS_DATA_KEYS,CLASS_ROSTER_KEY,getRoster,reloadRoster} from './classRosterStore';
 import {ROOM_RECORDS_KEY} from './closeoutRecords';
-import {noteBackedUp} from './backupMarkStore';
-import {readJsonStorage,removeStorage,writeStorage} from './browserStorage';
+import {BACKUP_MARK_KEY,noteBackedUp,reloadBackupMark} from './backupMarkStore';
+import {readJsonStorage,swapStorage,type RawItem} from './browserStorage';
 import {announceRecords} from './storageSync';
 
 const [PROGRESS,JOURNEY,WEEK,DONE,SERIES]=CLASS_DATA_KEYS;
@@ -42,40 +43,80 @@ export async function readBackupFile(text:string):Promise<BackupContents|null|'o
 export type BackupContents=NonNullable<ReturnType<typeof readBackupText>>&{extras?:BackupExtras};
 /** 가져오면 없어지는 반: 이 기기에는 있는데 가져올 기록에는 없다. */
 export const lostClasses=(parsed:BackupContents)=>getRoster().classes.filter(c=>!parsed.data.has(c.id));
+/** 가져오기 전에 나란히 보여 줄 지금 이 기기의 내용. 가져올 것과 같은 범위로 읽는다(계정 기록이면 덤 없이). */
+export async function currentContents(extras:boolean):Promise<BackupContents|null>{
+ if(!extras)return readBackupText(exportBackupText());
+ const now=await readBackupFile(exportFileText());
+ return now==='offline'?null:now;
+}
+
+/** 계정과 맞춘 표시의 저장 자리(cloudAutoSync). 되돌릴 때 함께 돌려놓는다. */
+export const SYNC_KEY='physical_class_cloud_sync_v1';
+/** 되돌리기에 쓰는 것: 가져오기로 바뀐 자리의 앞뒤 원문. 이 탭에만 들고 있는다(저장하거나 보내지 않는다). */
+export interface ImportUndo {before:RawItem[];after:RawItem[];sync:string|null}
+const rawOf=(key:string)=>window.localStorage.getItem(key);
+const classKeys=(ids:readonly string[])=>ids.flatMap(id=>CLASS_DATA_KEYS.map(base=>classStorageKey(base,id)));
+const parseRaw=(raw:string|null):unknown=>{try{return raw?JSON.parse(raw):null;}catch{return null;}};
+/** 저장 값이 한꺼번에 바뀐 뒤 화면마다 다시 읽게 한다. */
+const refresh=()=>{reloadRoster();announceRecords();};
 /**
- * 보관 파일의 내용으로 이 기기의 반 목록과 기록을 바꾼다(지금 기록은 덮어쓴다).
+ * 보관 파일의 내용으로 이 기기의 반 목록과 기록을 바꾼다(지금 기록은 덮어쓴다). 성공하면 되돌리기에 쓸 것을 돌려준다.
  * 덤(메모·즐겨찾기 등)은 가져올 기록에 든 것만 바꾸고, 없는 것은 그대로 둔다(예전 파일·계정 기록).
- * 중간에 저장이 막히면 모두 가져오기 전으로 돌려놓는다.
+ * 하나라도 저장이 막히면 아무것도 바꾸지 않은 상태로 돌려놓고 null(swapStorage).
  */
-export function applyBackup(parsed:BackupContents):boolean{
- const touched=[...new Set([...getRoster().classes.map(c=>c.id),...parsed.data.keys()])].flatMap(id=>CLASS_DATA_KEYS.map(base=>classStorageKey(base,id))).concat(Object.values(DEVICE_RECORD_KEYS));
+export function importBackup(parsed:BackupContents):ImportUndo|null{
+ const next=new Map<string,string|null>(),put=(key:string,value:unknown)=>{next.set(key,value===undefined?null:JSON.stringify(value));};
  // 새 파일에 '해 봤어요'나 이번 주 계획이 들어 있으면, 그 칸이 빈 반은 '없음'이다. 이 기기 반의 것이 남의 반 아래에 남지 않게 비운다.
  const extras=[...(parsed.extras?.classes.values()??[])],hasDone=extras.some(x=>x.done),hasWeek=extras.some(x=>x.week);
- let before:[string,string|null][]=[];
- const put=(key:string,value:unknown)=>{if(!writeStorage(key,JSON.stringify(value)))throw new Error('storage');};
- try{
-  before=touched.map(key=>[key,window.localStorage.getItem(key)]);
-  // 파일에 없는 반의 기록은 지운다(반 목록과 기록이 어긋나지 않게).
-  for(const c of getRoster().classes)if(!parsed.data.has(c.id))CLASS_DATA_KEYS.forEach(base=>removeStorage(classStorageKey(base,c.id)));
-  for(const [id,d] of parsed.data){
-   put(classStorageKey(PROGRESS,id),d.progress);
-   put(classStorageKey(JOURNEY,id),d.journey);
-   // 연속 차시 진행: 보관본에 있으면 그대로, 없으면(예전 파일) 지운다.
-   if(Object.keys(d.series).length)put(classStorageKey(SERIES,id),d.series);else window.localStorage.removeItem(classStorageKey(SERIES,id));
-   const more=parsed.extras?.classes.get(id);
-   if(more?.done)put(classStorageKey(DONE,id),more.done);else if(hasDone)removeStorage(classStorageKey(DONE,id));
-   if(more?.week)put(classStorageKey(WEEK,id),more.week);else if(hasWeek)removeStorage(classStorageKey(WEEK,id));
-  }
-  for(const [name,value] of Object.entries(parsed.extras?.device??{}))put(DEVICE_RECORD_KEYS[name as keyof BackupExtras['device']],value);
- }catch{
-  before.forEach(([key])=>removeStorage(key));before.forEach(([key,raw])=>{if(raw!==null)writeStorage(key,raw);});
-  return false;
+ // 파일에 없는 반의 기록은 지운다(반 목록과 기록이 어긋나지 않게).
+ classKeys(lostClasses(parsed).map(c=>c.id)).forEach(key=>next.set(key,null));
+ for(const [id,d] of parsed.data){
+  const more=parsed.extras?.classes.get(id);
+  put(classStorageKey(PROGRESS,id),d.progress);
+  put(classStorageKey(JOURNEY,id),d.journey);
+  // 연속 차시 진행: 보관본에 있으면 그대로, 없으면(예전 파일) 지운다.
+  put(classStorageKey(SERIES,id),Object.keys(d.series).length?d.series:undefined);
+  if(more?.done||hasDone)put(classStorageKey(DONE,id),more?.done);
+  if(more?.week||hasWeek)put(classStorageKey(WEEK,id),more?.week);
  }
- replaceRoster(parsed.roster);
+ for(const [name,value] of Object.entries(parsed.extras?.device??{}))put(DEVICE_RECORD_KEYS[name as keyof BackupExtras['device']],value);
+ put(CLASS_ROSTER_KEY,parseRoster(parsed.roster));
  // 수업방 활동을 어디에 남겼는지 적은 표시는 옛 기록 기준이다. 가져온 기록에서 다시 찾는다(closeoutRecords).
- removeStorage(ROOM_RECORDS_KEY);
- announceRecords();
+ next.set(ROOM_RECORDS_KEY,null);
+ // 새로 생기는 반은 가져온 뒤에 적은 '해 봤어요'·계획도 되돌릴 때 함께 봐야 해서, 그 반의 자리를 모두 지켜본다.
+ const had=new Set(getRoster().classes.map(c=>c.id)),fresh=classKeys([...parsed.data.keys()].filter(id=>!had.has(id)));
+ let before:RawItem[],sync:string|null;
+ try{before=[...new Set([...next.keys(),...fresh,BACKUP_MARK_KEY])].map(key=>[key,rawOf(key)] as const);sync=rawOf(SYNC_KEY);}catch{return null;}
+ if(!swapStorage([...next]))return null;
+ refresh();
  // 방금 가져온 기록은 이미 보관본과 같으니, 보관 알림을 처음부터 다시 센다.
  noteBackedUp(false);
- return true;
+ // 그대로인 자리는 되돌릴 것이 없다. 그 뒤에 새로 적은 것을 건드리지 않게 뺀다.
+ const changed=before.filter(([key,raw])=>fresh.includes(key)||rawOf(key)!==raw);
+ return {before:changed,after:changed.map(([key])=>[key,rawOf(key)] as const),sync};
+}
+export const applyBackup=(parsed:BackupContents):boolean=>importBackup(parsed)!==null;
+
+/** 되돌릴 때 새 기록으로 보지 않는 자리: 앱이 스스로 다시 적는 표시라서, 바뀌었어도 잃는 기록이 없다. */
+const OWN_MARKS:readonly string[]=[BACKUP_MARK_KEY,ROOM_RECORDS_KEY];
+/** 반 목록은 이름과 차례만 견준다. 가져온 뒤 다른 반을 골라 본 것은 새 기록이 아니다. */
+const sameRaw=(key:string,a:string|null,b:string|null)=>a===b||(key===CLASS_ROSTER_KEY&&JSON.stringify(parseRoster(parseRaw(a)).classes)===JSON.stringify(parseRoster(parseRaw(b)).classes));
+/**
+ * 방금 가져온 것을 되돌린다. 가져오기로 바뀐 자리를 모두 가져오기 전 원문으로 돌려놓는다(지운 자리·새로 생긴 자리도).
+ * 가져온 뒤에 이 탭이나 다른 탭에서 새로 적은 것이 있으면 아무것도 하지 않고 'changed'. 선생님이 알고 고르면 force로 다시 부른다.
+ */
+export function undoImport(undo:ImportUndo,force=false):'ok'|'changed'|'storage'{
+ try{
+  const changed=undo.after.some(([key,raw])=>!OWN_MARKS.includes(key)&&!sameRaw(key,rawOf(key),raw));
+  if(changed&&!force)return 'changed';
+  const next=new Map<string,string|null>(undo.before);
+  // 가져온 뒤에 만든 반은 반 목록에서 빠지니, 그 반의 기록도 남기지 않는다.
+  const roster=next.has(CLASS_ROSTER_KEY)?parseRoster(parseRaw(next.get(CLASS_ROSTER_KEY)??null)):getRoster(),stay=new Set(roster.classes.map(c=>c.id));
+  classKeys(parseRoster(parseRaw(rawOf(CLASS_ROSTER_KEY))).classes.map(c=>c.id).filter(id=>!stay.has(id))).forEach(key=>{if(!next.has(key))next.set(key,null);});
+  const sync=rawOf(SYNC_KEY);
+  if(sync!==undo.sync)next.set(SYNC_KEY,JSON.stringify(syncAfterUndo(parseSyncRecord(parseRaw(undo.sync)),parseSyncRecord(parseRaw(sync)),changed)));
+  if(!swapStorage([...next]))return 'storage';
+ }catch{return 'storage';}
+ refresh();reloadBackupMark();
+ return 'ok';
 }

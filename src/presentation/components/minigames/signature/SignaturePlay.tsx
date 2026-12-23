@@ -20,6 +20,7 @@ import type {SignatureModuleProps} from './moduleTypes';
 import {useTvVoice} from '../../../../application/useTvVoice';
 import {countdownSpeech,surpriseSpeech} from '../../../../application/speechAnnouncer';
 import {TvVoiceToggle} from '../../TvVoiceToggle';
+import {LessonMainMore} from '../../LessonMainMore';
 import {getLessonActivity,setLessonConfirming,useLessonConfirming,useReportLessonActivity} from '../../todayLessonActivity';
 import {useModalDialog} from '../../../../application/useModalDialog';
 import '../../fun/fun.css';
@@ -315,7 +316,7 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   };
   return arena(<div className="fun-arena" data-phase="result">
    <ResultCeremony summary={{...summary,headline}} teams={teams} scoreLabel={game.scoreLabel} mvpMove={mvp?.move??mvp?.text} mvpLabel={game.mvpLabel} endedBy={state.endedBy}
-    extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:<ClassFeedbackSlot gameId={game.id} playId={playId}/>} recorded={recorded} onRecord={record} onReplay={onReplay} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
+    extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:<><ClassFeedbackSlot gameId={game.id} playId={playId}/>{recorded&&<LessonMainMore gameId={game.id}/>}</>} recorded={recorded} onRecord={record} onReplay={onReplay} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
   </div>);
  }
 

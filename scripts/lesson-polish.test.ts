@@ -40,10 +40,10 @@ test('단계 시간: 계획 글과 지금 몇 분째인지, 다른 대표 게임
  assert.equal(mainPath('sig-boss-raid',4),'/play/sig-boss-raid?returnTo=%2Ftoday&teams=4');
 });
 
-test('오늘 수업 화면: 지금 몇 분째·한 판 더·다른 대표 게임을 보여 준다',()=>{
+test('오늘 수업 화면: 지금 몇 분째·한 판 더·다른 본게임을 보여 준다',()=>{
  const page=read('src/presentation/TodayLesson.tsx');
  assert.match(page,/지금 \{minute\}분째 · 계획 \{stage\.minutes\}분/);
- assert.match(page,/다른 대표 게임으로 한 판 더/);
+ assert.match(page,/다른 본게임으로 한 판 더/);
  assert.match(page,/계획한 시간을 다 썼어요/);
  assert.match(page,/계획 \{s\.minutes\}분/,'끝 화면과 순서 줄에 걸린 시간과 계획 시간을 함께');
 });

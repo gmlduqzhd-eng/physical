@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {softDisabled} from './softDisabled';
 import {sfxPop,unlockAudio} from '../application/soundEffects';
 import {CROWD_DRILLS,CROWD_DRILL_RULE,CROWD_GRADES,CROWD_PROMISES,CROWD_SOURCE,CROWD_STEPS,CROWD_THEMES,CROWD_WHY,crowdCheckResult,crowdChecks,crowdDecisions,crowdTheme,isCrowdGrade,type CrowdGrade} from '../domain/crowdSafety';
 import {SAFETY_LESSONS,SAFETY_LESSON_IDS} from '../domain/safetyLessons';
@@ -43,14 +44,14 @@ export function CrowdSafetyLesson(){
     <div className="safety-choices" role="group" aria-label="어떻게 할까요">{now.choices.map((c,i)=><button key={c.text} aria-pressed={choice===i} data-result={choice===null?'open':c.safe?'safe':choice===i?'risky':'open'} onClick={()=>{if(choice!==null)return;unlockAudio();sfxPop();setPicked(picked.map((p,j)=>j===card?i:p));}}>{c.text}</button>)}</div>
     {choice!==null&&<div className="sports-guide" role="status"><strong>{now.choices[choice].safe?'안전한 선택이에요. ':'다시 생각해 봐요. '}</strong>{now.choices[choice].feedback}</div>}
     {choice===null&&<p className="sports-muted">먼저 모둠에서 손을 들어 의견을 모은 뒤, 화면에서 하나를 골라요.</p>}
-    <div className="sports-nav"><button disabled={card===0} onClick={()=>setCard(card-1)}>← 이전 상황</button>{card<cards.length-1?<button className="primary" disabled={choice===null} onClick={()=>setCard(card+1)}>다음 상황 →</button>:<button className="primary" disabled={choice===null} onClick={()=>setStep(1)}>몸으로 익히기 →</button>}</div></>}
+    <div className="sports-nav"><button {...softDisabled(card===0,()=>setCard(card-1))}>← 이전 상황</button>{card<cards.length-1?<button className="primary" disabled={choice===null} onClick={()=>setCard(card+1)}>다음 상황 →</button>:<button className="primary" disabled={choice===null} onClick={()=>setStep(1)}>몸으로 익히기 →</button>}</div></>}
    {id==='move'&&<><p className="sports-muted">연습 {drill+1} / {CROWD_DRILLS.length}</p><h2><span aria-hidden="true">{d.icon}</span> {d.title}</h2><p className="safety-situation">{d.how}</p><p className="sports-guide">함께 말해요 · {d.say}</p><p><strong>왜?</strong> {CROWD_WHY[d.goal]}</p><p className="safety-rule">{CROWD_DRILL_RULE}</p>
-    <div className="sports-nav"><button disabled={drill===0} onClick={()=>setDrill(drill-1)}>← 이전 연습</button>{drill<CROWD_DRILLS.length-1?<button className="primary" onClick={()=>setDrill(drill+1)}>다음 연습 →</button>:<button className="primary" onClick={()=>setStep(2)}>생각 확인 →</button>}</div></>}
+    <div className="sports-nav"><button {...softDisabled(drill===0,()=>setDrill(drill-1))}>← 이전 연습</button>{drill<CROWD_DRILLS.length-1?<button className="primary" onClick={()=>setDrill(drill+1)}>다음 연습 →</button>:<button className="primary" onClick={()=>setStep(2)}>생각 확인 →</button>}</div></>}
    {id==='check'&&<><h2>생각 확인 · 여섯 가지 질문</h2><ol className="safety-checks">{checks.map((c,i)=><li key={c.goal}><p><strong>{c.question}</strong></p>
      <div className="safety-choices" role="group" aria-label={`${i+1}번 질문`}>{c.options.map((option,o)=><button key={option} aria-pressed={answers[i]===o} data-result={answers[i]===null?'open':o===c.answer?'safe':answers[i]===o?'risky':'open'} onClick={()=>{if(answers[i]!==null)return;setAnswers(answers.map((a,j)=>j===i?o:a));}}>{option}</button>)}</div>
      {answers[i]!==null&&answers[i]!==c.answer&&<p className="sports-muted" role="status">{CROWD_WHY[c.goal]}</p>}</li>)}</ol>
     {answered&&<div className="sports-guide" role="status">{result.total}개 가운데 {result.correct}개를 안전하게 골랐어요.{result.missed.length>0&&' 표시된 설명을 다시 읽어 봐요.'}</div>}
-    <div className="sports-nav"><button onClick={()=>setAnswers(checks.map(()=>null))} disabled={answers.every(a=>a===null)}>다시 풀기</button><button className="primary" disabled={!answered} onClick={()=>setStep(3)}>우리 반 약속 →</button></div></>}
+    <div className="sports-nav"><button {...softDisabled(answers.every(a=>a===null),()=>setAnswers(checks.map(()=>null)))}>다시 풀기</button><button className="primary" disabled={!answered} onClick={()=>setStep(3)}>우리 반 약속 →</button></div></>}
    {id==='promise'&&<><h2>우리 반 안전 약속</h2><p>오늘 가장 기억하고 싶은 약속을 하나 골라 함께 소리 내어 읽어요.</p>
     <div className="safety-choices" role="group" aria-label="약속 고르기">{CROWD_PROMISES.map((p,i)=><button key={p} aria-pressed={promise===i} onClick={()=>setPromise(i)}>{p}</button>)}</div>
     {promise!==null&&<p className="safety-promise" role="status">“{CROWD_PROMISES[promise]}”</p>}
