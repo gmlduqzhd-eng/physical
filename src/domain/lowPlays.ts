@@ -6,6 +6,7 @@
  */
 import type {GameDef} from './gamesData.js';
 import type {LessonGameMeta} from '../data/lessonGameCatalog.js';
+import {spokenStep} from './lowWords.js';
 
 export type LowPackId='animal'|'story'|'ball'|'street'|'learn'|'habit'|'season'|'calm';
 /** 그림 어린이가 하는 동작. 그림은 presentation/components/low/kidPoses.ts에 있다. */
@@ -14,17 +15,18 @@ export const LOW_MOVES=[
  'oneLeg','oneLegOther','star','small','grow','sway','stepOver','duckUnder','climb','swim','crab','wiggle','float','robot','wave',
  'umbrella','rainTap','rainbow','drive','hose','pushRoll','lift','melt','freeze','breathe','sleep','stretchTall','catStretch',
  'tapTwo','tapOne','tapOther','tapLow','hugBall','rollPush','stopHands','aroundWaist','aroundWaistOther','raiseBall','aroundKnees',
- 'bagHead','bagHand','bagShoulder','tossLow','tossHigh','tossClap','tossAway','catchBall','basketNear','basketFar','bounceCatch','bouncePair',
+ 'bagHead','bagHand','bagShoulder','tossLow','tossHigh','tossClap','tossAway','catchBall','basketNear','basketFar','bounceCatch','bouncePair','bounceClap','basketOther',
  'footStop','kickSoft','kickOther','footWalk',
- 'clap','stomp','clapStomp','tailGuard','arch','ringWalk','hopOne','hopApart','bagFoot',
+ 'clap','stomp','clapStomp','tailGuard','arch','ringWalk','hopOne','hopApart','hopMix','bagFoot',
  'strokeI','strokeA','strokeEo','strokeU','strokeG','strokeN','strokeS','ring','tri','box',
  'handLeft','handRight','footLeft','footRight','clock12','clock3','clock6','clock9',
- 'rubHands','rubBack','shakeHands','brushFront','brushSide','drink','sitTall','shoulderRoll','neckTilt','handUp','bow','handRail','leafFall',
+ 'rubHands','rubBack','rubBetween','rubTips','rubThumb','wetHands','shakeHands','brushFront','brushLeft','brushRight','lookDown','drink','sitTall','shoulderRoll','neckTilt','handUp','bow','handRail','leafFall',
  'pickUp','pickHigh','skate','warmHands','blow','highFive','cheer','tug','balloonArms','squeeze','selfHug','waveArms',
 ] as const;
 export type LowMove=typeof LOW_MOVES[number];
 
-export interface LowStep {/** 큰 그림 글자(동물·장면·공). */emoji:string;/** 화면에 크게 나오는 말. */cue:string;/** 소리로 읽어 주는 한 문장. */say:string;move:LowMove;seconds:number}
+export interface LowStep {/** 큰 그림 글자(동물·장면·공). */emoji:string;/** 화면에 크게 나오는 말. */cue:string;/** 소리로 읽어 주는 한 문장. */say:string;move:LowMove;seconds:number;
+ /** 세어서 하는 동작: [동작, 횟수]를 차례로 딱 그만큼만 보여 주고 잠깐 쉰다. */ count?:readonly (readonly [LowMove,number])[]}
 export interface LowPlayDef {
  id:string;pack:LowPackId;name:string;emoji:string;goal:string;
  rules:readonly [string,string,string];
@@ -48,8 +50,8 @@ export const LOW_PACKS:readonly LowPack[]=[
 
 /** 한 동작마다 먼저 그림을 보는 시간(초). */
 export const LOW_WATCH_SECONDS=4;
-type StepRow=[emoji:string,cue:string,say:string,move:LowMove,seconds:number];
-const steps=(...rows:StepRow[]):LowStep[]=>rows.map(([emoji,cue,say,move,seconds])=>({emoji,cue,say,move,seconds}));
+type StepRow=[emoji:string,cue:string,say:string,move:LowMove,seconds:number,count?:LowStep['count']];
+const steps=(...rows:StepRow[]):LowStep[]=>rows.map(([emoji,cue,say,move,seconds,count])=>({emoji,cue,say,move,seconds,...(count?{count}:{})}));
 const NO_GEAR=['별도 준비물 없음'] as const;
 const INDOOR=['교실','체육관','운동장'] as const,WIDE=['체육관','운동장'] as const;
 const STEP_SAFE='옆 친구와 두 팔 벌린 만큼 떨어져요.';
@@ -122,7 +124,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🌬️','쉬어요','천천히 숨을 쉬어요.','breathe',12],
    ['🦗','메뚜기','옆으로 작게 폴짝 뛰어요.','sideHop',10],
    ['🐻','곰','쉬면서 곰처럼 걸어요.','bigStep',15],
-   ['🦘','캥거루','한 번 폴짝! 그리고 멈춰요.','hop',10],
+   ['🦘','캥거루','한 번 폴짝! 그리고 멈춰요.','hop',10,[['hop',1]]],
    ['🐱','고양이','발소리 없이 살금살금 걸어요.','sneak',12]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
   seated:'앉아서 두 발을 콩콩 굴러요.',easy:'뛰지 않고 무릎만 굽혔다 펴요.',hard:'한 번 뛰고 셋까지 세며 멈춰요.',
@@ -320,7 +322,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['⬆️','조금 높이','머리 높이로 던지고 잡아요.','tossHigh',25],
    ['👏','손뼉 한 번','던지고 손뼉 치고 잡아요.','tossClap',25],
    ['🫘','다시 낮게','낮게 던지고 살며시 잡아요.','tossLow',20],
-   ['⭐','다섯 번','떨어뜨리지 않고 다섯 번 해 봐요.','tossLow',25],
+   ['⭐','다섯 번','떨어뜨리지 않고 다섯 번 해 봐요.','tossLow',25,[['tossLow',5]]],
    ['🌬️','내려놓아요','콩주머니를 내려놓고 쉬어요.','breathe',12]),
   equipment:['콩주머니 또는 부드러운 공 (1명에 1개)'],people:'개인',spaces:INDOOR,subCategory:'조작 움직임',
   seated:'앉아서 낮게 던지고 잡아요.',easy:'스카프처럼 천천히 떨어지는 것으로 해요.',hard:'손뼉을 두 번 치고 잡아요.',
@@ -343,7 +345,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🧺','가까이에서','바구니 가까이에서 던져요.','basketNear',30],
    ['👣','한 걸음 뒤로','한 걸음 뒤에서 던져요.','basketFar',30],
    ['🛑','함께 주워요','모두 멈추면 걸어가서 주워요.','march',20],
-   ['🤚','다른 손으로','다른 손으로도 던져 봐요.','basketNear',30],
+   ['🤚','다른 손으로','다른 손으로도 던져 봐요.','basketOther',30],
    ['⭐','마지막 한 번','바구니를 잘 보고 던져요.','basketNear',20],
    ['🧹','함께 치워요','콩주머니를 모아 제자리에 둬요.','march',20]),
   equipment:['콩주머니 (1명에 2개) · 바구니나 상자 (모둠당 1개)'],people:'개인',spaces:INDOOR,subCategory:'조작 움직임',
@@ -354,9 +356,9 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   steps:steps(
    ['🏀','떨어뜨려요','공을 놓고 튀어 오르면 잡아요.','bounceCatch',30],
    ['👇','살짝 눌러요','공을 살짝 밀고 잡아요.','bounceCatch',30],
-   ['👏','손뼉 한 번','튀기고 손뼉 치고 잡아요.','bounceCatch',25],
+   ['👏','손뼉 한 번','튀기고 손뼉 치고 잡아요.','bounceClap',25],
    ['🤝','짝에게 통!','바닥에 한 번 튀겨 짝에게 보내요.','bouncePair',30],
-   ['⭐','다섯 번','다섯 번 튀기고 잡아 봐요.','bounceCatch',25],
+   ['⭐','다섯 번','다섯 번 튀기고 잡아 봐요.','bounceCatch',25,[['bounceCatch',5]]],
    ['🤗','꼭 안아요','공을 안고 숨을 쉬어요.','hugBall',10]),
   equipment:['잘 튀는 큰 고무공 (둘이서 1개)'],people:'짝',spaces:WIDE,subCategory:'조작 움직임',
   seated:'의자에 앉아 앞에 튀기고 잡아요.',easy:'떨어뜨린 공이 두 번 튄 뒤에 잡아요.',hard:'두 번 이어서 튀기고 잡아요.',
@@ -380,7 +382,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🎀','꼬리를 달아요','긴 꼬리를 허리 뒤에 끼워요.','tailGuard',12],
    ['🚶','살금살금 걸어요','빈 곳으로 천천히 걸어요.','sneak',20],
    ['👀','꼬리를 지켜요','몸을 돌려 꼬리를 지켜요.','tailGuard',25],
-   ['🧊','얼음!','그대로 멈춰요. 얼음!','freeze',6],
+   ['🧊','얼음!','얼음! 그대로 멈춰요.','freeze',6],
    ['🤏','살짝 당겨요','친구 꼬리를 살짝 당겨 봐요.','sneak',30],
    ['🤝','돌려줘요','꼬리를 돌려주고 인사해요.','wave',10],
    ['🌬️','숨을 쉬어요','두 팔을 올리며 숨을 쉬어요.','breathe',12]),
@@ -405,7 +407,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   steps:steps(
    ['1','한 발로 콩','한 발로 살짝 뛰어요.','hopOne',20],
    ['2','두 발로 콩','두 발을 벌려 두 칸을 밟아요.','hopApart',20],
-   ['🐾','한 발, 두 발','한 발로, 두 발로 이어 뛰어요.','hopOne',30],
+   ['🐾','한 발, 두 발','한 발로, 두 발로 이어 뛰어요.','hopMix',30],
    ['🔄','돌아서요','끝에서 천천히 돌아서요.','march',10],
    ['🏠','집으로 돌아와요','칸을 밟으며 돌아와요.','hopApart',30],
    ['🌬️','쉬어요','두 팔을 올리며 숨을 쉬어요.','breathe',12]),
@@ -420,7 +422,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🐜','작게 만들어요','몸을 웅크려 작게 만들어요.','small',12],
    ['🚶','따라 걸어요','친구 그림자를 따라 걸어요.','march',25],
    ['👣','살짝 밟아요','그림자를 살짝 밟아 봐요.','stepOver',30],
-   ['🧊','얼음!','그대로 멈춰요. 얼음!','freeze',6],
+   ['🧊','얼음!','얼음! 그대로 멈춰요.','freeze',6],
    ['🌳','그늘에서 쉬어요','그늘에서 숨을 크게 쉬어요.','breathe',15]),
   equipment:NO_GEAR,people:'개인',spaces:['운동장'],subCategory:'이동 움직임',
   seated:'앉아서 손으로 그림자 동물을 만들어요.',easy:'내 그림자 모양만 바꿔 봐요.',hard:'그림자끼리 손을 잡게 해 봐요.',
@@ -481,11 +483,11 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
  {id:'low-learn-count',pack:'learn',name:'수만큼 움직이기',emoji:'🖐️',goal:'하나부터 다섯까지 세며 그만큼 움직여요.',
   rules:['수를 먼저 봐요.','소리 내어 세요.','센 만큼만 움직여요.'],
   steps:steps(
-   ['1','한 번 뛰어요','하나! 폴짝 한 번 뛰어요.','hop',10],
-   ['2','두 번 손뼉','하나, 둘! 손뼉을 쳐요.','clap',10],
-   ['3','세 번 쿵쿵','하나, 둘, 셋! 발을 굴러요.','stomp',12],
-   ['4','네 번 앉고 서요','넷까지 세며 앉았다 서요.','bendUp',20],
-   ['5','다섯 번 날아요','다섯까지 세며 날갯짓해요.','flap',15],
+   ['1','한 번 뛰어요','하나! 폴짝 한 번 뛰어요.','hop',10,[['hop',1]]],
+   ['2','두 번 손뼉','하나, 둘! 손뼉을 쳐요.','clap',10,[['clap',2]]],
+   ['3','세 번 쿵쿵','하나, 둘, 셋! 발을 굴러요.','stomp',12,[['stomp',3]]],
+   ['4','네 번 앉고 서요','넷까지 세며 앉았다 서요.','bendUp',20,[['bendUp',4]]],
+   ['5','다섯 번 날아요','다섯까지 세며 날갯짓해요.','flap',15,[['flap',5]]],
    ['3','다시 셋','셋까지 세며 한 발로 서요.','oneLeg',10],
    ['0','멈춰요','영! 아무것도 하지 않아요.','freeze',8]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
@@ -494,16 +496,16 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
  {id:'low-learn-split',pack:'learn',name:'모으기와 가르기',emoji:'➕',goal:'두 수를 몸으로 모으고 갈라요.',
   rules:['앞의 수만큼 뛰어요.','뒤의 수만큼 손뼉 쳐요.','모두 몇인지 말해요.'],
   steps:steps(
-   ['2+1','2와 1','두 번 뛰고 한 번 손뼉 쳐요.','hop',15],
-   ['3','모두 셋','셋! 발을 세 번 굴러요.','stomp',10],
-   ['2+3','2와 3','두 번 뛰고 세 번 손뼉 쳐요.','hop',15],
-   ['5','모두 다섯','다섯! 발을 다섯 번 굴러요.','stomp',12],
+   ['2+1','2와 1','두 번 뛰고 한 번 손뼉 쳐요.','hop',15,[['hop',2],['clap',1]]],
+   ['3','모두 셋','셋! 발을 세 번 굴러요.','stomp',10,[['stomp',3]]],
+   ['2+3','2와 3','두 번 뛰고 세 번 손뼉 쳐요.','hop',15,[['hop',2],['clap',3]]],
+   ['5','모두 다섯','다섯! 발을 다섯 번 굴러요.','stomp',12,[['stomp',5]]],
    ['4','4를 갈라요','넷을 두 수로 갈라 봐요.','look',10],
-   ['1+3','1과 3','한 번 뛰고 세 번 손뼉 쳐요.','hop',15],
-   ['2+2','2와 2','두 번 뛰고 두 번 손뼉 쳐요.','clap',15],
+   ['1+3','1과 3','한 번 뛰고 세 번 손뼉 쳐요.','hop',15,[['hop',1],['clap',3]]],
+   ['2+2','2와 2','두 번 뛰고 두 번 손뼉 쳐요.','hop',15,[['hop',2],['clap',2]]],
    ['👏','잘했어요','모두에게 손뼉을 쳐요.','clap',8]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
-  seated:'뛰는 대신 무릎을 두드려요.',easy:'셋까지의 수만 해요.',hard:'짝이 앞의 수, 내가 뒤의 수를 해요.',
+  seated:'뛰는 대신 앉아서 발을 굴러요.',easy:'셋까지의 수만 해요.',hard:'짝이 앞의 수, 내가 뒤의 수를 해요.',
   safety:[STEP_SAFE,'제자리에서 무릎을 굽혀 살짝 내려와요.'],question:'넷을 또 어떻게 가를 수 있을까요?',skills:['수 모으기','수 가르기','뛰기']},
  {id:'low-learn-side',pack:'learn',name:'왼쪽 오른쪽',emoji:'↔️',goal:'화면을 보며 왼쪽과 오른쪽을 익혀요.',
   rules:['화면을 보고 서요.','화면과 같은 쪽을 해요.','왼쪽, 오른쪽을 말해요.'],
@@ -562,13 +564,13 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
  {id:'low-habit-hands',pack:'habit',name:'뽀득뽀득 손 씻기',emoji:'🧼',goal:'손을 깨끗이 씻는 순서를 몸으로 익혀요.',
   rules:['물이 있는 척해요.','화면을 보고 문질러요.','진짜 손도 이렇게 씻어요.'],
   steps:steps(
-   ['💧','물을 묻혀요','두 손에 물을 묻혀요.','rainTap',8],
+   ['💧','물을 묻혀요','두 손에 물을 묻혀요.','wetHands',8],
    ['🧼','손바닥','손바닥을 대고 문질러요.','rubHands',15],
    ['✋','손등','손등을 덮고 문질러요.','rubBack',15],
-   ['🖐️','손가락 사이','손깍지를 끼고 문질러요.','rubHands',15],
-   ['👍','엄지손가락','엄지를 감싸고 돌려요.','rubBack',12],
-   ['🤏','손끝','손끝을 손바닥에 문질러요.','rubHands',12],
-   ['🚿','헹궈요','흐르는 물에 깨끗이 헹궈요.','rainTap',10],
+   ['🖐️','손가락 사이','손깍지를 끼고 문질러요.','rubBetween',15],
+   ['👍','엄지손가락','엄지를 감싸고 돌려요.','rubThumb',12],
+   ['🤏','손끝','손끝을 손바닥에 문질러요.','rubTips',12],
+   ['🚿','헹궈요','흐르는 물에 깨끗이 헹궈요.','wetHands',10],
    ['✨','물기를 털어요','물기를 털고 닦아요.','shakeHands',8]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
   seated:'앉아서 그대로 할 수 있어요.',easy:'손바닥, 손등, 손끝만 해요.',hard:'진짜 비누로 30초 넘게 씻어 봐요.',
@@ -578,8 +580,8 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   steps:steps(
    ['🪥','칫솔을 들어요','칫솔을 들고 준비해요.','brushFront',8],
    ['😁','앞니','앞니를 살살 닦아요.','brushFront',15],
-   ['👈','왼쪽 어금니','왼쪽 안쪽까지 닦아요.','brushSide',15],
-   ['👉','오른쪽 어금니','오른쪽 안쪽까지 닦아요.','brushSide',15],
+   ['👈','왼쪽 어금니','왼쪽 안쪽까지 닦아요.','brushLeft',15],
+   ['👉','오른쪽 어금니','오른쪽 안쪽까지 닦아요.','brushRight',15],
    ['😛','혀','혀도 살살 닦아요.','brushFront',8],
    ['🥤','헹궈요','물을 머금고 헹궈요.','drink',10],
    ['😄','반짝!','반짝이는 이로 웃어요.','cheer',8]),
@@ -630,7 +632,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['✋','난간을 잡아요','한 손으로 난간을 잡아요.','handRail',10],
    ['⬆️','한 칸씩 올라요','한 칸에 한 발씩 올라요.','handRail',20],
    ['🧊','기다려요','멈춰서 앞 친구를 기다려요.','freeze',6],
-   ['👀','발밑을 봐요','발밑을 잘 살펴요.','look',10],
+   ['👀','발밑을 봐요','발밑을 잘 살펴요.','lookDown',10],
    ['⬇️','천천히 내려가요','천천히 내려가는 척해요.','handRail',20],
    ['🌬️','쉬어요','다 왔어요. 숨을 쉬어요.','breathe',12]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
@@ -828,8 +830,12 @@ export const LOW_PLAY_BY_ID:ReadonlyMap<string,LowPlayDef>=new Map(LOW_PLAYS.map
 /** 따로 챙길 준비물이 있는 놀이인지. */
 export const lowPlayNeedsGear=(p:LowPlayDef)=>p.equipment!==NO_GEAR;
 export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
+/** “얼음!”처럼 듣자마자 멈춰야 하는 동작인지. 그림을 먼저 보여 주면 놀이가 되지 않아 바로 시작한다. */
+export const isFreezeStep=(s:LowStep)=>s.cue.includes('얼음!');
+/** 그 동작의 그림을 먼저 보는 시간(초). 읽어 줄 말이 길면 다 듣고 시작하게 1초 더 본다. */
+export const lowWatchSeconds=(s:LowStep)=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spokenStep(s.cue,s.say).replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
 /** 움직이는 시간과 그림을 먼저 보는 시간(초). */
-export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+LOW_WATCH_SECONDS,0);
+export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+lowWatchSeconds(s),0);
 /** 시작 설명 1분을 더한 분. 마음 가라앉히기는 설명 없이 바로 시작해 2분이면 끝난다. */
 export const lowPlayMinutes=(p:LowPlayDef)=>p.pack==='calm'?Math.ceil(lowPlaySeconds(p)/60):Math.max(3,Math.ceil((lowPlaySeconds(p)+60)/60));
 

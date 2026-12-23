@@ -32,6 +32,8 @@ function shareLoadedFiles() {
   const idle = (window as Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => void }).requestIdleCallback;
   const later = () => (idle ? idle(send, { timeout: 10_000 }) : window.setTimeout(send, 3_000));
   if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+  // 새 버전의 서비스워커로 바뀌면 이전 것이 담아 둔 파일이 지워진다. 지금 화면의 파일을 다시 알려 준다.
+  navigator.serviceWorker.addEventListener?.('controllerchange', later);
 }
 
 function describe(value: unknown): string {

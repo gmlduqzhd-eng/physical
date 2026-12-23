@@ -1,7 +1,13 @@
 import {useEffect,useState} from 'react';
 import {activityRoomPaused} from '../domain/fourthGameRules';
 import {supabase} from '../data/supabase';
-export type ActivityRoomStatus='checking'|'playing'|'waiting'|'paused'|'finished'|'unavailable';
+/** held: 선생님이 '모두 멈춤'을 눌렀다. event: 보스 레이드·타임어택처럼 참여 화면에서 함께 하는 이벤트가 열렸다. */
+export type ActivityRoomStatus='checking'|'playing'|'waiting'|'paused'|'finished'|'unavailable'|'held'|'event';
+/** 원터치 휘슬: 방 상태는 그대로 두고 공지 칸에 이 글자만 넣는다(모둠 폰 화면과 같은 약속). */
+export const WHISTLE='WHISTLE';
+const ROOM_EVENTS=['boss_raid','time_attack','defense','zombie','mafia'];
+const activityStatus=(status:unknown):ActivityRoomStatus=>typeof status!=='string'?'unavailable':['playing','waiting','paused','finished'].includes(status)?status as ActivityRoomStatus:status==='tsunami'?'held':ROOM_EVENTS.includes(status)?'event':'unavailable';
+const MESSAGES:Partial<Record<ActivityRoomStatus,string>>={paused:'선생님이 수업을 잠시 멈췄어요.',finished:'수업이 종료되었어요.',waiting:'선생님의 수업 시작을 기다려요.',checking:'수업 연결을 확인하고 있어요.',held:'모두 멈춤! 선생님을 바라봐요.',event:'선생님이 특별 이벤트를 열었어요.'};
 
 // Realtime delivers teacher pause/finish at once; the poll is only a backstop.
 export const ACTIVITY_STATUS_POLL_MS=5000;
@@ -13,21 +19,24 @@ export const ACTIVITY_STATUS_POLL_LIVE_MS=15000;
 export const ACTIVITY_STATUS_GRACE_CHECKS=6;
 
 export function useClassroomActivityStatus(roomId:string|null){
- const [state,setState]=useState<{room:string|null;status:ActivityRoomStatus}>({room:roomId,status:roomId?'checking':'playing'});
+ const [state,setState]=useState<{room:string|null;status:ActivityRoomStatus;announcement?:string|null}>({room:roomId,status:roomId?'checking':'playing'});
  useEffect(()=>{
   if(!roomId)return;
-  let alive=true,pending=false,revision=0,misses=0,confirmed:ActivityRoomStatus|null=null;let controller:AbortController|null=null;
+  let alive=true,pending=false,again=false,revision=0,misses=0,confirmed:ActivityRoomStatus|null=null;let controller:AbortController|null=null;
   const missed=()=>{misses++;if(alive&&(confirmed!=='playing'||misses>=ACTIVITY_STATUS_GRACE_CHECKS))setState({room:roomId,status:'unavailable'});};
   const refresh=async()=>{
-   if(pending||!alive)return;pending=true;const current=++revision;controller=new AbortController();
+   if(!alive)return;
+   // 확인하는 사이에 온 알림(휘슬·일시정지)은 놓치지 않고 바로 한 번 더 확인한다.
+   if(pending){again=true;return;}
+   pending=true;const current=++revision;controller=new AbortController();
    const timeout=setTimeout(()=>controller?.abort(),5000);
-   try{const {data,error}=await supabase.from('game_rooms').select('status').eq('id',roomId).abortSignal(controller.signal).maybeSingle();
+   try{const {data,error}=await supabase.from('game_rooms').select('status,announcement').eq('id',roomId).abortSignal(controller.signal).maybeSingle();
     if(!alive||current!==revision)return;
     if(error){missed();return;}
     // No row means the room is gone or this device may not read it: that is not a network blip.
-    const status:ActivityRoomStatus=data&&['playing','waiting','paused','finished'].includes(data.status)?data.status:'unavailable';
-    misses=0;confirmed=status==='unavailable'?null:status;setState({room:roomId,status});
-   }catch{if(alive&&current===revision)missed();}finally{clearTimeout(timeout);pending=false;}
+    const status=activityStatus(data?.status);
+    misses=0;confirmed=status==='unavailable'?null:status;setState({room:roomId,status,announcement:typeof data?.announcement==='string'?data.announcement:null});
+   }catch{if(alive&&current===revision)missed();}finally{clearTimeout(timeout);pending=false;if(again){again=false;void refresh();}}
   };
   const offline=()=>{revision++;controller?.abort();missed();};
   const visibility=()=>{if(!document.hidden)void refresh();};
@@ -42,5 +51,7 @@ export function useClassroomActivityStatus(roomId:string|null){
   return()=>{alive=false;controller?.abort();if(timer!==null)clearTimeout(timer);void supabase.removeChannel(channel);window.removeEventListener('offline',offline);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',visibility);};
  },[roomId]);
  const status=!roomId?'playing':state.room===roomId?state.status:'checking';
- return {status,paused:activityRoomPaused(status),message:status==='paused'?'선생님이 수업을 잠시 멈췄어요.':status==='finished'?'수업이 종료되었어요.':status==='waiting'?'선생님의 수업 시작을 기다려요.':status==='checking'?'수업 연결을 확인하고 있어요.':'연결 확인 중에는 활동을 멈춰요.'};
+ const announcement=state.room===roomId?state.announcement:undefined,whistle=status==='playing'&&announcement===WHISTLE;
+ return {status,paused:activityRoomPaused(status)||whistle,message:whistle?'휘슬! 선생님을 바라봐요.':MESSAGES[status]??'연결 확인 중에는 활동을 멈춰요.',
+  /** 선생님이 보낸 짧은 공지(휘슬은 뺀다). 공지가 없으면 null, 아직 모르면 undefined. */ notice:announcement===WHISTLE?null:announcement};
 }

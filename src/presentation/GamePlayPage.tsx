@@ -58,7 +58,7 @@ import { readJsonStorage, readStorage, writeStorage, isRecord, nonnegativeNumber
 import { getPhysicalActivityPlan } from '../domain/physicalActivityPlans';
 import {MOTION_SENSOR_GAMES,countdownDeviceHint} from '../domain/countdownHint';
 import {useTodayRun,saveTodayRun} from '../application/todayLessonStore';
-import {advanceRun,currentStage,stagePath} from '../domain/todayLesson';
+import {advanceRun,currentStage,lowStageRounds,stagePath} from '../domain/todayLesson';
 
 interface GameMeta {
   name: string;
@@ -209,6 +209,7 @@ const GamePlaySession = () => {
   // 오늘 수업 중에 그 단계의 활동을 하고 있으면, 결과 화면에서 바로 다음 단계로 이어 준다.
   const todayRun=useTodayRun();
   const lessonStage=todayRun&&!hasBattle&&!soloMode&&currentStage(todayRun)?.gameId===gameType?currentStage(todayRun):undefined;
+  const lowLesson=useMemo(()=>lessonStage&&todayRun?{rounds:lowStageRounds(lessonStage),minutes:lessonStage.minutes,startedAt:todayRun.stageStartedAt}:undefined,[lessonStage,todayRun]);
   const handleLessonNext=()=>{
     if(!todayRun)return;
     const next=advanceRun(todayRun,'done',Date.now());saveTodayRun(next);
@@ -453,7 +454,7 @@ const GamePlaySession = () => {
     const phone=PHONE_PLAY_BY_ID.get(gameType);
     if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':fromToday?'오늘 수업으로':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
     const low=LOW_PLAY_BY_ID.get(gameType);
-    if(low)return <LowPlay key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog}/>;
+    if(low)return <LowPlay key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} lesson={lowLesson}/>;
     if(isSafetyLessonId(gameType))return <SafetyLesson key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
     if (isQuestId(gameType)) return <MovementQuest key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
 
@@ -492,7 +493,7 @@ const GamePlaySession = () => {
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
       <div className="game-utilities-bar">{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><span>{returnLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
-      <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message}>
+      <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...(classroomActivity.status==='event'?guidedMode?{detail:'잠시 기다려요. 이벤트가 끝나면 남은 부분부터 이어가요.'}:{detail:'참여 화면에서 모둠과 함께해요.',href:`/mobile/${battleRoomId}/${battleGroupId}`}:{})}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
       {!hasStarted && !gameFinished && (

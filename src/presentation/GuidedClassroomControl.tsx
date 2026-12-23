@@ -17,6 +17,7 @@ import { ActivityPicker } from './ActivityLibrary';
 import type { GameDef } from '../domain/gamesData';
 import { QRCodePanel } from './components/admin/QRCodePanel';
 import { RecoverClassroom } from './components/admin/RecoverClassroom';
+import { extendedTimeModifier } from '../domain/roomTime';
 import { LessonShell } from './LessonShell';
 import './GuidedClassroom.css';
 
@@ -63,7 +64,7 @@ export function GuidedClassroom() {
     try {
       const result = await supabase.from('mission_templates').update({ buttons: next.buttons }).eq('id', template.id).select('id');
       if (result.error || !result.data?.length) throw Error('활동을 바꾸지 못했습니다. 인증과 연결을 확인하세요.');
-      setNextGame(null); setPicking(false); setMessage(`${withParticle(nextGame.name,'으로')} 바꿨어요. 학생 화면은 15초 안에 바뀌어요.`); refresh();
+      setNextGame(null); setPicking(false); setMessage(`${withParticle(nextGame.name,'으로')} 바꿨어요. 학생 화면은 15초 안에 바뀌어요.${timeLeft<=0?' 남은 시간이 없으니 +5분을 눌러 주세요.':''}`); refresh();
     } catch (cause) { setMessage(classroomError(cause, '활동 변경 실패')); }
     finally { setBusy(false); }
   };
@@ -108,10 +109,11 @@ export function GuidedClassroom() {
           <p className="muted">등록된 모둠 {scores.length}개 · {activities.length>1?`지금 활동 완료 ${currentDone}개`:`완료 모둠 ${completedGroupCount}개`}</p>
           <div className="guided-quick-actions">
             {['waiting', 'playing', 'paused'].includes(room.status) && <button className="primary" disabled={busy} onClick={() => void (room.status === 'playing' ? mutate({ status: 'paused', started_at: null, global_time_modifier: timeLeft - 300 }) : startLesson())}>{room.status === 'waiting' ? '수업 시작' : room.status === 'playing' ? '일시정지' : '수업 이어가기'}</button>}
-            {room.status !== 'finished' && <button disabled={busy} onClick={() => void mutate({ global_time_modifier: room.global_time_modifier + 60 })}>+1분</button>}
+            {room.status !== 'finished' && <button disabled={busy} onClick={() => void mutate({ global_time_modifier: extendedTimeModifier(room, 60, Date.now() + timeOffset) })}>+1분</button>}
+            {room.status !== 'finished' && timeLeft <= 0 && <button disabled={busy} onClick={() => void mutate({ global_time_modifier: extendedTimeModifier(room, 300, Date.now() + timeOffset) })}>+5분</button>}
           </div>
         </section>
-        <section className="card guided-time-card"><h2>남은 활동 시간</h2><p className="big-number" aria-live="off">{mins}:{secs}</p><p>{activities.length>1?`${activities.length}번째 활동 · `:'현재 활동: '}{game?.name || current?.mission.title || '선택한 활동 참여'}</p><Link className="guided-text-link" to={game ? `/play/${game.type}` : '/hub'}>활동 규칙 확인 →</Link></section>
+        <section className="card guided-time-card"><h2>남은 활동 시간</h2><p className="big-number" aria-live="off">{mins}:{secs}</p>{room.status !== 'finished' && timeLeft <= 0 && <p role="status"><strong>시간이 끝났어요.</strong> +1분이나 +5분을 누르면 지금부터 더해요.</p>}<p>{activities.length>1?`${activities.length}번째 활동 · `:'현재 활동: '}{game?.name || current?.mission.title || '선택한 활동 참여'}</p><Link className="guided-text-link" to={game ? `/play/${game.type}` : '/hub'}>활동 규칙 확인 →</Link></section>
       </div>
 
       {isGuidedLesson && room.status !== 'finished' && <section id="guided-next-activity" className="card guided-next-activity" aria-label="다음 활동">

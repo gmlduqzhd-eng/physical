@@ -22,3 +22,5 @@
 .kid-figure .kf-brush{stroke:var(--kid-balloon);stroke-width:4}
 .kid-figure .kf-tail{stroke:var(--kid-balloon);stroke-width:7}
 .kid-figure .kf-arrow{stroke:var(--ui-action);stroke-width:6}
+.kid-figure .kf-water{stroke:var(--kid-umbrella);stroke-width:4;stroke-dasharray:7 7}
+.kf-times{fill:var(--kid-ink);stroke:var(--kid-face);stroke-width:5;paint-order:stroke;font-weight:850;font-size:30px}

@@ -12,7 +12,7 @@ export function loadTodaySettings():TodaySettings{
  try{return parseTodaySettings(JSON.parse(readStorage(SETTINGS_KEY)??'null'));}catch{return parseTodaySettings(null);}
 }
 export function saveTodaySettings(s:TodaySettings){
- writeStorage(SETTINGS_KEY,JSON.stringify({grade:s.grade,space:s.space,minutes:s.minutes,teams:s.teams}));
+ writeStorage(SETTINGS_KEY,JSON.stringify({grade:s.grade,space:s.space,minutes:s.minutes,teams:s.teams,...(s.noGear?{noGear:true}:{})}));
 }
 /** 오늘 '다른 활동으로'를 몇 번 눌렀는지(날이 바뀌면 0). */
 export function loadTodayShuffle(now:number):number{

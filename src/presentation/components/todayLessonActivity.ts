@@ -9,6 +9,8 @@ export type LessonActivityPhase='playing'|'result'|'recorded';
 export interface LessonActivity {gameId:string;phase:LessonActivityPhase;
  /** 결과 발표 화면으로 보낸다(기록하고 넘어가도록). 결과 화면이 따로 없는 활동은 없다. */
  finish?:()=>void;
+ /** 한 번을 다 했지만 아직 기록하지 않았을 때, 막대에서 바로 기록한다(1~2학년 놀이: 도장을 빠뜨리지 않게). */
+ record?:()=>void;
  /** 결과 없이 떠날 때 이 판을 정리한다(이어 할 판·리모컨 방 지우기). */
  cleanup?:()=>void;
  /** 확인 창이 떠 있는 동안 시간을 멈춘다. 이 호출로 멈췄으면 true(이미 멈춰 있었으면 false). */
@@ -35,12 +37,12 @@ export const useLessonConfirming=()=>useSyncExternalStore(subscribeConfirm,isLes
 
 /** 게임 화면이 지금 상태를 알린다. 화면이 사라지면 지운다. */
 export function useReportLessonActivity(activity:LessonActivity|null){
- const gameId=activity?.gameId,phase=activity?.phase;
+ const gameId=activity?.gameId,phase=activity?.phase,canRecord=!!activity?.record;
  useEffect(()=>{
   // 알릴 것이 없으면 다른 화면(안쪽 활동)이 알린 값을 건드리지 않는다.
   if(!activity)return;
   setLessonActivity(activity);
   return ()=>{if(current===activity)setLessonActivity(null);};
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 게임과 진행 상태가 바뀔 때만 다시 알린다(함수는 매번 새로 만들어진다).
- },[gameId,phase]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 게임과 진행 상태, 바로 기록할 수 있는지가 바뀔 때만 다시 알린다(함수는 매번 새로 만들어진다).
+ },[gameId,phase,canRecord]);
 }

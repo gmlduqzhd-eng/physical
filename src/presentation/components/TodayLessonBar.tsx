@@ -10,6 +10,9 @@ import {useModalDialog} from '../../application/useModalDialog';
 import '../TodayLesson.css';
 import './TodayLessonBar.css';
 
+/** 다음 단계로 넘어온 직후 이 시간 안의 누름은 '두 번 누름'으로 본다. */
+const JUST_MOVED_MS=900;
+
 /**
  * 앱 전체에 하나 둔다. '오늘 수업' 중 지금 단계의 활동 화면에 있으면 단계 막대(n/4 · 단계 · 다음 단계 · 건너뛰기)를 띄운다.
  * 게임이 진행 중이면 '다음 단계'를 낮추고, 누르면 결과 발표로 갈지 그냥 넘어갈지 묻는다.
@@ -33,7 +36,7 @@ export function TodayLessonBar(){
  // 확인 창을 열며 게임 시간을 멈췄는지(이미 멈춰 있던 판은 취소해도 그대로 둔다).
  const held=useRef(false);
  const nextRef=useRef<HTMLButtonElement>(null);
- const refocus=useRef(false);
+ const refocus=useRef(false),movedAt=useRef(-Infinity);
  const release=()=>{if(held.current){held.current=false;getLessonActivity()?.release?.();}};
  const cancel=()=>{release();refocus.current=true;setAsking(null);};
  const dialogRef=useModalDialog(!!ask,cancel);
@@ -63,6 +66,7 @@ export function TodayLessonBar(){
  const playing=mine?.phase==='playing';
  const unrecorded=mine?.phase==='result';
  const go=(status:'done'|'skipped')=>{
+  movedAt.current=performance.now();
   // 결과 없이 떠나면 이 판(이어 하기·리모컨 방)을 정리한다. 기록한 판은 이미 정리되어 있다.
   const a=getLessonActivity();if(a&&a.gameId===playId&&a.phase!=='recorded')a.cleanup?.();
   held.current=false;setAsking(null);
@@ -70,9 +74,13 @@ export function TodayLessonBar(){
   const ns=currentStage(next);const p=ns&&stagePath(ns,next.plan.settings.teams);
   navigate(p??'/today');
  };
+ const recordAndGo=()=>{getLessonActivity()?.record?.();go('done');};
  // 진행 중이거나 결과를 아직 기록하지 않았으면 바로 넘어가지 않고 묻는다(묻는 동안 게임 시간은 멈춘다).
  const step=(status:'done'|'skipped')=>{
-  if(!mine||!(playing||unrecorded)){go(status);return;}
+  // 다 하고 기록만 남은 1~2학년 놀이는 묻지 않고 도장을 찍은 뒤 넘어간다.
+  if(status==='done'&&unrecorded&&mine?.record){recordAndGo();return;}
+  // 두 번 이어 누르면 다음 활동까지 열어 보지도 않고 지나간다. 방금 넘어왔고 아직 시작하지 않은 활동은 넘기지 않는다.
+  if(!mine||!(playing||unrecorded)){if(performance.now()-movedAt.current>=JUST_MOVED_MS)go(status);return;}
   held.current=playing&&!!mine.hold?.();
   setAsking({status,key:`${playId}:${mine.phase}`});
  };
@@ -82,7 +90,8 @@ export function TodayLessonBar(){
  // '했어요'는 원정 지도·기록에 한 것으로, '이번엔 건너뛰기'는 건너뛴 것으로 남는다. 이름에 그 차이를 적는다.
  // 활동을 시작했으면 길은 하나(다음 활동으로 · 묻기)만 둔다. 시작 전이거나 기록을 마쳤으면 '다음 단계'와 '건너뛰기'를 묻지 않고 바로 한다.
  const started=playing||unrecorded;
- const askText=!playing?'결과를 아직 기록하지 않았어요.':finish?'아직 게임 중이에요. 결과를 보고 갈까요?':'아직 활동 중이에요. 기록 없이 넘어갈까요?';
+ const canStamp=playing&&!!mine?.record;
+ const askText=canStamp?'해 본 만큼 기록하고 도장을 찍을까요?':!playing?'결과를 아직 기록하지 않았어요.':finish?'아직 게임 중이에요. 결과를 보고 갈까요?':'아직 활동 중이에요. 기록 없이 넘어갈까요?';
  // 결과를 기록한 뒤에는 화면 안 결과 카드가 주 버튼(다음 단계로·오늘 수업으로)을 가진다. 막대의 '다음 단계'는 보조 모양으로 낮춘다.
  const quiet=mine?.phase==='recorded';
  const bar=<div className="today-bar" data-mode={playing?'playing':undefined} data-quiet={quiet||undefined} data-asking={ask?true:undefined} role="region" aria-label={label}>
@@ -90,10 +99,11 @@ export function TodayLessonBar(){
   {ask?<div ref={dialogRef} tabIndex={-1} className="today-bar-ask" role="alertdialog" aria-modal="true" aria-label="다음 활동으로 갈까요?" aria-describedby="today-bar-ask-text">
    <span id="today-bar-ask-text" className="today-bar-ask-text">{askText}</span>
    {playing&&finish&&<button type="button" className="today-bar-next" onClick={()=>{held.current=false;setAsking(null);finish();}}>결과 발표 보기</button>}
+   {canStamp&&<button type="button" className="today-bar-next" onClick={recordAndGo}>도장 찍고 넘어가기</button>}
    <button type="button" className="today-bar-skip" onClick={()=>go(ask.status)}>기록 없이 넘어가기</button>
    <button ref={cancelRef} type="button" className="today-bar-skip" onClick={cancel}>취소</button>
   </div>:<>
-   <button ref={nextRef} type="button" className="today-bar-next" onClick={()=>step('done')}>{playing?'이 활동 마치고 다음 활동':unrecorded?'다음 활동으로':'했어요 · 다음 단계 ▶'}</button>
+   <button ref={nextRef} type="button" className="today-bar-next" onClick={()=>step('done')}>{playing?'이 활동 마치고 다음 활동':unrecorded&&!mine?.record?'다음 활동으로':'했어요 · 다음 단계 ▶'}</button>
    {!started&&<button type="button" className="today-bar-skip" onClick={()=>step('skipped')}><span className="today-bar-word">이번엔 </span>건너뛰기</button>}
   </>}
  </div>;
