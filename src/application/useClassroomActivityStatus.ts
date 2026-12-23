@@ -1,13 +1,13 @@
 import {useEffect,useState} from 'react';
 import {activityRoomPaused} from '../domain/fourthGameRules';
 import {supabase} from '../data/supabase';
-/** held: 선생님이 '모두 멈춤'을 눌렀다. event: 보스 레이드·타임어택처럼 참여 화면에서 함께 하는 이벤트가 열렸다. */
-export type ActivityRoomStatus='checking'|'playing'|'waiting'|'paused'|'finished'|'unavailable'|'held'|'event';
+/** held: 선생님이 '모두 멈춤'을 눌렀다. event: 보스 레이드·타임어택처럼 참여 화면에서 함께 하는 이벤트가 열렸다. gone: 방이 없어졌거나 이 기기의 참여가 끝났다. */
+export type ActivityRoomStatus='checking'|'playing'|'waiting'|'paused'|'finished'|'unavailable'|'held'|'event'|'gone';
 /** 원터치 휘슬: 방 상태는 그대로 두고 공지 칸에 이 글자만 넣는다(모둠 폰 화면과 같은 약속). */
 export const WHISTLE='WHISTLE';
 const ROOM_EVENTS=['boss_raid','time_attack','defense','zombie','mafia'];
 const activityStatus=(status:unknown):ActivityRoomStatus=>typeof status!=='string'?'unavailable':['playing','waiting','paused','finished'].includes(status)?status as ActivityRoomStatus:status==='tsunami'?'held':ROOM_EVENTS.includes(status)?'event':'unavailable';
-const MESSAGES:Partial<Record<ActivityRoomStatus,string>>={paused:'선생님이 수업을 잠시 멈췄어요.',finished:'수업이 종료되었어요.',waiting:'선생님의 수업 시작을 기다려요.',checking:'수업 연결을 확인하고 있어요.',held:'모두 멈춤! 선생님을 바라봐요.',event:'선생님이 특별 이벤트를 열었어요.'};
+const MESSAGES:Partial<Record<ActivityRoomStatus,string>>={paused:'선생님이 수업을 잠시 멈췄어요.',finished:'오늘 수업이 끝났어요.',waiting:'선생님의 수업 시작을 기다려요.',checking:'수업 연결을 확인하고 있어요.',held:'모두 멈춤! 선생님을 바라봐요.',event:'선생님이 특별 이벤트를 열었어요.',gone:'이 수업방에 더는 들어와 있지 않아요.'};
 
 // Realtime delivers teacher pause/finish at once; the poll is only a backstop.
 export const ACTIVITY_STATUS_POLL_MS=5000;
@@ -34,8 +34,8 @@ export function useClassroomActivityStatus(roomId:string|null){
     if(!alive||current!==revision)return;
     if(error){missed();return;}
     // No row means the room is gone or this device may not read it: that is not a network blip.
-    const status=activityStatus(data?.status);
-    misses=0;confirmed=status==='unavailable'?null:status;setState({room:roomId,status,announcement:typeof data?.announcement==='string'?data.announcement:null});
+    const status=data?activityStatus(data.status):'gone';
+    misses=0;confirmed=status==='unavailable'||status==='gone'?null:status;setState({room:roomId,status,announcement:typeof data?.announcement==='string'?data.announcement:null});
    }catch{if(alive&&current===revision)missed();}finally{clearTimeout(timeout);pending=false;if(again){again=false;void refresh();}}
   };
   const offline=()=>{revision++;controller?.abort();missed();};

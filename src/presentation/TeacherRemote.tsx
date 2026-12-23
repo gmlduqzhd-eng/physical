@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './StudentUi.css';
+import './TeacherRemote.css';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../data/supabase';
 import { openClassroomBoard } from '../data/classroomRepository';
@@ -8,6 +9,7 @@ import { timeOffset } from '../application/timeSync';
 import type { GameRoom } from '../domain/types';
 import { useGameTimer } from '../application/useGameTimer';
 import { extendedTimeModifier } from '../domain/roomTime';
+import { anyoneScored, rankGroups } from '../domain/ranking';
 import { sfxWhistle, sfxTap, sfxSuccess, sfxClick, hapticHeavy, hapticDouble } from '../application/soundEffects';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import {
@@ -23,6 +25,12 @@ const QUICK_ANNOUNCEMENTS = [
   '🧹 활동 마무리 및 장비 정리!',
   '🤝 상대 모둠과 하이파이브!',
 ];
+
+const STATUS_LABEL: Record<GameRoom['status'], string> = {
+  waiting: '시작 전', playing: '진행 중', paused: '잠시 멈춤', locked: '잠시 멈춤', tsunami: '모두 멈춤', finished: '수업 끝',
+  boss_raid: '보스 레이드', mafia: '마피아 게임', time_attack: '타임어택', defense: '진지 방어전', zombie: '좀비 놀이',
+};
+const statusLabel = (status?: string) => STATUS_LABEL[status as GameRoom['status']] ?? '확인 중';
 
 export const TeacherRemote: React.FC = () => {
   const { roomId: paramRoomId } = useParams<{ roomId?: string }>();
@@ -189,13 +197,13 @@ export const TeacherRemote: React.FC = () => {
       )}
 
       {/* 상단 미니 헤더 */}
-      <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <header className="teacher-remote-header sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <span className="text-sm px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
             📱 교사 스마트 리모컨
           </span>
         </div>
-        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="관리자 PC" onClick={() => navigate('/admin')}><ArrowLeft aria-hidden="true"/><span>관리자 PC</span></button><button className="icon-toolbar-action" type="button" title="전광판 새창 열기" disabled={!currentRoom} onClick={() => { if(currentRoom) void openClassroomBoard(currentRoom.id); }}><ExternalLink aria-hidden="true"/><span>전광판 새창 열기</span></button></HeaderToolbar>
+        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="관리자 PC" onClick={() => navigate('/admin')}><ArrowLeft aria-hidden="true"/><span>관리자 PC</span></button><button className="icon-toolbar-action" type="button" title="TV 점수판 새 창으로 열기" disabled={!currentRoom} onClick={() => { if(currentRoom) void openClassroomBoard(currentRoom.id); }}><ExternalLink aria-hidden="true"/><span>TV 점수판</span></button></HeaderToolbar>
       </header>
 
       {/* 학급 방 선택 */}
@@ -206,17 +214,17 @@ export const TeacherRemote: React.FC = () => {
           aria-label="대상 학급 선택"
           value={selectedRoomId || ''}
           onChange={(e) => setSelectedRoomId(e.target.value)}
-          className="flex-1 bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-cyan-500"
+          className="flex-1 min-w-0 min-h-11 bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-cyan-500"
         >
           {rooms.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.name} (PIN: {r.pin_code}) [{r.status}]
+              {r.name} · {statusLabel(r.status)} (PIN: {r.pin_code})
             </option>
           ))}
         </select>
         <button
           onClick={() => fetchRooms()}
-          className="p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300"
+          className="shrink-0 min-w-11 min-h-11 flex items-center justify-center p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300"
           title="새로고침"
           aria-label="새로고침"
         >
@@ -227,17 +235,17 @@ export const TeacherRemote: React.FC = () => {
       <main className="flex-1 px-4 py-4 space-y-4 max-w-lg mx-auto w-full">
         {/* 현황 카드 (타이머 & 상태) */}
         <div className={`p-4 rounded-2xl border-2 transition-all shadow-lg ${isDanger ? 'bg-red-950/40 border-red-500/60' : 'bg-slate-900 border-slate-800'}`}>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-black text-slate-400 tracking-wider">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <span className="min-w-0 break-words text-sm font-black text-slate-400 tracking-wider">
               {currentRoom?.name || '학급을 선택하세요'}
             </span>
-            <span className={`px-2 py-0.5 rounded text-sm font-black uppercase ${
+            <span className={`shrink-0 px-2 py-0.5 rounded text-sm font-black ${
               currentRoom?.status === 'playing' ? 'bg-emerald-500/20 text-emerald-400' :
               currentRoom?.status === 'paused' ? 'bg-amber-500/20 text-amber-400' :
               currentRoom?.status === 'finished' ? 'bg-purple-500/20 text-purple-400' :
               'bg-red-500/20 text-red-400'
             }`}>
-              {currentRoom?.status || 'UNKNOWN'}
+              {currentRoom ? statusLabel(currentRoom.status) : '수업방 없음'}
             </span>
           </div>
 
@@ -299,25 +307,25 @@ export const TeacherRemote: React.FC = () => {
           <div className="grid grid-cols-4 gap-2 pt-1">
             <button
               onClick={() => handleTimeModifier(-30)}
-              className="py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
+              className="py-2.5 min-h-11 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
             >
               <Minus className="w-3 h-3" /> 30초
             </button>
             <button
               onClick={() => handleTimeModifier(30)}
-              className="py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
+              className="py-2.5 min-h-11 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
             >
               <Plus className="w-3 h-3" /> 30초
             </button>
             <button
               onClick={() => handleTimeModifier(60)}
-              className="py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
+              className="py-2.5 min-h-11 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
             >
               <Plus className="w-3 h-3" /> 1분
             </button>
             <button
               onClick={() => handleTimeModifier(180)}
-              className="py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
+              className="py-2.5 min-h-11 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl font-bold text-sm flex items-center justify-center gap-1 active:scale-95"
             >
               <Plus className="w-3 h-3" /> 3분
             </button>
@@ -388,7 +396,7 @@ export const TeacherRemote: React.FC = () => {
             {currentRoom?.announcement && currentRoom.announcement !== 'WHISTLE' && (
               <button
                 onClick={handleClearAnnouncement}
-                className="text-sm text-red-400 hover:underline"
+                className="min-h-11 px-2 text-sm text-red-400 hover:underline"
               >
                 공지 삭제
               </button>
@@ -401,7 +409,7 @@ export const TeacherRemote: React.FC = () => {
               <button
                 key={idx}
                 onClick={() => handleSendAnnouncement(q)}
-                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm font-semibold active:scale-95 border border-slate-700/60"
+                className="px-2.5 py-1.5 min-h-11 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm font-semibold active:scale-95 border border-slate-700/60"
               >
                 {q}
               </button>
@@ -415,11 +423,11 @@ export const TeacherRemote: React.FC = () => {
               value={announcementInput}
               onChange={(e) => setAnnouncementInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendAnnouncement(announcementInput)}
-              className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+              className="flex-1 min-w-0 min-h-11 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
             />
             <button
               onClick={() => handleSendAnnouncement(announcementInput)}
-              className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded-xl font-bold text-sm shrink-0 active:scale-95"
+              className="px-4 py-2 min-h-11 bg-cyan-600 hover:bg-cyan-500 rounded-xl font-bold text-sm shrink-0 active:scale-95"
             >
               전송
             </button>
@@ -432,15 +440,16 @@ export const TeacherRemote: React.FC = () => {
             실시간 모둠 순위 현황
           </h3>
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-            {roomGroups.map((g, idx) => (
+            {rankGroups(roomGroups).map(({ group: g, rank }) => (
               <div key={g.id} className="flex items-center justify-between px-3 py-2 bg-slate-800/60 rounded-xl text-sm">
                 <div className="flex items-center gap-2">
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center font-black text-sm ${
-                    idx === 0 ? 'bg-yellow-400 text-slate-950' :
-                    idx === 1 ? 'bg-slate-300 text-slate-950' :
-                    idx === 2 ? 'bg-amber-600 text-white' : 'bg-slate-700 text-slate-400'
+                    !anyoneScored(roomGroups) ? 'bg-slate-700 text-slate-400' :
+                    rank === 1 ? 'bg-yellow-400 text-slate-950' :
+                    rank === 2 ? 'bg-slate-300 text-slate-950' :
+                    rank === 3 ? 'bg-amber-600 text-white' : 'bg-slate-700 text-slate-400'
                   }`}>
-                    {idx + 1}
+                    {anyoneScored(roomGroups) ? rank : '–'}
                   </span>
                   <span className="font-bold text-slate-200">{g.group_name}</span>
                 </div>

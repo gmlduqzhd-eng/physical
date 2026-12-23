@@ -67,6 +67,8 @@ html[data-design=forest] body .warm-game .result-rpe-choice[aria-pressed=true] *
 .activity-classroom-notice p{flex:1;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .activity-classroom-notice button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800}
 .activity-classroom-pause{position:fixed;inset:144px 12px auto;z-index:20020;margin:auto;max-width:620px;padding:28px;border:2px solid #687d5b;border-radius:24px;background:#fffdf6;color:#243d32;box-shadow:0 0 0 200vmax #f4f2e9e8;font:700 18px/1.7 system-ui;overflow-wrap:anywhere}
+.activity-classroom-pause a{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:16px;padding:8px 20px;border-radius:999px;background:var(--ui-action,var(--forest-action));color:var(--ui-on-action,var(--forest-on));font-size:20px;font-weight:800;text-align:center;text-decoration:none}
+.activity-classroom-pause a:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
 
 /* 놀이 머리말의 작은 설명 글씨: 14px 이상. 휴대폰에서는 머리말이 세 줄로 늘어나 놀이 화면을 가리므로 숨긴다(같은 설명이 준비 화면에 있다). */
 .gameplay-toolbar .game-toolbar-title small,.game-toolbar-title small{font-size:14px}

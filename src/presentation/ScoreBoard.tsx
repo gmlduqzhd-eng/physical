@@ -10,11 +10,21 @@ import { Shield, Clock, AlertTriangle, QrCode, FileText, Volume2, ShieldAlert, S
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { HeaderPopover } from './components/HeaderPopover';
 import { GameIcons as LucideIcons } from './icons';
+import { newLeader, podiumPlaces, rankGroups } from '../domain/ranking';
+import { joinAddress } from '../application/joinAddress';
 import { ClassReportModal } from './components/ClassReportModal';
 import { sfxWhistle } from '../application/soundEffects';
 import { BoardAccess } from './components/BoardAccess';
 import './ScoreBoard.css';
 import './StudentUi.css';
+
+const PODIUM_LOOK: Record<number, { name: string; icon: string; score: string; block: string }> = {
+  1: { name: 'bg-yellow-400 text-yellow-900', icon: '', score: 'text-yellow-400', block: 'from-yellow-600 to-yellow-400 border-yellow-200' },
+  2: { name: 'bg-slate-200 text-slate-800', icon: 'text-slate-500', score: 'text-slate-300', block: 'from-slate-500 to-slate-300 border-slate-100' },
+  3: { name: 'bg-orange-300 text-orange-900', icon: 'text-orange-700', score: 'text-orange-300', block: 'from-orange-700 to-orange-400 border-orange-200' },
+};
+/** 모둠이 활동하고 있는 상태. 시작 전·멈춤에서는 '작전 중'이라고 하지 않는다. */
+const RUNNING = ['playing', 'boss_raid', 'time_attack', 'defense', 'zombie', 'mafia'];
 
 export const ScoreBoard = () => <BoardAccess><ScoreBoardContent/></BoardAccess>;
 const ScoreBoardContent = () => {
@@ -23,7 +33,11 @@ const ScoreBoardContent = () => {
   const { scores, gameRoom, template, loading, error, refresh } = useGameLogic(roomId);
   // The current activity is the latest guided mission (a room can run several in a row).
   const boardGame = template?.buttons?.findLast?.(button => button.gameType)?.gameType ?? template?.buttons?.[0]?.gameType;
-  const { mins, secs, isDanger } = useGameTimer(gameRoom);
+  const { mins, secs, isDanger: lastMinute, isTimeUp } = useGameTimer(gameRoom);
+  const isRunning = RUNNING.includes(gameRoom?.status ?? '') && !isTimeUp;
+  const isDanger = lastMinute && isRunning;
+  // 반 전체가 지금 해야 하는지 멈춰야 하는지 시계 옆 한마디로 안다.
+  const phase = gameRoom?.status === 'waiting' ? '곧 시작해요' : ['paused', 'locked'].includes(gameRoom?.status ?? '') ? '잠시 멈춤' : gameRoom && gameRoom.status !== 'finished' && isTimeUp ? '시간이 끝났어요' : null;
 
   const handleBackToList = () => {
     navigate('/board');
@@ -31,12 +45,14 @@ const ScoreBoardContent = () => {
   
   const sirenPlayed = useRef(false);
   const whistlePlayed = useRef(false);
-  const [showQR, setShowQR] = useState(false);
+  // 시작 전에는 입장 QR을 처음부터 보여 준다. 선생님이 메뉴에서 켜거나 끄면 그대로 따른다.
+  const [qrChoice, setQrChoice] = useState<boolean | null>(null);
+  const showQR = qrChoice ?? gameRoom?.status === 'waiting';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const prevScoresRef = useRef<{id:string;score:number;rank:number}[]>([]);
+  const prevScoresRef = useRef<{id:string;score:number}[]>([]);
   const [confetti, setConfetti] = useState<{id:number;x:number;color:string;delay:number;spinDuration:number}[]>([]);
 
   useEffect(() => {
@@ -46,18 +62,12 @@ const ScoreBoardContent = () => {
   // 순위 역전 감지 토스트
   useEffect(() => {
     if (scores.length < 2) return;
-    const sorted = [...scores].sort((a, b) => b.score - a.score);
-    const currentRanks = sorted.map((s, i) => ({ id: s.id, score: s.score, rank: i + 1, name: s.group_name }));
-    const prev = prevScoresRef.current;
-    if (prev.length > 0) {
-      const prevFirst = prev.find(p => p.rank === 1);
-      const currFirst = currentRanks.find(c => c.rank === 1);
-      if (prevFirst && currFirst && prevFirst.id !== currFirst.id) {
-        setToast(`🔥 ${withParticle(currFirst.name,'이가')} 1등을 탈환!`);
-        setTimeout(() => setToast(null), 3500);
-      }
+    const leader = newLeader(prevScoresRef.current, scores);
+    if (leader) {
+      setToast(`🔥 ${withParticle(leader.group_name,'이가')} 1등을 탈환!`);
+      setTimeout(() => setToast(null), 3500);
     }
-    prevScoresRef.current = currentRanks.map(c => ({ id: c.id, score: c.score, rank: c.rank }));
+    prevScoresRef.current = scores.map(s => ({ id: s.id, score: s.score }));
   }, [scores]);
 
   // 게임 종료 시 컨페티
@@ -112,8 +122,8 @@ const ScoreBoardContent = () => {
   );
 
   if (gameRoom?.status === 'finished') {
-    const sorted = [...scores].sort((a, b) => b.score - a.score);
-    const top3 = sorted.slice(0, 3);
+    const sorted = rankGroups(scores).map(item => item.group);
+    const places = podiumPlaces(scores);
 
     return (
       <div className="scoreboard-results sui-scope min-h-[100dvh] font-sans overflow-y-auto relative bg-slate-900 text-white flex flex-col items-center pb-24">
@@ -139,39 +149,24 @@ const ScoreBoardContent = () => {
 
         <h1 className="scoreboard-results-title font-black relative z-10">🏆 최종 결과 발표 🏆</h1>
 
-        <div className="scoreboard-podium relative z-10">
-          {/* 2nd Place */}
-          {top3[1] && (
-            <div className="scoreboard-podium-place" data-rank="2">
-              <div className="scoreboard-podium-name bg-slate-200 text-slate-800 rounded-t-xl font-black flex items-center gap-2 shadow-lg"><LucideIcons.Medal className="w-6 h-6 text-slate-500"/> {top3[1].group_name}</div>
-              <div className="scoreboard-podium-score font-mono font-bold text-slate-300 drop-shadow-md">{top3[1].score}점</div>
-              <div className="scoreboard-podium-block w-full bg-gradient-to-t from-slate-500 to-slate-300 rounded-t-2xl shadow-2xl flex justify-center items-start pt-6 border-t-4 border-slate-100">
-                <span className="text-6xl font-black text-white/50">2</span>
+        {places.length ? <div className="scoreboard-podium relative z-10" data-places={places.length}>
+          {/* 점수가 같은 모둠은 한 칸에 함께 오른다. 가운데가 1등, 왼쪽 2등, 오른쪽 3등. */}
+          {[2, 1, 3].flatMap(rank => places.filter(place => place.rank === rank)).map(place => {
+            const look = PODIUM_LOOK[place.rank];
+            return (
+              <div key={place.rank} className="scoreboard-podium-place" data-rank={place.rank}>
+                {place.rank === 1 && <LucideIcons.Crown className="scoreboard-podium-crown text-yellow-400 mb-2 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />}
+                <ul className="scoreboard-podium-names" aria-label={`${place.groups.length > 1 ? '공동 ' : ''}${place.rank}등`}>
+                  {place.groups.map(group => <li key={group.id} className={`scoreboard-podium-name rounded-xl font-black flex items-center gap-2 shadow-lg ${look.name}`}>{place.rank === 1 ? <LucideIcons.Trophy className="w-8 h-8"/> : <LucideIcons.Medal className={`w-6 h-6 ${look.icon}`}/>} {group.group_name}</li>)}
+                </ul>
+                <div className={`scoreboard-podium-score font-mono font-black drop-shadow-md ${look.score}`}>{place.score}점</div>
+                <div className={`scoreboard-podium-block w-full bg-gradient-to-t rounded-t-2xl shadow-2xl flex justify-center items-start pt-6 border-t-4 ${look.block}`} aria-hidden="true">
+                  <span className={`${place.rank === 1 ? 'text-8xl' : 'text-6xl'} font-black text-white/50`}>{place.rank}</span>
+                </div>
               </div>
-            </div>
-          )}
-          {/* 1st Place */}
-          {top3[0] && (
-            <div className="scoreboard-podium-place relative z-10" data-rank="1">
-              <LucideIcons.Crown className="scoreboard-podium-crown text-yellow-400 mb-2 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]" />
-              <div className="scoreboard-podium-name bg-yellow-400 text-yellow-900 rounded-t-xl font-black shadow-[0_0_20px_rgba(250,204,21,0.3)] flex items-center gap-2"><LucideIcons.Trophy className="w-8 h-8"/> {top3[0].group_name}</div>
-              <div className="scoreboard-podium-score font-mono font-black text-yellow-400 drop-shadow-lg">{top3[0].score}점</div>
-              <div className="scoreboard-podium-block w-full bg-gradient-to-t from-yellow-600 to-yellow-400 rounded-t-2xl shadow-2xl flex justify-center items-start pt-6 border-t-4 border-yellow-200">
-                <span className="text-8xl font-black text-white/50">1</span>
-              </div>
-            </div>
-          )}
-          {/* 3rd Place */}
-          {top3[2] && (
-            <div className="scoreboard-podium-place" data-rank="3">
-              <div className="scoreboard-podium-name bg-orange-300 text-orange-900 rounded-t-xl font-black flex items-center gap-2 shadow-lg"><LucideIcons.Medal className="w-6 h-6 text-orange-700"/> {top3[2].group_name}</div>
-              <div className="scoreboard-podium-score font-mono font-bold text-orange-300 drop-shadow-md">{top3[2].score}점</div>
-              <div className="scoreboard-podium-block w-full bg-gradient-to-t from-orange-700 to-orange-400 rounded-t-2xl shadow-2xl flex justify-center items-start pt-6 border-t-4 border-orange-200">
-                <span className="text-6xl font-black text-white/50">3</span>
-              </div>
-            </div>
-          )}
-        </div>
+            );
+          })}
+        </div> : <div className="scoreboard-together relative z-10"><p>🤝 모두 함께했어요</p><p>끝까지 함께한 우리 반에게 큰 박수를 보내요!</p></div>}
 
         {/* Badges */}
         <div className="scoreboard-result-groups relative z-10">
@@ -259,8 +254,9 @@ const ScoreBoardContent = () => {
           </h1>
         </div>
 
-        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="목록으로 돌아가기" onClick={handleBackToList}><ArrowLeft aria-hidden="true"/><span>목록으로 돌아가기</span></button><button ref={menuTrigger} className="icon-toolbar-action" type="button" title="전광판 메뉴" aria-expanded={menuOpen} aria-controls={menuOpen ? 'board-header-menu' : undefined} onClick={() => setMenuOpen(!menuOpen)}><MoreHorizontal aria-hidden="true"/><span>전광판 메뉴</span></button><HeaderPopover open={menuOpen} onClose={() => setMenuOpen(false)} anchor={menuTrigger} id="board-header-menu" label="전광판 메뉴" className="header-board-popover"><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setShowReportModal(true); }}><FileText aria-hidden="true"/>수업 결과 리포트</button><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setShowQR(!showQR); }}><QrCode aria-hidden="true"/>QR 코드 표시</button></HeaderPopover></HeaderToolbar>
-        <div className="flex items-center gap-4">
+        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="목록으로 돌아가기" onClick={handleBackToList}><ArrowLeft aria-hidden="true"/><span>목록으로 돌아가기</span></button><button ref={menuTrigger} className="icon-toolbar-action" type="button" title="전광판 메뉴" aria-expanded={menuOpen} aria-controls={menuOpen ? 'board-header-menu' : undefined} onClick={() => setMenuOpen(!menuOpen)}><MoreHorizontal aria-hidden="true"/><span>전광판 메뉴</span></button><HeaderPopover open={menuOpen} onClose={() => setMenuOpen(false)} anchor={menuTrigger} id="board-header-menu" label="전광판 메뉴" className="header-board-popover"><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setShowReportModal(true); }}><FileText aria-hidden="true"/>수업 결과 리포트</button><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setQrChoice(!showQR); }}><QrCode aria-hidden="true"/>{showQR ? '입장 QR 숨기기' : '입장 QR 보이기'}</button></HeaderPopover></HeaderToolbar>
+        <div className="scoreboard-clock flex flex-wrap items-center justify-end gap-4">
+          {phase && <p role="status" className="scoreboard-phase">{phase}</p>}
           <div className={`flex items-center gap-6 px-8 py-4 rounded-xl border ${isDanger ? 'bg-red-50 border-red-300 animate-pulse' : 'bg-white border-slate-200 shadow-sm'}`}>
             <Clock className={`w-8 h-8 ${isDanger ? 'text-red-600' : 'text-red-500'}`} />
             <span className={`text-5xl font-bold font-mono tracking-wider ${isDanger ? 'text-red-600' : 'text-red-500'}`}>
@@ -337,11 +333,12 @@ const ScoreBoardContent = () => {
 
       {/* QR 코드 패널 */}
       {showQR && (
-        <div className="scoreboard-join relative z-10">
-          <LocalQRCode value={window.location.origin+'/lobby'} alt="입장 QR" className="w-24 h-24 border border-cyan-200 rounded-lg"/>
+        <div className="scoreboard-join relative z-10" data-big={gameRoom.status === 'waiting' || undefined}>
+          <LocalQRCode value={window.location.origin+'/lobby'} alt="입장 QR" size={480} className="scoreboard-join-qr border border-cyan-200 rounded-lg"/>
           <div className="scoreboard-join-copy">
             <p className="scoreboard-join-title">📱 지금 바로 참여하세요!</p>
-            <p>QR을 스캔한 뒤 선생님이 알려준 우리 모둠 4자리 PIN을 입력하세요.</p>
+            <p>QR을 찍고, 선생님이 알려 준 우리 모둠 비밀번호(숫자 4개)를 눌러요.</p>
+            <p>주소로 들어가도 돼요: <strong>{joinAddress(window.location.origin)}</strong></p>
           </div>
         </div>
       )}
@@ -392,9 +389,9 @@ const ScoreBoardContent = () => {
                   <span className="px-3 py-1 bg-red-500/20 text-red-400 text-sm font-bold rounded">해킹됨</span>
                 ) : score.item_buff_until && new Date(score.item_buff_until).getTime() > now ? (
                   <span className="px-3 py-1 bg-yellow-500/20 text-yellow-500 text-sm font-bold rounded flex items-center gap-1"><LucideIcons.Zap className="w-3 h-3" /> 점수 2배!</span>
-                ) : (
+                ) : isRunning ? (
                   <span className="px-3 py-1 bg-slate-100 text-slate-500 text-sm font-bold rounded">작전 중</span>
-                )}
+                ) : null}
               </div>
             
             <div className="flex-1 flex flex-col items-center justify-center py-6 relative z-10">
