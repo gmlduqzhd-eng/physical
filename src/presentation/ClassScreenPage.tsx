@@ -11,6 +11,7 @@ import {SCREEN_MINUTES,parseScreenScores} from '../domain/classScreen';
 import {sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
 import {useDoneActivities} from '../application/doneActivities';
 import {ActivityNoteView} from './components/ActivityNote';
+import {softDisabled} from './softDisabled';
 import './SportsClassroom.css';
 import './ClassScreenPage.css';
 
@@ -40,7 +41,7 @@ function ScreenTimer(){
   <strong className="class-screen-clock" role="timer" aria-live="off" aria-label={`남은 시간 ${clock(left)}`} data-done={done?'yes':'no'} data-last={running&&left<=5?'yes':'no'}>{clock(left)}</strong>
   <div className="class-screen-row"><p className="class-screen-status" role="status">{done?'끝! 모두 멈춰요':running?'시간이 가고 있어요':fresh?'시작을 눌러요':'멈췄어요'}</p>
    {running?<button type="button" onClick={pause}>멈춤</button>:<button type="button" className="primary" onClick={start}>{done?'▶ 다시 시작':fresh?'▶ 시작':'▶ 이어서'}</button>}
-   <button type="button" disabled={fresh} onClick={()=>choose(total/60)}>처음으로</button></div>
+   <button type="button" {...softDisabled(fresh,()=>choose(total/60))}>처음으로</button></div>
  </section>;
 }
 
@@ -55,7 +56,7 @@ function ScreenScores({type}:{type:string}){
   <div className="class-screen-teams">{TEAMS.map((team,i)=><article key={team.name} className="class-screen-team" style={{borderColor:team.color}}>
    <h3 style={{color:team.color}}>{team.name}</h3>
    <strong className="class-screen-score" aria-live="polite"><span className="sports-sr">{team.name} </span>{scores[i]}</strong>
-   <div className="class-screen-row"><button type="button" onClick={()=>add(i as 0|1,-1)} disabled={scores[i]===0} aria-label={`${team.name} 1점 빼기`}>−1</button><button type="button" className="primary" onClick={()=>add(i as 0|1,1)} aria-label={`${team.name} 1점 더하기`}>+1</button></div>
+   <div className="class-screen-row"><button type="button" {...softDisabled(scores[i]===0,()=>add(i as 0|1,-1))} aria-label={`${team.name} 1점 빼기`}>−1</button><button type="button" className="primary" onClick={()=>add(i as 0|1,1)} aria-label={`${team.name} 1점 더하기`}>+1</button></div>
   </article>)}</div>
  </section>;
 }
