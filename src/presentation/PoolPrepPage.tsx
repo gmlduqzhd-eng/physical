@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {softDisabled} from './softDisabled';
 import {readJsonStorage,writeStorage} from '../application/browserStorage';
 import {EMPTY_POOL,parsePoolPrep,poolQuestions,splitLines,type PoolPrep} from '../domain/poolPrep';
 import './PlayExperiences.css';
@@ -35,7 +36,7 @@ export function PoolPrepPage(){
    <p className="pool-count">{card+1} / {qs.length}</p>
    <h2 className="pool-q">{now.q}</h2>
    {shown?<p className="pool-a" data-pool-answer>{now.a}</p>:<button type="button" className="primary" onClick={()=>setShown(true)} data-pool-show>정답 보기</button>}
-   <div className="flagship-row"><button type="button" disabled={card===0} onClick={()=>{setCard(card-1);setShown(false);}}>← 이전</button><button type="button" className="primary" disabled={card>=qs.length-1} onClick={()=>{setCard(card+1);setShown(false);}} data-pool-next>다음 →</button></div>
+   <div className="flagship-row"><button type="button" {...softDisabled(card===0,()=>{setCard(card-1);setShown(false);})}>← 이전</button><button type="button" className="primary" {...softDisabled(card>=qs.length-1,()=>{setCard(card+1);setShown(false);})} data-pool-next>다음 →</button></div>
    <p className="sports-muted">손을 들어 말해 보고 정답을 확인해요. 물 밖에서 돕는 방법은 <Link to="/play/water-rescue-throw">🛟 물 밖에서 돕기</Link>로 몸으로 연습해요.</p>
   </section>}
   <section className="pool-print" aria-hidden="true">

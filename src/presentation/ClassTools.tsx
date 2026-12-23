@@ -15,6 +15,7 @@ import {ROPE_GROUPS,ROPE_MEMBERS,ROPE_MOTIONS,ROPE_ROLE_EMOJI,ROPE_TARGETS,compl
 import {SWAP_GROUPS,SWAP_ROLE_TEXT,SWAP_SECONDS,everyoneChallenged,newSwapState,parseSwapState,roleOfGroup,swap,type SwapState} from '../domain/roleSwap';
 import {BEAT_CARDS,BEAT_GROUPS,BEAT_REFLECTION,BEAT_TEMPOS,beatMs,cycleBeat,hasMove,newBeatState,parseBeatState,showAt,type BeatState} from '../domain/beatMoves';
 import {OfflineReady} from './components/OfflineReady';
+import {softDisabled} from './softDisabled';
 import {useStorageWatch} from '../application/storageSync';
 import {LEAGUE_KEY,readLeague,undoLeagueStep,writeLeague,type LeagueState,type LeagueStep} from '../application/leagueStore';
 
@@ -57,14 +58,14 @@ function League(){
  const name=(team:number)=>`${team+1}팀`;
  return <>
   <div className="tools-bar"><NumberSelect label="팀 수" value={state.teams} min={3} max={8} unit="팀" onChange={changeTeams}/>
-   <p className="sports-muted" role="status">{leagueMatchCount(state.teams)}경기 가운데 {played}경기 기록</p><button onClick={undo} disabled={!history.length} aria-label={history.length?`되돌리기: ${history.at(-1)!.label}`:'되돌릴 기록 없음'}>↶ 되돌리기</button><button className="ui-btn ui-btn--danger" onClick={()=>setConfirm(true)} disabled={!played}>기록 지우기</button><button onClick={()=>{const t=tableRef.current;if(!t)return;t.scrollIntoView({block:'start'});t.focus();}}>🏆 순위표 보기</button></div>
+   <p className="sports-muted" role="status">{leagueMatchCount(state.teams)}경기 가운데 {played}경기 기록</p><button {...softDisabled(!history.length,undo)} aria-label={history.length?`되돌리기: ${history.at(-1)!.label}`:'되돌릴 기록 없음'}>↶ 되돌리기</button><button className="ui-btn ui-btn--danger" onClick={()=>setConfirm(true)} disabled={!played}>기록 지우기</button><button onClick={()=>{const t=tableRef.current;if(!t)return;t.scrollIntoView({block:'start'});t.focus();}}>🏆 순위표 보기</button></div>
   {history.length>0&&<details className="tools-log"><summary>최근 점수 기록 ({history.length})</summary><ol reversed>{history.slice(-5).reverse().map((h,i)=><li key={history.length-i}>{h.label}</li>)}</ol></details>}
   {confirm&&<Confirm message="대진표의 경기 기록을 모두 지울까요?" yes="모두 지우기" onNo={()=>setConfirm(false)} onYes={()=>{save({teams:state.teams,scores:{}});setHistory([]);setConfirm(false);}}/>}
   {pendingTeams!==null&&<Confirm message={`팀 수를 ${pendingTeams}팀으로 바꾸면 기록한 ${played}경기가 모두 지워져요. 바꿀까요?`} yes="지우고 바꾸기" onNo={()=>setPendingTeams(null)} onYes={()=>{save({teams:pendingTeams,scores:{}});setHistory([]);setPendingTeams(null);}}/>}
   <div className="tools-rounds">{rounds.map(round=><section key={round.round} className="tools-round" aria-label={`${round.round}라운드`}><h3>{round.round}라운드{round.rest!==null&&<small> · {name(round.rest)} 쉼(심판·기록)</small>}</h3>
    {round.matches.map(m=>{const s=scoreOf(m);return <div key={matchKey(m)} className="tools-match" data-played={s?'yes':'no'}>
     {([0,1] as const).map(side=>{const team=side?m.away:m.home;return <div key={side} className="tools-side"><strong>{name(team)}</strong>
-     <button aria-label={`${name(team)} 1점 줄이기`} onClick={()=>bump(m,side,-1)} disabled={!s||s[side]===0}>−</button><output aria-label={`${name(team)} 점수`}>{s?s[side]:'·'}</output><button className="primary" aria-label={`${name(team)} 1점 더하기`} onClick={()=>bump(m,side,1)}>+</button></div>;})}
+     <button aria-label={`${name(team)} 1점 줄이기`} {...softDisabled(!s||s[side]===0,()=>bump(m,side,-1))}>−</button><output aria-label={`${name(team)} 점수`}>{s?s[side]:'·'}</output><button className="primary" aria-label={`${name(team)} 1점 더하기`} onClick={()=>bump(m,side,1)}>+</button></div>;})}
     {!s&&<button className="tools-draw" onClick={()=>bump(m,0,0)}>0 : 0으로 기록</button>}
    </div>;})}</section>)}</div>
   <table className="sports-medals tools-table" ref={tableRef} tabIndex={-1}><caption>순위표 · 승 3점, 무 1점</caption><thead><tr><th scope="col">순위</th><th scope="col">팀</th><th scope="col">경기</th><th scope="col">승</th><th scope="col">무</th><th scope="col">패</th><th scope="col">득실</th><th scope="col">승점</th></tr></thead>
@@ -96,6 +97,7 @@ function Race(){
  const finish=(lane:number)=>{const at=clock.read(),next=times.map((t,i)=>i===lane?at:t);setTimes(next);setAnnounce(`${lane+1}팀 도착 ${formatClock(at)}`);sfxPop();if(next.slice(0,lanes).every(t=>t!==null)){setRunning(false);sfxWhistle();}};
  // 달리는 중에 '처음으로'를 누르면, 시계가 멈추며 쌓는 마지막 몇 ms까지 지워지도록 멈춘 다음(effect)에 0으로 돌린다.
  const reset=()=>{setRunning(false);setTimes(Array(8).fill(null));setAnnounce('');setResetTick(t=>t+1);};
+ const stopRef=useRef<HTMLButtonElement>(null);
  const busy=running||clock.ms>0||active.some(t=>t!==null);
  const changeLanes=(n:number)=>{if(busy)setPendingLanes(n);else setLanes(n);};
  return <>
@@ -105,12 +107,12 @@ function Race(){
   <div className="sports-timer"><strong aria-live="off">{formatClock(clock.ms)}</strong><div className="flagship-row">
    {/* 달리는 중에는 출발 단추 대신 '달리는 중' 표시만 둔다(눌러도 되는 단추처럼 보이지 않게). */}
    {running?<span className="tools-race-state" role="status">🏃 달리는 중</span>
-    :<button className="primary tools-go tools-start" disabled={clock.ms>0&&active.every(t=>t!==null)} onClick={()=>{unlockAudio();sfxWhistle();setRunning(true);}}>{clock.ms?'▶ 이어서 출발':'🏁 출발!'}</button>}
-   <button className="tools-go" disabled={!running} onClick={()=>setRunning(false)}>멈춤</button><button className="tools-go" disabled={running||!clock.ms} onClick={reset}>처음으로</button></div></div>
+    :<button className="primary tools-go tools-start" disabled={clock.ms>0&&active.every(t=>t!==null)} onClick={()=>{unlockAudio();sfxWhistle();setRunning(true);stopRef.current?.focus({preventScroll:true});}}>{clock.ms?'▶ 이어서 출발':'🏁 출발!'}</button>}
+   <button ref={stopRef} className="tools-go" {...softDisabled(!running,()=>setRunning(false))}>멈춤</button><button className="tools-go" {...softDisabled(running||!clock.ms,reset)}>처음으로</button></div></div>
   <div className="tools-lanes" data-many={lanes>4?'yes':'no'} data-busy={busy?'yes':'no'}>{range(0,lanes-1).map(lane=><div key={lane} className="tools-lane" data-done={active[lane]!==null?'yes':'no'}><strong>{lane+1}팀</strong>
    <output>{active[lane]===null?(running?'달리는 중':'대기'):`${formatClock(active[lane]!)} · ${rank(lane)}위`}</output>
-   <button className="primary tools-arrive" disabled={!running||active[lane]!==null} onClick={()=>finish(lane)} aria-label={`${lane+1}팀 도착`}>도착!</button>
-   <button className="tools-cancel" disabled={active[lane]===null} onClick={()=>{setTimes(times.map((t,i)=>i===lane?null:t));setAnnounce(`${lane+1}팀 도착 취소`);}} aria-label={`${lane+1}팀 도착 취소`}>취소</button></div>)}</div>
+   <button className="primary tools-arrive" {...softDisabled(!running||active[lane]!==null,()=>finish(lane))} aria-label={`${lane+1}팀 도착`}>도착!</button>
+   <button className="tools-cancel" {...softDisabled(active[lane]===null,()=>{setTimes(times.map((t,i)=>i===lane?null:t));setAnnounce(`${lane+1}팀 도착 취소`);})} aria-label={`${lane+1}팀 도착 취소`}>취소</button></div>)}</div>
   <p className="sports-sr" role="status">{announce}</p>
   <ExportMenu disabled={!order.length} table={():ExportTable=>({title:'레이스 기록',fileBase:'레이스기록',meta:[['팀 수',`${lanes}팀`],['저장한 때',today()]],headers:['순위','팀','기록'],rows:range(0,lanes-1).map(lane=>({lane,r:rank(lane)})).sort((a,b)=>(a.r??99)-(b.r??99)).map(({lane,r})=>[r??'-',`${lane+1}팀`,active[lane]===null?'도착 전':formatClock(active[lane]!)])})}/>
   <p className="sports-muted">출발 신호와 함께 시계가 가요. 팀이 들어올 때마다 그 팀의 도착을 눌러요. 잘못 눌렀으면 취소하고 다시 눌러요.</p>
@@ -135,7 +137,7 @@ function LadderTool(){
  return <>
   <div className="tools-bar"><NumberSelect label="줄 수" value={columns} min={2} max={8} unit="줄" onChange={n=>{setColumns(n);fresh(n);}}/>
    <label className="tools-text">아래 결과 (쉼표로 구분)<input value={text} maxLength={80} onChange={e=>setText(e.target.value)} placeholder="술래, 심판, 기록"/></label>
-   <button onClick={()=>fresh()}>새 사다리</button><button disabled={picked.length===columns} onClick={()=>{setPicked(range(0,columns-1));setCurrent(null);}}>모두 열기</button></div>
+   <button onClick={()=>fresh()}>새 사다리</button><button {...softDisabled(picked.length===columns,()=>{setPicked(range(0,columns-1));setCurrent(null);})}>모두 열기</button></div>
   <div className="tools-ladder" style={{maxWidth:width}}>
    <div className="tools-ladder-row" style={{gridTemplateColumns:`repeat(${columns},1fr)`}}>{range(0,columns-1).map(c=><button key={c} className={current===c?'primary':undefined} aria-pressed={picked.includes(c)} onClick={()=>pick(c)}>{c+1}번</button>)}</div>
    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={shown?'사다리. 번호를 누르면 길이 표시돼요.':'가로줄이 가려진 사다리. 번호를 누르면 가로줄이 나타나요.'}>
@@ -157,11 +159,11 @@ function Draw(){
  useEffect(()=>{if(drawn.length)writeStorage(DRAW_KEY,JSON.stringify({total,drawn}),'session');else removeStorage(DRAW_KEY,'session');},[total,drawn]);
  const last=drawn.at(-1),left=total-drawn.length;
  return <>
-  <div className="tools-bar"><NumberSelect label="우리 반 인원" value={total} min={2} max={40} unit="명" onChange={n=>{if(drawn.length)setPending(n);else setTotal(n);}}/><button disabled={!drawn.length} onClick={()=>setDrawn([])}>처음부터 다시</button></div>
+  <div className="tools-bar"><NumberSelect label="우리 반 인원" value={total} min={2} max={40} unit="명" onChange={n=>{if(drawn.length)setPending(n);else setTotal(n);}}/><button {...softDisabled(!drawn.length,()=>setDrawn([]))}>처음부터 다시</button></div>
   {resumed&&<Resume message={`뽑던 순서가 남아 있어요. ${total}명 가운데 ${drawn.length}명을 뽑았어요.`} onKeep={()=>setResumed(false)} onFresh={()=>{setDrawn([]);setResumed(false);}}/>}
   {pending!==null&&<Confirm message={`인원을 바꾸면 뽑은 순서 ${drawn.length}개가 지워져요. ${pending}명으로 바꿀까요?`} yes="지우고 바꾸기" onNo={()=>setPending(null)} onYes={()=>{setTotal(pending);setDrawn([]);setPending(null);}}/>}
   <div className="tools-big" aria-live="polite"><strong key={last}>{last??'?'}</strong><span>{last?`${last}번 친구 차례예요`:'뽑기를 눌러요'}</span></div>
-  <div className="flagship-row tools-center"><button className="primary tools-go" disabled={!left} onClick={()=>{unlockAudio();const n=drawNumber(total,drawn);if(n!==null){sfxPop();setDrawn([...drawn,n]);}}}>{left?`번호 뽑기 (${left}명 남음)`:'모두 뽑았어요'}</button></div>
+  <div className="flagship-row tools-center"><button className="primary tools-go" {...softDisabled(!left,()=>{unlockAudio();const n=drawNumber(total,drawn);if(n!==null){sfxPop();setDrawn([...drawn,n]);}})}>{left?`번호 뽑기 (${left}명 남음)`:'모두 뽑았어요'}</button></div>
   {drawn.length>0&&<p className="tools-drawn"><span className="sports-muted">뽑힌 순서</span> {drawn.join(' · ')}</p>}
   <ExportMenu disabled={!drawn.length} table={():ExportTable=>({title:'번호 뽑기 순서',fileBase:'뽑기순서',meta:[['우리 반 인원',`${total}명`],['뽑은 수',`${drawn.length}명`],['저장한 때',today()]],headers:['차례','번호'],rows:drawn.map((n,i)=>[i+1,`${n}번`])})}/>
   <p className="sports-muted">출석 번호만 써요. 한 번 뽑힌 번호는 다시 나오지 않아서 모두에게 차례가 돌아가요.</p>
@@ -243,7 +245,7 @@ function Dice(){
   <div className="tools-bar"><div className="sports-filters" role="group" aria-label="주사위 수">{[1,2].map(n=><button key={n} aria-pressed={count===n} onClick={()=>{setCount(n);setFaces([]);}}>{n}개</button>)}</div></div>
   <div className="tools-big tools-dice" data-rolling={rolling?'yes':'no'}><strong aria-hidden="true">{faces.length?faces.map(f=>DICE_FACE[f-1]).join(' '):DICE_FACE.slice(0,count).map(()=>'🎲').join(' ')}</strong>
    <span role="status">{rolling?'굴리는 중':faces.length?(count===1?`${numberSubject(sum)} 나왔어요`:`${faces.join(' + ')} = ${sum}`):'굴리기를 눌러요'}</span></div>
-  <div className="flagship-row tools-center"><button className="primary tools-go" disabled={rolling} onClick={()=>{unlockAudio();setFaces(rollDice(count));setRolling(true);}}>주사위 굴리기</button></div>
+  <div className="flagship-row tools-center"><button className="primary tools-go" {...softDisabled(rolling,()=>{unlockAudio();setFaces(rollDice(count));setRolling(true);})}>주사위 굴리기</button></div>
  </>;
 }
 
@@ -291,13 +293,13 @@ function RopeRelay(){
      <button type="button" className="primary" onClick={()=>{sfxPop();act(completeTurn(state,g),t.turn+1>=state.members?`${g+1}모둠 모두 성공!`:`${g+1}모둠 교대. ${t.turn+2}번째 도전.`);}} data-rope-complete>✅ 목표 성공 · 교대</button>
      <button type="button" onClick={()=>setStopping(g)} data-rope-stop>⏸ 멈춤</button>
     </div>)}
-   {!fin&&!focus&&<div className="rope-adjust"><button type="button" aria-label={`${g+1}모둠 목표 줄이기`} disabled={t.target<=1} onClick={()=>act(setGroupTarget(state,g,t.target-1),`${g+1}모둠 목표 ${t.target-1}회`)}>−</button><span>모둠 목표</span><button type="button" aria-label={`${g+1}모둠 목표 늘리기`} onClick={()=>act(setGroupTarget(state,g,t.target+1),`${g+1}모둠 목표 ${t.target+1}회`)}>+</button></div>}
+   {!fin&&!focus&&<div className="rope-adjust"><button type="button" aria-label={`${g+1}모둠 목표 줄이기`} {...softDisabled(t.target<=1,()=>act(setGroupTarget(state,g,t.target-1),`${g+1}모둠 목표 ${t.target-1}회`))}>−</button><span>모둠 목표</span><button type="button" aria-label={`${g+1}모둠 목표 늘리기`} onClick={()=>act(setGroupTarget(state,g,t.target+1),`${g+1}모둠 목표 ${t.target+1}회`)}>+</button></div>}
   </section>;})}</div>
   <p className="sports-sr" role="status">{announce}</p>
   <div className="flagship-row">
-   <button type="button" className="tools-go" disabled={!last} onClick={()=>{if(last){setState(last);setLast(null);setAnnounce('방금 누른 것을 되돌렸어요.');}}} data-rope-undo>↩ 되돌리기</button>
+   <button type="button" className="tools-go" {...softDisabled(!last,()=>{if(last){setState(last);setLast(null);setAnnounce('방금 누른 것을 되돌렸어요.');}})} data-rope-undo>↩ 되돌리기</button>
    <button type="button" className="tools-go" onClick={print} data-rope-print>🖨 종이 표시판 인쇄</button>
-   <button type="button" className="tools-go" disabled={!started(state)} onClick={fresh} data-rope-reset>수업 마침 · 지우기</button>
+   <button type="button" className="tools-go" {...softDisabled(!started(state),fresh)} data-rope-reset>수업 마침 · 지우기</button>
   </div>
   <p className="sports-muted">모둠이 서로 세고, 멈추면 몇 회까지 했는지 말해요. 선생님은 그 횟수만 누르면 TV에 남은 횟수가 떠요. TV가 멈추면 인쇄한 종이 표시판으로 이어 가요. 학생 이름은 받지 않아요.</p>
   <section className="rope-print" aria-hidden="true">
@@ -346,7 +348,7 @@ function RoleSwap(){
    <strong>{g+1}모둠</strong><p className="swap-role">{SWAP_ROLE_TEXT[role].emoji} {role}</p><small>{SWAP_ROLE_TEXT[role].hint}</small>{state.challenged.includes(g)&&<span className="swap-did">도전 ✓</span>}
   </section>;})}</div>
   <p className="sports-sr" role="status">{announce}</p>
-  <div className="flagship-row"><button type="button" className="tools-go" disabled={state.swaps===0} onClick={()=>configure(newSwapState(state.groups,state.active,state.seconds))} data-swap-reset>처음으로</button></div>
+  <div className="flagship-row"><button type="button" className="tools-go" {...softDisabled(state.swaps===0,()=>configure(newSwapState(state.groups,state.active,state.seconds)))} data-swap-reset>처음으로</button></div>
   {!focus&&<p className="sports-muted">도전 구역과 안전 구역을 미리 나눠 두세요. 학생은 이동할 때 화면 대신 신호 소리를 듣고, 혼잡하면 바로 일시정지해요. 점수는 반 전체 교대 횟수만 세요.</p>}
  </>;
 }
