@@ -1,4 +1,5 @@
 // 2022 개정 초등 체육과 교육과정 연계 NEIS 세특(세부능력 및 특기사항) 자동 생성 엔진
+import { anyoneScored, rankGroups } from '../domain/ranking';
 import type { RoomGroup, GameRoom } from '../domain/types';
 
 export type GradeGroupKey = '1~2학년' | '3~4학년군' | '5~6학년군';
@@ -9,6 +10,8 @@ export interface NeisCommentResult {
   groupId: string;
   groupName: string;
   rank: number;
+  /** 화면과 글에 쓰는 등수. 점수를 얻은 모둠이 없으면 등수를 매기지 않는다. */
+  rankLabel: string;
   score: number;
   missionsCount: number;
   isDefused: boolean;
@@ -319,11 +322,13 @@ export function generateNeisGroupComments(
   gameRoom: GameRoom | null,
   options: NeisGeneratorOptions
 ): NeisCommentResult[] {
-  const sorted = [...groups].sort((a, b) => (b.score || 0) - (a.score || 0));
+  const ranked = rankGroups(groups);
+  const sorted = ranked.map(item => item.group);
+  const scored = anyoneScored(groups);
   const activityName = options.customActivityName || gameRoom?.name || '신체활동 미션 챌린지';
 
   return sorted.map((group, index) => {
-    const rank = index + 1;
+    const rank = ranked[index].rank;
     const score = Number.isFinite(group.score) ? group.score : 0;
     const missionsCount = Array.isArray(group.completed_missions)
       ? new Set(group.completed_missions.filter(id => typeof id === 'string')).size
@@ -350,6 +355,7 @@ export function generateNeisGroupComments(
       groupId: group.id,
       groupName: group.group_name,
       rank,
+      rankLabel: scored ? `${rank}위` : '함께했어요',
       score,
       missionsCount,
       isDefused,

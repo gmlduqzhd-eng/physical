@@ -33,6 +33,14 @@ export const localDate=(now=new Date())=>`${now.getFullYear()}-${String(now.getM
 /** 도장을 하나 더한다. 지도가 다 찼으면 그대로 돌려준다. */
 export const addStamp=(stamps:readonly JourneyStamp[],kind:JourneyKind,date=localDate()):JourneyStamp[]=>stamps.length>=JOURNEY_TOTAL?[...stamps]:[...stamps,{kind,date}];
 export const undoStamp=(stamps:readonly JourneyStamp[]):JourneyStamp[]=>stamps.slice(0,-1);
+export const sameStamps=(a:readonly JourneyStamp[],b:readonly JourneyStamp[])=>a.length===b.length&&a.every((s,i)=>s.kind===b[i].kind&&s.date===b[i].date);
+/**
+ * '모두 지우기'를 되돌린다. 지운 뒤 다른 탭에서 새로 찍은 도장은 지우지 않고 뒤에 잇는다.
+ * 합치면 지도 칸을 넘치는 때에는 새 도장이 사라지므로 되돌리지 않고 null.
+ */
+export function restoreStamps(wiped:readonly JourneyStamp[],since:readonly JourneyStamp[]):JourneyStamp[]|null{
+ return wiped.length+since.length>JOURNEY_TOTAL?null:[...wiped,...since];
+}
 
 export interface JourneyProgress {total:number;arrived:number;sailingTo:number|null;stepsToNext:number;finished:boolean;justArrived:JourneyIsland|null}
 /** arrived: 도착한 섬 수. sailingTo: 지금 향하는 섬 번호(다 건넜으면 null). justArrived: 마지막 도장으로 막 도착한 섬. */

@@ -4,7 +4,7 @@ import {countActivityPlay} from './activityStats';
 import {EMPTY_PROGRESS,addPlay,keepTotal,mergeProgress,parseProgress,reasonsOf,setReasons,setVote,type ClassProgress,type ReasonId,type Vote} from '../domain/classProgress';
 
 /**
- * 이 기기에만 남는 우리 반 반응·원정 지도 기록. 저장이 막힌 브라우저에서도 화면은 그대로 쓸 수 있다.
+ * 이 기기에만 남는 우리 반 반응·활동 발자국 기록. 저장이 막힌 브라우저에서도 화면은 그대로 쓸 수 있다.
  * 키 이름은 그대로 두고, 안의 version(2: 반응 이유 추가)으로 예전 기록을 읽어 옮긴다.
  */
 export const CLASS_PROGRESS_KEY='physical_class_progress_v1';
@@ -58,7 +58,7 @@ function write(next:ClassProgress){
  try{window.localStorage.setItem(storageKey(),JSON.stringify(next));saveFailed=false;clearedAt=0;removedReasons.clear();}catch{saveFailed=true;/* 저장소가 막혀도 이번 화면에서는 쓴다 */}
  try{window.dispatchEvent(new Event(EVENT));}catch{/* 서버 렌더링 등 */}
 }
-/** 판 기록. play(판 id)를 주지 않으면, 화면의 반응 칸이 잡아 둔 판 id를 쓴다. */
+/** 판 기록. play(판 id)를 주지 않으면, 화면의 반응 칸이 잡아 둔 판 id를 쓴다. 종목 교실 기록('sport:…')은 활동 번호 모양이 아니라서 익명 횟수로 보내지 않는다(activityStats가 거른다). */
 export function recordPlay(id:string,at=Date.now(),play?:string){write(addPlay(readProgress(),id,at,play??openPlays.get(id)));countActivityPlay(id);}
 export function recordVote(id:string,vote:Vote,at=Date.now(),play?:string){write(setVote(readProgress(),id,vote,at,play));}
 /** 한 판의 반응 이유와 한 줄 메모(고르지 않아도 된다). */

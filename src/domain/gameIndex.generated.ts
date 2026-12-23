@@ -365,7 +365,7 @@ export const GAME_INDEX: readonly (readonly [type: string, name: string])[] = [
   ["exp-tablet-11", "몸으로 그리는 항로"],
   ["exp-tablet-12", "로봇 공장 생산라인"],
   ["exp-tablet-13", "파도 팔 이어 주기"],
-  ["exp-tablet-14", "몸으로 글자 만들기"],
+  ["exp-tablet-14", "모둠 낱말 만들기"],
   ["exp-tablet-15", "분수 팔 옆걸음"],
   ["exp-tablet-16", "넷이 드는 투명 상자"],
   ["exp-tablet-17", "스텝으로 쓰는 이름"],

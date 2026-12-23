@@ -86,7 +86,7 @@ export const PREVIOUS_GAME_NAMES:Readonly<Record<string,string>>={
  "exp-phone-42": "시간 늘리기 액션배우",
  "exp-phone-45": "신체 동작 암호 3·4·5",
  "exp-tablet-13": "높낮이 파도 행진",
- "exp-tablet-14": "신체 문자 송신소",
+ "exp-tablet-14": "몸으로 글자 만들기",
  "exp-tablet-15": "움직이는 분수대",
  "exp-tablet-16": "보이지 않는 상자 이사단",
  "breath-pacer-478": "내 속도 호흡 쉼터",

@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {dismissPrompt,keepThisDevice,useSyncPrompt} from '../../application/cloudAutoSync';
 import {applyBackup,loadFromAccount} from '../../application/classCloudStore';
+import {lostClasses} from '../../application/classBackupStore';
 import {backupSummary} from '../../domain/classBackup';
 import './ClassSwitcher.css';
 
@@ -15,7 +16,7 @@ export function CloudSyncPrompt(){
  const takeAccount=async()=>{
   setBusy(true);const r=await loadFromAccount();
   if(r.status==='found'){
-   if(!preview){setPreview(backupSummary(r.parsed));setBusy(false);return;}
+   if(!preview){const lost=lostClasses(r.parsed);setPreview(backupSummary(r.parsed)+(lost.length?` — 여기에 없는 반(${lost.map(c=>c.name).join(', ')})은 이 기기에서 지워져요.`:''));setBusy(false);return;}
    setNote(applyBackup(r.parsed)?'계정의 기록을 이 기기로 가져왔어요.':'이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.');
    dismissPrompt();
   }else setNote('지금은 계정에서 가져올 수 없어요. 잠시 뒤 다시 해 보세요.');

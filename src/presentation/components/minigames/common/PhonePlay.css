@@ -23,7 +23,18 @@
 .phone-class .pc-sequence{list-style:none!important;padding:0!important;margin:0 0 clamp(8px,1.6vh,18px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;counter-reset:seq}.phone-class .pc-sequence li{counter-increment:seq;margin:0;padding:8px 16px;border-radius:999px;background:var(--forest-paper,#fff);color:var(--forest-ink,#303d35);border:2px solid #b9c4b1;font-size:clamp(16px,2.2vw,28px);font-weight:750}.phone-class .pc-sequence li::before{content:counter(seq) ". "}.phone-class .pc-sequence li[data-now]{background:var(--forest-accent,#566d4d);color:var(--forest-on,#fff);border-color:var(--forest-accent,#566d4d);transform:scale(1.08)}
 .phone-class .pc-plan{font-size:clamp(20px,2.8vw,36px);font-weight:800;margin:0 0 clamp(8px,1.6vh,18px)}
 .phone-class .pc-number{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,28px);margin:0}.phone-class .pc-number strong{font-size:clamp(80px,16vw,220px);line-height:1}.phone-class .pc-number span{font-size:clamp(36px,6vw,90px);letter-spacing:.05em}
-.phone-class .pc-ladder{list-style:none!important;padding:0!important;margin:0 auto clamp(8px,1.6vh,18px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.phone-class .pc-ladder li{margin:0;padding:10px 16px;border-radius:16px;background:var(--forest-paper,#fff);color:var(--forest-ink,#303d35);border:2px solid #b9c4b1;display:grid;font-size:clamp(14px,1.8vw,22px);font-weight:650}.phone-class .pc-ladder li b{font-size:clamp(20px,2.8vw,36px)}.phone-class .pc-ladder li+li::before{content:'⬆ 이기면';font-size:.8em;opacity:.8}
+/* 진화 산책 사다리: 단계마다 자세 그림·이름·자세 글. 신호 칸을 줄여도(--pc-fit) 글씨는 14px보다 작아지지 않는다. */
+.phone-play .pc-ladder{list-style:none;padding:0;margin:0 auto clamp(8px,1.6vh,18px);width:min(100%,1720px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1.2vh,16px)}
+.phone-play .pc-ladder li{margin:0;padding:clamp(4px,1vh,14px) 8px;border-radius:16px;background:var(--forest-paper,#fff);color:var(--forest-ink,#303d35);border:2px solid var(--forest-line,#b9c4b1);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;line-height:1.3;word-break:keep-all;font-size:max(calc(14px/var(--pc-fit,1)),min(2.7vh,2vw));font-weight:700}
+.phone-play .pc-ladder b{font-size:max(calc(18px/var(--pc-fit,1)),min(4.4vh,3vw));font-weight:850}
+.phone-play .pc-ladder em{font-style:normal;font-weight:850;margin-top:4px;padding:2px 12px;border-radius:999px;background:var(--forest-accent,#566d4d);color:var(--forest-on,#fff)}
+.phone-play .pc-ladder li[data-now]{border-color:var(--forest-accent,#566d4d);box-shadow:0 0 0 4px var(--forest-accent,#566d4d)}
+.phone-play .pc-ladder li::before{content:'처음';font-size:max(calc(14px/var(--pc-fit,1)),.8em);opacity:.8}
+.phone-play .pc-ladder li+li::before{content:'⬆ 이기면'}
+.phone-play .pc-ladder .pc-ladder-figure{margin:0}.phone-play .pc-ladder .move-figure{width:clamp(48px,14vh,170px)}
+@media(max-width:599px){.phone-play .pc-ladder .move-figure{width:clamp(44px,7vh,76px)}}
+@media(min-width:600px) and (max-height:620px){.phone-play .pc-ladder .move-figure{width:clamp(44px,10vh,64px)}}
+@media(min-width:600px){.phone-play .pc-ladder{grid-template-columns:repeat(4,minmax(0,1fr))}.phone-play .pc-ladder[data-steps="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px}.phone-play .pc-ladder[data-steps="3"]{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1320px}}
 .pc-bingo{margin:0 auto clamp(8px,1.6vh,18px);width:min(100%,900px)}.pc-bingo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.phone-play .pc-bingo-grid button{margin:0;min-height:clamp(64px,11vh,120px);font-size:clamp(15px,2vw,26px);border-width:2px}.phone-play .pc-bingo-grid button[data-now]{border-color:var(--forest-accent,#566d4d);border-width:4px}.phone-play .pc-bingo-grid button[aria-pressed=true]{background:var(--forest-tint,#e9efe3);text-decoration:line-through}
 .phone-play .pc-bingo-grid button:focus-visible{outline:4px solid #f59e0b;outline-offset:2px}.pc-bingo-win{font-size:clamp(30px,6vw,80px);font-weight:900;margin:8px 0 0;animation:pc-pop .6s ease-out}
 @keyframes pc-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
@@ -38,7 +49,8 @@
 .phone-class[data-board] .pc-cue,.phone-class[data-board] .pc-cue[data-length]{font-size:clamp(22px,min(4.4vw,6vh),64px);line-height:1.2;margin:clamp(4px,1vh,12px) 0}
 .phone-class[data-board] .pc-rule,.phone-class[data-board] .pc-hint{font-size:clamp(14px,2vh,24px);margin:0 0 clamp(4px,.8vh,10px)}
 .phone-class[data-board] .pc-number strong{font-size:clamp(48px,12vh,150px)}.phone-class[data-board] .pc-number span{font-size:clamp(26px,6vh,80px)}
-.phone-class[data-board] .pc-ladder{gap:6px;margin-bottom:clamp(4px,.8vh,10px)}.phone-class[data-board] .pc-ladder li{padding:4px 10px;font-size:clamp(12px,1.6vh,18px)}.phone-class[data-board] .pc-ladder li b{font-size:clamp(15px,2.4vh,28px)}
+.phone-class[data-phone-class=phone-play-104] :is(.pc-task,.pc-rule,.pc-hint){font-size:max(calc(14px/var(--pc-fit,1)),2vh)}
+.phone-class[data-board] .pc-ladder{margin-bottom:clamp(4px,.8vh,10px)}
 .phone-class[data-board] .pc-bingo{margin-bottom:0}.phone-class[data-board] .pc-bingo-grid{gap:6px}.phone-play.phone-class[data-board] .pc-bingo-grid button{min-height:clamp(40px,7vh,84px);padding:4px 8px;font-size:clamp(13px,min(1.8vw,2.4vh),24px);line-height:1.3}
 .phone-class[data-board] .pc-bingo-win{font-size:clamp(22px,4.5vh,56px);margin:4px 0 0}
 .pc-bingo-progress{font-size:clamp(18px,3vh,36px);font-weight:850;margin:6px 0 0}
@@ -109,8 +121,8 @@ html[data-tv-mode="on"] .phone-class .pc-task{font-size:clamp(20px,3vw,40px)}
 /* 오늘 수업 막대(48px)가 있으면 반 전체 진행 화면을 그만큼 내린다: 화면 전체를 덮는(fixed) 화면이라 막대 밑으로 머리줄이 들어가지 않게. */
 body:has(.today-bar) .phone-play.phone-class{top:var(--today-bar-h,48px)}
 
-/* TV 모드의 시작 화면: 본문을 화면 폭 90%까지 넓히고 규칙·안내 글씨를 한 단계 키운다(교실 뒤에서도 읽히게). */
-html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class){width:min(90vw,1600px);margin-top:16px}
+/* TV 모드의 시작 화면(1600px 이상에서 하던 1.3배 확대(Readability.css)는 글씨를 따로 키우므로 끈다. 겹치면 화면 밖으로 나간다): 본문을 화면 폭 90%까지 넓히고 규칙·안내 글씨를 한 단계 키운다(교실 뒤에서도 읽히게). */
+html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class){width:min(90vw,1600px);margin-top:16px;zoom:1}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-title h1{font-size:clamp(32px,4vw,64px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-eyebrow{font-size:clamp(16px,1.6vw,24px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-rule-card li{font-size:clamp(24px,2.8vw,44px);padding:clamp(10px,1.4vh,18px) clamp(14px,1.6vw,24px)}
@@ -118,6 +130,16 @@ html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-st
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-start .pp-primary{min-height:clamp(64px,10vh,96px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) :is(.pp-start-note,.pp-setup-first,.pc-space-note){font-size:clamp(16px,1.6vw,24px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-badges span{font-size:clamp(15px,1.4vw,22px)}
+/* 기기 1대로 할 때도 TV 모드면 진화 사다리의 자세 글이 뒤에서 읽히게 칸을 넓힌다. */
+html[data-tv-mode="on"] .phone-play:not(.phone-class):has(>.pc-ladder){width:min(94vw,1600px)}
+html[data-tv-mode="on"] .phone-play:has(>.pc-ladder) .pp-signal>p{font-size:clamp(20px,3vh,34px)}
+/* 자세 그림은 사다리에 있으므로 큰 신호의 같은 그림은 접어, 신호와 사다리가 한 화면에 들어오게 한다. */
+.phone-play:has(>.pc-ladder) .pp-signal .pp-move-figure{display:none}
+.phone-play[data-focus]:has(>.pc-ladder) .pp-signal{min-height:0;padding-block:clamp(10px,2vh,24px)}.phone-play:has(>.pc-ladder) .pp-signal>p{margin:6px 0}
+.phone-play>.pc-ladder{margin-top:14px}
+/* 넓은 화면에서는 신호를 한두 줄로 눕히고 낮은 화면에서는 사다리를 납작하게 해, 자세 그림과 '지금 자세'가 스크롤 없이 보이게 한다. */
+@media(min-width:600px){.phone-play:not(.phone-class):has(>.pc-ladder){width:min(94vw,1600px)}.phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder) .pp-signal strong{font-size:clamp(28px,min(5vw,8.5vh),92px);line-height:1.15}}
+@media(min-width:600px) and (max-height:820px){.phone-play:not(.phone-class)>.pc-ladder{margin-top:8px}.phone-play:not(.phone-class)>.pc-ladder .move-figure{width:clamp(40px,9vh,84px)}.phone-play:not(.phone-class)[data-focus]:has(>.pc-ladder) .pp-signal{padding-block:8px}.phone-play:not(.phone-class):has(>.pc-ladder) .pp-signal>p{margin:2px 0}}
 /* 단계는 '1/3단계' 글자 하나로(번호 점·카운트다운 숫자와 섞이지 않게). */
 .phone-class .pc-step-count{margin:0;padding:6px 14px;border-radius:999px;border:2px solid #b9c4b1;background:var(--forest-paper,#fff);font-weight:900;font-size:clamp(18px,1.8vw,26px);white-space:nowrap}
 /* 시작 전 카운트다운: 큰 번호(과제 번호)와 헷갈리지 않게 줄어드는 원 안에 숫자, 아래 '초 뒤 시작'. */
@@ -204,6 +226,7 @@ html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-ba
  .phone-class .pc-sequence{margin:0}.phone-class .pc-sequence li{font-size:18px;padding:4px 12px}
  .phone-class .pc-move-figure{margin:0}.phone-class .pc-move-figure .move-figure{width:72px}.phone-class .pc-move-figure figcaption{display:none}
  .phone-class .pc-countdown-ring{width:110px}
- .phone-class .pc-ladder li{font-size:14px}.phone-play.phone-class[data-board] .pc-bingo-grid button{font-size:16px;min-height:44px}
+ .phone-play .pc-ladder li{padding:2px 6px;line-height:1.2}.phone-play .pc-ladder b{font-size:calc(16px/var(--pc-fit,1))}.phone-play .pc-ladder .move-figure{width:44px}
+ .phone-play.phone-class[data-board] .pc-bingo-grid button{font-size:16px;min-height:44px}
  .phone-class .pc-controls button{min-height:44px;font-size:18px;padding:4px 16px}
 }

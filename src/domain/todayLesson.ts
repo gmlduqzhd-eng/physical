@@ -72,7 +72,7 @@ const pick=<T,>(list:readonly T[],seed:number,salt:number):T|undefined=>{
 
 export const DEFAULT_REFLECTION='오늘 가장 즐거웠던 순간은 언제였나요? 친구에게 고마웠던 일을 하나 말해 볼까요?';
 
-/** 1~2학년은 짧은 놀이를 이어 한다. 본게임을 직접 고르면(여러 차시 계획 포함) 다른 학년처럼 본게임 하나를 길게 한다. */
+/** 1~2학년은 짧은 놀이를 이어 한다(여러 차시 계획도 같다). 본게임을 직접 고르면 다른 학년처럼 본게임 하나를 길게 한다. */
 export const isShortLesson=(settings:TodaySettings)=>settings.grade==='1~2학년'&&!(settings.mainId&&mainCandidates(settings.grade,settings.space).some(g=>g.id===settings.mainId));
 /** 진행 중인 수업이 짧은 놀이를 잇는 수업인지. */
 export const isShortRun=(run:TodayRun)=>run.plan.stages.some(s=>s.kind==='play');
@@ -143,6 +143,29 @@ export function parseTodaySettings(raw:unknown):TodaySettings{
  return {grade,space,minutes,teams,...(v.noGear===true?{noGear:true}:{})};
 }
 
+/**
+ * 여러 차시 계획의 한 차시를 '오늘 수업'으로 그대로 여는 주소. 계획을 짠 조건과 씨앗값을 모두 담아,
+ * 오늘 날짜나 이 기기에 저장한 설정(준비물 없는 놀이 등)과 상관없이 계획표와 똑같은 수업이 열린다.
+ */
+export interface PlannedLesson {no:number;settings:TodaySettings;seed:number}
+export const MAX_PLANNED_NO=8;
+/** 계획한 차시를 담는 주소 값 이름. 계획에서 벗어날 때 주소에서 함께 지운다. */
+export const PLANNED_KEYS=['main','lesson','seed','grade','space','minutes','teams','gear'] as const;
+export function plannedLessonPath({no,settings,seed}:PlannedLesson):string{
+ const {grade,space,minutes,teams,mainId,noGear}=settings;
+ return `/today?${new URLSearchParams({...(mainId?{main:mainId}:{}),lesson:String(no),seed:String(seed),grade,space,minutes:String(minutes),teams:String(teams),...(noGear?{gear:'none'}:{})}).toString()}`;
+}
+/** 주소의 값을 믿지 않고 하나씩 확인한다. 하나라도 이상하면 계획한 차시로 보지 않는다(null). */
+export function parsePlannedLesson(q:URLSearchParams):PlannedLesson|null{
+ const no=Number(q.get('lesson')),rawSeed=q.get('seed')??'',gear=q.get('gear'),main=q.get('main')??undefined;
+ if(!Number.isInteger(no)||no<1||no>MAX_PLANNED_NO||!/^\d{1,9}$/.test(rawSeed)||(gear!==null&&gear!=='none'))return null;
+ const raw={grade:q.get('grade'),space:q.get('space'),minutes:Number(q.get('minutes')),teams:Number(q.get('teams'))},s=parseTodaySettings(raw);
+ if(s.grade!==raw.grade||s.space!==raw.space||s.minutes!==raw.minutes||s.teams!==raw.teams)return null;
+ // 본게임이 없는 차시는 짧은 놀이를 잇는 1~2학년 수업뿐이다.
+ if(main===undefined?s.grade!=='1~2학년':!mainCandidates(s.grade,s.space).some(g=>g.id===main))return null;
+ return {no,seed:Number(rawSeed),settings:{...s,...(main?{mainId:main}:{}),...(gear?{noGear:true}:{})}};
+}
+
 /** 단계 하나의 결과: 다 했어요 / 건너뛰었어요. 걸린 시간(초)을 함께 남긴다. */
 export interface TodayStageResult {status:'done'|'skipped';seconds:number}
 /**
@@ -152,7 +175,8 @@ export interface TodayStageResult {status:'done'|'skipped';seconds:number}
  * extraPlays: 끝 화면에서 extraMains마다 반응을 붙일 판 id(extraMains와 같은 순서·같은 길이).
  */
 export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageStartedAt:number;results:TodayStageResult[];finishedAt?:number;recordsSince?:number;stagePlays?:string[];extraMains?:string[];extraPlays?:string[];
- /** 비가 와서 교실로 바꾼 수업이면 원래 본게임 id(끝 화면에 '교실로 바꿨어요'를 적는다). */ rainFrom?:string}
+ /** 비가 와서 교실로 바꾼 수업이면 원래 본게임 id(끝 화면에 '교실로 바꿨어요'를 적는다). */ rainFrom?:string;
+ /** 여러 차시 계획에서 연 수업이면 어느 반의 어느 차시인지. 반마다 같은 차시의 주소가 닮아서 이것으로 구분한다. */ planKey?:string}
 /** 이 수업의 판·반응을 찾는 시작 시각. */
 export const recordsSince=(run:TodayRun)=>run.recordsSince??run.startedAt;
 
@@ -255,6 +279,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(r.extraMains!==undefined&&(!Array.isArray(r.extraMains)||r.extraMains.length>MAX_EXTRA_MAINS||!r.extraMains.every(isMainId)||new Set(r.extraMains).size!==r.extraMains.length))return null;
  if(r.extraPlays!==undefined&&(!Array.isArray(r.extraPlays)||r.extraPlays.length!==(r.extraMains?.length??0)||!r.extraPlays.every(x=>typeof x==='string'&&x.length>0&&x.length<=64)))return null;
  if(r.rainFrom!==undefined&&!isMainId(r.rainFrom))return null;
+ if(r.planKey!==undefined&&(typeof r.planKey!=='string'||r.planKey.length>300))return null;
  if((r.index===p.stages.length)!==(r.finishedAt!==undefined))return null;
  const st=p.settings as Partial<TodaySettings>;
  if(!TODAY_GRADES.some(g=>g.id===st.grade)||!TODAY_SPACES.includes(st.space as FitSpace)||!(TODAY_MINUTES as readonly number[]).includes(st.minutes as number))return null;

@@ -17,7 +17,7 @@ function NoteBox({note,className}:{note:ActivityNote;className:string}){
  </aside>;
 }
 
-/** 메모 쓰기(활동 카드의 '자세히' 안). 이 기기에만 남는다. */
+/** 메모 쓰기(활동 카드의 '자세히' 안). 이 기기에만 남는다(보관 파일에는 함께 담긴다). */
 export function ActivityNoteEditor({id,name}:{id:string;name:string}){
  const {note,save}=useActivityNote(id);
  const [caution,setCaution]=useState(note?.caution??''),[tip,setTip]=useState(note?.tip??'');
@@ -27,7 +27,7 @@ export function ActivityNoteEditor({id,name}:{id:string;name:string}){
   <summary>📝 선생님 메모{note?' (있음)':''}</summary>
   <label>유의할 점<textarea value={caution} maxLength={NOTE_MAX} rows={2} onChange={e=>{setCaution(e.target.value);setStatus('');}} aria-label={`${name} 유의할 점`} placeholder="예: 반환점 콘을 벽에서 두 걸음 떨어뜨려요"/></label>
   <label>다음에 바꿔 볼 점<textarea value={tip} maxLength={NOTE_MAX} rows={2} onChange={e=>{setTip(e.target.value);setStatus('');}} aria-label={`${name} 다음에 바꿔 볼 점`} placeholder="예: 3학년은 신호를 두 가지로 줄이니 잘했어요"/></label>
-  <p className="activity-note-hint">이 기기에만 남아요. 다음에 이 활동을 열면 준비 화면과 수업 화면에 보여요. 학생 이름은 적지 마세요.</p>
+  <p className="activity-note-hint">이 기기에만 남고 서버로 보내지 않아요. ‘기록 파일로 보관’을 누르면 그 파일에 함께 담겨요. 다음에 이 활동을 열면 준비 화면과 수업 화면에 보여요. 학생 이름은 적지 마세요.</p>
   <div className="activity-note-actions"><button type="button" className="primary" disabled={!changed} onClick={()=>{save(caution,tip);setStatus(caution.trim()||tip.trim()?'저장했어요.':'메모를 지웠어요.');}}>저장</button>
    {note&&<button type="button" onClick={()=>{save('','');setCaution('');setTip('');setStatus('메모를 지웠어요.');}}>메모 지우기</button>}
    <span role="status">{status}</span></div>

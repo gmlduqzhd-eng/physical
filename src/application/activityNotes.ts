@@ -1,9 +1,11 @@
 import {useCallback,useEffect,useState} from 'react';
 import {readJsonStorage,writeStorage,isRecord} from './browserStorage';
+import {watchStorage} from './storageSync';
 import {mergedTargetId} from '../domain/homeCatalog';
 
 /**
  * 선생님 메모: 활동마다 '유의할 점'과 '다음에 바꿔 볼 점'을 이 기기에만 적어 둔다(서버로 보내지 않는다).
+ * 선생님이 '기록 파일로 보관'을 누르면 그 파일에는 함께 담긴다. 계정 보관에는 올리지 않는다.
  * 다음에 그 활동을 열면(활동 준비 화면·수업 화면) 보여 주고, 수업 화면을 인쇄할 때도 함께 나온다.
  * 학생 이름 같은 개인정보는 적지 않도록 칸 아래에 안내한다.
  */
@@ -40,9 +42,9 @@ export function useActivityNote(id:string){
  const [note,setNote]=useState<ActivityNote|undefined>(()=>readNote(id));
  useEffect(()=>{
   const on=()=>setNote(readNote(id));on();
-  const onStorage=(e:StorageEvent)=>{if(e.key===NOTES_KEY)on();};
-  window.addEventListener(EVENT,on);window.addEventListener('storage',onStorage);window.addEventListener('physical-device-cleared',on);
-  return()=>{window.removeEventListener(EVENT,on);window.removeEventListener('storage',onStorage);window.removeEventListener('physical-device-cleared',on);};
+  const off=watchStorage(NOTES_KEY,on);
+  window.addEventListener(EVENT,on);
+  return()=>{off();window.removeEventListener(EVENT,on);};
  },[id]);
  const save=useCallback((caution:string,tip:string)=>{
   writeStorage(NOTES_KEY,JSON.stringify(withNote(readNotes(),id,caution,tip)));

@@ -25,7 +25,7 @@ const BY_ID=new Map<string,ActivityGroup>(ACTIVITY_GROUPS.map(g=>[g.id,g]));
 const RULES:[RegExp,ActivityGroupId][]=[
  [/대표 협동 원정/,'expedition'],
  [/안전/,'safety'],
- [/정리·이완|유연성|감정/,'calm'],
+ [/정리·이완|유연성/,'calm'],
  [/리듬·표현|표현|무용|안무|탈춤|원무|뮤지컬|치어리딩|플래시몹|모방|움직임 공간 요소|움직임 요소 결합|에어로빅|줄넘기/,'rhythm'],
  [/반응·민첩|민속놀이/,'reaction'],
  [/균형·협응|평형성/,'balance'],
@@ -37,6 +37,10 @@ const RULES:[RegExp,ActivityGroupId][]=[
  [/협력·소통/,'team'],
  [/이동·공간|이동 움직임|공간 만들기|전신 활동/,'moving'],
 ];
+/** 분류 낱말만으로는 틀리는 활동은 묶음을 직접 정해 둔다: 풍선 순찰은 공·도구, 모둠이 건너는 징검다리는 협력, 숨 고르기는 정리·이완. */
+const PINNED:Readonly<Record<string,ActivityGroupId>>={'exp-phone-35':'ball','exp-tablet-34':'team','breath-pacer-478':'calm'};
+/** 설명 속 '성공: …'·'공간'·'공동'·'공장'·'공격'의 '공'은 진짜 공이 아니라서 빼고 읽는다. */
+const NOT_BALL=/성공|공간|공동|공장|공격/g;
 /** '몸으로 참여하는 원정 활동'·'움직임 연결과 표현'처럼 넓은 분류는 활동 이름과 설명으로 나눈다. */
 const WORD_RULES:[RegExp,ActivityGroupId][]=[
  [/공|패스|드리블|표적|콩주머니|라켓|배구|축구|셔틀|스카프/,'ball'],
@@ -44,9 +48,10 @@ const WORD_RULES:[RegExp,ActivityGroupId][]=[
  [/기억|숫자|암호|색과 글자|순서|분류/,'thinking'],
  [/모둠|함께|협동|천 위|징검다리|공장/,'team'],
 ];
-export function activityGroup(game:Pick<GameDef,'subCategory'|'name'|'desc'|'domain'>):ActivityGroup{
+export function activityGroup(game:Pick<GameDef,'subCategory'|'name'|'desc'|'domain'>&{type?:string}):ActivityGroup{
+ const pinned=game.type?PINNED[game.type]:undefined;if(pinned)return BY_ID.get(pinned)!;
  for(const [re,id] of RULES)if(re.test(game.subCategory))return BY_ID.get(id)!;
- const text=`${game.name} ${game.desc}`;
+ const text=`${game.name} ${game.desc}`.replace(NOT_BALL,' ');
  for(const [re,id] of WORD_RULES)if(re.test(text))return BY_ID.get(id)!;
  return BY_ID.get(game.domain==='표현'?'rhythm':'moving')!;
 }

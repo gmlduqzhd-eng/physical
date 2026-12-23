@@ -1,0 +1,8 @@
+/* 휴대폰 리모컨 머리글: 이름표 한 줄 + 단추 다섯 개 한 줄. 단추 이름은 자르지 않고 두 줄로 보여 준다. */
+@media(max-width:760px){
+  html[data-design=forest] body .teacher-remote .teacher-remote-header:has(>.icon-toolbar){flex-wrap:wrap;gap:8px;padding:8px 12px}
+  html[data-design=forest] body .teacher-remote .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student){display:flex;width:100%;flex:1 0 100%;justify-content:space-between;align-items:stretch;gap:4px}
+  html[data-design=forest] body .teacher-remote .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.home-tools,.share-control){display:flex;flex:1 1 0;min-width:0;width:auto}
+  html[data-design=forest] body .teacher-remote .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.icon-toolbar-action):has(>span){flex:1 1 0;width:auto;min-width:0;max-width:none;height:auto;min-height:56px;padding:4px 2px}
+  html[data-design=forest] body .teacher-remote .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.icon-toolbar-action)>span{white-space:normal;overflow:visible;text-overflow:clip;text-align:center;word-break:keep-all}
+}

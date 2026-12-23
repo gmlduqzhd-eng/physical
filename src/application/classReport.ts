@@ -1,4 +1,5 @@
 import type { RoomGroup, GameRoom } from '../domain/types';
+import { anyoneScored, rankGroups } from '../domain/ranking';
 import { 
   generateNeisGroupComments, 
   generateClassGeneralComment,
@@ -56,7 +57,7 @@ export function buildClassReportCsv(groups: RoomGroup[], options?: ClassReportCs
   ];
 
   const rows = neisList.map((item) => [
-    `${item.rank}위`,
+    item.rankLabel,
     item.groupName,
     item.score,
     item.missionsCount,
@@ -82,7 +83,8 @@ export function buildComprehensiveReportText(
   gradeGroup: GradeGroupKey = '3~4학년군',
   domain: DomainKey = 'all'
 ): string {
-  const sorted = [...groups].sort((a, b) => (b.score || 0) - (a.score || 0));
+  const ranked = rankGroups(groups);
+  const scored = anyoneScored(groups);
   const now = new Date();
   const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   
@@ -99,8 +101,8 @@ export function buildComprehensiveReportText(
 
   out += `[1] 🏆 명예의 전당 및 최종 순위\n`;
   out += `----------------------------------------------------------\n`;
-  sorted.forEach((g, i) => {
-    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}위`;
+  ranked.forEach(({ group: g, rank }) => {
+    const medal = scored ? ['🥇', '🥈', '🥉'][rank - 1] ?? `${rank}위` : '👏';
     const missions = g.completed_missions?.length || 0;
     out += `${medal} ${g.group_name} : ${g.score.toLocaleString()}점 (미션 ${missions}회 완료, ${g.is_defused ? '해체 성공' : '도전 완료'})\n`;
   });
@@ -114,7 +116,7 @@ export function buildComprehensiveReportText(
   out += `\n[3] 🌟 모둠별 NEIS 체육 세특 평가 문구 (원클릭 입력용)\n`;
   out += `----------------------------------------------------------\n`;
   neisItems.forEach(item => {
-    out += `\n▶ [${item.rank}위] ${item.groupName} (점수: ${item.score.toLocaleString()}점 / 성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'})\n`;
+    out += `\n▶ [${item.rankLabel}] ${item.groupName} (점수: ${item.score.toLocaleString()}점 / 성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'})\n`;
     out += `성취기준: ${item.standardCodes.join(', ')} (${item.standardTitle})\n`;
     out += `문구 (${item.charCount}자 / ${item.byteCount}바이트):\n`;
     out += `${item.comment}\n`;

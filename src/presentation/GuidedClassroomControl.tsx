@@ -3,7 +3,7 @@ import {isFlagship} from '../domain/flagship';
 import {isSignatureId} from '../domain/signatureGames';
 import {FlagshipControl} from './flagship/FlagshipControl';
 import { ClassroomScoreReview } from './components/ClassroomScoreReview';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGameLogic } from '../application/useGameLogic';
 import { useGameTimer } from '../application/useGameTimer';
@@ -12,7 +12,13 @@ import { supabase } from '../data/supabase';
 import { classroomError, openClassroomBoard } from '../data/classroomRepository';
 import { GAMES } from '../domain/gamesData';
 import { GUIDED_REFLECTIONS, reflectionLabel } from '../domain/guidedReflection';
-import { guidedEntries, withNextActivity, MAX_LESSON_ACTIVITIES } from '../domain/guidedMission';
+import { guidedEntries, withNextActivity, MAX_LESSON_ACTIVITIES, type GuidedEntry } from '../domain/guidedMission';
+import { closeoutTime, finishedActivities, readRoomMarks, recordCloseout, roomPlayId } from '../application/closeoutRecords';
+import { chooseClass, getRoster, useClassRoster } from '../application/classRosterStore';
+import { currentClass } from '../domain/classRoster';
+import { ClassFeedbackSlot, ClassMapLink } from './components/ClassFeedbackSlot';
+import { totalPlays } from '../domain/classProgress';
+import { recordPlay, useClassProgress } from '../application/classProgressStore';
 import { ActivityPicker } from './ActivityLibrary';
 import type { GameDef } from '../domain/gamesData';
 import { QRCodePanel } from './components/admin/QRCodePanel';
@@ -20,6 +26,41 @@ import { RecoverClassroom } from './components/admin/RecoverClassroom';
 import { extendedTimeModifier } from '../domain/roomTime';
 import { LessonShell } from './LessonShell';
 import './GuidedClassroom.css';
+
+/**
+ * 수업방에서 마친 활동을 이 선생님 브라우저의 우리 반 기록에 한 판씩 남기고 👍/👎를 묻는다.
+ * 학생 폰에는 이 질문과 기록이 없다. 새로고침하거나 다시 열어도 두 번 남기지 않는다(closeoutRecords).
+ */
+function CloseoutRecords({ activities, scores, finishedAt }: { activities: GuidedEntry[]; scores: { completed_missions: string[] }[]; finishedAt?: string | null }) {
+  const roster = useClassRoster(), progress = useClassProgress();
+  const done = finishedActivities(activities, scores), key = done.map(entry => entry.mission.id).join();
+  const [marks, setMarks] = useState(readRoomMarks);
+  const latest = useRef({ done, finishedAt });
+  useEffect(() => { latest.current = { done, finishedAt }; });
+  const endedAt = () => closeoutTime(latest.current.finishedAt, Date.now());
+  // 반이 하나면 바로 남긴다. 여러 반이면 고른 반이 이 수업의 반이 아닐 수 있어서 먼저 묻는다.
+  useEffect(() => { if (key) setMarks(recordCloseout(latest.current.done, endedAt(), getRoster().classes.length < 2)); }, [key]);
+  const recordTo = (cls: string) => { chooseClass(cls); setMarks(recordCloseout(done, endedAt(), true, true)); };
+  if (!done.length) return <section className="card guided-closeout" aria-label="우리 반 기록"><h2>우리 반 기록</h2><p className="muted">끝까지 마친 활동이 없어서 기록하지 않았어요.</p></section>;
+  const now = currentClass(roster), nameOf = (cls?: string) => roster.classes.find(item => item.id === cls)?.name;
+  // 지운 반에 남겼던 활동은 어느 반에도 없으니 다시 물어본다.
+  const rows = done.map(entry => { const play = roomPlayId(entry.mission.id), cls = marks.find(mark => mark.play === play)?.cls; return { entry, play, cls: nameOf(cls) ? cls : undefined }; });
+  const unsettled = rows.filter(row => !row.cls);
+  const elsewhere = [...new Set(rows.filter(row => row.cls && row.cls !== now.id).map(row => row.cls!))];
+  const mine = rows.filter(row => row.cls === now.id);
+  // 선생님이 기록을 지웠으면 남겼다고 말하지 않는다. 아주 오래된 판이 줄어든 반에서는 확인할 수 없어 묻지 않는다.
+  const gone = totalPlays(progress) > progress.plays.length ? [] : mine.filter(row => !progress.plays.some(item => item.play === row.play));
+  const here = mine.filter(row => !gone.includes(row));
+  return <section className="card guided-closeout" aria-label="우리 반 기록" data-closeout-records><h2>우리 반 기록</h2>
+    {unsettled.length > 0 && <div className="notice" data-closeout-ask><p>어느 반 수업이었나요? 고른 반의 기록에 활동 {unsettled.length}개를 남겨요.</p><div className="guided-closeout-classes">{roster.classes.map(item => <button key={item.id} type="button" onClick={() => recordTo(item.id)}>{item.name}</button>)}</div></div>}
+    {gone.length > 0 && <div className="notice" data-closeout-gone><p>이 수업의 활동 {gone.length}개는 지금 ‘{now.name}’ 기록에 없어요.</p><button type="button" onClick={() => gone.forEach(row => recordPlay(row.entry.gameType, endedAt(), row.play))}>다시 남기기</button></div>}
+    {here.length > 0 && <p role="status">‘{now.name}’ 기록에 활동 {here.length}개를 남겼어요. 어땠는지 눌러 주시면 다음 추천에 반영해요.</p>}
+    {elsewhere.map(cls => <div key={cls} className="notice"><p>이 수업의 활동 {rows.filter(row => row.cls === cls).length}개는 ‘{nameOf(cls)}’ 기록에 남겼어요.</p><button type="button" onClick={() => chooseClass(cls)}>‘{nameOf(cls)}’ 기록 열기</button></div>)}
+    {here.map(({ entry, play }) => <div key={play} className="guided-closeout-activity"><h3>{GAMES.find(item => item.type === entry.gameType)?.name || entry.mission.title}</h3><ClassFeedbackSlot gameId={entry.gameType} playId={play} tone="light" showMap={false}/></div>)}
+    {here.length > 0 && <ClassMapLink progress={progress}/>}
+    {done.length < activities.length && <p className="muted">마친 모둠이 없는 활동 {activities.length - done.length}개는 기록하지 않았어요.</p>}
+  </section>;
+}
 
 export function GuidedClassroom() {
   const { roomId } = useParams();
@@ -128,14 +169,14 @@ export function GuidedClassroom() {
       {game&&isFlagship(game.type)&&<FlagshipControl roomId={room.id} game={game.type} lessonMinutes={room.setup_minutes??undefined}/>}
       {isGuidedLesson && room.status !== 'finished' && <section className="card guided-help" aria-label="도움 요청"><div className="guided-review-heading"><div><h2>도움 요청 <span className="guided-count">{helpRequests.length}</span></h2><p>먼저 요청한 모둠부터 살펴보세요.</p></div></div>{helpRequests.length ? <div className="guided-review-list">{helpRequests.map(group => <div className="guided-review-row" key={group.id}><strong>{group.group_name}</strong><button disabled={busy} onClick={() => void resolveHelp(group.id)}>도움 완료</button></div>)}</div> : <p className="muted">도움이 필요한 모둠이 없어요.</p>}</section>}
 
-
       {isGuidedLesson && room.status === 'finished' && <section className="card guided-closeout" aria-label="수업 마무리"><h2>오늘 수업 한눈에</h2><div className="guided-closeout-numbers"><p><strong>{scores.length}</strong><span>등록 모둠</span></p><p><strong>{new Set(completed.map(item => item.group.id)).size}</strong><span>활동 완료 모둠</span></p><p><strong>{completed.length}</strong><span>완료 미션</span></p><p><strong>{reflections.length}</strong><span>회고 응답</span></p></div><div className="guided-reflection-counts">{GUIDED_REFLECTIONS.map(choice => <p key={choice.value}>{choice.label} <strong>{reflections.filter(item => item.choice === choice.value).length}</strong></p>)}</div></section>}
+      {isGuidedLesson && room.status === 'finished' && <CloseoutRecords key={room.id} activities={activities} scores={scores} finishedAt={room.finished_at}/>}
 
       {isGuidedLesson && <details className="guided-reflections"><summary>모둠별 오늘의 회고 ({reflections.length})</summary>{reflections.length ? <div className="guided-reflection-list">{scores.map(group => { const answers = reflections.filter(item => item.group.id === group.id); return <p key={group.id}><strong>{group.group_name}</strong><span>{answers.length ? answers.map(item => `${missions.find(button => button.id === item.missionId)?.title || '활동'}: ${reflectionLabel(item.choice)}`).join(' · ') : '아직 응답 없음'}</span></p>; })}</div> : <p className="muted">아직 도착한 회고가 없어요.</p>}</details>}
 
       {room.status !== 'waiting' && joinPanel}
       <ClassroomScoreReview roomId={room.id} finished={room.status==='finished'}/><p><Link to="/teacher/manage">수업 정리·즉시 삭제</Link></p>
-      <details><summary>모둠 점수와 추가 도구</summary><div className="guided-score-list">{scores.map(group => <p key={group.id}><strong>{group.group_name}</strong><span>{group.score}점</span></p>)}</div><div className="row">{room.status !== 'finished' && <button disabled={busy} onClick={() => void mutate({ announcement: room.announcement === 'WHISTLE' ? null : 'WHISTLE' })}>{room.announcement === 'WHISTLE' ? '집중 안내 해제' : '잠깐 집중 안내'}</button>}{room.status === 'finished' ? <Link to={`/board/${room.id}`}>수업 결과 보기</Link> : <button onClick={() => void openClassroomBoard(room.id)}>TV 점수판 열기</button>}{room.status === 'finished' && <Link to={`/admin?room=${room.id}`}>수업 리포트 (상세 화면)</Link>}</div>{room.status !== 'finished' && (!confirmEnd ? <button className="ui-btn ui-btn--danger" onClick={() => setConfirmEnd(true)}>수업 종료하기</button> : <div className="notice"><p>종료하면 학생의 점수 제출을 마감합니다.</p><div className="row"><button onClick={() => setConfirmEnd(false)}>계속 진행</button><button className="ui-btn ui-btn--danger" disabled={busy} onClick={() => void mutate({ status: 'finished', started_at: null, global_time_modifier: timeLeft - 300 })}>수업 종료 확정</button></div></div>)}</details>
+      <details><summary>모둠 점수와 추가 도구</summary><div className="guided-score-list">{scores.map(group => <p key={group.id}><strong>{group.group_name}</strong><span>{group.score}점</span></p>)}</div><div className="row">{room.status !== 'finished' && <button disabled={busy} onClick={() => void mutate({ announcement: room.announcement === 'WHISTLE' ? null : 'WHISTLE' })}>{room.announcement === 'WHISTLE' ? '집중 안내 해제' : '잠깐 집중 안내'}</button>}{room.status === 'finished' ? <Link to={`/board/${room.id}`}>수업 결과 보기</Link> : <button onClick={() => void openClassroomBoard(room.id)}>TV 점수판 열기</button>}{room.status === 'finished' && <Link to={`/admin?room=${room.id}`}>수업 리포트 (상세 화면)</Link>}</div>{room.status !== 'finished' && (!confirmEnd ? <button className="ui-btn ui-btn--danger" onClick={() => setConfirmEnd(true)}>수업 종료하기</button> : <div className="notice">{isGuidedLesson && currentDone < scores.length && <p><strong>아직 이 활동을 마치지 않은 모둠이 {scores.length - currentDone}개 있어요.</strong></p>}<p>종료하면 학생의 점수 제출을 마감합니다.</p><div className="row"><button onClick={() => setConfirmEnd(false)}>계속 진행</button><button className="ui-btn ui-btn--danger" disabled={busy} onClick={() => void mutate({ status: 'finished', started_at: null, global_time_modifier: timeLeft - 300 })}>수업 종료 확정</button></div></div>)}</details>
       {message && <p role="status" className="notice">{message}</p>}
     </>}
   </LessonShell>;
