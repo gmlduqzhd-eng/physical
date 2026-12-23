@@ -16,7 +16,7 @@ async function scene(browser, name, viewport, run) {
   await context.addInitScript(() => { try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* 저장소가 막힌 창 */ } });
   const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  try { await run(page); assert.deepEqual(errors, [], 'page errors'); console.log(`PASS ${name}`); }
+  try { await run(page, context); assert.deepEqual(errors, [], 'page errors'); console.log(`PASS ${name}`); }
   finally { await context.close(); }
 }
 (async () => {
@@ -496,6 +496,53 @@ async function scene(browser, name, viewport, run) {
         assert.fail('the activity never started');
       });
     }
-    console.log(JSON.stringify({ passed: 37 }));
+    // 2차 묶음: 계획 그대로 열기, 한 화면 점수판, 찾기, 진행 중 지도, 기록 보관, 두 탭
+    for (const [grade, place] of [['1~2학년', '운동장'], ['3~4학년', '교실']]) {
+      await scene(browser, `week plan ${grade}: the lesson that opens is the lesson on the card, and a reload keeps it`, { width: 1280, height: 800 }, async p => {
+        await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.getByRole('button', { name: grade, exact: true }).click(); await p.getByRole('button', { name: place, exact: true }).click();
+        const card = await p.locator('.week-lesson').nth(1).innerText(); await p.locator('.week-lesson').nth(1).locator('.week-open').click(); await p.waitForSelector('[data-planned-lesson="2"]');
+        const read = () => p.locator('.today-stages .today-stage-text').allInnerTexts(); const titles = await read(); assert.ok(titles.length >= 3, titles.join('|'));
+        for (const title of titles.filter(t => !/^돌아보기/.test(t)).map(t => t.split(' · ').slice(1).join(' · ').replace(/^[^가-힣A-Za-z0-9]+/, '').trim())) assert.ok(title && card.includes(title), `${title} is on the card: ${card}`);
+        await p.reload({ waitUntil: 'networkidle' }); assert.deepEqual(await read(), titles);
+        await p.getByRole('button', { name: /다른 활동으로/ }).click(); assert.equal(await p.locator('[data-planned-lesson]').count(), 0); assert.equal(new URL(p.url()).search, '');
+      });
+    }
+    for (const [width, height] of [[1280, 800], [1366, 650], [1920, 1080]]) {
+      await scene(browser, `scores at ${width}x${height}: clock and every +1 are in the first screen`, { width, height }, async p => {
+        const inside = async sel => { const r = await p.evaluate(q => { scrollTo(0, 0); return [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect().bottom); }, sel); assert.ok(r.length && r.every(b => b <= height + 1), `${sel} ${r}`); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); };
+        await p.goto(base + '/sports/baseball', { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(3).locator('button').click();
+        for (const n of ['2', '4']) { await p.getByLabel('팀 수').selectOption(n); await inside('.sports-match .sports-team button, .sports-match .sports-timer > strong'); }
+        await p.goto(base + '/hub/screen/zigzag', { waitUntil: 'networkidle' }); await inside('.class-screen-team button.primary, .class-screen-clock');
+        await p.goto(base + '/play/zigzag', { waitUntil: 'networkidle' }); await p.locator('.mq-primary').first().click(); await p.waitForSelector('[data-phase="active"] .mq-live-map', { timeout: 15000 });
+        assert.equal(await p.locator('.mq-live-cells > [data-state="now"]').count(), 1); assert.match(await p.locator('.mq-live-cells > [data-state="blocked"]').first().innerText(), /막힘/); await inside('.mq-live-map, .mq-focus-actions');
+      });
+    }
+    await scene(browser, 'a sport lesson is recorded once, by hand, with its own name', { width: 1280, height: 800 }, async p => {
+      const plays = () => p.evaluate(() => (JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{}').plays || []).map(x => x.id));
+      await p.goto(base + '/sports/basketball', { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(4).locator('button').click(); assert.deepEqual(await plays(), []);
+      await p.locator('[data-sport-record] button').dblclick(); await p.waitForSelector('[data-sport-record="done"]'); assert.deepEqual(await plays(), ['sport:basketball']);
+      await p.reload({ waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(5).locator('button').click(); assert.equal(await p.locator('[data-sport-record="done"]').count(), 1);
+      await p.goto(base + '/class-progress?tab=term', { waitUntil: 'networkidle' }); assert.match(await p.locator('main').innerText(), /종목 · 농구/); assert.doesNotMatch(await p.locator('main').innerText(), /sport:/);
+      await p.goto(base + '/class-progress?tab=map', { waitUntil: 'networkidle' }); await p.locator('[data-steps-hint] a').click(); await p.waitForURL(/journey/); await p.waitForSelector('.journey-status'); assert.match(await p.locator('h1').innerText(), /우리 반 원정 지도/);
+    });
+    await scene(browser, 'search: a sport comes first, a lesson stage has results, one letter does not match words', { width: 1280, height: 800 }, async p => {
+      const open = q => p.goto(base + '/hub?q=' + encodeURIComponent(q), { waitUntil: 'networkidle' });
+      for (const [q, id] of [['태권도', 'taekwondo'], ['배구', 'volleyball'], ['롤러', 'roller']]) { await open(q); assert.equal(await p.locator('[data-search-shortcuts] a').first().getAttribute('data-sport-hit'), id, q); }
+      await open('준비운동'); assert.ok(await p.locator('[data-game-card]').count() > 0); assert.equal(await p.locator('[data-stage-hit="warmup"]').count(), 1);
+      await open('준비물'); assert.equal(await p.locator('[data-shortcut="rain"]').count(), 0); await open('비'); assert.equal(await p.locator('[data-shortcut="rain"]').count(), 1);
+    });
+    await scene(browser, 'two tabs: stamps and favourites from both stay', { width: 1100, height: 800 }, async (p, c) => {
+      const q = await c.newPage(); await p.goto(base + '/journey', { waitUntil: 'networkidle' }); await q.goto(base + '/journey', { waitUntil: 'networkidle' });
+      await p.locator('.journey-go').click(); await q.waitForFunction(() => /1 \/ 28/.test(document.querySelector('.journey-status')?.textContent || '')); await q.waitForTimeout(900); await q.locator('.journey-go').click();
+      await p.waitForFunction(() => /2 \/ 28/.test(document.querySelector('.journey-status')?.textContent || ''));
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await q.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.locator('.activity-fav').nth(0).click(); await q.locator('.activity-fav').nth(1).click();
+      await p.waitForFunction(() => document.querySelectorAll('.activity-fav[aria-pressed="true"]').length >= 2); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('physical_favorites')).length), 2);
+    });
+    await scene(browser, 'the ladder shows a figure on every card and marks the goal, even on a TV', { width: 1920, height: 1080 }, async p => {
+      await p.addInitScript(() => localStorage.setItem('physical_tv_mode_v1', 'on')); await p.goto(base + '/play/phone-play-104', { waitUntil: 'networkidle' });
+      assert.ok(await p.evaluate(() => { const r = document.querySelector('.phone-play').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
+      await p.getByRole('button', { name: /반 전체/ }).first().click(); await p.waitForSelector('.pc-ladder li'); const li = await p.locator('.pc-ladder li').count(); assert.equal(await p.locator('.pc-ladder li .move-figure').count(), li); assert.equal(await p.locator('.pc-ladder li[aria-current="step"]').count(), 1);
+    });
+    console.log(JSON.stringify({ passed: 47 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
