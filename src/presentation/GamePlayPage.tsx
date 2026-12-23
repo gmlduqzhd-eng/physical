@@ -46,6 +46,7 @@ import {useReportLessonActivity} from './components/todayLessonActivity';
 import {READY_SIGNATURE_GAMES,isSignatureId} from '../domain/signatureGames';
 import {newPlayId,openPlayId,recordPlay} from '../application/classProgressStore';
 import {countActivityPlay} from '../application/activityStats';
+import {loadPlayResume} from '../application/playResume';
 import {ClassFeedbackSlot} from './components/ClassFeedbackSlot';
 import {TvModeButton} from './components/DisplayButtons';
 import {useDisplayPrefs} from '../application/displayPrefs';
@@ -244,7 +245,8 @@ const GamePlaySession = () => {
   const [showDetailedResult, setShowDetailedResult] = useState(false);
   const [lastEarnedScore, setLastEarnedScore] = useState(0);
   const ownsPreparation=isSignatureId(gameType||'')||isFlagship(gameType||'')||isPhonePlay(gameType||'')||isLowPlay(gameType||'')||isQuestId(gameType||'')||isSafetyLessonId(gameType||'')||EXPEDITION_BY_ID.get(gameType||'')?.kind==='B'||['stretch','rolling-curling','emotion-thermometer','partner-robot-lab','body-rhythm-orchestrator'].includes(gameType||'');
-  const [hasStarted, setHasStarted] = useState(!!routeState?.activityPrepared||ownsPreparation);
+  // 하던 판이 이 탭에 남아 있으면 준비 화면 대신 활동 화면이 '이어 하기'를 바로 묻는다.
+  const [hasStarted, setHasStarted] = useState(()=>!!routeState?.activityPrepared||ownsPreparation||!!loadPlayResume(selectedVariant?.id??gameType??''));
   const [isCountingDown, setIsCountingDown] = useState(false);
   // '오늘 수업' 막대가 활동 중인지 알 수 있게 알린다(활동 중에 다음 단계로 가려 하면 한 번 묻는다).
   // 자기 시작 화면이 있는 활동(대표 게임·준비물 없는 놀이 등)은 그 화면이 직접 알린다.
