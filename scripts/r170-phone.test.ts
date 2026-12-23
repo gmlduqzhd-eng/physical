@@ -61,5 +61,5 @@ test("눕힌 휴대폰: 이어 하기 칸이 있으면 시작 단추를 아래�
 });
 
 test('TV 모드의 시작 화면은 세로가 짧은 화면에서 한 번 더 키우지 않는다',()=>{
- assert.match(read('src/presentation/components/DisplayButtons.css'),/@media\(max-height:700px\)\{html\[data-tv-mode="on"\] [^{]*\.phone-play\[data-phase="intro"\][^{]*\{--play-zoom:1\}\}/);
+ assert.match(read('src/presentation/components/DisplayButtons.css'),/@media\(max-height:760px\)\{html\[data-tv-mode="on"\] [^{]*\.phone-play\[data-phase="intro"\][^{]*\{--play-zoom:1\}\}/);
 });

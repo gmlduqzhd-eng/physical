@@ -23,7 +23,7 @@ html[data-text-scale="xlarge"] main:not(.fun-intro,.fun-arena,.phone-class):not(
 html[data-text-scale="large"]{--play-zoom:1.125}
 html[data-text-scale="xlarge"]{--play-zoom:1.25}
 /* TV 모드의 시작 화면은 이미 크다. 세로가 짧은 노트북에서 한 번 더 키우면 시작 단추가 화면 아래로 밀려나 그대로 둔다. */
-@media(max-height:700px){html[data-tv-mode="on"] :is(.game-prepare-inner,.gameplay-content:has(.phone-play[data-phase="intro"]:not(.phone-class))){--play-zoom:1}}
+@media(max-height:760px){html[data-tv-mode="on"] :is(.game-prepare-inner,.gameplay-content:has(.phone-play[data-phase="intro"]:not(.phone-class))){--play-zoom:1}}
 html:is([data-text-scale="large"],[data-text-scale="xlarge"]) :is(.game-prepare-inner,.game-result-card,.phone-class .pc-record,.gameplay-content:has(.flagship-start),.gameplay-content:not(:has(.fun-arena,.phone-class,.flagship,[data-focus],[data-low-step],.expression-now,.expedition-activity:is([data-phase="preview"],[data-phase="countdown"],[data-phase="active"])))){zoom:var(--play-zoom)}
 /* 반 전체 진행의 규칙 화면: 키운 뒤에도 넘치면 useFitSignal이 칸에 맞춰 줄인다. */
 html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-rules>*{zoom:calc(var(--pc-fit,1)*var(--play-zoom))}
