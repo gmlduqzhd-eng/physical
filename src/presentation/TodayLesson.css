@@ -115,6 +115,8 @@ html.dark-theme .today-map-moment-skip{background:#1c1917;color:#fefce8;border-c
 
 /* 작은 글씨 올리기: 눈썹 글·접힌 칸의 요약. */
 .today-page .eyebrow{font-size:15px}
+/* 여러 차시 계획에서 연 차시라는 표시 */
+.today-page .eyebrow.today-planned{align-self:flex-start;padding:4px 14px;border-radius:var(--ui-radius-pill,999px);background:var(--ui-tint);color:var(--ui-ink);font-size:16px;font-weight:800}
 .today-page .today-settings summary small{font-size:15px}
 /* 비 오는 날: 교실로 바꾸기 */
 .today-rain{margin:12px 0;display:flex;flex-direction:column;gap:8px}

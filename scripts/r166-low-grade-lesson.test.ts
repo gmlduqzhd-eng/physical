@@ -36,11 +36,12 @@ test('모든 장소·시간에서 그곳에서 할 수 있는 놀이만 고르�
  }
  for(const space of TODAY_SPACES)for(const pack of ['animal','street','story','ball','learn'] as const)assert(lowPlayCandidates(pack,space).length>=2,`${pack} ${space}`);
 });
-test('본게임을 직접 고르거나 여러 차시로 짜면 전처럼 본게임 하나를 길게 하고, 다른 학년은 그대로다',()=>{
+test('본게임을 직접 고르면 전처럼 본게임 하나를 길게 하고, 여러 차시로 짜도 짧은 놀이를 이으며, 다른 학년은 그대로다',()=>{
  const main=mainCandidates('1~2학년',TODAY_SPACES[0])[0];
  assert(!isShortLesson(low({mainId:main.id})));assert.equal(buildTodayPlan(low({mainId:main.id}),1).stages[1].gameId,main.id);
  assert(isShortLesson(low({mainId:'없는 게임'})));assert(!isShortLesson(DEFAULT_TODAY));
- for(const l of buildWeekPlan(low(),3,EMPTY_PROGRESS,'2026-12-21').lessons)assert.equal(l.plan.stages[1].kind,'main');
+ for(const l of buildWeekPlan(low(),3,EMPTY_PROGRESS,'2026-12-21').lessons)assert.deepEqual(l.plan.stages.map(x=>x.kind),['warmup','play','play','play','cooldown','reflect']);
+ for(const l of buildWeekPlan(DEFAULT_TODAY,3,EMPTY_PROGRESS,'2026-12-21').lessons)assert.equal(l.plan.stages[1].kind,'main');
 });
 test('비 오는 날: 남은 놀이 가운데 그곳에서 못 하는 것만 바꾸고, 마친 단계는 그대로 둔다',()=>{
  let swapped=0;

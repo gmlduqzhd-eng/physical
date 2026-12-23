@@ -13,8 +13,8 @@ import {readStorage,writeStorage} from '../application/browserStorage';
 import {loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,
- type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
+ addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,PLANNED_KEYS,
+ type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
 import {OfflineReady} from './components/OfflineReady';
@@ -35,8 +35,11 @@ export function TodayLesson(){
  const forceGuide=params.get('guide')==='1'||guideAgain>0;
  // 다른 날 남은 수업: 끝난 수업이면 조용히 치우고, 하던 수업이면 이어 할지 묻는다(기본은 새로 짜기).
  const stale=!!run&&isStaleRun(run,Date.now());
- const view=!run||(stale&&run.finishedAt!==undefined)?<TodaySetup openGuide={openGuide}/>
+ // 여러 차시 계획에서 온 주소인데 다른 수업이 남아 있으면: 끝난 수업은 덮고, 하던 수업이면 어느 것을 할지 묻는다.
+ const planned=parsePlannedLesson(params),other=!!planned&&!!run&&run.plan.seed!==planned.seed;
+ const view=!run||(run.finishedAt!==undefined&&(stale||other))?<TodaySetup openGuide={openGuide}/>
   :stale?<StalePrompt run={run}/>
+  :other?<PlannedPrompt run={run} planned={planned}/>
   :run.finishedAt!==undefined?<TodaySummary run={run}/>:<TodayStageView run={run}/>;
  return <FlowShell utilities className="today-page">
   <TeacherQuickGuide key={guideAgain} force={forceGuide}/>
@@ -58,6 +61,19 @@ function StalePrompt({run}:{run:TodayRun}){
   <p className="today-lead">오늘은 새 수업을 짜는 것을 권해요. 하던 수업을 이어 하면 {run.index+1}단계({STAGE_LABEL[run.plan.stages[run.index]?.kind??'reflect']})부터 다시 해요.</p>
   <button type="button" className="primary today-primary today-big" onClick={()=>saveTodayRun(null)} autoFocus>✨ 오늘 수업 새로 짜기</button>
   <div className="today-row"><button type="button" className="today-secondary" onClick={resume}>{day} 수업 이어 하기</button></div>
+  <StageList plan={run.plan} run={run}/>
+ </section>;
+}
+
+/** 수업을 하던 중에 계획표의 다른 차시를 열었을 때: 하던 수업을 몰래 지우지 않고 고르게 한다. */
+function PlannedPrompt({run,planned}:{run:TodayRun;planned:PlannedLesson}){
+ const navigate=useNavigate();
+ return <section className="today-card" aria-labelledby="today-planned-title" data-planned-prompt>
+  <p className="eyebrow">📅 여러 차시 계획 {planned.no}차시</p>
+  <h1 id="today-planned-title">하던 수업이 남아 있어요</h1>
+  <p className="today-lead">이어 하면 {run.index+1}단계({STAGE_LABEL[run.plan.stages[run.index]?.kind??'reflect']})부터 해요. {planned.no}차시를 열면 하던 수업은 여기서 끝나요. 남긴 기록은 그대로 있어요.</p>
+  <button type="button" className="primary today-primary today-big" onClick={()=>navigate('/today',{replace:true})}>하던 수업 이어 하기</button>
+  <div className="today-row"><button type="button" className="today-secondary" onClick={()=>saveTodayRun(null)} data-planned-open>계획한 {planned.no}차시 열기</button></div>
   <StageList plan={run.plan} run={run}/>
  </section>;
 }
@@ -84,9 +100,12 @@ function StageList({plan,run,outcomes,shown}:{plan:TodayPlan;run?:TodayRun;outco
 function TodaySetup({openGuide}:{openGuide:()=>void}){
  const navigate=useNavigate();
  // 마지막으로 고른 학년·공간·시간·팀 수를 기억한다(1~2학년 선생님이 매번 바꾸지 않게).
- // 여러 차시 계획에서 '이 차시로 열기'(?main=활동)로 오면 그 본게임을 골라 둔다.
- const [params]=useSearchParams();
- const [settings,setSettings]=useState<TodaySettings>(()=>{const saved=loadTodaySettings(),grade=params.get('grade');if(grade)return parseTodaySettings({...saved,grade});const main=params.get('main');return main&&mainCandidates(saved.grade,saved.space).some(g=>g.id===main)?{...saved,mainId:main}:saved;});
+ // 주소에 본게임만 있으면(?main=활동) 그 본게임을 골라 둔다.
+ const [params,setParams]=useSearchParams();
+ const [own,setOwn]=useState<TodaySettings>(()=>{const saved=loadTodaySettings(),grade=params.get('grade');if(grade)return parseTodaySettings({...saved,grade});const main=params.get('main');return main&&mainCandidates(saved.grade,saved.space).some(g=>g.id===main)?{...saved,mainId:main}:saved;});
+ // 여러 차시 계획에서 온 주소면 그 차시를 계획표와 똑같이 보여 준다(주소에 다 담겨 새로고침해도 그대로).
+ const planned=useMemo(()=>parsePlannedLesson(params),[params]);
+ const settings=planned?.settings??own;
  // 같은 날·같은 설정이면 계획이 늘 같다. '다른 활동으로'를 눌러야만 바뀐다(그 횟수도 오늘 동안 기억한다).
  const [day,setDay]=useState(()=>localDayKey(Date.now()));
  const [shuffle,setShuffle]=useState(()=>loadTodayShuffle(Date.now()));
@@ -100,17 +119,23 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
   document.addEventListener('visibilitychange',sync);window.addEventListener('focus',sync);
   return ()=>{document.removeEventListener('visibilitychange',sync);window.removeEventListener('focus',sync);};
  },[]);
- const seed=todaySeed(day,settings,shuffle);
+ const seed=planned?.seed??todaySeed(day,settings,shuffle);
  const plan=useMemo(()=>buildTodayPlan(settings,seed),[settings,seed]);
  const mains=mainCandidates(settings.grade,settings.space);
  // 학년·공간을 바꿔 고른 본게임이 맞지 않게 되면 '알아서 골라 주세요'로 돌린다.
- const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>setSettings(s=>{const n={...s,[k]:v};if(n.mainId&&!mainCandidates(n.grade,n.space).some(g=>g.id===n.mainId))n.mainId=undefined;saveTodaySettings(n);return n;});
+ // 계획한 차시를 보다가 바꾸면 그 설정에서 이어서 오늘 수업으로 돌아온다(주소와 '여러 차시 계획' 표시를 함께 지운다).
+ const change=(n:TodaySettings)=>{
+  saveTodaySettings(n);setOwn(n);
+  if(planned)setParams(p=>{const q=new URLSearchParams(p);for(const k of PLANNED_KEYS)q.delete(k);return q;},{replace:true});
+ };
+ const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>{const n={...settings,[k]:v};if(n.mainId&&!mainCandidates(n.grade,n.space).some(g=>g.id===n.mainId))n.mainId=undefined;change(n);};
  const reshuffle=()=>{
   // 날짜가 바뀐 채 누르면 어제 횟수를 오늘로 넘기지 않고 오늘 것부터 다시 센다.
   const now=Date.now(),today=localDayKey(now);
   const next=(today===day?shuffle:loadTodayShuffle(now))+1;
   if(today!==day)setDay(today);
   saveTodayShuffle(now,next);setShuffle(next);
+  if(planned)change(settings);
  };
  const start=()=>{
   const r=startRun(plan,Date.now());saveTodayRun(r);
@@ -118,7 +143,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
   if(path)navigate(path);
  };
  return <section className="today-card" aria-labelledby="today-title">
-  <p className="eyebrow">오늘 수업 · 한 번에 진행</p>
+  {planned?<p className="eyebrow today-planned" data-planned-lesson={planned.no}>📅 여러 차시 계획 {planned.no}차시</p>:<p className="eyebrow">오늘 수업 · 한 번에 진행</p>}
   <h1 id="today-title">준비운동부터 돌아보기까지 {settings.minutes}분</h1>
   <LessonMethodLink method="tv"/>
   <ClassSwitcher manage={false}/>
@@ -128,7 +153,7 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
    <div className="today-choice" role="group" aria-label="어디서">{TODAY_SPACES.map(s=><button key={s} type="button" aria-pressed={settings.space===s} onClick={()=>set('space',s)}>{s}</button>)}</div>
   </div>
   <button type="button" className="primary today-primary today-big" onClick={start}>▶ 오늘 수업 시작 · {plan.stages[0]?.title??'준비운동'}부터</button>
-  <div className="today-row today-plan-row"><button type="button" className="today-secondary" onClick={reshuffle}>🔀 다른 활동으로</button><span className="today-plan-note">오늘은 열 때마다 같은 계획이에요</span></div>
+  <div className="today-row today-plan-row"><button type="button" className="today-secondary" onClick={reshuffle}>🔀 다른 활동으로</button><span className="today-plan-note">{planned?'계획표와 똑같은 수업이에요':'오늘은 열 때마다 같은 계획이에요'}</span></div>
   {isShortLesson(settings)&&<p className="today-lead" data-low-lesson>🐣 놀이 한 번은 2~3분이에요. 한 놀이를 2~3번씩, 두 번째부터는 조금 어렵게 해요. 마칠 때마다 우리 반 도장판이 채워져요.</p>}
   <StageList plan={plan}/>
   {isShortLesson(settings)&&<LowGear plan={plan} noGear={!!settings.noGear} onToggle={()=>set('noGear',settings.noGear?undefined:true)}/>}
