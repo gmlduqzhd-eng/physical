@@ -34,6 +34,11 @@ export function toggledMarks(marks:DoneMarks,id:string,played:boolean,nowDone:bo
  if(want===played)delete next[id];else next[id]=want;
  return next;
 }
+/** 하나 뽑기: 안 해 본 것이 있으면 그 가운데서, 없으면 모두 가운데서 고른다(활동 고르기·저학년 놀이터가 함께 쓴다). */
+export function drawUndone<T>(list:readonly T[],isDone:(item:T)=>boolean,random:()=>number=Math.random):T|undefined{
+ const undone=list.filter(x=>!isDone(x)),from=undone.length?undone:list;
+ return from[Math.floor(random()*from.length)];
+}
 const readMarks=()=>parseDoneMarks(readJsonStorage(classKey(DONE_KEY)));
 
 export function useDoneActivities(){

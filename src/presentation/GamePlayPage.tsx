@@ -404,7 +404,8 @@ const GamePlaySession = () => {
   const handleReturnToCatalog = () => {
     // Stop active animation timers before rendering the full catalog on mobile.
     setHasStarted(false);
-    navigate(hubPath);
+    // 저학년 놀이터는 카드가 많아, 연 카드 자리로 돌아가게 알려 준다.
+    navigate(hubPath, hubPath === '/hub/low' ? { state: { lowCard: gameType } } : undefined);
   };
 
   // 대표 게임('한 판 더'를 게임 안에서 처리): 다음 판도 기록되도록 '이미 기록함' 상태만 푼다(게임 화면은 그대로).
@@ -628,7 +629,7 @@ const GamePlaySession = () => {
                 <RotateCcw className="w-5 h-5" /> 다시 하기
               </button>
               <button onClick={handleReturnToCatalog} className="result-return flex-1 py-4 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">
-                <Home className="w-5 h-5" /> {soloMode ? '활동 목록으로' : guidedRequested ? '모둠으로' : '홈으로'}
+                <Home className="w-5 h-5" /> {soloMode ? '활동 목록으로' : guidedRequested ? '모둠으로' : hubPath === '/hub/low' ? returnLabel : '홈으로'}
               </button>
             </div>}
 
