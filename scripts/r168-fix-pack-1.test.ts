@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,LOW_WATCH_SECONDS,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds} from '../src/domain/lowPlays';
 import {SEATED_KEYS,SEATED_MOVES,seatedText,spokenStep} from '../src/domain/lowWords';
 import {KID_MOVES,kidFrames,seatedMove} from '../src/presentation/components/low/kidPoses';
@@ -105,4 +106,22 @@ test('선생님 공지와 멈춤 안내는 화면을 모두 덮는 진행 화면
  const css=readFileSync('src/presentation/GameTheme.css','utf8'),z=(file:string,sel:string)=>Number(new RegExp(`${sel}\\{[^}]*z-index:(\\d+)`).exec(file)![1]);
  const full=Math.max(z(readFileSync('src/presentation/components/minigames/common/PhonePlay.css','utf8'),'\\.phone-play\\.phone-class'),z(readFileSync('src/presentation/components/fun/fun.css','utf8'),'\\.fun-arena'));
  assert(z(css,'\\.activity-classroom-notice')>full);assert(z(css,'\\.activity-classroom-pause')>z(css,'\\.activity-classroom-notice'));
+});
+
+test('오프라인 준비를 마친 기기는 새 버전 파일을 다 받기 전까지 이전 첫 화면을 그대로 쓴다',async()=>{
+ const origin='https://physical.test',store=new Map<string,Response>(),key=(k:string|{url:string})=>new URL(typeof k==='string'?k:k.url,origin).href;
+ const cache={async put(k:string,v:Response){store.set(key(k),v.clone());},async match(k:string){return store.get(key(k))?.clone();},async keys(){return [...store.keys()].map(url=>({url}));},async delete(k:{url:string}){return store.delete(key(k));}};
+ let build=1,holdAssets:Promise<void>|null=null;
+ const page=()=>new Response(`<html><script type="module" src="/assets/index-${build}.js"></script></html>`,{headers:{'Content-Type':'text/html'}});
+ const network=async(r:string|{url:string})=>{const url=key(r);if(url.endsWith('.json'))return new Response(JSON.stringify([`/assets/today-${build}.js`]),{headers:{'Content-Type':'application/json'}});if(url.includes('/assets/')){await holdAssets;return new Response('bytes',{headers:{'Content-Type':'text/javascript'}});}return page();};
+ const on:Record<string,(e:unknown)=>void>={};
+ vm.runInNewContext(readFileSync('public/sw.js','utf8'),{self:{location:{origin},addEventListener(n:string,h:(e:unknown)=>void){on[n]=h;},async skipWaiting(){},clients:{async claim(){}}},fetch:network,caches:{async open(){return cache;},async keys(){return ['physical-v3'];},async delete(){return true;}},URL,Response,Promise,Set,JSON,Date});
+ const wait=(name:string,extra={})=>{let task:Promise<unknown>|undefined;on[name]({...extra,waitUntil(p:Promise<unknown>){task=p;}});return task!;};
+ const open=async()=>{let reply:Promise<Response>|undefined;on.fetch({request:{method:'GET',mode:'navigate',url:origin+'/today',destination:'document'},respondWith(p:Promise<Response>){reply=p;}});return (await reply!).text();};
+ const shell=()=>store.get(origin+'/')!.clone().text();
+ await wait('install');await wait('activate');await wait('message',{data:{type:'cache-all'},ports:[{postMessage(){}}]});
+ build=2;assert.match(await open(),/index-2/,'인터넷이 되면 새 화면을 보여 준다');assert.match(await shell(),/index-1/,'파일이 아직 이전 것이라 첫 화면도 이전 것을 남긴다');
+ let release=()=>{};holdAssets=new Promise(r=>{release=r;});const installing=wait('install');await new Promise(r=>setTimeout(r,20));
+ assert.match(await shell(),/index-1/,'받는 동안에도');release();await installing;await wait('activate');
+ assert.match(await shell(),/index-2/);assert(store.has(origin+'/assets/today-2.js'));assert(!store.has(origin+'/assets/today-1.js'));
 });

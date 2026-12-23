@@ -484,7 +484,7 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/hub/low/home', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-home-card]'); await p.click('[data-home-pick="walk"]');
       await p.emulateMedia({ media: 'print' }); assert.equal(await p.locator('.skip-nav:visible, .skip-link:visible').count(), 0);
     });
-    for (const [width, height] of [[1366, 650], [1280, 600], [960, 540]]) {
+    for (const [width, height] of [[1366, 650], [1280, 600], [960, 540], [844, 390]]) {
       await scene(browser, `whole-class signal at ${width}x${height}: nothing is cut off`, { width, height }, async p => {
         await p.goto(base + '/play/phone-play-010', { waitUntil: 'networkidle' }); await p.getByRole('button', { name: /반 전체/ }).first().click();
         for (let i = 0; i < 40; i++) {
@@ -496,6 +496,6 @@ async function scene(browser, name, viewport, run) {
         assert.fail('the activity never started');
       });
     }
-    console.log(JSON.stringify({ passed: 36 }));
+    console.log(JSON.stringify({ passed: 37 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

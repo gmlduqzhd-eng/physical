@@ -102,7 +102,10 @@ test('쓰지 않던 화면 파일을 지웠다', () => {
 test('수업 준비실 배포 묶음에 화면이 쓰는 파일이 모두 들어 있다', () => {
   const script = read('scripts/prepare-studio-deploy.mjs');
   const allow = new Set([...script.split('const files = [')[1].split('];')[0].matchAll(/'([^']+)'/g)].map(m => m[1]));
-  const listed = execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--listFilesOnly', '-p', 'tsconfig.studio.json'], { encoding: 'utf8' })
+  // 화면(tsconfig.studio)뿐 아니라 배포되는 server/studioHandler.ts가 쓰는 서버 파일도 본다.
+  const studioOnly = ['--ignoreConfig', '--listFilesOnly', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2023', '--skipLibCheck', '--types', 'node', 'server/studioHandler.ts'];
+  const listed = [['--listFilesOnly', '-p', 'tsconfig.studio.json'], studioOnly]
+    .map(args => execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', ...args], { encoding: 'utf8' })).join('\n')
     .split('\n').map(line => line.trim()).filter(line => line && !line.includes('node_modules'))
     .map(line => line.replace(process.cwd() + '/', ''));
   const missing = new Set<string>();

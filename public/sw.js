@@ -34,11 +34,10 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     const shell = await fetch(SHELL_URL, { cache: 'no-cache' });
     if (!shell.ok) throw new Error('Unable to cache the application shell.');
-    await cache.put(SHELL_URL, shell.clone());
     // Precache only the first screen and the student screens (join, lobby, group phone). The build writes
     // that list to /sw-precache.json. Other screens are cached the first time they are opened, so the first
     // visit on a phone does not pull the whole app (about 4 MB) over a shared classroom Wi-Fi.
-    const html = await shell.text();
+    const html = await shell.clone().text();
     const assets = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)]
       .map(match => new URL(match[1], self.location.origin))
       .filter(url => url.origin === self.location.origin && (url.pathname.startsWith('/assets/') || /\.(?:svg|png|webmanifest|json)$/.test(url.pathname)));
@@ -77,6 +76,8 @@ self.addEventListener('install', (event) => {
     }
     await cache.put(MANIFEST_URL, new Response(JSON.stringify([...visited]), { headers: { 'Content-Type': 'application/json' } }));
     await cache.put(FONTS_URL, new Response(JSON.stringify([...fonts]), { headers: { 'Content-Type': 'application/json' } }));
+    // The new first screen goes in last: until its files are here, the previous one keeps working offline.
+    await cache.put(SHELL_URL, shell.clone());
     await self.skipWaiting();
   })());
 });
@@ -170,6 +171,16 @@ self.addEventListener('message', (event) => {
   if (typeof event.waitUntil === 'function') event.waitUntil(task);
 });
 
+// The entry script names the build an HTML page belongs to.
+const entryScript = html => /<script[^>]+src=["']([^"']+)["']/.exec(html)?.[1] ?? '';
+// With every screen prepared, the cached first screen and its files belong together. The page of a newer
+// deployment must not replace it before the new worker has fetched that deployment's files.
+async function rememberShell(cache, response) {
+  const cached = await cache.match(OFFLINE_ALL_URL) ? await cache.match(SHELL_URL) : undefined;
+  if (cached && entryScript(await cached.text()) !== entryScript(await response.clone().text())) return;
+  await cache.put(SHELL_URL, response);
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -182,7 +193,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const response = await fetch(event.request);
         if (response.ok && response.headers.get('Content-Type')?.includes('text/html')) {
-          if (cache) await cache.put(SHELL_URL, response.clone()).catch(() => {});
+          if (cache) await rememberShell(cache, response.clone()).catch(() => {});
         }
         if (response.status < 500) return response;
       } catch { /* Use the most recently successful app shell while offline. */ }

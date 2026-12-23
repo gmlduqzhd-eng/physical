@@ -77,11 +77,10 @@ export function TodayLessonBar(){
  const recordAndGo=()=>{getLessonActivity()?.record?.();go('done');};
  // 진행 중이거나 결과를 아직 기록하지 않았으면 바로 넘어가지 않고 묻는다(묻는 동안 게임 시간은 멈춘다).
  const step=(status:'done'|'skipped')=>{
-  // 두 번 이어 누르면 다음 활동까지 열어 보지도 않고 지나간다. 방금 넘어왔으면 받지 않는다.
-  if(performance.now()-movedAt.current<JUST_MOVED_MS)return;
   // 다 하고 기록만 남은 1~2학년 놀이는 묻지 않고 도장을 찍은 뒤 넘어간다.
   if(status==='done'&&unrecorded&&mine?.record){recordAndGo();return;}
-  if(!mine||!(playing||unrecorded)){go(status);return;}
+  // 두 번 이어 누르면 다음 활동까지 열어 보지도 않고 지나간다. 방금 넘어왔고 아직 시작하지 않은 활동은 넘기지 않는다.
+  if(!mine||!(playing||unrecorded)){if(performance.now()-movedAt.current>=JUST_MOVED_MS)go(status);return;}
   held.current=playing&&!!mine.hold?.();
   setAsking({status,key:`${playId}:${mine.phase}`});
  };
