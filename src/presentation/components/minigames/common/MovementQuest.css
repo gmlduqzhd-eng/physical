@@ -108,3 +108,101 @@
 /* 긴 신호는 한 단계 작게: 넓은 화면에서도 남은 시간이 첫 화면 안에 들어오게 */
 .movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=mid]{font-size:clamp(38px,5.6vw,96px)}
 .movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=long]{font-size:clamp(32px,4.4vw,76px)}
+
+/* r169 하는 중 바닥 지도: 지금 칸은 진한 색, 막힌 칸은 ×와 '막힘', 지나온 칸은 ✓. 글씨는 지도 너비에 맞춰 함께 커진다. */
+.movement-quest .mq-focus-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;max-width:100%}
+.movement-quest .mq-focus-main p{margin:0}.movement-quest .mq-focus-signal .mq-focus-count{min-height:0}
+.movement-quest .mq-focus-lead{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 20px}
+.movement-quest .mq-focus-lead:empty{display:none}
+.movement-quest .mq-focus-spot,.movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=short]{font-size:clamp(68px,18vw,140px);line-height:1.05;font-weight:900}
+.movement-quest .mq-live-map{container-type:inline-size;flex:none;width:min(100%,38dvh)}
+.movement-quest .mq-live-map[data-rows="2"]{width:min(100%,48dvh)}
+.movement-quest .mq-live-map[data-rows="1"]{width:min(100%,440px)}
+.mq-live-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw}
+.mq-live-cells>div{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;min-width:0;border:2px solid var(--forest-line,#c6d5ca);border-radius:3cqw;background:var(--forest-paper,white);color:var(--forest-ink,#183d42);line-height:1.1}
+.mq-live-cells b{font-size:13cqw;font-weight:900;line-height:1}
+.mq-live-cells small{font-size:max(14px,4.6cqw);font-weight:800;white-space:nowrap;word-break:keep-all}
+.mq-live-cells>[data-state=plain]{opacity:.7}
+.mq-live-cells>[data-state=path]{border:4px solid var(--forest-accent,#566d4d)}
+.mq-live-cells>[data-state=done]{border:4px solid var(--forest-accent,#566d4d);background:var(--forest-tint,#e1eed8)}
+.mq-live-cells>[data-state=blocked]{border:4px dashed var(--forest-danger,#9e3833);color:var(--forest-danger,#9e3833)}
+.mq-live-cells>[data-state=blocked] b{font-size:18cqw;line-height:.75}
+.mq-live-cells>[data-state=now]{border:4px solid var(--forest-ink,#183d42);background:var(--forest-accent,#566d4d);color:var(--forest-on,white);outline:4px solid var(--forest-accent,#566d4d);outline-offset:2px}
+.mq-live-cells>[data-state=now] b{font-size:17cqw}
+/* 하는 중 칸은 막대 아래 남은 높이를 다 쓴다. 단추·안내 줄이 몇 개든 신호 칸이 그만큼 줄어 한 화면에 들어온다. */
+/* 오늘 수업 막대가 있으면 그 높이도 뺀다. */
+.movement-quest[data-focus]{--mq-room:calc(100dvh - var(--game-stage-offset,144px));display:flex;flex-direction:column;min-height:var(--mq-room)}
+body:has(.today-bar) .movement-quest[data-focus]{--mq-room:calc(100dvh - var(--game-stage-offset,144px) - var(--today-bar-h,48px))}
+.movement-quest[data-focus]>*{flex:none}
+.movement-quest[data-focus]>.mq-focus-signal{flex:1 1 auto;min-height:260px;padding:16px 14px}
+/* 넓은 화면(TV·태블릿·눕힌 휴대폰): 신호 칸이 화면 너비를 다 쓰고, 지도가 있으면 신호와 나란히 둔다. */
+@media (min-width:820px),(min-width:600px) and (max-height:499px){
+ .movement-quest[data-focus]{max-width:min(100%,1880px);width:100%;padding:8px clamp(12px,1.6vw,32px) 10px;--mq-stage:calc(var(--mq-room) - 134px - clamp(16px,3.6vh,48px))}
+ .movement-quest[data-focus]>.mq-focus-signal{min-height:min(var(--mq-stage),300px);padding:clamp(8px,1.8vh,24px) clamp(14px,2vw,40px);margin-bottom:8px;gap:clamp(4px,1.2vh,14px)}
+ .movement-quest .mq-focus-main{gap:clamp(4px,1.2vh,16px);width:100%}
+ .movement-quest .mq-focus-signal .mq-focus-title{font-size:clamp(16px,min(2vw,3.2vh),36px);line-height:1.35}
+ .movement-quest .mq-focus-signal .mq-focus-cue{font-size:clamp(36px,min(8vw,15vh),170px)}
+ .movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=mid]{font-size:clamp(32px,min(6.4vw,12vh),136px)}
+ .movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=long]{font-size:clamp(26px,min(4.8vw,9vh),100px)}
+ .movement-quest .mq-focus-signal .mq-focus-count{font-size:clamp(80px,min(16vw,30vh),320px)}
+ .movement-quest .mq-focus-signal .mq-focus-icon{font-size:clamp(40px,11vh,140px)}
+ .movement-quest .mq-focus-signal .mq-focus-icon b{font-size:clamp(28px,8vh,90px)}
+ .movement-quest .mq-focus-signal .mq-focus-notes span{font-size:clamp(15px,min(1.8vw,3vh),32px)}
+ .movement-quest .mq-focus-signal .mq-move-figure .move-figure{width:clamp(64px,14vh,190px)}
+ .movement-quest .mq-focus-signal .mq-time-row{width:100%}
+ .movement-quest .mq-focus-signal .mq-time-bar{height:clamp(10px,2vh,24px)}
+ .movement-quest .mq-focus-signal .mq-focus-time{font-size:clamp(20px,min(4vw,6vh),64px);line-height:1.2}
+ .movement-quest .mq-breath-circle{width:clamp(110px,26vh,300px)}
+ .movement-quest .mq-preview-tiles b{font-size:clamp(48px,min(12vw,22vh),220px)}
+ .movement-quest .mq-preview-tiles small{font-size:clamp(16px,min(2.2vw,4vh),40px)}
+ .movement-quest .mq-beats{margin:0 0 8px;gap:8px}.movement-quest .mq-beats span{font-size:clamp(18px,3.4vh,40px);font-weight:800;min-height:clamp(42px,8vh,88px)}
+ .movement-quest .mq-focus-actions .mq-secondary{font-size:clamp(16px,1.5vw,26px)}
+ .movement-quest[data-focus]>.mq-primary{margin:6px 0}
+ /* 지도가 있는 미션: 왼쪽 위 신호, 왼쪽 아래 남은 시간, 오른쪽은 지도. */
+ .movement-quest .mq-focus-signal[data-with-map]{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;column-gap:clamp(16px,2.4vw,48px)}
+ .movement-quest [data-with-map]>.mq-focus-main{grid-area:1/1}
+ .movement-quest [data-with-map]>.mq-time-row{grid-area:2/1}
+ .movement-quest [data-with-map]>.mq-live-map{grid-area:1/2/3/3;align-self:center;width:min(44vw,max(190px,var(--mq-stage)))}
+ .movement-quest [data-with-map]>.mq-live-map[data-rows="2"]{width:min(48vw,max(260px,var(--mq-stage)*1.4))}
+ .movement-quest [data-with-map]>.mq-live-map[data-rows="1"]{width:min(48vw,900px)}
+ .movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=short],.movement-quest .mq-focus-spot{font-size:clamp(64px,min(16vw,19vh),240px);line-height:1.05}
+ .movement-quest .mq-focus-signal[data-with-map] .mq-focus-cue[data-cue-length=short]{font-size:clamp(64px,min(17vw,34vh),340px)}
+ .movement-quest [data-with-map] .mq-focus-spot{font-size:clamp(56px,min(13vw,26vh),260px)}
+ .movement-quest .mq-focus-signal[data-with-map] .mq-focus-cue[data-cue-length=mid]{font-size:clamp(26px,min(3.8vw,8vh),80px)}
+ .movement-quest .mq-focus-signal[data-with-map] .mq-focus-cue[data-cue-length=long]{font-size:clamp(24px,min(3.2vw,6.6vh),66px)}
+}
+/* 높이가 낮은 노트북(1366×650 등): 지도 없이 그림과 짧은 글이 함께 나오는 신호도 한 화면에 들어오게 한 단계 줄인다. */
+@media (min-width:820px) and (min-height:500px) and (max-height:720px){
+ .movement-quest .mq-focus-signal:not([data-with-map]) .mq-focus-cue[data-cue-length=short]{font-size:clamp(64px,14vh,120px)}
+ .movement-quest .mq-focus-signal .mq-move-figure .move-figure{width:clamp(56px,11vh,90px)}
+}
+/* TV 모드: 위쪽 도구 막대가 없는 만큼 신호 칸을 위로 올려 키우고, 작은 안내는 숨긴다. */
+html[data-tv-mode="on"] .game-tools-layout:has(.movement-quest[data-focus]){--game-stage-offset:68px}
+html[data-tv-mode="on"] .movement-quest[data-focus] .mq-away{display:none}
+html[data-tv-mode="on"] .movement-quest[data-focus]{--mq-stage:calc(var(--mq-room) - 104px - clamp(16px,3.6vh,48px))}
+/* 높이가 낮은 눕힌 휴대폰: 여백과 단추 줄을 줄여 신호와 지도에 자리를 준다. */
+@media (min-width:600px) and (max-height:499px){
+ .movement-quest[data-focus]{padding-top:4px;--mq-stage:calc(var(--mq-room) - 78px)}
+ .movement-quest[data-focus]>.mq-focus-signal{min-height:176px;padding:6px 14px;margin-bottom:4px}
+ /* 칸을 옆으로 넓혀 14px 말이 칸 밖으로 나가지 않게 한다. */
+ .movement-quest [data-with-map]>.mq-live-map,.movement-quest [data-with-map]>.mq-live-map[data-rows]{width:clamp(250px,36vw,300px)}
+ .movement-quest .mq-live-cells{gap:5px}.movement-quest .mq-live-cells>div{aspect-ratio:auto;height:50px;gap:0;border-width:2px;outline-width:2px}
+ .movement-quest .mq-live-cells b{font-size:22px}.movement-quest .mq-live-cells>[data-state=blocked] b{font-size:28px}
+ .movement-quest .mq-focus-signal .mq-focus-count{font-size:72px}
+ .movement-quest .mq-focus-signal .mq-focus-cue[data-cue-length=short],.movement-quest .mq-focus-signal[data-with-map] .mq-focus-cue[data-cue-length=short]{font-size:92px}.movement-quest [data-with-map] .mq-focus-spot{font-size:64px}
+ .movement-quest[data-focus] .mq-away{display:none}
+ /* 지도가 없는 신호는 그림과 글을 한 줄에 나란히 둔다. */
+ .movement-quest .mq-focus-signal:not([data-with-map]) .mq-focus-main{flex-flow:row wrap;gap:2px 18px}.movement-quest .mq-focus-main>.mq-focus-title{flex:1 0 100%;font-size:16px}
+ .movement-quest .mq-focus-signal:not([data-with-map]) .mq-focus-cue[data-cue-length=short]{font-size:60px}.movement-quest .mq-focus-signal .mq-focus-icon,.movement-quest .mq-focus-signal .mq-focus-icon b{font-size:30px}
+ .movement-quest .mq-focus-signal .mq-move-figure{margin:0}.movement-quest .mq-focus-signal .mq-move-figure .move-figure{width:52px}
+ .movement-quest .mq-preview-tiles b{font-size:40px}.movement-quest .mq-preview-tiles span{padding:4px 12px}.movement-quest .mq-breath-circle{width:76px}
+ /* 끝내는 단추는 아래 단추와 한 줄에 두고, 박자 줄이 있으면 신호 칸을 그만큼 줄인다. */
+ .movement-quest[data-focus]:has(>.mq-primary){flex-flow:row wrap;gap:0 10px}.movement-quest[data-focus]:has(>.mq-primary)>.mq-focus-signal{flex:1 0 100%;min-height:calc(var(--mq-room) - 66px)}
+ .movement-quest[data-focus]>.mq-primary{flex:1 1 0;width:auto;min-height:44px;padding:4px 16px;margin:0}.movement-quest[data-focus]>.mq-primary~.mq-focus-actions{flex:1 1 0}
+ .movement-quest[data-focus]>.mq-focus-signal:has(+.mq-beats){min-height:120px;gap:2px}.movement-quest[data-focus] .mq-beats{margin-bottom:4px}.movement-quest .mq-beats span{min-height:32px;padding:0;font-size:18px}
+ .movement-quest .mq-focus-actions .mq-secondary{min-height:44px;padding:6px 12px}
+}
+/* 세로가 짧은 작은 휴대폰(360×740 등): 칸을 옆으로 납작하게 해 신호·지도·단추가 한 화면에 들어오게 한다. */
+@media (max-width:599px) and (max-height:780px){
+ .movement-quest .mq-live-cells>div{aspect-ratio:4/3}.movement-quest .mq-live-cells>[data-state=now] b{font-size:13.5cqw}.movement-quest .mq-live-map[data-rows="2"]{width:min(100%,42dvh)}
+}

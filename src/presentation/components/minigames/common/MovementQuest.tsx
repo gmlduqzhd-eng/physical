@@ -15,6 +15,7 @@ import {ActivityMoveFigure} from '../../MoveFigure';
 import {ActivityProgress} from './ActivityProgress';
 import './GameWordCue.css';
 import {memoryTile,questCueView,splitQuestCue} from '../../../../domain/questCueView';
+import {questMapView,type QuestMapView} from '../../../../domain/questMap';
 
 export interface MovementQuestProps {
   gameId: QuestId; variantId?:string; groupId?: string; solo?: boolean;
@@ -22,6 +23,11 @@ export interface MovementQuestProps {
   onExit?: () => void;
 }
 type Phase = 'intro' | 'plan' | 'preview' | 'countdown' | 'active' | 'record' | 'done';
+
+/** 하는 중 바닥 지도: 지금 칸·막힌 칸(×)·지나온 칸을 색과 말로 함께 보여 준다. 읽기 도구에는 신호가 바뀔 때만 바뀌는 한 문장으로 알린다. */
+function LiveMap({map}:{map:QuestMapView}){
+  return <div className="mq-live-map" role="img" aria-label={map.label} data-rows={map.rows}><div className="mq-live-cells" aria-hidden="true">{map.cells.map(c=><div key={c.n} data-state={c.state}><b>{c.state==='blocked'?'×':c.n}</b><small>{c.word}</small></div>)}</div></div>;
+}
 
 export function MovementQuest({ gameId,variantId, groupId = 'standalone-player', solo = false, enqueueAction, onExit }: MovementQuestProps) {
   const classroomPaused=useActivityPause();
@@ -131,6 +137,9 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   // 첫 작전이 판단 작전이 아니고 방법이 이미 골라져 있으면, 고르는 화면 없이 바로 시작할 수 있다.
   const directStart=round===0&&records.length===0&&!plan.decision&&validChoice;
   const view=questCueView(gameId,cue);
+  // 번호로 가는 미션은 지도를 하는 내내(카운트다운·일시정지에도) 보여 준다. 긴 신호에서는 번호를 따로 가장 크게 쓴다.
+  const map=focus&&phase!=='preview'?questMapView(gameId,round,plan,phase==='active'?cueIndex:-1,!!variantId):null;
+  const bigSpot=map?.spot&&cueMain!==map.spot?map.spot:'';
   return <section className="movement-quest" data-quest={gameId} data-movement-variant={variantId} data-phase={phase} data-focus={focus||undefined} data-active-ms={Math.floor(activeMs)} aria-label={meta.name}>
     {!focus&&<header className="mq-heading"><span aria-hidden="true">{meta.emoji}</span><div><p>몸으로 하는 미션</p><h1>{meta.name}</h1></div></header>}
     {!focus&&phase!=='intro'&&phase!=='done'&&<ActivityProgress steps={[0,1,2].map(n=>(variantId?makeMergedMovementRound(variantId,n,settings):makeQuestRound(gameId,n,settings)).title)} current={round} results={records.map(r=>r.outcome)}/>}
@@ -182,17 +191,21 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
       <ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact}/>
     </>}
     {focus && <>
-      <div className="mq-signal mq-focus-signal" role="status" aria-live={gameId === 'dribble-rhythm' ? 'off' : 'polite'} data-cue-tone={phase==='active'&&!paused?view.tone:undefined} style={phase==='active'&&!paused&&view.color?{background:view.color}:undefined}>
+      <div className="mq-signal mq-focus-signal" data-with-map={!!map||undefined} data-cue-tone={phase==='active'&&!paused?view.tone:undefined} style={phase==='active'&&!paused&&view.color?{background:view.color}:undefined}>
+        {/* 읽기 도구로 알리는 것은 신호뿐이다. 1초마다 바뀌는 남은 시간과 지도는 이 칸 밖에 둔다. */}
+        <div className="mq-focus-main" role="status" aria-live={gameId === 'dribble-rhythm' ? 'off' : 'polite'}>
         <p className="mq-focus-title">{rehearsal ? '짧게 연습 · 점수 없음' : `작전 ${round + 1}/3 · ${plan.title}`}</p>
         {phase==='preview'&&!paused?<><p>이 순서를 기억해요!</p><div className="mq-preview-tiles" aria-label={`기억할 순서: ${plan.preview?.join(' → ')}`}>{plan.preview?.map((symbol,i)=>{const tile=memoryTile(symbol);return <span key={i}><b aria-hidden="true">{tile.icon}</b><small>{i+1}. {tile.name}</small></span>;})}</div></>
-        :phase==='countdown'&&!paused?<><p>기기를 내려놓고 준비해요</p><strong className="mq-focus-count">{Math.max(1, Math.ceil((3000 - activeMs) / 1000))}</strong></>
+        :phase==='countdown'&&!paused?<><p>기기를 내려놓고 준비해요</p><strong className="mq-focus-count" aria-hidden="true">{Math.max(1, Math.ceil((3000 - activeMs) / 1000))}</strong></>
         :paused?<><p>잠깐 쉬고 있어요</p><strong className="mq-focus-cue">일시정지</strong></>
-        :<>{(view.icon||view.badge)&&<p className="mq-focus-icon" aria-hidden="true">{view.icon}{view.badge&&<b>{view.badge}</b>}</p>}
+        :<>
           {gameId==='breath-pacer-478'&&<span className="mq-breath-circle" aria-hidden="true" data-breath={/들이/.test(cue)?'in':/내쉬/.test(cue)?'out':'loop'}/>}
-          {!settings.seated&&<ActivityMoveFigure text={cueParts.main} size={110} className="mq-move-figure"/>}
-          <strong className="mq-focus-cue" data-cue-length={cueMain.length>18?'long':cueMain.length>10?'mid':undefined}>{cueMain}</strong>
+          <div className="mq-focus-lead">{!map&&(view.icon||view.badge)&&<p className="mq-focus-icon" aria-hidden="true">{view.icon}{view.badge&&<b>{view.badge}</b>}</p>}{bigSpot&&<b className="mq-focus-spot" aria-hidden="true">{bigSpot}</b>}{!settings.seated&&<ActivityMoveFigure text={cueParts.main} size={110} className="mq-move-figure"/>}</div>
+          <strong className="mq-focus-cue" data-cue-length={cueMain.length>18?'long':cueMain.length>10||bigSpot?'mid':cueMain.length<=4?'short':undefined}>{cueMain}</strong>
           {cueParts.notes.length>0&&<p className="mq-focus-notes" data-cue-notes>{cueParts.notes.map(note=><span key={note}>{note}</span>)}</p>}</>}
         {plan.stimulus&&phase==='active'&&<p className="mq-focus-stimulus">{plan.stimulus.rule}: <strong className="game-word-cue" data-game-color="movement-word" style={{color:plan.stimulus.color}}>{plan.stimulus.text}</strong></p>}
+        </div>
+        {map&&<LiveMap map={map}/>}
         <span className="mq-time-row">{phase==='active'&&!(plan.timing&&!rehearsal)&&<span className="mq-time-bar" aria-hidden="true"><i style={{width:`${Math.max(0,Math.min(100,100-activeMs/duration*100))}%`}}/></span>}
         <span className="mq-focus-time">{phase === 'active' ? plan.timing && !rehearsal ? '시간 표시는 가려져 있어요' : `${Math.max(0, Math.ceil((duration - activeMs) / 1000))}초 남음` : '주변을 확인해요'}</span></span>
       </div>
