@@ -378,7 +378,7 @@ export const ExpressionActivityLayout = ({
                     <h4 className="font-black text-sm text-purple-300">{item.criterion}</h4>
                     <p className="text-sm text-slate-400">{item.desc}</p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="expression-stars flex gap-1">
                     {[1, 2, 3, 4, 5].map(star => (
                       <button
                         key={star}

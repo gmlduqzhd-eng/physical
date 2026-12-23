@@ -13,7 +13,7 @@ import {phoneMemoryTask} from '../src/domain/phoneTaskRules';
 
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const store=new Map<string,string>(),place={pathname:'/play/jump',search:''};
-Object.assign(globalThis,{window:{location:place},sessionStorage:{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v);},removeItem:(k:string)=>{store.delete(k);}}});
+Object.assign(globalThis,{window:{location:place},sessionStorage:{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v);},removeItem:(k:string)=>{store.delete(k);}},localStorage:{getItem:(k:string)=>store.get(k)??null}});
 const at=(path:string,search='')=>{place.pathname=path;place.search=search;};
 const NOON=new Date(2026,10,3,12,0).getTime();
 /** 저장했다가 다시 읽은 모양(JSON을 거친 값). */
@@ -31,8 +31,9 @@ test('이어 하기는 이 탭에 2시간, 그날 안에서만 남는다',()=>{
 });
 
 test('깨졌거나 모양이 틀린 값은 지우고 처음부터 연다',()=>{
- const key='play-resume:class:jump',good={v:1,id:'jump',at:NOON,stage:0,step:1,data:{}};
- for(const bad of ['{','null','[]','3',...[{v:2},{id:'x'},{at:'1'},{stage:5},{step:-1},{step:1.5},{step:'1'},{data:null},{data:[]}].map(x=>JSON.stringify({...good,...x}))]){store.set(key,bad);assert.equal(loadPlayResume('jump',NOON),null,bad);assert(!store.has(key),bad);}
+ const key='play-resume:class:jump',good={v:1,id:'jump',at:NOON,stage:0,cls:'default',step:1,data:{}};
+ store.set(key,JSON.stringify(good));assert(loadPlayResume('jump',NOON));
+ for(const bad of ['{','null','[]','3',...[{v:2},{id:'x'},{at:'1'},{stage:5},{cls:'c2'},{cls:undefined},{step:-1},{step:1.5},{step:'1'},{data:null},{data:[]}].map(x=>JSON.stringify({...good,...x}))]){store.set(key,bad);assert.equal(loadPlayResume('jump',NOON),null,bad);assert(!store.has(key),bad);}
  savePlayResume('jump',1,{});assert.equal(loadPlay('jump',()=>{throw new Error('모양');}),null);assert.equal(store.size,0);
  savePlayResume('jump',1,{});assert.equal(loadPlay('jump',()=>null),null);assert.equal(store.size,0);
 });
@@ -53,6 +54,15 @@ test('오늘 수업에서는 같은 단계의 판만 권한다(다음 반·다�
  savePlayResume('jump',1,{});run({stageStartedAt:222,finishedAt:333});assert.equal(loadPlayResume('jump'),null);
  savePlayResume('jump',1,{});run(null);assert.equal(loadPlayResume('jump')!.step,1);
  run({stageStartedAt:444});assert.equal(loadPlayResume('jump'),null);
+});
+
+test('활동 목록에서 바로 열어도 앞 반의 판을 다음 반에 권하지 않는다',()=>{
+ const pick=(current:string)=>store.set('physical_classes_v1',JSON.stringify({v:1,current,classes:[]}));
+ // 반을 만들지 않은 기기는 기본 반으로 본다. 나중에 반 목록이 저장돼도 같은 반이면 이어 한다.
+ savePlayResume('jump',1,{});pick('default');assert.equal(loadPlayResume('jump')!.step,1);
+ pick('c2');assert.equal(loadPlayResume('jump'),null);savePlayResume('jump',2,{});assert.equal(loadPlayResume('jump')!.step,2);
+ // 혼자 해 보기는 반과 상관없다.
+ at('/solo/play/jump');savePlayResume('jump',1,{});pick('default');assert.equal(loadPlayResume('jump')!.step,1);
 });
 
 const questBuild=(id:QuestId)=>(r:number,s:QuestSettings,c?:string)=>makeQuestRound(id,r,s,c);

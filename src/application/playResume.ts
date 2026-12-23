@@ -5,7 +5,7 @@
  */
 export const PLAY_RESUME_TTL_MS=2*60*60*1000;
 export interface PlayResume {/** 이어 할 과제(0부터). */step:number;data:Record<string,unknown>}
-interface Stored extends PlayResume {v:1;id:string;at:number;/** 오늘 수업의 어느 단계에서 했는지(시작 시각). 수업 밖이면 0. */stage:number}
+interface Stored extends PlayResume {v:1;id:string;at:number;/** 오늘 수업의 어느 단계에서 했는지(시작 시각). 수업 밖이면 0. */stage:number;/** 어느 반에서 했는지. 혼자 해 보기는 빈 글. */cls:string}
 
 export const isRecordOf=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export const isCount=(v:unknown,max:number,min=0):v is number=>Number.isInteger(v)&&(v as number)>=min&&(v as number)<=max;
@@ -32,22 +32,27 @@ function stageNow(key:string):number{
   return typeof run?.stageStartedAt==='number'&&typeof run.finishedAt!=='number'?run.stageStartedAt:0;
  }catch{return 0;}
 }
+/** 지금 고른 반(classRosterStore의 저장 자리). 활동 목록에서 바로 연 놀이도 앞 반의 판을 다음 반에 권하지 않는다. */
+function classNow(key:string):string{
+ if(key.startsWith('play-resume:solo:'))return '';
+ try{const now=(JSON.parse(localStorage.getItem('physical_classes_v1')??'null') as {current?:unknown}|null)?.current;return typeof now==='string'?now:'default';}catch{return 'default';}
+}
 
 export function savePlayResume(id:string,step:number,data:Record<string,unknown>,now=Date.now()):void{
  const key=keyOf(id);if(!key)return;
- try{sessionStorage.setItem(key,JSON.stringify({v:1,id,at:now,stage:stageNow(key),step,data} satisfies Stored));}catch{/* 저장이 막혀도 놀이는 그대로 */}
+ try{sessionStorage.setItem(key,JSON.stringify({v:1,id,at:now,stage:stageNow(key),cls:classNow(key),step,data} satisfies Stored));}catch{/* 저장이 막혀도 놀이는 그대로 */}
 }
 export function clearPlayResume(id:string):void{
  const key=keyOf(id);if(key)try{sessionStorage.removeItem(key);}catch{/* 무시 */}
 }
-/** 남은 판을 읽는다. 2시간이 지났거나, 다른 날·다른 수업 단계의 것이거나, 모양이 틀리면 지우고 null. 안쪽 data는 놀이마다 따로 검사한다. */
+/** 남은 판을 읽는다. 2시간이 지났거나, 다른 날·다른 반·다른 수업 단계의 것이거나, 모양이 틀리면 지우고 null. 안쪽 data는 놀이마다 따로 검사한다. */
 export function loadPlayResume(id:string,now=Date.now()):PlayResume|null{
  const key=keyOf(id);if(!key)return null;
  try{
   const text=sessionStorage.getItem(key);if(!text)return null;
   const v=JSON.parse(text) as Partial<Stored>|null;
   if(v&&v.v===1&&v.id===id&&typeof v.at==='number'&&now>=v.at&&now-v.at<=PLAY_RESUME_TTL_MS&&new Date(now).toDateString()===new Date(v.at).toDateString()
-   &&v.stage===stageNow(key)&&isCount(v.step,99)&&isRecordOf(v.data))return {step:v.step,data:v.data};
+   &&v.stage===stageNow(key)&&v.cls===classNow(key)&&isCount(v.step,99)&&isRecordOf(v.data))return {step:v.step,data:v.data};
  }catch{/* 깨진 값 */}
  clearPlayResume(id);
  return null;

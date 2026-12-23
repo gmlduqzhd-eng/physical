@@ -22,10 +22,18 @@ html[data-text-scale="xlarge"] main:not(.fun-intro,.fun-arena,.phone-class):not(
    감싸는 칸에 걸어, 넓은 화면에서 이미 하는 확대(Readability.css)와 곱해지게 한다. */
 html[data-text-scale="large"]{--play-zoom:1.125}
 html[data-text-scale="xlarge"]{--play-zoom:1.25}
-html:is([data-text-scale="large"],[data-text-scale="xlarge"]) :is(.game-prepare-inner,.game-result-card,.phone-class .pc-record,.gameplay-content:has(.flagship-start),.gameplay-content:not(:has(.fun-arena,.phone-class,.flagship,[data-focus],[data-low-step],.expedition-activity:is([data-phase="preview"],[data-phase="countdown"],[data-phase="active"])))){zoom:var(--play-zoom)}
+/* TV 모드의 시작 화면은 이미 크다. 세로가 짧은 노트북에서 한 번 더 키우면 시작 단추가 화면 아래로 밀려나 그대로 둔다. */
+@media(max-height:700px){html[data-tv-mode="on"] :is(.game-prepare-inner,.gameplay-content:has(.phone-play[data-phase="intro"]:not(.phone-class))){--play-zoom:1}}
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) :is(.game-prepare-inner,.game-result-card,.phone-class .pc-record,.gameplay-content:has(.flagship-start),.gameplay-content:not(:has(.fun-arena,.phone-class,.flagship,[data-focus],[data-low-step],.expression-now,.expedition-activity:is([data-phase="preview"],[data-phase="countdown"],[data-phase="active"])))){zoom:var(--play-zoom)}
 /* 반 전체 진행의 규칙 화면: 키운 뒤에도 넘치면 useFitSignal이 칸에 맞춰 줄인다. */
 html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-rules>*{zoom:calc(var(--pc-fit,1)*var(--play-zoom))}
 /* 비밀지도 준비 화면: 글씨를 키운 휴대폰에서 이름과 설명이 나란히 좁아져 '안내/판'처럼 끊긴다. 설명을 이름 아래로 내린다. */
 @media(max-width:700px){html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flagship-start .map-flow li:has(>small){flex-wrap:wrap}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flagship-start .map-flow li:has(>small)>strong{flex:1 1 0;word-break:keep-all}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flagship-start .map-flow li>small{flex:1 1 100%}}
 /* TV 모드의 시작 화면 너비(90vw)는 확대하면 화면보다 넓어진다. 확대한 만큼 줄인다. */
 html[data-tv-mode="on"]:is([data-text-scale="large"],[data-text-scale="xlarge"]) .gameplay-page .phone-play[data-phase="intro"]:not(.phone-class){width:min(90vw/var(--play-zoom),1600px)}
+/* 좁은 휴대폰에서 글씨를 키우면: 힘든 정도 다섯 칸은 세 칸씩 두 줄로, 별 다섯 개는 칸 안에 들어오게 나눠 갖는다(확대한 뒤에도 44px 안팎). */
+@media(max-width:430px){
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .game-result-card .grid:has(>.result-rpe-choice){grid-template-columns:repeat(3,minmax(0,1fr))}
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .expression-stars{width:100%}
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .expression-stars>button{flex:1 1 0;min-width:0;max-width:44px}
+}

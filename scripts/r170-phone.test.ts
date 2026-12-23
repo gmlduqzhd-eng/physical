@@ -52,5 +52,14 @@ test('글씨 크기: 읽는 화면만 키우고, 큰 신호가 나오는 진행 
  const rule=css.split('\n').find(line=>line.includes('{zoom:var(--play-zoom)}'));
  assert.ok(rule);
  for(const reading of ['.game-prepare-inner','.game-result-card','.phone-class .pc-record','.gameplay-content:not(:has('])assert.ok(rule.includes(reading),reading);
- for(const running of ['.phone-class','.fun-arena','[data-focus]','[data-low-step]'])assert.ok(rule.split(':not(:has(')[1].includes(running),running);
+ for(const running of ['.phone-class','.fun-arena','[data-focus]','[data-low-step]','.expression-now'])assert.ok(rule.split(':not(:has(')[1].includes(running),running);
+});
+
+test("눕힌 휴대폰: 이어 하기 칸이 있으면 시작 단추를 아래에 붙이지 않는다(덮어서 남은 판이 지워졌다)",()=>{
+ const css=read('src/presentation/components/minigames/common/MovementQuest.css');
+ for(const line of css.split('\n').filter(l=>l.includes('.mq-start-row')&&l.includes('position:sticky')))assert.ok(line.includes('.movement-quest:not(:has([data-play-resume]))'),line);
+});
+
+test('TV 모드의 시작 화면은 세로가 짧은 화면에서 한 번 더 키우지 않는다',()=>{
+ assert.match(read('src/presentation/components/DisplayButtons.css'),/@media\(max-height:700px\)\{html\[data-tv-mode="on"\] [^{]*\.phone-play\[data-phase="intro"\][^{]*\{--play-zoom:1\}\}/);
 });
