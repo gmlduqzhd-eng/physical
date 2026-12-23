@@ -5,20 +5,20 @@ import {placeLabels} from '../domain/glossary';
 import {useRunningClock} from '../application/useRunningClock';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
-import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
+import {readJsonStorage,writeStorage} from '../application/browserStorage';
+import {useStorageWatch} from '../application/storageSync';
+import {MEDAL_KEY,awardMedals,clearTally,readTally} from '../application/medalStore';
 import {sfxWhistle,sfxCountdown,unlockAudio} from '../application/soundEffects';
-import {LESSON_STAGES,MEDAL_LABEL,awardReady,blankResults,parseLessonProgress,startScores,SPORT_BY_ID,SPORT_FILTERS,SPORT_GROUPS,TEAM_COLORS,TEAM_NAMES,addMedals,filterSports,formatResult,medalStandings,parseMedalTally,rankTeams,scoreChange,type MedalTally,type SportEvent,type SportFilter,type SportGrade} from '../domain/sportsClassroom';
+import {LESSON_STAGES,MEDAL_LABEL,awardReady,blankResults,parseLessonProgress,startScores,SPORT_BY_ID,SPORT_FILTERS,SPORT_GROUPS,TEAM_COLORS,TEAM_NAMES,filterSports,formatResult,medalStandings,rankTeams,scoreChange,type MedalTally,type SportEvent,type SportFilter,type SportGrade} from '../domain/sportsClassroom';
 import {hasDeepDive} from '../domain/sportDeepDive';
 import {OfflineReady} from './components/OfflineReady';
-import {markLesson,seriesFromQuery,seriesLessonPath,type SeriesLesson,type SportSeries} from '../domain/sportSeries';
+import {seriesFromQuery,seriesLessonPath,type SeriesLesson,type SportSeries} from '../domain/sportSeries';
 import {currentClassId} from '../application/classRosterStore';
-import {readSeries,writeSeries} from '../application/sportSeriesStore';
+import {markSeries,readSeries} from '../application/sportSeriesStore';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
 
-const MEDAL_KEY='physical_class_medals_v1';
 const MEDAL_ICON={gold:'🥇',silver:'🥈',bronze:'🥉'} as const;
-const readTally=()=>parseMedalTally(readJsonStorage(MEDAL_KEY));
 
 function MedalTable({tally,onReset}:{tally:MedalTally;onReset?:()=>void}){
  const rows=medalStandings(tally);
@@ -32,6 +32,7 @@ export function SportsClassroom(){
  const filter=(SPORT_FILTERS.find(f=>f.id===params.get('filter'))?.id??'recommended') as SportFilter;
  const grade=(['1-2','3-4','5-6'].includes(params.get('grade')??'')?params.get('grade'):'all') as SportGrade|'all';
  const [tally,setTally]=useState<MedalTally>(readTally);
+ useStorageWatch(MEDAL_KEY,()=>setTally(readTally()));
  const [confirmReset,setConfirmReset]=useState(false);
  const sports=filterSports(filter,grade);
  const set=(key:string,value:string,empty:string)=>{const next=new URLSearchParams(params);if(value===empty)next.delete(key);else next.set(key,value);setParams(next,{replace:true});};
@@ -46,7 +47,7 @@ export function SportsClassroom(){
    <small>{SPORT_GROUPS[e.group]} · {e.place.join('·')}{e.lowGear?' · 도구 간단':''}{e.quiet?' · 조용히':''}</small></Link>)}</div>
   {!sports.length&&<p role="status">조건에 맞는 종목이 없어요. 기준을 바꿔 보세요.</p>}
   <section className="recipe-card" aria-label="우리 반 메달"><h2>우리 반 종합 메달</h2><MedalTable tally={tally} onReset={()=>setConfirmReset(true)}/>
-   {confirmReset&&<div className="sports-confirm" role="alert"><p>지금까지의 메달 기록을 모두 지울까요? 되돌릴 수 없어요.</p><button onClick={()=>setConfirmReset(false)}>그대로 두기</button><button className="primary" onClick={()=>{removeStorage(MEDAL_KEY);setTally({});setConfirmReset(false);}}>모두 지우기</button></div>}
+   {confirmReset&&<div className="sports-confirm" role="alert"><p>지금까지의 메달 기록을 모두 지울까요? 되돌릴 수 없어요.</p><button onClick={()=>setConfirmReset(false)}>그대로 두기</button><button className="primary" onClick={()=>{clearTally();setTally({});setConfirmReset(false);}}>모두 지우기</button></div>}
    <p className="sports-muted">메달은 이 기기에만 팀 이름으로 저장돼요. 학생 이름이나 개인 기록은 담지 않아요.</p></section>
  <OfflineReady compact/></section></FlowShell>;
 }
@@ -97,7 +98,7 @@ function SeriesBanner({series,lesson,last,mission}:{series:SportSeries;lesson:Se
  const [picked,setPicked]=useState<boolean|null>(null);
  const open=picked??mission;
  const next=series.lessons.find(l=>l.no===lesson.no+1);
- const finish=()=>{writeSeries(classId,markLesson(readSeries(classId),series.id,lesson.no,true));setDone(true);};
+ const finish=()=>{markSeries(classId,series.id,lesson.no,true);setDone(true);};
  return <aside className="sports-series" aria-label={`${series.name} ${lesson.no}차시`} data-series-banner={lesson.no} data-open={open?'yes':'no'}>
   <button type="button" className="sports-series-head" aria-expanded={open} onClick={()=>setPicked(!open)} data-series-toggle><span><b>{series.icon} {series.name} · {lesson.no}차시</b> {lesson.title}</span><span aria-hidden="true">{open?'▴ 접기':'▾ 할 것 보기'}</span></button>
   {open&&<><ul>{lesson.rules.map(r=><li key={r}>{r}</li>)}</ul>
@@ -122,6 +123,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  const [stage,setStage]=useState(saved?.stage??0),[teams,setTeams]=useState(saved?.teams??2),[level,setLevel]=useState<'easy'|'basic'|'hard'>(series?.lesson.level??saved?.level??'basic');
  const [scores,setScores]=useState<Results>(saved?.scores??blankResults()),[awarded,setAwarded]=useState(saved?.awarded??false),[tally,setTally]=useState<MedalTally>(readTally),[round,setRound]=useState(0);
  useEffect(()=>{writeStorage(LESSON_KEY,JSON.stringify({sport:event.id,stage,teams,level,scores,awarded}),'session');},[event.id,stage,teams,level,scores,awarded]);
+ useStorageWatch(MEDAL_KEY,()=>setTally(readTally()));
  useEffect(()=>{window.scrollTo(0,0);},[stage]);
  const id=LESSON_STAGES[stage].id,played=scores.slice(0,teams),ranking=rankTeams(event,played.map((value,team)=>({team,value}))),ready=awardReady(played);
  // 되돌리기: 이번 경기에서 바꾼 점수를 최근 30번까지 기억한다(새로고침하면 점수는 이어지고 되돌리기 목록만 비워져요).
@@ -132,7 +134,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  const hasRecord=scores.slice(0,teams).some(v=>v!==null);
  const undoScores=()=>{const last=undoStack.at(-1);if(!last)return;setUndoStack(u=>u.slice(0,-1));setScores(last);};
  const resetMatch=()=>{setScores(blankResults());setAwarded(false);setRound(r=>r+1);setUndoStack([]);};
- const award=()=>{if(awarded||!ready)return;const next=addMedals(readTally(),ranking);writeStorage(MEDAL_KEY,JSON.stringify(next));setTally(next);setAwarded(true);sfxWhistle();};
+ const award=()=>{if(awarded||!ready)return;setTally(awardMedals(ranking));setAwarded(true);sfxWhistle();};
  return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
   <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1><span aria-hidden="true">{event.icon}</span> {event.name} <small>{event.sub}</small></h1>
   {hasDeepDive(event.id)&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}

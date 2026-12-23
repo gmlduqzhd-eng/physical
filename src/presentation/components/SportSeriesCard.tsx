@@ -1,7 +1,9 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
-import {readSeries,writeSeries} from '../../application/sportSeriesStore';
-import {SPORT_SERIES,markLesson,nextLesson,seriesLessonPath,type SeriesProgress} from '../../domain/sportSeries';
+import {SERIES_BASE,markSeries,readSeries} from '../../application/sportSeriesStore';
+import {useStorageWatch} from '../../application/storageSync';
+import {classStorageKey} from '../../domain/classRoster';
+import {SPORT_SERIES,nextLesson,seriesLessonPath,type SeriesProgress} from '../../domain/sportSeries';
 
 const LEVEL_LABEL={easy:'쉽게',basic:'기본 규칙',hard:'더 어렵게'} as const;
 
@@ -12,7 +14,8 @@ const LEVEL_LABEL={easy:'쉽게',basic:'기본 규칙',hard:'더 어렵게'} as 
 export function SportSeriesCard({classId}:{classId:string}){
  const [progress,setProgress]=useState<SeriesProgress>(()=>readSeries(classId));
  const [openId,setOpenId]=useState<string|null>(null);
- const toggle=(id:string,no:number,done:boolean)=>{const next=markLesson(progress,id,no,done);writeSeries(classId,next);setProgress(next);};
+ useStorageWatch(classStorageKey(SERIES_BASE,classId),()=>setProgress(readSeries(classId)));
+ const toggle=(id:string,no:number,done:boolean)=>setProgress(markSeries(classId,id,no,done));
  return <section className="today-card week-card week-series" aria-labelledby="series-title" data-sport-series>
   <p className="eyebrow">여러 차시 · 종목 연속 차시</p>
   <h2 id="series-title">한 종목을 차시 순서대로 이어 가요</h2>

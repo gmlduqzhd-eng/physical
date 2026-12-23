@@ -17,6 +17,7 @@ import { matchShortcuts } from '../domain/featureShortcuts';
 import { activityGroup, activityIcon } from '../domain/activityGroups';
 import { gradeLabel } from '../domain/glossary';
 import { useActivityFavorites } from '../application/useActivityFavorites';
+import { useStorageWatch } from '../application/storageSync';
 import { activityDetail, finishLine } from './activityDetail';
 import { FlowShell } from './FlowShell';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
@@ -104,8 +105,11 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   const situationInfo=situation?QUICK_SITUATIONS.find(x=>x.id===situation):undefined;
   // 가진 준비물로만: 체크한 준비물은 이 기기에 남기고, 켜고 끄기는 주소(?gear=mine)에 둔다.
   const gearOnly=!solo&&params.get('gear')==='mine';
-  const [owned,setOwned]=useState<Set<string>>(()=>new Set(parseGear(readJsonStorage(GEAR_KEY))));
-  const toggleOwned=(id:string)=>{const next=new Set(owned);if(next.has(id))next.delete(id);else next.add(id);setOwned(next);writeStorage(GEAR_KEY,JSON.stringify([...next]));setLimit(PAGE);};
+  const readOwned=()=>new Set(parseGear(readJsonStorage(GEAR_KEY)));
+  const [owned,setOwned]=useState<Set<string>>(readOwned);
+  useStorageWatch(GEAR_KEY,()=>setOwned(readOwned()));
+  // 저장된 체크를 다시 읽어 누른 것 하나만 바꾼다(다른 탭에서 체크한 것이 남게).
+  const toggleOwned=(id:string)=>{const next=readOwned();if(owned.has(id))next.delete(id);else next.add(id);setOwned(next);writeStorage(GEAR_KEY,JSON.stringify([...next]));setLimit(PAGE);};
   // 조건 안에서 하나 뽑기
   const [picked,setPicked]=useState<string|null>(null);
   const pickRef=useRef<HTMLElement>(null);

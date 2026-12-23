@@ -10,6 +10,7 @@ import {currentClass} from '../domain/classRoster';
 import {TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,parseTodaySettings,type TodaySettings} from '../domain/todayLesson';
 import {DEFAULT_WEEK_LESSONS,PICK_REASON_LABEL,WEEK_HEADERS,WEEK_LESSONS,buildWeekPlan,lessonsDone,parsePinnedWeek,pinWeek,pinnedPlan,weekKeyOf,weekRows,type PinnedWeek,type WeekLessons} from '../domain/weekPlan';
 import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
+import {useStorageWatch} from '../application/storageSync';
 import {classStorageKey} from '../domain/classRoster';
 import type {ExportTable} from '../application/documentExport';
 import './TodayLesson.css';
@@ -31,14 +32,17 @@ const PIN_BASE='physical_week_plan_v1';
 function WeekPlanOf({classId,className}:{classId:string;className:string}){
  const progress=useClassProgress(),pinKey=classStorageKey(PIN_BASE,classId),weekKey=weekKeyOf(Date.now());
  // 이번 주에 고정해 둔 계획(주가 바뀌면 저절로 풀린다).
- const [pin,setPin]=useState<PinnedWeek|null>(()=>parsePinnedWeek(readJsonStorage(pinKey),weekKey,parseTodaySettings));
+ const readPin=()=>parsePinnedWeek(readJsonStorage(pinKey),weekKey,parseTodaySettings);
+ const [pin,setPin]=useState<PinnedWeek|null>(readPin);
+ useStorageWatch(pinKey,()=>setPin(readPin()));
  const [settings,setSettings]=useState<TodaySettings>(loadTodaySettings);
  const [count,setCount]=useState<WeekLessons>(DEFAULT_WEEK_LESSONS),[shuffle,setShuffle]=useState(0);
  const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>setSettings(s=>{const n={...s,[k]:v,mainId:undefined};saveTodaySettings(n);return n;});
  const draft=useMemo(()=>buildWeekPlan(settings,count,progress,weekKey,shuffle),[settings,count,progress,weekKey,shuffle]);
  const plan=useMemo(()=>pin?pinnedPlan(pin):draft,[pin,draft]);
  const done=pin?lessonsDone(pin,progress):[];
- const fix=()=>{const next=pinWeek(draft,Date.now());writeStorage(pinKey,JSON.stringify(next));setPin(next);};
+ // 그사이 다른 탭에서 먼저 정한 계획이 있으면 덮어쓰지 않고 그 계획을 보여 준다.
+ const fix=()=>{const other=readPin();if(other){setPin(other);return;}const next=pinWeek(draft,Date.now());writeStorage(pinKey,JSON.stringify(next));setPin(next);};
  const unfix=()=>{removeStorage(pinKey);setPin(null);};
  const table=():ExportTable=>({title:`${className} 체육 ${plan.lessons.length}차시 계획`,fileBase:'체육차시계획',meta:[['반',className],['학년',TODAY_GRADES.find(g=>g.id===plan.settings.grade)?.label??plan.settings.grade],['장소',plan.settings.space],['한 차시',`${plan.settings.minutes}분`],['짠 주',`${plan.weekKey} 주`]],headers:WEEK_HEADERS,rows:weekRows(plan)});
  const stage=(l:typeof plan.lessons[number],kind:string)=>l.plan.stages.find(s=>s.kind===kind);

@@ -1,12 +1,15 @@
 import {useEffect,useRef,useState} from 'react';
 import {MAX_CLASS_NAME,DEFAULT_CLASS_ID,canAddClass,cleanClassName,currentClass} from '../../domain/classRoster';
-import {backupSummary} from '../../domain/classBackup';
+import {backupSummary,deviceSummary,keptRecords} from '../../domain/classBackup';
 import {chooseClass,createClass,deleteClass,renameClassTo,restoreClass,useClassRoster,type DeletedClass} from '../../application/classRosterStore';
 import {UNDO_SECONDS,UndoNotice} from './UndoNotice';
-import {applyBackup,downloadBackup,readBackupText} from '../../application/classBackupStore';
+import {applyBackup,downloadBackup,lostClasses,readBackupFile,type BackupContents} from '../../application/classBackupStore';
 import {cloudState,loadFromAccount,saveToAccount,type CloudState} from '../../application/classCloudStore';
 import {setAutoSync,useAutoSyncOn} from '../../application/cloudAutoSync';
 import './ClassSwitcher.css';
+
+/** 계정에서 가져온 기록처럼 덤(메모·즐겨찾기 등)이 없는 것. */
+const NO_EXTRAS={classes:new Map(),device:{}};
 
 /**
  * 방금 지운 반(되돌리기용)과 되돌린 결과. 반을 지우면 지금 반이 바뀌어 화면(원정 지도 등)이 새로 그려지므로
@@ -20,6 +23,7 @@ const freshNote=()=>lastUndoNote&&Date.now()-lastUndoNote.at<10000?lastUndoNote.
 /**
  * 반 고르기 + 반 관리(추가·이름 바꾸기·지우기) + 기록 파일 보관·가져오기.
  * 기록(👍/👎, 원정 지도)은 고른 반에 쌓인다. 반 이름만 이 기기에 저장하고 학생 정보는 없다.
+ * 파일에는 선생님 메모·즐겨찾기 같은 이 기기 기록까지 모두 담고, 계정에는 반 기록만 올린다. 두 가지를 화면에 적어 둔다.
  */
 export function ClassSwitcher({manage=true}:{manage?:boolean}){
  const roster=useClassRoster(),now=currentClass(roster);
@@ -27,7 +31,7 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
  // 반을 지운 직후 잠깐 되돌릴 수 있게 지운 반과 기록을 들고 있는다.
  const [deleted,setDeleted]=useState(()=>undoLeft()>0?lastDeleted:null),[undoNote,setUndoNote]=useState(freshNote);
  const closeUndo=()=>{lastDeleted=null;setDeleted(null);};
- const [pending,setPending]=useState<ReturnType<typeof readBackupText>>(null),[note,setNote]=useState('');
+ const [pending,setPending]=useState<BackupContents|null>(null),[note,setNote]=useState('');
  const file=useRef<HTMLInputElement>(null);
  // 선생님 계정 보관: 관리 칸을 열 때 로그인 여부를 한 번 확인한다(로그인하지 않았으면 이 줄은 보이지 않는다).
  const [cloud,setCloud]=useState<CloudState|null>(null),[busy,setBusy]=useState(false),autoOn=useAutoSyncOn();
@@ -41,10 +45,12 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
  const add=()=>{if(!cleanClassName(name))return;createClass(name);setName('');setNote('새 반을 만들고 그 반으로 바꿨어요.');};
  const pick=async(input:HTMLInputElement)=>{
   const f=input.files?.[0];input.value='';if(!f)return;
-  const parsed=readBackupText(await f.text().catch(()=>''));
+  const parsed=await readBackupFile(await f.text().catch(()=>''));
+  if(parsed==='offline'){setPending(null);setNote('지금은 파일을 열 수 없어요. 인터넷 연결을 확인하고 다시 해 보세요. 이 기기의 기록은 그대로예요.');return;}
   if(!parsed){setPending(null);setNote('땀방울 원정대 기록 파일이 아니에요. ‘기록 파일로 보관’으로 받은 파일을 골라 주세요.');return;}
   setPending(parsed);setNote('');
  };
+ const lost=pending?lostClasses(pending):[],kept=pending?keptRecords(pending.extras??NO_EXTRAS):[];
  // 관리 없이 고르기만 하는 자리(오늘 수업)는 반이 하나뿐이면 보이지 않는다.
  if(!manage&&roster.classes.length<2)return null;
  return <section className="class-switcher" aria-label="반 고르기" data-class-switcher>
@@ -60,18 +66,23 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    <div className="class-switcher-row"><label>지금 반 이름 바꾸기<input value={rename} maxLength={MAX_CLASS_NAME} onChange={e=>setRename(e.target.value)} data-class-rename/></label>
     <button type="button" onClick={()=>{renameClassTo(now.id,rename);setNote('반 이름을 바꿨어요.');}} disabled={!cleanClassName(rename)||cleanClassName(rename)===now.name}>이름 바꾸기</button>
     {now.id!==DEFAULT_CLASS_ID&&<button type="button" onClick={()=>setConfirmDelete(true)} data-class-delete>이 반 지우기</button>}</div>
-   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·원정 지도)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
+   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·원정 지도·‘해 봤어요’ 표시)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
     <button type="button" onClick={()=>setConfirmDelete(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{const token=deleteClass(now.id);setConfirmDelete(false);setNote('');lastUndoNote=null;setUndoNote('');lastDeleted=token?{token,name:now.name,at:Date.now()}:null;setDeleted(lastDeleted);}} data-class-delete-yes>네, 지워요</button></div>}
    <div className="class-switcher-row class-switcher-backup">
-    <button type="button" onClick={()=>{downloadBackup();setNote('모든 반의 기록을 파일로 받았어요. 새 기기에서 ‘기록 파일 가져오기’로 이어 쓸 수 있어요.');}} data-class-backup>⬇ 기록 파일로 보관</button>
+    <button type="button" onClick={()=>{downloadBackup();setNote('모든 반의 기록과 선생님 메모를 파일로 받았어요. 새 기기에서 ‘기록 파일 가져오기’로 이어 쓸 수 있어요.');}} data-class-backup>⬇ 기록 파일로 보관</button>
     <button type="button" onClick={()=>file.current?.click()} data-class-restore>⬆ 기록 파일 가져오기</button>
-    <input ref={file} type="file" accept="application/json,.json" hidden onChange={e=>{void pick(e.currentTarget);}} data-class-file/></div>
+    <input ref={file} type="file" accept="application/json,.json" hidden onChange={e=>{void pick(e.currentTarget);}} data-class-file/>
+    <p className="class-switcher-note" data-backup-contents>파일에 담는 것 · 모든 반의 반응·도장·연속 차시·‘해 봤어요’ 표시·이번 주 계획, 그리고 선생님 메모·즐겨찾기·가진 준비물·종목 메달·리그전 점수. 메모도 들어 있으니 파일은 선생님만 보관해 주세요.</p></div>
    {cloud?.status==='ready'&&<div className="class-switcher-row class-switcher-backup" data-class-cloud>
     <button type="button" onClick={()=>{void upload();}} disabled={busy} data-class-cloud-save>☁ 계정에 올리기</button>
     <button type="button" onClick={()=>{void download();}} disabled={busy} data-class-cloud-load>☁ 계정에서 가져오기</button>
     <span className="class-switcher-note">{cloud.savedAt?`계정에 마지막으로 올린 때 · ${new Date(cloud.savedAt).toLocaleString('ko-KR')}`:'계정에 올려 둔 기록이 아직 없어요.'}</span>
-    <label className="class-switcher-auto"><input type="checkbox" checked={autoOn} onChange={e=>setAutoSync(e.target.checked)} data-class-cloud-auto/> 기록이 바뀌면 자동으로 올리기</label></div>}
-   {pending&&<div className="class-switcher-confirm" role="alert"><p>가져온 기록으로 바꿀까요? 이 기기의 지금 기록은 가져온 내용으로 덮어써요.</p><p className="class-switcher-note">{backupSummary(pending)}</p>
+    <label className="class-switcher-auto"><input type="checkbox" checked={autoOn} onChange={e=>setAutoSync(e.target.checked)} data-class-cloud-auto/> 기록이 바뀌면 자동으로 올리기</label>
+    <p className="class-switcher-note" data-cloud-contents>계정에 올리는 것 · 반 이름과 반응·도장·연속 차시만. 선생님 메모·‘해 봤어요’ 표시·이번 주 계획·즐겨찾기·준비물·메달·리그전은 올리지 않으니 파일로 받아 두세요.</p></div>}
+   {pending&&<div className="class-switcher-confirm" role="alert"><p>가져온 기록으로 바꿀까요? 이 기기의 지금 기록은 아래 내용으로 덮어써요.</p><p className="class-switcher-note">{backupSummary(pending)}</p>
+    {pending.extras&&deviceSummary(pending.extras)&&<p className="class-switcher-note" data-restore-device>모든 반이 함께 쓰는 것 · {deviceSummary(pending.extras)}</p>}
+    {lost.length>0&&<p className="class-switcher-warn" data-restore-lost>가져올 내용에 없는 반({lost.map(c=>c.name).join(', ')})은 그 반의 기록과 함께 이 기기에서 지워져요.</p>}
+    {kept.length>0&&<p className="class-switcher-note" data-restore-kept>가져올 내용에 없어서 이 기기의 것을 그대로 두는 것 · {kept.join('·')}</p>}
     <button type="button" onClick={()=>setPending(null)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{setNote(applyBackup(pending)?'기록을 가져왔어요.':'이 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.');setPending(null);}} data-class-restore-yes>네, 가져와요</button></div>}
    {note&&<p className="class-switcher-note" role="status">{note}</p>}
    <p className="class-switcher-note">반 이름과 기록은 이 기기에 저장돼요{cloud?.status==='ready'?(autoOn?'. 기록이 바뀌면 선생님 계정에도 한 벌이 자동으로 보관돼요':'. ‘계정에 올리기’를 누를 때만 선생님 계정에 한 벌 보관돼요'):''}. 학생 이름이나 개인 기록은 담지 않아요.</p>

@@ -3,10 +3,10 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {ExportMenu} from './components/ExportMenu';
 import type {ExportTable} from '../application/documentExport';
-import {isRecord,readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
+import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {sfxClick,sfxPop,sfxTap,sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
 import {useRunningClock} from '../application/useRunningClock';
-import {CLASS_TOOLS,TOOL_GROUPS,COUNTDOWN_PRESETS,withRo,formatCountdown,parseCountdownSaved,parseDrawSaved,parseGroupsSaved,parseRaceSaved,bumpScore,drawNumber,formatClock,homeAwayScore,ladderLabels,leagueMatchCount,leagueTable,makeLadder,matchKey,numberSubject,rollDice,roundRobin,splitGroups,traceLadder,type ClassToolId,type Ladder,type MatchScore} from '../domain/classTools';
+import {CLASS_TOOLS,TOOL_GROUPS,COUNTDOWN_PRESETS,withRo,formatCountdown,parseCountdownSaved,parseDrawSaved,parseGroupsSaved,parseRaceSaved,bumpScore,drawNumber,formatClock,homeAwayScore,ladderLabels,leagueMatchCount,leagueTable,makeLadder,matchKey,numberSubject,rollDice,roundRobin,splitGroups,traceLadder,type ClassToolId,type Ladder} from '../domain/classTools';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
 import './ClassTools.css';
@@ -15,8 +15,9 @@ import {ROPE_GROUPS,ROPE_MEMBERS,ROPE_MOTIONS,ROPE_ROLE_EMOJI,ROPE_TARGETS,compl
 import {SWAP_GROUPS,SWAP_ROLE_TEXT,SWAP_SECONDS,everyoneChallenged,newSwapState,parseSwapState,roleOfGroup,swap,type SwapState} from '../domain/roleSwap';
 import {BEAT_CARDS,BEAT_GROUPS,BEAT_REFLECTION,BEAT_TEMPOS,beatMs,cycleBeat,hasMove,newBeatState,parseBeatState,showAt,type BeatState} from '../domain/beatMoves';
 import {OfflineReady} from './components/OfflineReady';
+import {useStorageWatch} from '../application/storageSync';
+import {LEAGUE_KEY,readLeague,undoLeagueStep,writeLeague,type LeagueState,type LeagueStep} from '../application/leagueStore';
 
-const LEAGUE_KEY='physical_class_league_v1';
 // 번호 뽑기·모둠·레이스는 이 탭에만 적어 둔다(새로고침·자동 새로고침에도 이어지고, 탭을 닫으면 사라진다).
 const SWAP_KEY='physical_tools_swap_v1',BEAT_KEY='physical_tools_beat_v1',ROPE_KEY='physical_tools_rope_v1',DRAW_KEY='physical_tools_draw_v1',GROUPS_KEY='physical_tools_groups_v1',RACE_KEY='physical_tools_race_v1',COUNTDOWN_KEY='physical_tools_countdown_v1';
 const today=()=>new Date().toLocaleString('ko-KR');
@@ -38,24 +39,19 @@ function Resume({message,onKeep,onFresh}:{message:string;onKeep:()=>void;onFresh
 }
 
 /* ── 리그 대진표 ── */
-interface LeagueState {teams:number;scores:Record<string,MatchScore|undefined>}
-function readLeague():LeagueState{
- const raw=readJsonStorage(LEAGUE_KEY);
- if(!isRecord(raw)||typeof raw.teams!=='number'||raw.teams<3||raw.teams>8||!isRecord(raw.scores))return {teams:4,scores:{}};
- const scores:LeagueState['scores']={};
- for(const [key,value] of Object.entries(raw.scores))if(Array.isArray(value)&&value.length===2&&value.every(v=>Number.isInteger(v)&&v>=0&&v<1000))scores[key]=[value[0],value[1]];
- return {teams:raw.teams,scores};
-}
 function League(){
  const [state,setState]=useState<LeagueState>(readLeague),[confirm,setConfirm]=useState(false),[pendingTeams,setPendingTeams]=useState<number|null>(null);
  // 되돌리기: 이 화면을 연 뒤의 점수 변경을 최근 30개까지 기억한다. 기록 목록은 최근 5개만 보여 준다.
- const [history,setHistory]=useState<{before:LeagueState;label:string}[]>([]);
+ const [history,setHistory]=useState<(LeagueStep&{label:string})[]>([]);
  const tableRef=useRef<HTMLTableElement>(null);
  const rounds=useMemo(()=>roundRobin(state.teams),[state.teams]),table=leagueTable(state.teams,rounds,state.scores);
- const save=(next:LeagueState,label?:string)=>{if(label)setHistory(h=>[...h.slice(-29),{before:state,label}]);setState(next);writeStorage(LEAGUE_KEY,JSON.stringify(next));};
- const undo=()=>{const last=history.at(-1);if(!last)return;setHistory(h=>h.slice(0,-1));setState(last.before);writeStorage(LEAGUE_KEY,JSON.stringify(last.before));};
+ // 점수를 바꾸기 직전에 저장된 대진표를 다시 읽는다. 다른 탭에서 팀 수를 바꿨거나 기록을 지웠으면 되돌릴 목록도 비운다.
+ const adopt=(next:LeagueState)=>{setState(next);if(next.teams!==state.teams||!Object.keys(next.scores).length)setHistory([]);};
+ const save=(next:LeagueState)=>{setState(next);writeLeague(next);};
+ useStorageWatch(LEAGUE_KEY,()=>adopt(readLeague()));
+ const undo=()=>{const last=history.at(-1);if(!last)return;setHistory(h=>h.slice(0,-1));save(undoLeagueStep(readLeague(),last));};
  const played=rounds.flatMap(r=>r.matches).filter(m=>state.scores[matchKey(m)]).length;
- const bump=(m:{home:number;away:number},side:0|1,amount:number)=>{const key=matchKey(m),team=side?m.away:m.home;save({...state,scores:{...state.scores,[key]:bumpScore(m,state.scores[key]??null,side,amount)}},amount===0?`${m.home+1}팀 대 ${m.away+1}팀 0 : 0 기록`:`${team+1}팀 ${amount>0?'+':''}${amount}점 (${m.home+1}팀 대 ${m.away+1}팀)`);};
+ const bump=(m:{home:number;away:number},side:0|1,amount:number)=>{const cur=readLeague();if(cur.teams!==state.teams){adopt(cur);return;}const key=matchKey(m),team=side?m.away:m.home,before=cur.scores[key],after=bumpScore(m,before??null,side,amount),label=amount===0?`${m.home+1}팀 대 ${m.away+1}팀 0 : 0 기록`:`${team+1}팀 ${amount>0?'+':''}${amount}점 (${m.home+1}팀 대 ${m.away+1}팀)`;setHistory(h=>[...h.slice(-29),{match:m,side,amount,before,after,label}]);save({...cur,scores:{...cur.scores,[key]:after}});};
  const scoreOf=(m:{home:number;away:number})=>homeAwayScore(m,state.scores[matchKey(m)]??null);
  const changeTeams=(teams:number)=>{if(played)setPendingTeams(teams);else save({teams,scores:{}});};
  const name=(team:number)=>`${team+1}팀`;
@@ -63,7 +59,7 @@ function League(){
   <div className="tools-bar"><NumberSelect label="팀 수" value={state.teams} min={3} max={8} unit="팀" onChange={changeTeams}/>
    <p className="sports-muted" role="status">{leagueMatchCount(state.teams)}경기 가운데 {played}경기 기록</p><button onClick={undo} disabled={!history.length} aria-label={history.length?`되돌리기: ${history.at(-1)!.label}`:'되돌릴 기록 없음'}>↶ 되돌리기</button><button className="ui-btn ui-btn--danger" onClick={()=>setConfirm(true)} disabled={!played}>기록 지우기</button><button onClick={()=>{const t=tableRef.current;if(!t)return;t.scrollIntoView({block:'start'});t.focus();}}>🏆 순위표 보기</button></div>
   {history.length>0&&<details className="tools-log"><summary>최근 점수 기록 ({history.length})</summary><ol reversed>{history.slice(-5).reverse().map((h,i)=><li key={history.length-i}>{h.label}</li>)}</ol></details>}
-  {confirm&&<Confirm message="대진표의 경기 기록을 모두 지울까요?" yes="모두 지우기" onNo={()=>setConfirm(false)} onYes={()=>{removeStorage(LEAGUE_KEY);setState({teams:state.teams,scores:{}});setHistory([]);setConfirm(false);}}/>}
+  {confirm&&<Confirm message="대진표의 경기 기록을 모두 지울까요?" yes="모두 지우기" onNo={()=>setConfirm(false)} onYes={()=>{save({teams:state.teams,scores:{}});setHistory([]);setConfirm(false);}}/>}
   {pendingTeams!==null&&<Confirm message={`팀 수를 ${pendingTeams}팀으로 바꾸면 기록한 ${played}경기가 모두 지워져요. 바꿀까요?`} yes="지우고 바꾸기" onNo={()=>setPendingTeams(null)} onYes={()=>{save({teams:pendingTeams,scores:{}});setHistory([]);setPendingTeams(null);}}/>}
   <div className="tools-rounds">{rounds.map(round=><section key={round.round} className="tools-round" aria-label={`${round.round}라운드`}><h3>{round.round}라운드{round.rest!==null&&<small> · {name(round.rest)} 쉼(심판·기록)</small>}</h3>
    {round.matches.map(m=>{const s=scoreOf(m);return <div key={matchKey(m)} className="tools-match" data-played={s?'yes':'no'}>

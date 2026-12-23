@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {readJsonStorage,writeStorage,isRecord} from './browserStorage';
+import {watchStorage} from './storageSync';
 import {classKey,onClassChange} from './classRosterStore';
 import {useClassProgress} from './classProgressStore';
 import {mergedTargetId} from '../domain/homeCatalog';
@@ -40,10 +41,11 @@ export function useDoneActivities(){
  const [marks,setMarks]=useState<DoneMarks>(readMarks);
  useEffect(()=>{
   const on=()=>setMarks(readMarks());
-  const onStorage=(e:StorageEvent)=>{if(e.key===classKey(DONE_KEY))on();};
-  window.addEventListener(EVENT,on);window.addEventListener('storage',onStorage);
-  const off=onClassChange(on);
-  return()=>{window.removeEventListener(EVENT,on);window.removeEventListener('storage',onStorage);off();};
+  // 반을 바꾸면 저장 자리도 바뀌므로, 지켜보는 자리를 새 반으로 옮긴다.
+  let unwatch=watchStorage(classKey(DONE_KEY),on);
+  window.addEventListener(EVENT,on);
+  const off=onClassChange(()=>{unwatch();unwatch=watchStorage(classKey(DONE_KEY),on);on();});
+  return()=>{window.removeEventListener(EVENT,on);unwatch();off();};
  },[]);
  const played=useMemo(()=>new Set(progress.plays.map(p=>live(p.id))),[progress]);
  const done=useMemo(()=>doneSet([...played],marks),[played,marks]);
