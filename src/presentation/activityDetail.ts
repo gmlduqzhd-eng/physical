@@ -14,7 +14,7 @@ import {getSignatureGame} from '../domain/signatureGames';
  */
 export interface ActivityDetail {rules:string[];prepare:string[];safety:string[];adapt:{label:'쉽게'|'어렵게'|'앉아서';text:string}[]}
 const EXPRESSION_BY_ID=new Map(EXPRESSION_GAMES.map(g=>[g.id,g]));
-const sentences=(text:string)=>text.split(/(?<=[.!?요다])\s+/).map(s=>s.trim()).filter(Boolean);
+const sentences=(text:string)=>text.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
 
 /** 카드의 '이렇게 하면 끝나요' 한 줄. 활동 자료에 있는 과제·작전·단계·라운드 수로 만든다. */
 export function finishLine(game:GameDef):string{
