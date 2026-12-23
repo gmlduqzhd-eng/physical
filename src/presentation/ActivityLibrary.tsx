@@ -28,7 +28,7 @@ import {QUICK_SITUATIONS,parseHubSituation} from '../domain/quickSituations';
 import {fitsSituation} from '../domain/quickPicks';
 import {GEAR_KEY,GEAR_KINDS,parseGear,playableWith} from '../domain/ownedGear';
 import {readJsonStorage,writeStorage} from '../application/browserStorage';
-import {useDoneActivities} from '../application/doneActivities';
+import {drawUndone,useDoneActivities} from '../application/doneActivities';
 import {LESSON_STAGES,fitsStage,parseLessonStage,splitStageQuery} from '../domain/lessonStage';
 import {WEEKLY_THEMES,inTheme} from '../domain/weeklyThemes';
 import {activityVariations} from '../domain/activityVariations';
@@ -169,7 +169,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   const [fitOpen,setFitOpen]=useState(fitActive);
   const pickedGame=picked?games.find(g=>g.type===picked):undefined;
   // 조건에 맞는 활동 가운데 하나를 고른다. 방금 뽑은 것은 다시 뽑지 않고, 안 해 본 활동이 있으면 그 가운데서 뽑는다.
-  const drawOne=()=>{const others=games.filter(g=>g.type!==picked),fresh=tracksDone?others.filter(g=>!isDone(g.type)):others,from=fresh.length?fresh:others.length?others:games;if(from.length)setPicked(from[Math.floor(Math.random()*from.length)].type);};
+  const drawOne=()=>{const others=games.filter(g=>g.type!==picked),next=drawUndone(others.length?others:games,g=>tracksDone&&isDone(g.type));if(next)setPicked(next.type);};
   const screenHref=(id:string)=>`/hub/screen/${id}?${new URLSearchParams({...(grade===LOW_GRADE?{low:'1'}:{}),returnTo:location.pathname+location.search})}`;
   const fitOptions=[['where','어디서',fit.space,FIT_SPACES],['who','몇 명이',fit.people,solo?(['혼자'] as const):FIT_PEOPLE],['minutes','몇 분',fit.time,FIT_TIMES]] as const;
   return <>
