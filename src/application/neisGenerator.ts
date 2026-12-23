@@ -1,4 +1,5 @@
 // 2022 개정 초등 체육과 교육과정 연계 NEIS 세특(세부능력 및 특기사항) 자동 생성 엔진
+import { rankGroups } from '../domain/ranking';
 import type { RoomGroup, GameRoom } from '../domain/types';
 
 export type GradeGroupKey = '1~2학년' | '3~4학년군' | '5~6학년군';
@@ -319,11 +320,12 @@ export function generateNeisGroupComments(
   gameRoom: GameRoom | null,
   options: NeisGeneratorOptions
 ): NeisCommentResult[] {
-  const sorted = [...groups].sort((a, b) => (b.score || 0) - (a.score || 0));
+  const ranked = rankGroups(groups);
+  const sorted = ranked.map(item => item.group);
   const activityName = options.customActivityName || gameRoom?.name || '신체활동 미션 챌린지';
 
   return sorted.map((group, index) => {
-    const rank = index + 1;
+    const rank = ranked[index].rank;
     const score = Number.isFinite(group.score) ? group.score : 0;
     const missionsCount = Array.isArray(group.completed_missions)
       ? new Set(group.completed_missions.filter(id => typeof id === 'string')).size

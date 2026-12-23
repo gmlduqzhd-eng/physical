@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GAMES } from '../src/domain/gamesData';
+import { AVAILABLE_GAMES } from '../src/domain/gamesData';
+import { isSignatureId } from '../src/domain/signatureGames';
 import { lessonPresets } from '../src/domain/lessonPresets';
 import type { GameRoom, MissionTemplate } from '../src/domain/types';
 
-const game = GAMES[0];
+// 대표 게임(sig-*)은 학생 기기 수업방 설정으로 다시 쓰지 않으므로(lessonPresets) 수업방에서 고를 수 있는 첫 활동으로 확인한다.
+const game = AVAILABLE_GAMES.find(item => !isSignatureId(item.type))!;
 const template = { id: 'template-1', name: game.name, buttons: [{ id: 'mission-1', title: `${game.name} 활동 완료`, desc: '', amount: 10, cooldown: 0, iconName: 'Flag', color: '', bg: '', requires_approval: true, gameType: game.type }] } as MissionTemplate;
 const room = (id: string, overrides: Partial<GameRoom> = {}) => ({ id, template_id: template.id, name: game.name, status: 'finished', global_time_modifier: 2100, setup_minutes: 30, goal_percent: 75, ...overrides }) as GameRoom;
 

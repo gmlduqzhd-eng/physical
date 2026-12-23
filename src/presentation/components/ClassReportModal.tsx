@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useModalDialog } from '../../application/useModalDialog';
 import { localDateKey } from '../../application/browserStorage';
 import { buildClassReportCsv } from '../../application/classReport';
+import { anyoneScored, rankGroups } from '../../domain/ranking';
 import { 
   generateNeisGroupComments, 
   generateClassGeneralComment,
@@ -90,9 +91,9 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
     }));
   }, [scores]);
 
-  const sortedScores = useMemo(() => {
-    return [...normalizedScores].sort((a, b) => b.score - a.score);
-  }, [normalizedScores]);
+  // TV·학생 폰과 같은 등수 계산을 쓴다. 같은 점수는 같은 등수다.
+  const ranked = useMemo(() => rankGroups(normalizedScores), [normalizedScores]);
+  const sortedScores = useMemo(() => ranked.map(item => item.group), [ranked]);
 
   const totalScore = normalizedScores.reduce((acc, s) => acc + s.score, 0);
   const avgScore = scores.length > 0 ? Math.round(totalScore / scores.length) : 0;
@@ -100,6 +101,9 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
   const top1 = sortedScores[0];
   const top2 = sortedScores[1];
   const top3 = sortedScores[2];
+  const scored = anyoneScored(sortedScores);
+  const placeMedal = (index: number) => scored ? ['🥇', '🥈', '🥉'][(ranked[index]?.rank ?? index + 1) - 1] : '👏';
+  const placeName = (index: number) => scored ? `${ranked[index]?.rank ?? index + 1}위` : '함께했어요';
 
   // 2022 개정 교육과정 연계 학급 공통 세특 문구
   const generalNeis = useMemo(() => {
@@ -313,11 +317,11 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
       ctx.stroke();
 
       ctx.font = '72px sans-serif';
-      ctx.fillText('🥇', 540, 440);
+      ctx.fillText(placeMedal(0), 540, 440);
 
       ctx.fillStyle = palette.ink;
       ctx.font = 'bold 52px sans-serif';
-      fittedText(`1위 : ${top1.group_name}`, 540, 520, 740, 52);
+      fittedText(`${placeName(0)} : ${top1.group_name}`, 540, 520, 740, 52);
 
       ctx.fillStyle = palette.accent;
       ctx.font = 'bold 44px monospace';
@@ -333,7 +337,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
       ctx.stroke();
       ctx.fillStyle = palette.ink;
       ctx.font = 'bold 34px sans-serif';
-      fittedText(`🥈 2위: ${top2?.group_name || '-'}`, 330, 800, 340, 34);
+      fittedText(`${placeMedal(1)} ${placeName(1)}: ${top2?.group_name || '-'}`, 330, 800, 340, 34);
       ctx.fillStyle = palette.accent;
       ctx.font = 'bold 32px monospace';
       ctx.fillText(`${top2?.score?.toLocaleString() || 0} pts`, 330, 855);
@@ -346,7 +350,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
       ctx.stroke();
       ctx.fillStyle = palette.ink;
       ctx.font = 'bold 34px sans-serif';
-      fittedText(`🥉 3위: ${top3?.group_name || '-'}`, 750, 800, 340, 34);
+      fittedText(`${placeMedal(2)} ${placeName(2)}: ${top3?.group_name || '-'}`, 750, 800, 340, 34);
       ctx.fillStyle = palette.accent;
       ctx.font = 'bold 32px monospace';
       ctx.fillText(`${top3?.score?.toLocaleString() || 0} pts`, 750, 855);
@@ -848,17 +852,17 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
               </h3>
               <div className="grid grid-cols-3 gap-2">
                 <div className="bg-white/80 p-3 rounded-xl border border-amber-200 text-center">
-                  <span className="text-xl">🥇</span>
+                  <span className="text-xl">{placeMedal(0)}<span className="sr-only">{placeName(0)}</span></span>
                   <span className="block font-black text-sm text-slate-800 mt-1">{top1?.group_name || '-'}</span>
                   <span className="text-sm font-black font-mono text-amber-600">{top1?.score?.toLocaleString() || 0}점</span>
                 </div>
                 <div className="bg-white/80 p-3 rounded-xl border border-slate-200 text-center">
-                  <span className="text-xl">🥈</span>
+                  <span className="text-xl">{placeMedal(1)}<span className="sr-only">{placeName(1)}</span></span>
                   <span className="block font-black text-sm text-slate-800 mt-1">{top2?.group_name || '-'}</span>
                   <span className="text-sm font-black font-mono text-slate-600">{top2?.score?.toLocaleString() || 0}점</span>
                 </div>
                 <div className="bg-white/80 p-3 rounded-xl border border-amber-100 text-center">
-                  <span className="text-xl">🥉</span>
+                  <span className="text-xl">{placeMedal(2)}<span className="sr-only">{placeName(2)}</span></span>
                   <span className="block font-black text-sm text-slate-800 mt-1">{top3?.group_name || '-'}</span>
                   <span className="text-sm font-black font-mono text-amber-700">{top3?.score?.toLocaleString() || 0}점</span>
                 </div>
@@ -885,7 +889,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                   <tbody className="divide-y divide-slate-100">
                     {sortedScores.map((s, idx) => (
                       <tr key={s.id} className={idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
-                        <td className="py-2 px-3 font-bold text-slate-500 font-mono">{idx + 1}위</td>
+                        <td className="py-2 px-3 font-bold text-slate-500 font-mono">{scored ? `${ranked[idx].rank}위` : '-'}</td>
                         <td className="py-2 px-3 font-bold text-slate-800">{s.group_name}</td>
                         <td className="py-2 px-3 font-black text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-mono text-right">{s.score.toLocaleString()}</td>
                         <td className="py-2 px-3 text-center text-slate-600">{s.completed_missions?.length || 0}개</td>

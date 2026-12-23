@@ -83,3 +83,9 @@ test('학생 화면의 점수 안내는 방의 점수 확인 설정을 따르고
  assert.doesNotMatch(remote,/\[\{r\.status\}\]|UNKNOWN/);assert.match(remote,/playing: '진행 중', paused: '잠시 멈춤'/);
  assert.doesNotMatch(read('src/presentation/GamePlayPage.tsx'),/(?<![\w-])text-stone-100/,'결과 카드의 옅은 바탕에서 안 보이는 글자색');
 });
+test('수업 보고서도 같은 등수를 쓴다: 동점은 같은 등수, 모두 0점이면 등수를 매기지 않는다',async()=>{
+ const {buildComprehensiveReportText}=await import('../src/application/classReport');
+ const make=(scores:number[])=>buildComprehensiveReportText({name:'방',pin_code:'1'} as never,scores.map((score,i)=>({id:String(i),group_name:`${i+1}모둠`,score,completed_missions:[]})) as never);
+ const tie=make([10,30,30]);assert.match(tie,/🥇 2모둠[^\n]*\n🥇 3모둠[^\n]*\n🥉 1모둠/);assert.match(tie,/\[3위\] 1모둠/);
+ const zero=make([0,0]).split('[2]')[0];assert.doesNotMatch(zero,/🥇|위 /);assert.match(zero,/👏 1모둠/);
+});
