@@ -9,6 +9,7 @@ const base = (process.argv[2] || 'http://127.0.0.1:4173').replace(/\/$/, '');
 const shots = process.argv[3];
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
+let passed = 0; const pass = name => { passed++; console.log(`PASS ${name}`); };
 async function scene(browser, name, viewport, run) {
   const context = await browser.newContext({ viewport });
   // 처음 쓰는 선생님 안내 창은 이 검사의 대상이 아니다(signature-e2e가 따로 본다). 본 것으로 표시해 두어 뜨지 않게 한다.
@@ -16,7 +17,7 @@ async function scene(browser, name, viewport, run) {
   await context.addInitScript(() => { try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* 저장소가 막힌 창 */ } });
   const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  try { await run(page, context); assert.deepEqual(errors, [], 'page errors'); console.log(`PASS ${name}`); }
+  try { await run(page, context); assert.deepEqual(errors, [], 'page errors'); pass(name); }
   finally { await context.close(); }
 }
 (async () => {
@@ -244,7 +245,7 @@ async function scene(browser, name, viewport, run) {
       assert.match(await p.textContent('.class-switcher-confirm'), /연속 차시 2개/); await p.click('[data-class-restore-yes]');
       await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.click('[data-series-open="badminton-3"]');
       assert.equal(await p.getAttribute('[data-series-lesson="2"]', 'data-done'), 'yes'); assert.equal(await p.getAttribute('[data-series-lesson="3"]', 'data-next'), 'yes');
-      assert.deepEqual(errors, []); await ctx.close(); console.log('PASS series progress travels in the backup file');
+      assert.deepEqual(errors, []); await ctx.close(); pass('series progress travels in the backup file');
 
       // 첫 화면만 연 기기에서 인터넷을 끊어도 종목 교실·안전 교실·수영장 가기 전이 열린다
       const off = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const q = await off.newPage();
@@ -254,7 +255,7 @@ async function scene(browser, name, viewport, run) {
         await q.goto(base + route, { waitUntil: 'load' }).catch(() => {}); await q.waitForSelector('h1'); await q.waitForTimeout(600);
         assert.match(await q.textContent('h1'), title, `${route} opens offline`);
       }
-      await off.close(); console.log('PASS sports, safety and pool screens open offline after one visit');
+      await off.close(); pass('sports, safety and pool screens open offline after one visit');
     }
     await scene(browser, 'the week plan prints as a clean sheet', { width: 794, height: 1123 }, async p => {
       await p.goto(base + '/week', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-week-print]');
@@ -653,6 +654,6 @@ async function scene(browser, name, viewport, run) {
       const given = p.getByRole('button', { name: '우리 반 메달에 더했어요' }); await given.waitFor(); await given.click({ force: true }); await p.reload({ waitUntil: 'networkidle' }); await given.waitFor();
       assert.doesNotMatch(await p.evaluate(() => localStorage.getItem('physical_class_medals_v1')), /"gold":2/);
     });
-    console.log(JSON.stringify({ passed: 61 }));
+    console.log(JSON.stringify({ passed }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });
