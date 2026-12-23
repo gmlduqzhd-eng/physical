@@ -12,6 +12,7 @@ import { ShieldAlert, Play, Pause, RotateCcw, Waves, Bug, Plus, Key, Clock, Home
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { TemplateBuilder } from './TemplateBuilder';
 import { useGameTimer } from '../application/useGameTimer';
+import { extendedTimeModifier } from '../domain/roomTime';
 import { QRCodePanel } from './components/admin/QRCodePanel';
 import { QuickStart } from './components/admin/QuickStart';
 import { GameIcons as LucideIcons } from './icons';
@@ -97,8 +98,7 @@ export const AdminControlPanel = () => {
 
   const handleTimeModifier = async (amount: number) => {
     if (!currentRoom) return;
-    const currentMod = Number(currentRoom.global_time_modifier) || 0;
-    await updateRoom({ global_time_modifier: currentMod + amount });
+    await updateRoom({ global_time_modifier: extendedTimeModifier(currentRoom, amount, Date.now() + timeOffset) });
   };
 
   const triggerTsunami = async () => {

@@ -5,12 +5,12 @@
 /* Whole-class mode: readable from the back of a gym on a TV or projector. */
 .phone-class .pc-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.phone-class .pc-head h1{margin:0;flex:1;min-width:0}.phone-class .pc-head .pp-eyebrow{width:100%;margin:0}
 .pc-steps{display:flex;gap:8px;list-style:none!important;padding:0!important;margin:0}.pc-steps li{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:850;margin:0;border:2px solid #b9c4b1;background:var(--forest-paper,#fff)}.pc-steps li[data-state=now]{background:var(--forest-accent,#566d4d);color:var(--forest-on,#fff);border-color:var(--forest-accent,#566d4d)}.pc-steps li[data-state=done]{background:var(--forest-tint,#e9efe3)}
-.phone-class .pc-signal{min-height:min(62vh,640px);padding:clamp(20px,4vw,56px)}.phone-class .pc-task{font-size:clamp(18px,2.6vw,34px);font-weight:750;margin:0}.phone-class .pc-cue{font-size:clamp(34px,7.2vw,112px);line-height:1.25;overflow-wrap:anywhere;margin:clamp(12px,3vh,36px) 0}.phone-class .pc-hint{font-size:clamp(15px,1.8vw,24px);font-weight:650;margin:0 0 clamp(8px,1.5vh,16px);opacity:.85}.phone-class .pc-left{font-size:clamp(20px,3vw,40px);font-weight:800;margin:0}
+.phone-class .pc-signal{min-height:min(62vh,640px);padding:clamp(20px,4vw,56px)}.phone-class .pc-task{font-size:clamp(18px,2.6vw,34px);font-weight:750;margin:0}.phone-class .pc-cue{font-size:clamp(30px,min(7.2vw,12.6vh),112px);line-height:1.25;overflow-wrap:anywhere;margin:clamp(12px,3vh,36px) 0}.phone-class .pc-hint{font-size:clamp(15px,1.8vw,24px);font-weight:650;margin:0 0 clamp(8px,1.5vh,16px);opacity:.85}.phone-class .pc-left{font-size:clamp(20px,3vw,40px);font-weight:800;margin:0}
 .pc-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.pc-record button{min-height:72px;font-size:clamp(18px,2.4vw,28px)}.pc-entry{border-width:2px;border-color:var(--forest-accent,#566d4d)}
 /* It covers the page, including the toolbars, so the signal is as large as the screen allows. */
 .phone-play.phone-class{position:fixed;inset:0;z-index:20000;width:auto;max-width:none;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);padding:clamp(12px,2.4vw,36px)}
 .phone-class .pc-signal{flex:1;min-height:240px}.phone-class .pc-controls button,.phone-class .pp-exit{margin:0}.phone-class .pc-record{max-width:760px;width:100%;margin:auto}
-.phone-class .pc-signal{overflow:hidden}.phone-class .pc-cue[data-length=medium]{font-size:clamp(28px,5vw,76px)}.phone-class .pc-cue[data-length=long]{font-size:clamp(22px,3.5vw,52px);line-height:1.4}
+.phone-class .pc-signal{overflow:hidden}.phone-class .pc-cue[data-length=medium]{font-size:clamp(26px,min(5vw,8.8vh),76px)}.phone-class .pc-cue[data-length=long]{font-size:clamp(22px,min(3.5vw,6.2vh),52px);line-height:1.4}
 .phone-class .pc-choices{list-style:none;padding:0;margin:0 0 clamp(10px,2vh,24px);display:grid;gap:10px;counter-reset:pc}.phone-class .pc-choices li{counter-increment:pc;font-size:clamp(18px,2.6vw,32px);font-weight:700;padding:10px 16px;border-radius:14px;background:var(--forest-tint,#e8efe3)}.phone-class .pc-choices li::before{content:counter(pc) ". "}
 .pc-space-note{padding:10px 14px;border-radius:12px;border:1px dashed var(--forest-control-line,#9aa79c);font-weight:650}
 /* 2026-11 직관성: 3줄 규칙 카드와 시작 버튼을 맨 위에. */
@@ -170,4 +170,19 @@ html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-ba
  html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timer{order:7;margin-left:auto}
  html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timer+.pc-step-count{margin-left:0}
  html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timebar{order:8}
+}
+
+/* 그래도 넘치면 useFitSignal이 정한 비율로 칸 안의 글씨·그림을 함께 줄인다. */
+.phone-class .pc-signal>*{zoom:var(--pc-fit,1)}
+/* 높이가 낮은 화면(노트북 1366×650·1280×600, 창을 줄인 TV): 큰 신호가 잘리지 않게 여백·그림·보조 글씨를 화면 높이에 맞춘다. */
+@media (max-height:800px) and (min-width:700px){
+ .phone-play.phone-class{gap:clamp(5px,1vh,8px);padding:clamp(8px,1.6vh,14px) clamp(12px,2.4vw,36px)}
+ .phone-class .pc-signal{padding:clamp(8px,1.8vh,16px) clamp(16px,3vw,44px);min-height:0}
+ .phone-class .pc-cue{line-height:1.18;margin:clamp(4px,1vh,10px) 0}
+ .phone-class:not([data-board]) :is(.pc-task,.pc-rule,.pc-plan){font-size:clamp(17px,min(2.6vw,3.7vh),30px);line-height:1.4;margin-bottom:clamp(2px,.6vh,6px)}
+ .phone-class .pc-move-hint{margin:2px 0;line-height:1.35}
+ .phone-class .pc-hint{margin:0 0 2px;line-height:1.35}
+ .phone-class .pc-move-figure .move-figure{width:clamp(80px,15vh,112px)}
+ .phone-class .pc-move-figure figcaption{font-size:14px}
+ .phone-class .pc-controls button{min-height:52px;font-size:clamp(18px,1.7vw,24px)}
 }

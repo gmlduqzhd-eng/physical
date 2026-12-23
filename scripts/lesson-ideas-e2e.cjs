@@ -443,6 +443,50 @@ async function scene(browser, name, viewport, run) {
         await p.emulateMedia({ media: 'screen' }); await p.click('[data-home-pick="walk"]'); assert.ok(await p.locator('[data-home-print]').isDisabled());
       });
     }
-    console.log(JSON.stringify({ passed: 27 }));
+    await scene(browser, 'low lesson plan: rounds per play, what to bring, plays without gear', { width: 1280, height: 800 }, async p => {
+      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.waitForSelector('[data-low-gear]');
+      assert.match(await p.locator('.today-stages li').first().innerText(), /한 번 약 [23]분 · [1-4]번 · 약 \d분/);
+      await p.click('[data-low-nogear]'); assert.match(await p.locator('[data-low-gear]').innerText(), /따로 챙길 것이 없어요/);
+      assert.equal(await p.locator('[data-low-gear] li').count(), 0); assert.equal(await p.locator('.today-stages li').count(), 6);
+      await p.reload({ waitUntil: 'networkidle' }); assert.equal(await p.getAttribute('[data-low-nogear]', 'aria-pressed'), 'true', 'the choice is remembered'); assert.ok(await noOverflow(p));
+    });
+    for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
+      await scene(browser, `low lesson (${device}): once more a little harder comes first, and the lesson bar stamps before moving on`, viewport, async p => {
+        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); await p.click('[data-low-start]');
+        const run = async () => { for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]'); };
+        await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 1번 했어요/);
+        assert.equal(await p.locator('.low-start[data-low-again]').count(), 1, 'another round is the main button while there is time');
+        await p.click('[data-low-again]'); await p.waitForSelector('.low-way'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
+        assert.match(await p.locator('.today-bar-next').innerText(), /했어요 · 다음 단계/); await p.click('.today-bar-next'); await p.waitForURL(/\/play\/low-(street|story|ball|learn)-/);
+        await p.goto(base + '/hub/low/board', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-stamp-board="1"]');
+        assert.equal(await p.locator('.stamp-picture').first().locator('li[data-on]').count(), 1, 'one play, one stamp');
+      });
+    }
+    await scene(browser, 'low play sitting down: the words never ask for walking or jumping, and freeze comes at once', { width: 1280, height: 800 }, async p => {
+      await p.goto(base + '/play/low-animal-freeze', { waitUntil: 'networkidle' }); await p.click('[data-low-seated]'); await p.click('[data-low-start]');
+      for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) {
+        const words = (await p.locator('.low-stage h1, .low-say, .low-badge').allInnerTexts()).join(' '); assert.doesNotMatch(words, /걸어요|뛰어요|서요/);
+        if (/얼음!/.test(await p.locator('.low-stage h1').innerText())) { assert.equal(await p.getAttribute('.low-play', 'data-phase'), 'do', 'no preview before freezing'); assert.match(words, /그대로 멈춰요/); }
+        await p.click('[data-low-next]');
+      }
+      assert.equal(await p.locator('[data-low-record]').count(), 1);
+    });
+    await scene(browser, 'printing two sheets of home cards: the skip link stays off the paper', { width: 1280, height: 900 }, async p => {
+      await p.goto(base + '/hub/low/home', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-home-card]'); await p.click('[data-home-pick="walk"]');
+      await p.emulateMedia({ media: 'print' }); assert.equal(await p.locator('.skip-nav:visible, .skip-link:visible').count(), 0);
+    });
+    for (const [width, height] of [[1366, 650], [1280, 600], [960, 540]]) {
+      await scene(browser, `whole-class signal at ${width}x${height}: nothing is cut off`, { width, height }, async p => {
+        await p.goto(base + '/play/phone-play-010', { waitUntil: 'networkidle' }); await p.getByRole('button', { name: /반 전체/ }).first().click();
+        for (let i = 0; i < 40; i++) {
+          const r = await p.evaluate(() => { const s = document.querySelector('.phone-class'), g = s && s.querySelector('.pc-signal'); return g && { phase: s.dataset.phase, over: g.scrollHeight - g.clientHeight, low: s.querySelector('.pc-controls').getBoundingClientRect().bottom - innerHeight }; });
+          if (r) assert.ok(r.over <= 2 && r.low <= 0, `${r.phase}: ${JSON.stringify(r)}`);
+          if (r && r.phase === 'active') return;
+          const next = p.locator('.pc-controls .pp-primary').first(); if (await next.count()) await next.click({ timeout: 1000 }).catch(() => {}); await p.waitForTimeout(150);
+        }
+        assert.fail('the activity never started');
+      });
+    }
+    console.log(JSON.stringify({ passed: 35 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

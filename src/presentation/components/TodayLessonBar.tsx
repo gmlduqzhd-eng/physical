@@ -70,8 +70,11 @@ export function TodayLessonBar(){
   const ns=currentStage(next);const p=ns&&stagePath(ns,next.plan.settings.teams);
   navigate(p??'/today');
  };
+ const recordAndGo=()=>{getLessonActivity()?.record?.();go('done');};
  // 진행 중이거나 결과를 아직 기록하지 않았으면 바로 넘어가지 않고 묻는다(묻는 동안 게임 시간은 멈춘다).
  const step=(status:'done'|'skipped')=>{
+  // 다 하고 기록만 남은 1~2학년 놀이는 묻지 않고 도장을 찍은 뒤 넘어간다.
+  if(status==='done'&&unrecorded&&mine?.record){recordAndGo();return;}
   if(!mine||!(playing||unrecorded)){go(status);return;}
   held.current=playing&&!!mine.hold?.();
   setAsking({status,key:`${playId}:${mine.phase}`});
@@ -82,7 +85,8 @@ export function TodayLessonBar(){
  // '했어요'는 원정 지도·기록에 한 것으로, '이번엔 건너뛰기'는 건너뛴 것으로 남는다. 이름에 그 차이를 적는다.
  // 활동을 시작했으면 길은 하나(다음 활동으로 · 묻기)만 둔다. 시작 전이거나 기록을 마쳤으면 '다음 단계'와 '건너뛰기'를 묻지 않고 바로 한다.
  const started=playing||unrecorded;
- const askText=!playing?'결과를 아직 기록하지 않았어요.':finish?'아직 게임 중이에요. 결과를 보고 갈까요?':'아직 활동 중이에요. 기록 없이 넘어갈까요?';
+ const canStamp=playing&&!!mine?.record;
+ const askText=canStamp?'해 본 만큼 기록하고 도장을 찍을까요?':!playing?'결과를 아직 기록하지 않았어요.':finish?'아직 게임 중이에요. 결과를 보고 갈까요?':'아직 활동 중이에요. 기록 없이 넘어갈까요?';
  // 결과를 기록한 뒤에는 화면 안 결과 카드가 주 버튼(다음 단계로·오늘 수업으로)을 가진다. 막대의 '다음 단계'는 보조 모양으로 낮춘다.
  const quiet=mine?.phase==='recorded';
  const bar=<div className="today-bar" data-mode={playing?'playing':undefined} data-quiet={quiet||undefined} data-asking={ask?true:undefined} role="region" aria-label={label}>
@@ -90,10 +94,11 @@ export function TodayLessonBar(){
   {ask?<div ref={dialogRef} tabIndex={-1} className="today-bar-ask" role="alertdialog" aria-modal="true" aria-label="다음 활동으로 갈까요?" aria-describedby="today-bar-ask-text">
    <span id="today-bar-ask-text" className="today-bar-ask-text">{askText}</span>
    {playing&&finish&&<button type="button" className="today-bar-next" onClick={()=>{held.current=false;setAsking(null);finish();}}>결과 발표 보기</button>}
+   {canStamp&&<button type="button" className="today-bar-next" onClick={recordAndGo}>도장 찍고 넘어가기</button>}
    <button type="button" className="today-bar-skip" onClick={()=>go(ask.status)}>기록 없이 넘어가기</button>
    <button ref={cancelRef} type="button" className="today-bar-skip" onClick={cancel}>취소</button>
   </div>:<>
-   <button ref={nextRef} type="button" className="today-bar-next" onClick={()=>step('done')}>{playing?'이 활동 마치고 다음 활동':unrecorded?'다음 활동으로':'했어요 · 다음 단계 ▶'}</button>
+   <button ref={nextRef} type="button" className="today-bar-next" onClick={()=>step('done')}>{playing?'이 활동 마치고 다음 활동':unrecorded&&!mine?.record?'다음 활동으로':'했어요 · 다음 단계 ▶'}</button>
    {!started&&<button type="button" className="today-bar-skip" onClick={()=>step('skipped')}><span className="today-bar-word">이번엔 </span>건너뛰기</button>}
   </>}
  </div>;

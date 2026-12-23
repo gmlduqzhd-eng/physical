@@ -26,7 +26,8 @@ test('모든 장소·시간에서 그곳에서 할 수 있는 놀이만 고르�
   assert.deepEqual(plan,buildTodayPlan(s,seed),'같은 씨앗이면 같은 수업');
   assert.deepEqual(plan.stages.map(x=>x.kind),['warmup',...LOW_STAGE_MINUTES[minutes].plays.map(()=>'play'),'cooldown','reflect']);
   assert.equal(plan.stages.reduce((a,x)=>a+x.minutes,0),minutes);
-  assert.equal(stagePlanText(plan.stages[0]),`약 ${plan.stages[0].minutes}분`);
+  // 놀이 한 번은 2~3분이라, 몇 번 해야 계획한 시간이 되는지 함께 적는다.
+  assert.match(stagePlanText(plan.stages[0]),new RegExp(`^한 번 약 [23]분 · [1-4]번 · 약 ${plan.stages[0].minutes}분$`));
   const ids=plan.stages.flatMap(x=>x.gameId??[]);assert.equal(new Set(ids).size,ids.length);
   for(const id of ids){const g=BY_ID.get(id)!;assert(g,id);assert(g.grades.includes('1~2학년'),id);assert(activityFit(g).spaces.includes(space),`${id} ${space}`);}
   const packs=plan.stages.filter(x=>x.kind==='play').map(x=>LOW_PLAY_BY_ID.get(x.gameId!)!.pack);assert.equal(new Set(packs).size,packs.length);

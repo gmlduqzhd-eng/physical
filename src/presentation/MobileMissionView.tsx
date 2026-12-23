@@ -626,7 +626,7 @@ export const MobileMissionView = () => {
       <div className="ui-card w-full max-w-md p-6">
         <p className="sui-small sui-accent font-bold">땀방울 원정대 · 우리 모둠</p>
         <h1 className="sui-title mt-2">{myGroup?.group_name || '모둠 활동'}</h1>
-        <p className="sui-body sui-muted mt-2">{guidedOrder>1?`오늘의 ${guidedOrder}번째 활동`:gameRoom?.name} · 남은 시간 {mins}:{secs}</p>
+        <p className="sui-body sui-muted mt-2">{guidedOrder>1?`오늘의 ${guidedOrder}번째 활동`:gameRoom?.name} · {isTimeUp?'시간이 끝났어요':`남은 시간 ${mins}:${secs}`}</p>
         <div className="student-activity-card sui-tint ui-card p-5 mt-6">
           <p className="student-activity-eyebrow sui-small sui-accent font-bold">{guidedOrder>1?'선생님이 바꾼 새 활동':'오늘의 활동'}</p>
           <h2 className="sui-card-title mt-2">{guidedMission.title}</h2>

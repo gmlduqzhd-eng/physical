@@ -7,6 +7,10 @@
 .today-ghost,.today-link{min-height:44px;padding:0 14px;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .today-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .today-stages{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.today-gear{display:grid;gap:8px;padding:12px 14px;border-radius:14px;border:1px dashed var(--forest-line)}
+.today-page .today-gear h2{margin:0;font-size:18px;font-weight:800}
+.today-gear ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.today-gear p{margin:0}
 .today-stages li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;border:1px solid var(--line,#d6d3d1);background:var(--surface,#fffdf8)}
 .today-stages li[data-state=now]{border:2px solid var(--ui-action,var(--forest-accent,#566d4d));background:var(--ui-tint,var(--forest-tint,#e9efe3));color:var(--ui-ink,var(--forest-ink,#303d35))}
 .today-stages li[data-state=done] .today-stage-no{background:#15803d;color:#fff}

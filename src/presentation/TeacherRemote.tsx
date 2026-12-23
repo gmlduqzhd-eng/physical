@@ -7,6 +7,7 @@ import { useGameLogic } from '../application/useGameLogic';
 import { timeOffset } from '../application/timeSync';
 import type { GameRoom } from '../domain/types';
 import { useGameTimer } from '../application/useGameTimer';
+import { extendedTimeModifier } from '../domain/roomTime';
 import { sfxWhistle, sfxTap, sfxSuccess, sfxClick, hapticHeavy, hapticDouble } from '../application/soundEffects';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import {
@@ -102,7 +103,7 @@ export const TeacherRemote: React.FC = () => {
   const handleTimeModifier = async (amount: number) => {
     if (!currentRoom) return;
     sfxClick();
-    const newMod = (currentRoom.global_time_modifier || 0) + amount;
+    const newMod = extendedTimeModifier(currentRoom, amount, Date.now() + timeOffset);
     if (!await updateRoom({ global_time_modifier: newMod })) return;
     showFeedback(amount > 0 ? `⏱️ +${amount}초 연장` : `⏱️ ${amount}초 단축`);
   };

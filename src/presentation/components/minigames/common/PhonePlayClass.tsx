@@ -5,6 +5,7 @@ import {useActivityPause} from '../../../../application/ActivityPauseContext';
 import {sfxPop,sfxWhistle,sfxCountdown,unlockAudio} from '../../../../application/soundEffects';
 import {useWakeLock} from '../../../../application/useWakeLock';
 import type {SpeechTone} from '../../../../application/speechText';
+import {useFitSignal} from './useFitSignal';
 import {useTvVoice} from '../../../../application/useTvVoice';
 import {TvVoiceToggle} from '../../TvVoiceToggle';
 import {TvModeButton} from '../../DisplayButtons';
@@ -135,6 +136,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  const big=stopped?'멈춤':phase==='countdown'?String(left):phase==='brief'?view.brief:cue;
  const running=['brief','active'].includes(phase);
  const classHint=moveHint(cue);
+ useFitSignal(dialogRef,`${phase}|${round}|${big}|${stopped}|${seated}`);
  // 판·사다리·큰 숫자처럼 그림이 함께 나오는 놀이는 큰 글씨를 줄여 한 화면에 다 들어가게 한다.
  const board=['phone-play-101','phone-play-104','phone-play-105'].includes(p.id);
  // 남은 시간은 머리글의 같은 자리에 늘 보인다(신호 칸이 길어져도 가려지지 않게).

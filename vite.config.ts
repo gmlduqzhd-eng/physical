@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
-import { writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 
@@ -12,10 +13,20 @@ import react from '@vitejs/plugin-react'
 // 교실 와이파이가 끊겨도 처음 여는 이 화면들이 바로 떠야 한다. 기록 화면(주간 계획·원정 지도·우리 반 기록)과 놀이 화면도
 // 기록이 모두 기기 안에 있으므로 함께 받아 둔다. 체육관에서 여는 종목 교실(연속 차시)과 안전 교실·수영장 가기 전도 받아 둔다.
 export const PRECACHE_ROUTES = /\/src\/presentation\/(?:Lobby|QuickJoin|MobileMissionView|StartLesson|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\/TodayLessonBar)\.tsx$/
+/** public 폴더의 모든 파일(이름순). 글꼴·그림·안내 화면도 배포가 바뀐 것으로 친다. */
+const publicFiles = (dir: string, at = ''): string[] => readdirSync(join(dir, at), { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? publicFiles(dir, join(at, entry.name)) : [join(at, entry.name)]).sort()
+/** 배포 파일(이름과 내용)이 하나라도 달라지면 바뀌는 표시를 서비스워커 끝에 붙인다. 같은 파일이면 늘 같은 글이 나온다. */
+export function markServiceWorker(source: string, files: readonly (readonly [string, string | Uint8Array])[]): string {
+  const hash = createHash('sha256')
+  for (const [name, content] of [...files].sort((a, b) => a[0] < b[0] ? -1 : 1)) hash.update(name).update('\0').update(content).update('\0')
+  return `${source.trimEnd()}\n// build ${hash.digest('hex').slice(0, 16)}\n`
+}
 function swPrecacheList(): Plugin {
+  let publicDir = 'public'
   return {
     name: 'sw-precache-list',
     apply: 'build',
+    configResolved(config) { publicDir = config.publicDir },
     // 파일 이름(해시)이 모두 정해진 뒤(writeBundle)에 목록을 쓴다. generateBundle 단계에서는 이름이 아직
     // 바뀔 수 있어, 목록에 없는 파일 이름이 들어가 화면이 실제로는 미리 받아지지 않았다.
     writeBundle(options, bundle) {
@@ -34,6 +45,11 @@ function swPrecacheList(): Plugin {
       // "인터넷 없이 쓰기 준비"를 누르면 받는 목록: 이 배포의 모든 화면 묶음(스크립트·스타일).
       const all = Object.keys(bundle).filter(name => /^assets\/.+\.(?:js|css)$/.test(name)).sort().map(file => `/${file}`)
       writeFileSync(join(options.dir ?? 'dist', 'sw-all.json'), JSON.stringify(all))
+      // 브라우저는 sw.js의 내용이 달라질 때만 새 서비스워커를 설치한다. 내용이 그대로면 새 버전이 나와도 목록을 다시 받지 않아
+      // 인터넷 없이 쓰기 준비가 풀린다.
+      const built = Object.values(bundle).map(item => [item.fileName, item.type === 'chunk' ? item.code : item.source] as const)
+      const copied = publicFiles(publicDir).map(name => [name, readFileSync(join(publicDir, name))] as const)
+      writeFileSync(join(options.dir ?? 'dist', 'sw.js'), markServiceWorker(readFileSync(join(publicDir, 'sw.js'), 'utf8'), [...built, ...copied]))
     },
   }
 }

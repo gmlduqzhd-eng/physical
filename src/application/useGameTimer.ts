@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { GameRoom } from '../domain/types';
+import { roomSecondsLeft } from '../domain/roomTime';
 import { timeOffset } from './timeSync';
 
 export const useGameTimer = (gameRoom: GameRoom | null) => {
@@ -14,20 +15,7 @@ export const useGameTimer = (gameRoom: GameRoom | null) => {
       const activeStatuses = ['playing', 'boss_raid', 'time_attack', 'defense', 'zombie', 'mafia', 'tsunami'];
       
       const updateTimer = () => {
-        const modifier = Number.isFinite(gameRoom.global_time_modifier) ? gameRoom.global_time_modifier : 0;
-        if (gameRoom.started_at && Number.isFinite(new Date(gameRoom.started_at).getTime())) {
-          const start = new Date(gameRoom.started_at).getTime();
-          const now = Date.now() + timeOffset;
-          const elapsed = Math.max(0, Math.floor((now - start) / 1000));
-          
-          let remaining = 300 - elapsed + modifier;
-          if (remaining < 0) remaining = 0;
-          setTimeLeft(remaining);
-        } else {
-          let remaining = 300 + modifier;
-          if (remaining < 0) remaining = 0;
-          setTimeLeft(remaining);
-        }
+        setTimeLeft(roomSecondsLeft(gameRoom, Date.now() + timeOffset));
       };
 
       // Initial update when gameRoom changes
