@@ -1,0 +1,11 @@
+/* 이어 하기 칸: 놀이마다 단추 모양이 달라 여기서 한 가지로 맞춘다. */
+.play-resume{display:grid;width:100%;box-sizing:border-box;gap:10px;margin:12px 0;padding:12px 14px;border:2px solid var(--forest-ink);border-radius:16px;background:var(--forest-paper);color:var(--forest-ink);text-align:left;font-size:17px;line-height:1.5}
+.play-resume.play-resume p{margin:0;font-weight:750;color:inherit}
+.play-resume-actions{display:flex;flex-wrap:wrap;gap:10px}
+.play-resume.play-resume .play-resume-actions button{flex:1 1 auto;width:auto;min-height:52px;margin:0;padding:10px 18px;border:2px solid var(--forest-accent);border-radius:var(--ui-radius-pill,999px);background:var(--forest-paper);color:var(--forest-ink);font:inherit;font-weight:800;text-align:center;cursor:pointer}
+.play-resume.play-resume .play-resume-actions .play-resume-go{flex-grow:2;background:var(--forest-accent);color:var(--forest-on)}
+html[data-tv-mode="on"] .play-resume{font-size:clamp(19px,2.8vh,30px)}
+/* 이어 할 판이 있으면 '시작'은 보조 단추가 된다(주 단추는 이어 하기 하나). */
+.play-resume-start.play-resume-start{display:block;width:100%;margin:12px 0}
+/* 화면이 바뀔 때 초점을 받는 제목(누르는 것이 아니다): 눌러서 넘어온 사람에게 테두리를 보이지 않는다. */
+[data-play-title]:focus{outline:none}

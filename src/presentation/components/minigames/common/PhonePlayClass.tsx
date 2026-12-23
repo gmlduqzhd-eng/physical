@@ -1,12 +1,15 @@
 import {MoveFigures} from '../../MoveFigure';
 import {moveHint} from '../../../../domain/moveFigures';
-import {useCallback,useEffect,useRef,useState,type CSSProperties} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
 import {sfxPop,sfxWhistle,sfxCountdown,unlockAudio} from '../../../../application/soundEffects';
 import {useWakeLock} from '../../../../application/useWakeLock';
 import type {SpeechTone} from '../../../../application/speechText';
 import {useFitSignal} from './useFitSignal';
 import {useTvVoice} from '../../../../application/useTvVoice';
+import {clearPlayResume,savePlayResume} from '../../../../application/playResume';
+import type {PhoneClassResume} from '../../../../application/playResumePhone';
+import {useStepFocus} from '../../../../application/useStepFocus';
 import {TvVoiceToggle} from '../../TvVoiceToggle';
 import {TvModeButton} from '../../DisplayButtons';
 import {useTheme} from '../../../../application/ThemeContext';
@@ -21,7 +24,7 @@ import {adaptClassicPlay,BINGO_BOARD,BINGO_ROWS_TO_WIN,bingoRows,CLASSIC_CLASS_B
 type Phase='rules'|'countdown'|'brief'|'active'|'record'|'done';
 export {QUICK_BRIEF_MS};
 interface Props {play:Play;taskSeconds:number;seated:boolean;level:string;sound:boolean;pace:number;onLeave:()=>void;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void;
- /** 시작 화면에서 역할 정하기를 이미 안내했으면 true: 규칙 카드에서 '준비됐어요'를 기다리지 않고 저절로 넘어간다. */ rolesReady?:boolean}
+ /** 시작 화면에서 역할 정하기를 이미 안내했으면 true: 규칙 카드에서 '준비됐어요'를 기다리지 않고 저절로 넘어간다. */ rolesReady?:boolean;/** 새로고침하기 전에 하던 과제부터 이어 한다. */ resume?:PhoneClassResume}
 
 /** 무엇을 · 어떻게 · 언제 끝: 놀이마다 같은 자리에 같은 순서로 보여 준다. */
 export function PhoneRuleCard({rule3,className=''}:{rule3:readonly string[];className?:string}){
@@ -56,7 +59,7 @@ export function EvolutionLadder({top,now=top,nowText='이번 목표',figures=tru
  * The rule card comes first (it waits for the teacher when roles must be chosen), then all three tasks run in a row;
  * one tap at the end records how the class took part.
  */
-export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave,enqueueAction,rolesReady=false}:Props){
+export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave,enqueueAction,rolesReady=false,resume}:Props){
  const classroomPaused=useActivityPause();
  // 반 전체 진행 화면에는 머리글 도구 막대가 없어, 음성 단추 옆에 밝기 바꾸기 단추를 작게 둔다.
  const {isDark,toggleTheme}=useTheme();
@@ -66,7 +69,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  // 역할·번호를 정해야 하는 놀이는 교사가 '준비됐어요'를 누를 때까지 규칙 카드에서 기다린다.
  // 시작 화면에서 이미 역할을 정하고 들어왔으면(rolesReady) 기다리지 않는다.
  const waitForTeacher=!!p.setup&&!seated&&!rolesReady;
- const [phase,setPhase]=useState<Phase>('rules'),[round,setRound]=useState(0),[elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false);
+ const [phase,setPhase]=useState<Phase>('rules'),[round,setRound]=useState(Math.min(2,resume?.round??0)),[elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false);
  // 화면을 덮는 창: 열리면 초점을 창에 두고(‘그만두기’ 단추에 두면 실수로 눌린다), Esc는 ‘그만두기’와 같다.
  const dialogRef=useRef<HTMLElement>(null);
  useEffect(()=>{dialogRef.current?.focus({preventScroll:true});},[]);
@@ -82,10 +85,17 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  useReportLessonActivity(phase==='rules'?null:{gameId:play.id,phase:phase==='done'?'recorded':phase==='record'?'result':'playing',
   hold:()=>{if(pausedRef.current)return false;setPaused(true);stopVoiceRef.current();return true;},
   release:()=>setPaused(false)});
- const [bingo,setBingo]=useState<boolean[]>(()=>Array(9).fill(false));
- const moved=useRef(0),submitted=useRef(false);
+ const [bingo,setBingo]=useState<boolean[]>(()=>resume?.bingo??Array(9).fill(false));
+ const moved=useRef(resume?.movedMs??0),submitted=useRef(false);
  // 무작위 신호(숫자·구석·여우)는 진행마다 새 순서로 나오되, 화면이 다시 그려져도 바뀌지 않게 한 번 정한 씨앗을 쓴다.
- const [seed]=useState(()=>Math.floor(Math.random()*1e9));
+ const [seed]=useState(()=>resume?.seed??Math.floor(Math.random()*1e9));
+ // 이어 하기는 규칙 카드를 건너뛰고 그 과제의 준비 신호부터(세 과제를 다 했으면 기록 화면부터) 시작한다.
+ useLayoutEffect(()=>{if(resume)setPhase(resume.round>2?'record':'countdown');},[resume]);
+ useEffect(()=>{
+  if(phase==='rules')return;
+  if(phase==='done'||(round===0&&phase!=='record'))clearPlayResume(play.id);
+  else savePlayResume(play.id,phase==='record'?3:round,{mode:'class',seated,level,pace,sound,taskSeconds,seed,movedMs:Math.round(moved.current),bingo});
+ },[play.id,phase,round,seated,level,pace,sound,taskSeconds,seed,bingo]);
  const baseCueMs=classCueMs(p.id)*pace,view=classRoundView(play,round,level,seated,seed,baseCueMs/1000,taskSeconds);
  // 기억 놀이는 순서의 모든 신호가 과제 시간 안에 나와야 하므로, 느린 속도여도 간격을 과제 시간에 맞춘다.
  const cueMs=classCueIntervalMs(baseCueMs,taskSeconds,view.cues.length,view.memory),cueIndex=Math.floor(elapsed/cueMs);
@@ -127,7 +137,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   else if(phase==='active'){if(sound)sfxWhistle();setElapsed(0);if(round<2){setRound(round+1);setPhase('brief');}else{setPhase('record');say('세 과제가 끝났어요. 제자리에 멈추고 선생님을 봐요.');}}
  },[phase,elapsed,duration,stopped,waiting,round,sound,say]);
  // Sound and voice: the rules once, countdown tick, task announcement, whistle at start, a pop and the spoken cue at every change.
- useEffect(()=>{if(phase==='rules')say(`${p.name}. ${p.rule3.join('. ')}${waitForTeacher&&p.setup?`. ${p.setup}`:''}`,true);},[phase,say,p.name,p.rule3,p.setup,waitForTeacher]);
+ useEffect(()=>{if(phase==='rules'&&!resume)say(`${p.name}. ${p.rule3.join('. ')}${waitForTeacher&&p.setup?`. ${p.setup}`:''}`,true);},[phase,say,p.name,p.rule3,p.setup,waitForTeacher,resume]);
  useEffect(()=>{if(stopped)return;if(phase==='countdown'&&sound)sfxCountdown();if(phase==='brief')say(briefLine,true);if(phase==='active'&&sound)sfxWhistle();},[phase,stopped,sound,say,briefLine]);
  useEffect(()=>{if(phase!=='active'||stopped||document.hidden)return;if(sound&&cueIndex>0)sfxPop();say(cue);},[phase,stopped,cueIndex,cue,sound,say]);
 
@@ -135,9 +145,13 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   if(submitted.current||phase!=='record')return;submitted.current=true;setPhase('done');
   enqueueAction({payload:classOutcomeResult(p,outcome,{taskSeconds,seated,level,movedMs:moved.current})});
  };
+ const title=useRef<HTMLHeadingElement>(null);
+ useStepFocus(title,`${phase}|${round}`);
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000));
  const big=stopped?'멈춤':phase==='countdown'?String(left):phase==='brief'?view.brief:cue;
  const running=['brief','active'].includes(phase);
+ // 낭독기에는 과제와 신호가 바뀔 때 한 번만 알린다. TV 음성이 읽어 주면 겹쳐 알리지 않는다.
+ const announce=stopped||voiceOn?'':phase==='brief'?briefLine:phase==='active'?cue:'';
  const classHint=moveHint(cue);
  useFitSignal(dialogRef,`${phase}|${round}|${big}|${stopped}|${seated}|${bingoRows(bingo)}`);
  // 판·사다리·큰 숫자처럼 그림이 함께 나오는 놀이는 큰 글씨를 줄여 한 화면에 다 들어가게 한다.
@@ -151,15 +165,16 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  const barRatio=duration>0?Math.max(0,Math.min(1,1-elapsed/duration)):0;
  const barState=phase==='active'?(left<=10?'urgent':left<=20?'soon':'ok'):'brief';
  return <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" className="phone-play phone-class" data-phone-class={p.id} data-phase={phase} data-round={round} data-board={board||undefined} aria-label={`${p.name} 반 전체 진행`}>
-  <header className="pc-head"><p className="pp-eyebrow">반 전체 진행 · 교사 화면 1대</p>{phase!=='done'&&<button type="button" className="pc-leave" aria-label="닫기 · 반 전체 진행 그만두기" onClick={onLeave}><span aria-hidden="true">←</span> 그만두기</button>}<h1>{p.name}</h1><TvModeButton className="pc-tv"/><TvVoiceToggle voice={voice} className="pc-voice"/><button type="button" className="pc-theme" aria-label={isDark?'라이트 모드로 전환':'다크 모드로 전환'} title={isDark?'라이트 모드로 전환':'다크 모드로 전환'} onClick={toggleTheme}><span aria-hidden="true">{isDark?'☀️':'🌙'}</span><span className="pc-theme-text" aria-hidden="true">{isDark?'밝게':'어둡게'}</span></button>{timer&&<p className="pc-timer" aria-hidden={phase==='rules'||phase==='countdown'||undefined}>⏱ {timer}</p>}{/* 숫자가 여러 가지로 보이면 헷갈려서(카운트다운·번호·단계), '과제 1/3' 글자로만 보여 준다(아래 큰 글씨의 '1번 과제'와 같은 낱말). */}<p className="pc-step-count" aria-label="과제 진행">{phase==='rules'?`과제 ${p.rounds.length}개`:`과제 ${Math.min(round+1,p.rounds.length)}/${p.rounds.length}`}</p>
+  <header className="pc-head"><p className="pp-eyebrow">반 전체 진행 · 교사 화면 1대</p>{phase!=='done'&&<button type="button" className="pc-leave" aria-label="닫기 · 반 전체 진행 그만두기" onClick={onLeave}><span aria-hidden="true">←</span> 그만두기</button>}<h1 ref={phase==='record'?undefined:title} tabIndex={-1} data-play-title>{p.name}</h1><TvModeButton className="pc-tv"/><TvVoiceToggle voice={voice} className="pc-voice"/><button type="button" className="pc-theme" aria-label={isDark?'라이트 모드로 전환':'다크 모드로 전환'} title={isDark?'라이트 모드로 전환':'다크 모드로 전환'} onClick={toggleTheme}><span aria-hidden="true">{isDark?'☀️':'🌙'}</span><span className="pc-theme-text" aria-hidden="true">{isDark?'밝게':'어둡게'}</span></button>{timer&&<p className="pc-timer" aria-hidden={phase==='rules'||phase==='countdown'||undefined}>⏱ {timer}</p>}{/* 숫자가 여러 가지로 보이면 헷갈려서(카운트다운·번호·단계), '과제 1/3' 글자로만 보여 준다(아래 큰 글씨의 '1번 과제'와 같은 낱말). */}<p className="pc-step-count" aria-label="과제 진행">{phase==='rules'?`과제 ${p.rounds.length}개`:`과제 ${Math.min(round+1,p.rounds.length)}/${p.rounds.length}`}</p>
    {barShown&&<div className="pc-timebar" data-state={barState} data-stopped={stopped||undefined} role="progressbar" aria-label="남은 시간" aria-valuemin={0} aria-valuemax={Math.round(duration/1000)} aria-valuenow={left} aria-valuetext={`${left}초 남음`}><i style={{width:`${(barRatio*100).toFixed(1)}%`}}/></div>}
   </header>
+  <p className="sr-only" role="status">{announce}</p>
   {phase==='rules'&&<div className="pp-signal pc-signal pc-rules" role="status" aria-live="polite">
    <p className="pc-task">{stopped?'잠깐 멈췄어요':'이렇게 놀아요'}</p>
    <PhoneRuleCard rule3={p.rule3} className="pc-rule-card"/>
    {waitForTeacher?<p className="pc-setup" role="note">먼저 정해요 · {p.setup}</p>:p.setup&&!seated?<p className="pc-setup" role="note">정한 역할 그대로 · {p.setup}</p>:<p className="pc-left">잠시 뒤 시작해요</p>}
   </div>}
-  {['countdown','brief','active'].includes(phase)&&<div className="pp-signal pc-signal" data-memory-brief={phase==='brief'&&view.memory||undefined} role="status" aria-live={phase==='active'?'off':'polite'}>
+  {['countdown','brief','active'].includes(phase)&&<div className="pp-signal pc-signal" data-memory-brief={phase==='brief'&&view.memory||undefined}>
    <p className="pc-task">{stopped?'잠깐 멈췄어요':phase==='countdown'?CLASSIC_CLASS_BRIEF[p.id]??(together?p.players==='짝'?'짝과 떨어져 서고, 1번·2번을 정해요':'모둠과 떨어져 서고, 한 사람씩 번호를 정해요':'자리를 넓게 잡고 화면을 봐요'):phase==='brief'?`${round+1}번 과제`:`${round+1}번 과제 · ${p.rounds[round]}`}</p>
    {phase==='active'&&!stopped&&p.id==='phone-play-101'&&<GroupNumber cue={cue}/>}
    {phase==='countdown'&&!stopped
@@ -178,7 +193,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
    {waiting?<button className="pp-primary" onClick={()=>{unlockAudio();setElapsed(0);setPaused(false);setPhase('countdown');}}>준비됐어요 · 시작</button>:<button className={paused?'pp-primary':'pc-pause'} aria-pressed={paused} onClick={()=>{if(paused)unlockAudio();setPaused(!paused);voice.stop();}}>{paused?'이어서 하기':'잠깐 멈추기'}</button>}
    {phase!=='countdown'&&!waiting&&!quickBrief&&<button className={paused?'pc-pause':'pp-primary'} onClick={()=>{setElapsed(duration);}} disabled={stopped}>{phase==='rules'||phase==='brief'?'바로 시작':round<2?'다음 과제로':'마치고 기록하기'}</button>}
   </div>}
-  {phase==='record'&&<div className="pp-panel pc-record"><h2>우리 반은 어떻게 참여했나요?</h2><p>한 번만 고르면 기록돼요. 기기가 동작이나 체력을 판정하지 않아요.</p>
+  {phase==='record'&&<div className="pp-panel pc-record"><h2 ref={title} tabIndex={-1} data-play-title>우리 반은 어떻게 참여했나요?</h2><p>한 번만 고르면 기록돼요. 기기가 동작이나 체력을 판정하지 않아요.</p>
    <button className="pp-primary" onClick={()=>record('all')}>모두 함께 했어요</button>
    <button onClick={()=>record('some')}>일부만 했어요</button>
    <button onClick={()=>record('rest')}>쉬거나 지켜봤어요</button>

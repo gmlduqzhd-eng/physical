@@ -2,15 +2,18 @@ import {LayoutDiagram} from '../../LayoutDiagram';
 import {ActivityCueControls} from '../common/ActivityCueControls';
 import {StartLabel} from '../../StartLabel';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
-import {paceExpeditionSteps} from '../../../../domain/fourthGameRules';
 import {ActivityProgress} from '../common/ActivityProgress';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import type {ExpeditionSpec} from '../../../../domain/expeditionGames';
 import {SOLO_ROLE,createExpeditionRound,expeditionRuleCard,checkExpeditionAnswer,expeditionScore,expeditionBingo,validateExpeditionRecord,type ExpeditionRecord,type ExpeditionRound} from '../../../../domain/expeditionRules';
-import {isRevampedExpedition,paceExpedition,expeditionRehearsal} from '../../../../domain/expeditionRevamps';
+import {isRevampedExpedition,expeditionRehearsal} from '../../../../domain/expeditionRevamps';
 import type {GameResultDetails} from '../../../../domain/gameResultDetails';
 import {useVoiceCoach} from '../../../../application/useVoiceCoach';
 import {useAudio} from '../../../../application/useAudio';
+import {clearPlayResume,loadPlay,savePlayResume} from '../../../../application/playResume';
+import {buildExpedition,draftExpedition,parseExpeditionResume,type ExpeditionDraft} from '../../../../application/playResumeExpedition';
+import {canSpeak,useStepFocus} from '../../../../application/useStepFocus';
+import {PlayResumeCard} from '../../PlayResumeCard';
 import {ExpeditionDemo} from './ExpeditionDemo';
 import {ActivityMoveFigure} from '../../MoveFigure';
 import './ExpeditionActivity.css';
@@ -29,15 +32,18 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   const [resumeAvailable,setResumeAvailable]=useState(false),[resetRequested,setResetRequested]=useState(false);
   const [gentle,setGentle]=useState(false),[alternative,setAlternative]=useState(false),[practicing,setPracticing]=useState(false);
   const [practicePlan,setPracticePlan]=useState<ExpeditionRound>();
-  const [detailOpen,setDetailOpen]=useState(false),[seed,setSeed]=useState(0);
+  const [detailOpen,setDetailOpen]=useState(false),[seed,setSeed]=useState(()=>Math.floor(Math.random()*1e9));
   const [phase,setPhase]=useState<Phase>('ready');
   const [classroomPlayers,setPlayers]=useState(game.players);
   const players=solo?game.players:classroomPlayers;
-  const [plans,setPlans]=useState<ExpeditionRound[]>([]);
+  // drafts: 라운드마다의 씨앗. 새로고침해도 같은 길·순서·문제로 이어 할 수 있게 함께 적어 둔다.
+  const [plans,setPlans]=useState<ExpeditionRound[]>([]),[drafts,setDrafts]=useState<ExpeditionDraft[]>([]);
+  // 새로고침 이어 하기: 이 탭에 확인한 라운드 기록이 남아 있으면 준비 화면에서 고를 수 있다.
+  const [saved,setSaved]=useState(()=>loadPlay(game.id,s=>parseExpeditionResume(s,game,solo?{min:game.players,max:game.players}:{min:expeditionMinimumPlayers(game),max:game.spec[0]==='T'?4:game.players})));
   const [round,setRound]=useState(0),[step,setStep]=useState(0);
   // E6: draft the rounds once per start so the ready-screen demo shows the route that is really played.
   // A memory round keeps its own demo so the secret order is not revealed in advance.
-  const drafted=useMemo(()=>{void seed;return Array.from({length:game.rounds},(_,i)=>createExpeditionRound(game,i,players));},[game,players,seed]);
+  const drafted=useMemo(()=>Array.from({length:game.rounds},(_,i)=>draftExpedition(game,i,players,seed)),[game,players,seed]);
   const demo=useMemo(()=>{const real=drafted[Math.min(round,drafted.length-1)];return real.secret?createExpeditionRound(game,round,players):real;},[drafted,round,game,players]);
   const [seconds,setSeconds]=useState(0),[beat,setBeat]=useState(0),[paused,setPaused]=useState(false),[sound,setSound]=useState(true);
   const [records,setRecords]=useState<ExpeditionRecord[]>([]);
@@ -47,7 +53,7 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   const rules=useMemo(()=>expeditionRuleCard(game.desc),[game.desc]);
   const saving=useRef(false);
   const remaining=useRef(0),elapsed=useRef(0),last=useRef(0),completed=useRef(false);
-  const {speak,stop}=useVoiceCoach();const {playBeep}=useAudio();
+  const {speak,stop,enabled}=useVoiceCoach();const {playBeep}=useAudio();
   const sectionRef=useRef<HTMLElement>(null);
   // 하는 중에는 지금 할 지시가 화면 맨 위에 오게 하고, 그 밖의 단계는 처음부터 읽게 맨 위로 올린다.
   useEffect(()=>{
@@ -57,11 +63,15 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   const plan=(practicing?practicePlan:plans[round])!,current=plan?.steps[step];
   // 진행 중(멈추지 않았을 때)에는 신호와 시간만 남긴다. 역할·방법 바꾸기·쉬기/지켜보기 기록은 '일시정지'를 누르면 보인다.
   const focusPlay=['active','countdown','preview'].includes(phase)&&!paused;
-  const resetRecord=useCallback((next:ExpeditionRound)=>{setParticipants([]);setChecks([]);setCounts(next.targets.map(()=>''));setAnswer(next.allocation?next.allocation.labels.map(()=>''):[]);setArrivals(Array(players).fill(null));setRevealed(false);setError('');setDetailOpen(false);},[players]);
-  const beginRound=useCallback((index:number,all:ExpeditionRound[])=>{
-    elapsed.current=0;remaining.current=all[index].secret?Math.max(5,all[index].secret!.length*2):3;setSeconds(remaining.current);setRound(index);setStep(0);setBeat(0);setPaused(false);resetRecord(all[index]);setPhase(all[index].secret?'preview':'countdown');
-  },[resetRecord]);
-  const start=()=>{setResumeAvailable(false);setResetRequested(false);completed.current=false;const all=paceExpeditionSteps(paceExpedition(drafted,revamped&&gentle),pace);setSeed(n=>n+1);setPlans(all);setRecords([]);if(revamped&&gentle){setPracticePlan(expeditionRehearsal(all[0]));setPracticing(true);setPhase('tutorial');}else{setPracticing(false);beginRound(0,all);}};
+  const resetRecord=useCallback((next:ExpeditionRound,count:number)=>{setParticipants([]);setChecks([]);setCounts(next.targets.map(()=>''));setAnswer(next.allocation?next.allocation.labels.map(()=>''):[]);setArrivals(Array(count).fill(null));setRevealed(false);setError('');setDetailOpen(false);},[]);
+  const beginRound=useCallback((index:number,all:ExpeditionRound[],count=players)=>{
+    elapsed.current=0;remaining.current=all[index].secret?Math.max(5,all[index].secret!.length*2):3;setSeconds(remaining.current);setRound(index);setStep(0);setBeat(0);setPaused(false);resetRecord(all[index],count);setPhase(all[index].secret?'preview':'countdown');
+  },[resetRecord,players]);
+  const buildFrom=(from:number)=>{
+    const next=Array.from({length:game.rounds},(_,i)=>i<from?drafts[i]:{seed,gentle:revamped&&gentle,pace}),all=next.map((d,i)=>i<from?plans[i]:buildExpedition(game,i,players,d));
+    setSeed(n=>n+1);setDrafts(next);setPlans(all);return all;
+  };
+  const start=()=>{setSaved(null);setResumeAvailable(false);setResetRequested(false);completed.current=false;const all=buildFrom(0);setRecords([]);if(revamped&&gentle){setPracticePlan(expeditionRehearsal(all[0]));setPracticing(true);setPhase('tutorial');}else{setPracticing(false);beginRound(0,all);}};
   const stopActivity=()=>{if(phase!=='active'||paused)return;elapsed.current+=Math.max(0,performance.now()-last.current);last.current=performance.now();stop();setPhase('record');};
 
   useEffect(()=>{
@@ -93,6 +103,22 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   useEffect(()=>{if(sound&&!paused&&!classroomPaused&&phase==='active'&&current?.beats)playBeep();},[beat,phase,current,sound,paused,playBeep,classroomPaused]);
   useEffect(()=>{if(sound&&!paused&&!classroomPaused&&phase==='active'&&current&&!current.beats)playBeep();},[phase,current,sound,paused,playBeep,classroomPaused]);
   useEffect(()=>()=>stop(),[stop]);
+  // 확인한 라운드가 생기면 적어 두고, 새로 시작했으면 지운다. 끝까지 기록하면 save가 지운다.
+  useEffect(()=>{
+    if(completed.current||(!records.length&&phase!=='ready'))clearPlayResume(game.id);
+    else if(records.length)savePlayResume(game.id,records.length,{drafts,records,players,alternative,gentle,pace,compact,sound,source});
+  },[game.id,phase,records,drafts,players,alternative,gentle,pace,compact,sound,source]);
+  const resumeSaved=()=>{
+    if(!saved)return;
+    completed.current=false;setPlayers(saved.players);setAlternative(saved.alternative);setGentle(saved.gentle);setPace(saved.pace);setCompact(saved.compact);setSound(saved.sound);setSource(saved.source);
+    setDrafts(saved.drafts);setPlans(saved.plans);setRecords(saved.records);setPracticing(false);setSaved(null);beginRound(saved.records.length,saved.plans,saved.players);
+  };
+  const running=['active','countdown','preview'].includes(phase),title=useRef<HTMLHeadingElement>(null);
+  useStepFocus(title,`${running?'run':phase}|${round}|${practicing}|${!!saved}`);
+  // 낭독기에는 신호가 바뀔 때 한 번만 알린다(남은 시간·박자는 넣지 않는다). 앱 음성이 읽는 신호는 겹쳐 알리지 않는다.
+  const speaking=sound&&enabled&&canSpeak(),revealNow=phase==='active'&&!!current?.reveal&&current.seconds-seconds>=current.reveal.after;
+  const how=alternative?`쉬운 동작: ${game.alternative}`:current?.hint??current?.instruction,lead=plan?.wordCue?`이번 규칙은 ${plan.wordCue.rule}. ${plan.wordCue.text}`:current?.title;
+  const announce=paused||!plan?'':phase==='preview'?`이 순서를 기억해요. ${plan.secret?.join(', ')}`:phase!=='active'||!current?'':revealNow?current.reveal!.text:speaking?'':how?.startsWith(lead??'')?how:`${lead}. ${how}`;
 
   const toggleNumber=(n:number)=>setParticipants(previous=>previous.includes(n)?previous.filter(x=>x!==n):[...previous,n]);
   const save=(allConfirmed:boolean|'rest'|'observe'|'partial'=false)=>{
@@ -104,7 +130,7 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
     if(!quiet&&plan.timing==='arrival'&&arrivals.some(t=>t===null)){setError('도착하지 않은 번호가 있어요. 다음 라운드에서 다시 시도할 수 있도록 미도착을 직접 확인해 주세요.');return;}
     saving.current=true;const next=[...records.filter(r=>r.round!==record.round),record];setRecords(next);setError('');queueMicrotask(()=>{saving.current=false;});
     if(round+1<plans.length){beginRound(round+1,plans);return;}
-    completed.current=true;stop();
+    completed.current=true;stop();clearPlayResume(game.id);
     const time=Math.round(next.reduce((sum,r)=>sum+r.elapsedMs,0)/1000);
     const times=next.map(r=>Math.round(r.elapsedMs/100)/10);
     enqueueAction({payload:{id:groupId,amount:expeditionScore(next,plans),details:{completion:next.every(r=>r.outcome==='complete')?'complete':'partial',participation:next.some(r=>r.outcome==='complete'||r.outcome==='partial')?'performed':next.some(r=>r.outcome==='observe')?'observed':'rested',totalTime:time,metrics:{'기록 방식':source==='peer-report'?'짝과 함께 확인해 직접 입력':'스스로 확인해 직접 입력','참여 방식':solo?'혼자 진행을 체험한 기록 · 실제 모둠 참여 미확인':`설정 인원 ${players}명 · 실제 참여 번호는 라운드별 기록 확인`,'라운드':`${next.length}/${plans.length} 기록 · ${next.filter(r=>r.outcome==='rest').length}회 휴식 · ${next.filter(r=>r.outcome==='observe').length}회 관찰`,'라운드별 선택':next.map(r=>`${r.round}차 ${r.alternative?'대체 동작':'기본 동작'} · ${r.gentle?'여유 안내':'기본 안내'}`).join(' / '),...(revamped?{'진행 선택':`${gentle?'여유 있게':'기본 속도'} · ${alternative?'대체 동작':'기본 동작'} · 사전 안내 확인 (연습 선택)`}:{}),...(plan.bingoCells?{'직접 확인한 빙고':`${expeditionBingo(next,plans).lines}줄`}:{}),'점수 기준':'직접 입력한 성공과 화면 문제 비교 · 실제 신체 활동량 미측정',...(game.spec==='S30'?{'왕복 기록':times.map((t,i)=>`${i+1}차 ${t}초`).join(' / '),'기록 간 차이':`${Math.round((Math.max(...times)-Math.min(...times))*10)/10}초 · 속도나 거리 미측정`}:{})},activity:{gameId:game.id,specId:game.spec,soloPreview:solo,rounds:next}}}});
@@ -123,15 +149,17 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   };
 
   return <section ref={sectionRef} className="expedition-activity" aria-label={game.name} data-expedition={game.spec} data-phase={phase} data-revamped={revamped} data-practice={practicing}>
-    <div className="expedition-heading"><span>🧭 {game.name}</span><small>{phase==='ready'?'준비':`${round+1}/${game.rounds} 라운드`}</small></div>
+    <p className="sr-only" role="status">{announce}</p>
+    <div className="expedition-heading"><h1 ref={phase==='record'||phase==='tutorial'?undefined:title} tabIndex={-1} data-play-title aria-label={running?`${game.name} · ${practicing?'점수 없는 연습':`${round+1}라운드`}`:undefined}>🧭 {game.name}</h1><small>{phase==='ready'?'준비':`${round+1}/${game.rounds} 라운드`}</small></div>
     {phase==='record'&&<ActivityProgress steps={plans.map(p=>p.title)} current={round} results={records.map((r,i)=>r.outcome==='rest'?'rest':r.outcome==='observe'?'observe':r.outcome==='partial'?'partial':r.correct&&r.counts.every((n,j)=>n>=(plans[i]?.targets[j]?.goal??0))&&plans[i]?.checks.every(c=>r.checks.includes(c))?'complete':'partial')}/>}
     {phase==='ready'?<>
+      {saved&&!resumeAvailable&&<PlayResumeCard label={`${saved.records.length+1}번째 라운드`} note={`라운드 ${saved.records.length}개는 기록했어요`} onResume={resumeSaved} onRestart={()=>{clearPlayResume(game.id);setSaved(null);}}/>}
       <section className="expedition-rules" aria-label="3줄 규칙">
         <p><b>무엇을</b>{rules.what}</p>
         <p><b>성공</b>{rules.success}</p>
         <p><b>준비물</b>{game.equipment.join(' · ')}</p>
       </section>
-      {resumeAvailable?<section className="activity-brief"><p>{records.length}개 기록을 그대로 두고, 지금 라운드부터 참여 방법을 바꿀 수 있어요.</p><button className="expedition-primary" onClick={()=>{const updated=plans.map((old,i)=>i<round?old:paceExpeditionSteps(paceExpedition([createExpeditionRound(game,i,players)],revamped&&gentle),pace)[0]);setPlans(updated);setResumeAvailable(false);beginRound(round,updated);}}>기록 유지 · 지금 라운드 이어 하기</button><label><input type="checkbox" checked={resetRequested} onChange={e=>setResetRequested(e.target.checked)}/>기록을 지우고 처음부터 새 원정을 시작할게요.</label><button disabled={!resetRequested} onClick={start}>기존 진행 지우고 새 원정</button></section>:<button className="expedition-primary" onClick={start}><StartLabel sub="원정"/></button>}
+      {resumeAvailable?<section className="activity-brief"><p>{records.length}개 기록을 그대로 두고, 지금 라운드부터 참여 방법을 바꿀 수 있어요.</p><button className="expedition-primary" onClick={()=>{const updated=buildFrom(round);setResumeAvailable(false);beginRound(round,updated);}}>기록 유지 · 지금 라운드 이어 하기</button><label><input type="checkbox" checked={resetRequested} onChange={e=>setResetRequested(e.target.checked)}/>기록을 지우고 처음부터 새 원정을 시작할게요.</label><button disabled={!resetRequested} onClick={start}>기존 진행 지우고 새 원정</button></section>:<button className={saved?'play-resume-start':'expedition-primary'} onClick={start}><StartLabel sub="원정"/></button>}
       {!compact&&<ExpeditionDemo steps={demo.steps.map(s=>s.title)} roles={demo.roles}/>}
       {!solo&&<label>참여 인원<select disabled={resumeAvailable} aria-label="참여 인원" value={players} onChange={e=>setPlayers(Number(e.target.value))}>{Array.from({length:(game.spec[0]==='T'?4:game.players)-expeditionMinimumPlayers(game)+1},(_,i)=>i+expeditionMinimumPlayers(game)).map(n=><option key={n} value={n}>{n}명</option>)}</select></label>}
       {solo&&players>1&&<p className="expedition-note">혼자 해보기에서는 여러 역할의 진행을 미리 겪어 봐요. 번호 확인은 실제로 모둠 친구가 참여했다는 자동 확인이 아니에요.</p>}
@@ -140,7 +168,7 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
       <details className="activity-brief"><summary>공간 배치 그림</summary><div className="activity-role-cards">{game.equipment.map((tool,i)=><p key={i}><strong>준비 {i+1}</strong>{tool}</p>)}</div><p>활동 장소: {game.space}</p><LayoutDiagram activity={game.id}/><p>선생님이 출발·활동·돌아올 자리를 정해요. 기기는 다니는 길 밖에 둬요.</p></details>
       <ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact} paceDisabled={false}/>
     </>:phase==='tutorial'?<div className="expedition-signal">
-      <h2>먼저 8초만 연습해요</h2><ol><li>기기를 세워 두고 준비물을 놓아요.</li><li>{plans[0].steps[0].instruction}</li><li>신호가 끝나면 돌아와 직접 기록해요. 실수해도 다시 참여해요.</li></ol>
+      <h2 ref={title} tabIndex={-1} data-play-title>먼저 8초만 연습해요</h2><ol><li>기기를 세워 두고 준비물을 놓아요.</li><li>{plans[0].steps[0].instruction}</li><li>신호가 끝나면 돌아와 직접 기록해요. 실수해도 다시 참여해요.</li></ol>
       <p>이번 목표: {plans[0].targets.map(t=>`${t.label} ${t.goal}`).join(' · ')||'표시된 시간과 역할을 비교하기'}</p><p>{game.safety}</p>
       <button className="expedition-primary" onClick={()=>beginRound(0,[practicePlan!])}>점수 없는 연습 시작</button><button onClick={()=>{setPracticing(false);beginRound(0,plans);}}>연습 없이 첫 라운드로</button>
     </div>:<>
@@ -148,10 +176,10 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
       {phase==='countdown'&&<div className="expedition-signal expedition-now"><h3>{plan.steps[0]?.title??plan.title}</h3><p>주변을 보고 준비해요</p><strong className="expedition-timer">{seconds}</strong></div>}
       {phase==='active'&&<>
         {plan.wordCue&&<div className="expedition-signal expedition-now expedition-word"><p className="expedition-word-rule">이번 규칙: <b>{plan.wordCue.rule}</b></p><strong className="game-word-cue" data-game-color="expedition-word" style={{color:plan.wordCue.color}}>{plan.wordCue.text}</strong></div>}
-        <div className="expedition-signal expedition-now" role="status" aria-live="polite">
+        <div className="expedition-signal expedition-now">
           {!paused&&!plan.wordCue&&!alternative&&<ActivityMoveFigure text={current.beats?current.beats[beat]:current.title} size={compact?84:110} className="expedition-move-figure"/>}
           {current.beats?<strong className="expedition-beat expedition-big">{current.beats[beat]}{alternative&&' (쉬운 동작: 양팔 번갈아)'}</strong>:plan.wordCue?null:<h3 className="expedition-big">{current.title}</h3>}
-          {current.reveal&&current.seconds-seconds>=current.reveal.after&&<strong className="expedition-big expedition-reveal">{current.reveal.text}</strong>}
+          {revealNow&&<strong className="expedition-big expedition-reveal">{current.reveal!.text}</strong>}
           <p>{current.hint??current.instruction}</p>{alternative&&<small>쉬운 동작: {game.alternative}</small>}
           {current.beats&&<div className="expedition-beats" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i} className={i===beat?'selected':''}>{i+1}</span>)}</div>}
           {plan.roles.some(role=>!role.endsWith(SOLO_ROLE))&&<ul className="expedition-now-roles" aria-label="지금 맡은 역할">{plan.roles.map(role=><li key={role}>{role}</li>)}</ul>}
@@ -167,9 +195,9 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
       {phase!=='record'&&<div className="expedition-controls"><button aria-pressed={paused} onClick={()=>{setPaused(!paused);stop();}}>{paused?'계속하기':'일시정지'}</button><button aria-pressed={!sound} onClick={()=>{setSound(!sound);stop();}}>{sound?'소리 끄기':'소리 켜기'}</button>{!focusPlay&&<button onClick={()=>{stop();setPaused(false);setResumeAvailable(!practicing);setPhase('ready');}}>하는 방법 바꾸기</button>}</div>}
       {focusPlay&&!practicing&&<p className="expedition-pause-hint">쉬기·지켜보기 기록과 방법 바꾸기는 ‘일시정지’를 누르면 나와요.</p>}
       {paused&&<p role="status" className="expedition-note">잠시 멈췄어요. 주변을 확인한 뒤 계속하기를 눌러 주세요.</p>}
-      {phase==='record'&&practicing&&<div className="expedition-record"><h3>연습을 마쳤어요</h3><p>내 공간과 도구가 준비됐나요? 어려우면 준비 화면에서 대체 동작을 골라도 돼요. 연습은 기록과 점수에 넣지 않아요.</p><button onClick={()=>{setPracticing(false);setPhase('ready');}}>준비 다시 하기</button><button className="expedition-primary" onClick={()=>{setPracticing(false);beginRound(0,plans);}}>첫 작전 시작</button></div>}
+      {phase==='record'&&practicing&&<div className="expedition-record"><h3 ref={title} tabIndex={-1} data-play-title>연습을 마쳤어요</h3><p>내 공간과 도구가 준비됐나요? 어려우면 준비 화면에서 대체 동작을 골라도 돼요. 연습은 기록과 점수에 넣지 않아요.</p><button onClick={()=>{setPracticing(false);setPhase('ready');}}>준비 다시 하기</button><button className="expedition-primary" onClick={()=>{setPracticing(false);beginRound(0,plans);}}>첫 작전 시작</button></div>}
       {phase==='record'&&!practicing&&<div className="expedition-record">
-        <h3>라운드가 끝났어요. 한 일을 확인해요.</h3><p>시간이 끝난 것과 동작을 해낸 것은 달라요. 실제로 본 것만 기록해요. 못 한 부분은 다음 라운드에서 다시 해요.</p>
+        <h3 ref={title} tabIndex={-1} data-play-title>라운드가 끝났어요. 한 일을 확인해요.</h3><p>시간이 끝난 것과 동작을 해낸 것은 달라요. 실제로 본 것만 기록해요. 못 한 부분은 다음 라운드에서 다시 해요.</p>
         {plan.secret&&revealed&&<div className="expedition-note"><strong>공개한 정답: {plan.secret.join(' → ')}</strong><p>{checkExpeditionAnswer(game,plan,answer,players)?'기록한 순서가 같아요.':'기록한 순서와 달라요. 다음 라운드에서 다시 시도해요.'}</p></div>}
         {plan.question&&<fieldset><legend>{plan.question.prompt}</legend><p aria-live="polite">기록: {answer.join(' → ')||'아직 입력하지 않았어요.'}</p><div className="expedition-choices">{plan.question.options.map(option=><button key={option} disabled={revealed||(plan.kind==='unique'&&answer.includes(option))} onClick={()=>addAnswer(option)}>{option}</button>)}</div><button disabled={revealed} onClick={()=>setAnswer([])}>기록 지우기</button></fieldset>}
         {plan.secret&&!revealed&&<button className="expedition-primary" disabled={answer.length!==plan.question!.answer.length} onClick={()=>setRevealed(true)}>정답 확인</button>}

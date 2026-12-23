@@ -1,0 +1,25 @@
+import {CLASS_TASK_SECONDS} from '../domain/phoneClassMode';
+import {phonePlayerRange,phoneRecordValid,type PhonePlay,type PhoneRecord} from '../domain/phonePlayCatalog';
+import {adaptClassicPlay} from '../domain/phonePlayClassicsMode';
+import {isCount,isPace,type PlayResume} from './playResume';
+
+const LEVELS=['쉬운 방법','기본 방법','추가 도전'];
+interface Common {seated:boolean;level:string;pace:number;sound:boolean;/** 움직임 빙고에서 지운 칸. */bingo:boolean[]}
+/** 준비물 없는 놀이. device: 과제마다 기록하는 진행, class: 반 전체 진행(기록은 끝에 한 번). */
+export type PhoneDeviceResume=Common&{mode:'device';records:PhoneRecord[];players:number;compact:boolean;voice:boolean};
+export type PhoneClassResume=Common&{mode:'class';/** 0~2 과제, 3이면 기록 화면. */round:number;taskSeconds:number;seed:number;movedMs:number};
+export type PhoneResume=PhoneDeviceResume|PhoneClassResume;
+
+const text=(v:unknown)=>v===undefined||typeof v==='string'&&v.length<=80;
+const texts=(v:unknown)=>v===undefined||Array.isArray(v)&&v.length<=12&&v.every(x=>typeof x==='string'&&x.length<=80);
+export function parsePhoneResume({step,data:d}:PlayResume,play:PhonePlay,solo:boolean):PhoneResume|null{
+ if(typeof d.level!=='string'||!LEVELS.includes(d.level)||!isPace(d.pace)||!Array.isArray(d.bingo)||step<1)return null;
+ const common:Common={seated:d.seated===true,level:d.level,pace:d.pace,sound:d.sound!==false,bingo:Array.from({length:9},(_,i)=>(d.bingo as unknown[])[i]===true)};
+ if(d.mode==='class')return !solo&&step<=3&&(CLASS_TASK_SECONDS as readonly unknown[]).includes(d.taskSeconds)&&isCount(d.seed,1e9)&&isCount(d.movedMs,7200000)
+  ?{...common,mode:'class',round:step,taskSeconds:d.taskSeconds as number,seed:d.seed,movedMs:d.movedMs}:null;
+ const range=phonePlayerRange(play);
+ if(d.mode!=='device'||!Array.isArray(d.records)||d.records.length!==step||step>2||!(solo?d.players===1:isCount(d.players,range.max,range.min)))return null;
+ const players=d.players as number,p=adaptClassicPlay(play,d.level==='쉬운 방법',players),records=d.records as PhoneRecord[];
+ return records.every((r,i)=>r.round===i&&phoneRecordValid(p,r,players)&&text(r.before)&&text(r.after)&&text(r.fill)&&texts(r.created)&&(r.strategy===undefined||['core','small','seated'].includes(r.strategy)))
+  ?{...common,mode:'device',records,players,compact:d.compact===true,voice:d.voice===true}:null;
+}

@@ -6,6 +6,8 @@ import {lowPlayResult} from '../../../domain/lowPlayResult';
 import type {GameResultDetails} from '../../../domain/gameResultDetails';
 import {useActivityPause} from '../../../application/ActivityPauseContext';
 import {useTvVoice} from '../../../application/useTvVoice';
+import {clearPlayResume,loadPlay,parseLowResume,savePlayResume} from '../../../application/playResume';
+import {PlayResumeCard} from '../PlayResumeCard';
 import {sfxFanfare,sfxPop,sfxSuccess,sfxTap,unlockAudio} from '../../../application/soundEffects';
 import {TvVoiceToggle} from '../TvVoiceToggle';
 import {StartLabel} from '../StartLabel';
@@ -38,12 +40,14 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const startedAt=lesson?.startedAt;
  const [before]=useState(()=>loadLowRounds(play.id,startedAt));
  const [done,setDone]=useState<ReadonlySet<number>>(()=>new Set(before.done)),[round,setRound]=useState(before.rounds),[hard,setHard]=useState(false),[spent,setSpent]=useState(0),[recorded,setRecorded]=useState(before.recorded);
+ // 새로고침 이어 하기: 하던 동작이 이 탭에 남아 있으면 첫 화면에서 고를 수 있다(횟수는 오늘 수업이면 lowRounds가 센다).
+ const [resume,setResume]=useState(()=>loadPlay(play.id,s=>parseLowResume(s,play.steps.length)));
  // 그림은 단계·구간이 바뀌거나 다시 볼 때마다 처음부터 시작한다(세는 동작이 말과 어긋나지 않게).
  const [shown,setShown]=useState(0);
  const still=useSyncExternalStore(subscribeReduced,reducedNow,()=>false);
  const classroomPaused=useActivityPause(),stopped=paused||classroomPaused;
  const voice=useTvVoice({paused:stopped});
- const {say:speak,stop:stopVoice}=voice;
+ const {say:speak,stop:stopVoice}=voice,voiceOn=voice.prefs.on&&(voice.status==='ok'||voice.status==='unknown');
  const tone=play.calm?'calm' as const:'normal' as const;
  const say=useCallback((text:string,opts?:Parameters<typeof speak>[1])=>speak(text,{tone,...opts}),[speak,tone]);
  const words=(s:LowStep)=>seated?{cue:seatedText(s.cue),say:seatedText(s.say)}:{cue:s.cue,say:s.say};
@@ -56,6 +60,16 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  // 쉬는 놀이는 조용히 끝낸다(팡파르를 울리지 않는다).
  const finish=useCallback(()=>{setPhase('done');setElapsed(0);setPaused(false);setRound(n=>n+1);setRecorded(false);submitted.current=false;if(startedAt!==undefined)setSpent(Date.now()-startedAt);if(play.calm)sfxPop();else sfxFanfare();},[play.calm,startedAt]);
  const start=()=>{unlockAudio();sfxTap();setPaused(false);goTo(0);};
+ const resumeRun=()=>{
+  if(!resume)return;
+  unlockAudio();sfxTap();moved.current=resume.movedMs;setSeated(resume.seated);setSlow(resume.slow);setHard(resume.hard);setDone(d=>new Set([...d,...resume.done]));if(startedAt===undefined)setRound(resume.round);
+  setResume(null);setPaused(false);goTo(resume.step);
+ };
+ useEffect(()=>{
+  if(phase==='intro')return;
+  if(phase==='done'||(index===0&&round===0))clearPlayResume(play.id);
+  else savePlayResume(play.id,index,{done:[...done],round,hard,seated,slow,movedMs:Math.round(moved.current)});
+ },[play.id,phase,index,done,round,hard,seated,slow]);
  const again=(harder:boolean)=>{stopVoice();setHard(harder);start();};
  /** 지금 동작을 반 넘게 했으면 '한 동작'으로 친다. */
  const mark=useCallback(()=>{if(phase==='do'&&elapsed>=duration/2)setDone(d=>new Set(d).add(index));},[phase,elapsed,duration,index]);
@@ -97,10 +111,11 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
   <header className="low-head"><p className="low-eyebrow"><span aria-hidden="true">{pack.emoji}</span> {pack.label} · 1~2학년</p><TvVoiceToggle voice={voice} className="low-voice"/></header>
   <div className="low-intro">
    <div className="low-intro-main">
-    <h1 id="low-title"><span aria-hidden="true">{play.emoji}</span> {play.name}</h1>
+    <h1 id="low-title" ref={stage} tabIndex={-1}><span aria-hidden="true">{play.emoji}</span> {play.name}</h1>
+    {resume&&<PlayResumeCard label={`${resume.round>0?`${resume.round+1}번째 놀이 `:''}${resume.step+1}번째 동작`} onResume={resumeRun} onRestart={()=>{clearPlayResume(play.id);setResume(null);stage.current?.focus({preventScroll:true});}}/>}
     <ol className="low-rules" aria-label="놀이 방법">{play.rules.map((r,i)=><li key={r}><span aria-hidden="true">{i+1}</span>{r}</li>)}</ol>
     {gear&&<p className="low-note"><strong>준비물</strong> {play.equipment.join(' · ')}</p>}
-    <button type="button" className="low-start" onClick={start} data-low-start><StartLabel sub="그림 보고 따라 하기"/></button>
+    <button type="button" className={resume?'play-resume-start':'low-start'} onClick={start} data-low-start><StartLabel sub="그림 보고 따라 하기"/></button>
     <div className="low-options" role="group" aria-label="놀이 방법 바꾸기">
      <button type="button" aria-pressed={seated} onClick={()=>setSeated(!seated)} data-low-seated><span aria-hidden="true">🪑</span> 앉아서 하기</button>
      <button type="button" aria-pressed={slow} onClick={()=>setSlow(!slow)} data-low-slow><span aria-hidden="true">🐢</span> 천천히 하기</button>
@@ -140,7 +155,8 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
    <div className="low-words">
     <p className="low-badge" role="status">{stopped?'잠깐 멈췄어요':phase==='watch'?'👀 먼저 봐요':freeze?'🧊 그대로 멈춰요':'🙌 같이 해요'}</p>
     <span className="low-emoji" aria-hidden="true">{step.emoji}</span>
-    <h1 id="low-title" ref={stage} tabIndex={-1}>{text.cue}</h1>
+    {/* 음성을 끈 채 저절로 넘어갈 때도 낭독기가 새 동작을 읽게, 동작마다 새 제목으로 만든다(초점은 위에서 옮긴다). */}
+    <h1 key={voiceOn?'step':index} id="low-title" ref={stage} tabIndex={-1}>{text.cue}</h1>
     <p className="low-say">{text.say}</p>
     {(seated||hard)&&<p className="low-way">{seated?<><span aria-hidden="true">🪑</span> {play.seated}</>:<><span aria-hidden="true">⭐</span> {play.hard}</>}</p>}
    </div>
