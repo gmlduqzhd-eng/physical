@@ -103,6 +103,9 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
   const top3 = sortedScores[2];
   const scored = anyoneScored(sortedScores);
   const placeMedal = (index: number) => scored ? ['🥇', '🥈', '🥉'][(ranked[index]?.rank ?? index + 1) - 1] : '👏';
+  // 세 칸에 다 못 싣는 같은 등수 모둠. 빠뜨리지 않고 아래 한 줄로 함께 적는다.
+  const alsoTied = scored && ranked[2] ? ranked.slice(3).filter(item => item.rank === ranked[2].rank) : [];
+  const alsoTiedText = alsoTied.length ? `공동 ${ranked[2].rank}위 · ${alsoTied.map(item => item.group.group_name).join(', ')}도 함께예요` : '';
   const placeName = (index: number) => scored ? `${ranked[index]?.rank ?? index + 1}위` : '함께했어요';
 
   // 2022 개정 교육과정 연계 학급 공통 세특 문구
@@ -354,6 +357,10 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
       ctx.fillStyle = palette.accent;
       ctx.font = 'bold 32px monospace';
       ctx.fillText(`${top3?.score?.toLocaleString() || 0} pts`, 750, 855);
+      if (alsoTiedText) {
+        ctx.fillStyle = palette.ink;
+        fittedText(alsoTiedText, 540, 945, 800, 28);
+      }
 
       ctx.fillStyle = palette.muted;
       ctx.font = '24px sans-serif';
@@ -384,7 +391,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
     textBlocks.push('\n[모둠 및 학생별 세부능력 및 특기사항 평가 문구]');
     
     neisCommentList.forEach(item => {
-      textBlocks.push(`\n▶ [${item.rank}위] ${item.groupName} (성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'} / ${item.standardCodes.join(', ')})`);
+      textBlocks.push(`\n▶ [${item.rankLabel}] ${item.groupName} (성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'} / ${item.standardCodes.join(', ')})`);
       textBlocks.push(item.comment);
     });
 
@@ -644,7 +651,9 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className={`text-sm font-black px-2.5 py-1 rounded-lg ${
-                            item.rank === 1
+                            !scored
+                              ? 'bg-slate-100 text-slate-600'
+                              : item.rank === 1
                               ? 'bg-amber-100 text-amber-800 border border-amber-300'
                               : item.rank === 2
                               ? 'bg-slate-200 text-slate-800'
@@ -652,7 +661,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                               ? 'bg-orange-100 text-orange-800'
                               : 'bg-slate-100 text-slate-600'
                           }`}>
-                            {item.rank}위
+                            {item.rankLabel}
                           </span>
                           
                           {/* 모둠명 또는 개별 학생 이름 입력 */}
@@ -867,6 +876,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                   <span className="text-sm font-black font-mono text-amber-700">{top3?.score?.toLocaleString() || 0}점</span>
                 </div>
               </div>
+              {alsoTiedText && <p className="mt-2 text-sm font-bold text-slate-800 text-center">{alsoTiedText}</p>}
             </div>
 
             {/* 모둠별 세부 성취 결과 */}

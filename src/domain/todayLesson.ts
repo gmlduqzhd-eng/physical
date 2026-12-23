@@ -175,7 +175,8 @@ export interface TodayStageResult {status:'done'|'skipped';seconds:number}
  * extraPlays: 끝 화면에서 extraMains마다 반응을 붙일 판 id(extraMains와 같은 순서·같은 길이).
  */
 export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageStartedAt:number;results:TodayStageResult[];finishedAt?:number;recordsSince?:number;stagePlays?:string[];extraMains?:string[];extraPlays?:string[];
- /** 비가 와서 교실로 바꾼 수업이면 원래 본게임 id(끝 화면에 '교실로 바꿨어요'를 적는다). */ rainFrom?:string}
+ /** 비가 와서 교실로 바꾼 수업이면 원래 본게임 id(끝 화면에 '교실로 바꿨어요'를 적는다). */ rainFrom?:string;
+ /** 여러 차시 계획에서 연 수업이면 어느 반의 어느 차시인지. 반마다 같은 차시의 주소가 닮아서 이것으로 구분한다. */ planKey?:string}
 /** 이 수업의 판·반응을 찾는 시작 시각. */
 export const recordsSince=(run:TodayRun)=>run.recordsSince??run.startedAt;
 
@@ -278,6 +279,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(r.extraMains!==undefined&&(!Array.isArray(r.extraMains)||r.extraMains.length>MAX_EXTRA_MAINS||!r.extraMains.every(isMainId)||new Set(r.extraMains).size!==r.extraMains.length))return null;
  if(r.extraPlays!==undefined&&(!Array.isArray(r.extraPlays)||r.extraPlays.length!==(r.extraMains?.length??0)||!r.extraPlays.every(x=>typeof x==='string'&&x.length>0&&x.length<=64)))return null;
  if(r.rainFrom!==undefined&&!isMainId(r.rainFrom))return null;
+ if(r.planKey!==undefined&&(typeof r.planKey!=='string'||r.planKey.length>300))return null;
  if((r.index===p.stages.length)!==(r.finishedAt!==undefined))return null;
  const st=p.settings as Partial<TodaySettings>;
  if(!TODAY_GRADES.some(g=>g.id===st.grade)||!TODAY_SPACES.includes(st.space as FitSpace)||!(TODAY_MINUTES as readonly number[]).includes(st.minutes as number))return null;

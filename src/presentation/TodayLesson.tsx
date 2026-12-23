@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {LessonMethodLink} from './components/LessonMethodLink';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
+import {currentClassId} from '../application/classRosterStore';
 import {FlowShell} from './FlowShell';
 import {ClassFeedbackSlot,ClassMapLink} from './components/ClassFeedbackSlot';
 import {TeacherQuickGuide} from './components/TeacherQuickGuide';
@@ -13,7 +14,7 @@ import {readStorage,writeStorage} from '../application/browserStorage';
 import {loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,PLANNED_KEYS,
+ addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,
  type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
@@ -36,7 +37,9 @@ export function TodayLesson(){
  // 다른 날 남은 수업: 끝난 수업이면 조용히 치우고, 하던 수업이면 이어 할지 묻는다(기본은 새로 짜기).
  const stale=!!run&&isStaleRun(run,Date.now());
  // 여러 차시 계획에서 온 주소인데 다른 수업이 남아 있으면: 끝난 수업은 덮고, 하던 수업이면 어느 것을 할지 묻는다.
- const planned=parsePlannedLesson(params),other=!!planned&&!!run&&run.plan.seed!==planned.seed;
+ // 이 화면에서 반을 바꿔 반응을 남기는 것은 다른 수업이 아니므로, 들어올 때 고른 반으로 견준다.
+ const [openedFor]=useState(currentClassId);
+ const planned=parsePlannedLesson(params),other=!!planned&&!!run&&run.planKey!==planKeyOf(planned,openedFor);
  const view=!run||(run.finishedAt!==undefined&&(stale||other))?<TodaySetup openGuide={openGuide}/>
   :stale?<StalePrompt run={run}/>
   :other?<PlannedPrompt run={run} planned={planned}/>
@@ -78,6 +81,8 @@ function PlannedPrompt({run,planned}:{run:TodayRun;planned:PlannedLesson}){
  </section>;
 }
 
+/** 어느 반의 어느 차시인지. 반이 달라도 차시의 씨앗 번호는 같을 수 있어서 주소와 반을 함께 견준다. */
+const planKeyOf=(planned:PlannedLesson,cls:string)=>`${cls}|${plannedLessonPath(planned)}`;
 const OUTCOME_TEXT:Record<StageOutcome,string>={played:'했어요',passed:'기록 없이 넘겼어요',skipped:'건너뛰었어요'};
 /** outcomes: 끝 화면에서만 넘긴다(활동을 실제로 했는지, 열지 않고 넘겼는지). */
 /** shown(gameId): '한 판 더' 게임 가운데 실제로 한 것만 단계 이름에 넣는다(없으면 모두). */
@@ -126,7 +131,10 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
  // 계획한 차시를 보다가 바꾸면 그 설정에서 이어서 오늘 수업으로 돌아온다(주소와 '여러 차시 계획' 표시를 함께 지운다).
  const change=(n:TodaySettings)=>{
   saveTodaySettings(n);setOwn(n);
-  if(planned)setParams(p=>{const q=new URLSearchParams(p);for(const k of PLANNED_KEYS)q.delete(k);return q;},{replace:true});
+  if(planned)leavePlan();
+ };
+ const leavePlan=()=>{
+  setParams(p=>{const q=new URLSearchParams(p);for(const k of PLANNED_KEYS)q.delete(k);return q;},{replace:true});
  };
  const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>{const n={...settings,[k]:v};if(n.mainId&&!mainCandidates(n.grade,n.space).some(g=>g.id===n.mainId))n.mainId=undefined;change(n);};
  const reshuffle=()=>{
@@ -138,7 +146,8 @@ function TodaySetup({openGuide}:{openGuide:()=>void}){
   if(planned)change(settings);
  };
  const start=()=>{
-  const r=startRun(plan,Date.now());saveTodayRun(r);
+  const r={...startRun(plan,Date.now()),...(planned?{planKey:planKeyOf(planned,currentClassId())}:{})};saveTodayRun(r);
+  if(planned)leavePlan();
   const first=r.plan.stages[0];const path=first&&stagePath(first,settings.teams);
   if(path)navigate(path);
  };

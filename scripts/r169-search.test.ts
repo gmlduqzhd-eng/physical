@@ -106,7 +106,7 @@ test('공 안전 문구는 준비물에 공이 있는 원정 활동에만 있고
 test('종목 교실: 장소·준비물·역할·쉽게/어렵게가 규칙과 안전 약속에 어긋나지 않는다',()=>{
  const s=(id:string)=>SPORT_BY_ID.get(id)!;
  for(const e of SPORT_EVENTS){
-  const safety=e.safety.join(' '),gear=e.gear.join(' ');
+  const safety=e.safety.join(' '),gear=e.gear.filter(g=>!/강당에서 쉽게/.test(g)).join(' ');
   if(/강당 바닥에서만/.test(safety))assert.deepEqual(e.place,['강당'],e.id);
   // 바퀴 보드는 매끄러운 바닥, 풍선은 바람 없는 곳에서만 쓴다.
   if(/스쿠터보드|풍선/.test(gear))assert.ok(!e.place.includes('운동장'),e.id);
@@ -116,7 +116,9 @@ test('종목 교실: 장소·준비물·역할·쉽게/어렵게가 규칙과 �
   const sec=/(\d+)초/.exec(e.easyTip)?.[1];if(sec&&/시간|판/.test(e.easyTip)&&!/얼음/.test(e.easyTip))assert.ok(e.timers.includes(Number(sec)),`${e.id} ${sec}초`);
  }
  assert.ok(!filterSports('classroom').some(e=>e.id==='roller'));
- assert.doesNotMatch(s('softtennis').sub+s('softtennis').gear.join(' '),/풍선/);assert.match(s('softtennis').easyTip,/풍선/);
+ assert.doesNotMatch(s('softtennis').sub+s('softtennis').gear.filter(g=>!/강당에서 쉽게/.test(g)).join(' '),/풍선/);assert.match(s('softtennis').easyTip,/풍선/);
+ // 쉬운 방법에서만 쓰는 풍선도 준비물 목록에 있어야 준비할 수 있다. 탁구는 굴릴 때 네트를 치운다.
+ assert.ok(s('softtennis').gear.includes('풍선 (강당에서 쉽게 할 때)'));assert.match(s('tabletennis').easyTip,/네트를 치우고/);
  assert.match(s('esports').easyTip,/말로도/);
  const role=(id:string,name:string)=>s(id).roles.find(([r])=>r.startsWith(name))?.[1];
  assert.equal(role('esports','캐릭터'),1);assert.equal(role('esports','조종사'),0);

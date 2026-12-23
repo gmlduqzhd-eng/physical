@@ -29,6 +29,8 @@ function StudentRoomHeader() {
   return <header className="student-classroom-header"><HeaderToolbar studentMode><Link className="icon-toolbar-action" to="/lobby" title="학생 입장으로"><ArrowLeft aria-hidden="true"/><span>학생 입장으로</span></Link></HeaderToolbar></header>;
 }
 
+/** 수업방을 만들 때 서버가 적는 기본 설명. 점수 확인을 끈 방에서는 바로 아래 점수 안내와 어긋나서 보여 주지 않는다. */
+const STOCK_GUIDED_DESC='게임을 끝내면 선생님에게 확인 요청이 자동으로 전달돼요.';
 const SHOP_ITEMS = [
   { id: 'double', name: '점수 2배 물약', cost: 200, desc: '1분간 원정대 미션 점수가 2배가 됩니다.', icon: LucideIcons.Zap, color: 'text-purple-600', bg: 'bg-purple-50 border-purple-200' },
   { id: 'cooldown', name: '쿨다운 감소 포션', cost: 150, desc: '모든 미션의 대기 시간이 50% 줄어듭니다! (영구)', icon: LucideIcons.Clock, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-200' },
@@ -576,6 +578,7 @@ export const MobileMissionView = () => {
           </div>
         )}
 
+        {(syncWarning||queueLength>0)&&<p role="status" className="sui-body font-bold text-center relative z-10 mb-4" data-unsent-score>{syncWarning||'아직 보내지 못한 점수가 있어요. 선생님께 말해요.'}</p>}
         {guidedEntry&&<button disabled={queueLength>0} onClick={()=>navigate('/records?'+new URLSearchParams({returnTo:`/mobile/${roomId}/${groupId}`}))} className="ui-btn ui-btn--primary ui-btn--lg relative z-10">내 활동 기록 확인</button>}
         <button onClick={() => navigate('/')} className="ui-btn ui-btn--secondary ui-btn--lg mt-4 relative z-10">처음으로 돌아가기</button>
       </div>
@@ -633,7 +636,7 @@ export const MobileMissionView = () => {
         <div className="student-activity-card sui-tint ui-card p-5 mt-6">
           <p className="student-activity-eyebrow sui-small sui-accent font-bold">{guidedOrder>1?'선생님이 바꾼 새 활동':'오늘의 활동'}</p>
           <h2 className="sui-card-title mt-2">{guidedMission.title}</h2>
-          <p className="sui-body mt-2">{guidedMission.desc}</p>
+          {guidedMission.desc!==STOCK_GUIDED_DESC&&<p className="sui-body mt-2">{guidedMission.desc}</p>}
           <p className="sui-small sui-muted mt-3">{gameRoom?.score_review_enabled===true?'게임을 끝내면 선생님이 보고 점수를 줘요.':gameRoom?.score_review_enabled===false?'게임을 끝내면 모둠 점수가 바로 올라가요.':'게임을 끝내면 모둠 점수로 모여요.'}</p>
         </div>
         {/* 학생이 가장 먼저 누를 '게임 시작'을 가장 크게, 맨 위에 둔다. 도움 요청은 그 아래 작은 보조 버튼. */}

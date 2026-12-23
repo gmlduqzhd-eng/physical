@@ -14,7 +14,7 @@ const localStorage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:s
 Object.assign(globalThis,{React,window:Object.assign(new EventTarget(),{localStorage,sessionStorage:localStorage})});
 const {closeoutTime,finishedActivities,parseRoomMarks,readRoomMarks,recordCloseout,roomPlayId}=await import('../src/application/closeoutRecords');
 const {CLASS_PROGRESS_KEY,clearProgress,readProgress,recordVote}=await import('../src/application/classProgressStore');
-const {chooseClass,createClass,getRoster}=await import('../src/application/classRosterStore');
+const {chooseClass,createClass,deleteClass,getRoster}=await import('../src/application/classRosterStore');
 const {ActivityPauseBoundary,pauseNotice}=await import('../src/application/ActivityPauseContext');
 
 const groups=(...scores:number[])=>scores.map((score,i)=>({id:`g${i+1}`,group_name:`${i+1}모둠`,score}));
@@ -88,4 +88,21 @@ test('수업 보고서도 같은 등수를 쓴다: 동점은 같은 등수, 모�
  const make=(scores:number[])=>buildComprehensiveReportText({name:'방',pin_code:'1'} as never,scores.map((score,i)=>({id:String(i),group_name:`${i+1}모둠`,score,completed_missions:[]})) as never);
  const tie=make([10,30,30]);assert.match(tie,/🥇 2모둠[^\n]*\n🥇 3모둠[^\n]*\n🥉 1모둠/);assert.match(tie,/\[3위\] 1모둠/);
  const zero=make([0,0]).split('[2]')[0];assert.doesNotMatch(zero,/🥇|위 /);assert.match(zero,/👏 1모둠/);
+ assert.doesNotMatch(make([0,0]),/\d위\]/,'세특 부분도 등수를 매기지 않는다');assert.match(make([0,0]),/\[함께했어요\] 1모둠/);
+});
+test('반이 여럿이면 먼저 묻고, 이미 다른 반에 있는 판은 찾아 표시하며, 지운 반의 활동만 다시 남길 수 있다',()=>{
+ chooseClass('default');createClass('옆 반');const next=getRoster().current,one=[entry('m-ask','zigzag')];
+ assert.equal(recordCloseout(one,1000,false).some(m=>m.play==='room-m-ask'),false);assert.equal(plays().length,0,'묻기 전에는 남기지 않는다');
+ recordCloseout(one,1000,true,true);assert.equal(plays().length,1);
+ // 다른 컴퓨터에서 기록만 가져온 상황: 표시가 없어도 이미 있는 반을 찾는다.
+ store.delete('physical_room_records_v1');chooseClass('default');const before=plays().length;
+ assert.equal(recordCloseout(one,2000).find(m=>m.play==='room-m-ask')?.cls,next);assert.equal(plays().length,before);
+ deleteClass(next);recordCloseout(one,3000);assert.equal(plays().length,before,'지운 반의 활동을 저절로 옮기지 않는다');
+ recordCloseout(one,3000,true,true);assert.equal(plays().length,before+1);
+ const control=read('src/presentation/GuidedClassroomControl.tsx');assert.match(control,/getRoster\(\)\.classes\.length < 2/);assert.match(control,/어느 반 수업이었나요\?/);assert.match(control,/다시 남기기/);
+});
+test('학생 화면: 서버 기본 설명과 점수 안내가 어긋나지 않고, 못 보낸 점수가 있으면 끝난 뒤에도 말해 준다',()=>{
+ const mobile=read('src/presentation/MobileMissionView.tsx'),stock=/STOCK_GUIDED_DESC='([^']+)'/.exec(mobile)?.[1];
+ assert.ok(stock&&read('supabase/migrations/20261020120828_atomic_guided_classroom_creation.sql').includes(stock),'서버가 적는 문장과 똑같아야 가려진다');
+ assert.match(mobile,/data-unsent-score/);assert.match(read('src/presentation/GamePlayPage.tsx'),/status==='finished'&&\(queueLength>0\|\|syncWarning\)\?\{detail:'아직 보내지 못한 점수가 있어요/);
 });

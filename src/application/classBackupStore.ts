@@ -1,6 +1,7 @@
 import {MAX_BACKUP_BYTES,buildBackup,parseBackup,type BackupExtras,type ClassBackup} from '../domain/classBackup';
 import {classStorageKey} from '../domain/classRoster';
 import {CLASS_DATA_KEYS,getRoster,replaceRoster} from './classRosterStore';
+import {ROOM_RECORDS_KEY} from './closeoutRecords';
 import {noteBackedUp} from './backupMarkStore';
 import {readJsonStorage,removeStorage,writeStorage} from './browserStorage';
 import {announceRecords} from './storageSync';
@@ -48,6 +49,8 @@ export const lostClasses=(parsed:BackupContents)=>getRoster().classes.filter(c=>
  */
 export function applyBackup(parsed:BackupContents):boolean{
  const touched=[...new Set([...getRoster().classes.map(c=>c.id),...parsed.data.keys()])].flatMap(id=>CLASS_DATA_KEYS.map(base=>classStorageKey(base,id))).concat(Object.values(DEVICE_RECORD_KEYS));
+ // 새 파일에 '해 봤어요'나 이번 주 계획이 들어 있으면, 그 칸이 빈 반은 '없음'이다. 이 기기 반의 것이 남의 반 아래에 남지 않게 비운다.
+ const extras=[...(parsed.extras?.classes.values()??[])],hasDone=extras.some(x=>x.done),hasWeek=extras.some(x=>x.week);
  let before:[string,string|null][]=[];
  const put=(key:string,value:unknown)=>{if(!writeStorage(key,JSON.stringify(value)))throw new Error('storage');};
  try{
@@ -60,8 +63,8 @@ export function applyBackup(parsed:BackupContents):boolean{
    // 연속 차시 진행: 보관본에 있으면 그대로, 없으면(예전 파일) 지운다.
    if(Object.keys(d.series).length)put(classStorageKey(SERIES,id),d.series);else window.localStorage.removeItem(classStorageKey(SERIES,id));
    const more=parsed.extras?.classes.get(id);
-   if(more?.done)put(classStorageKey(DONE,id),more.done);
-   if(more?.week)put(classStorageKey(WEEK,id),more.week);
+   if(more?.done)put(classStorageKey(DONE,id),more.done);else if(hasDone)removeStorage(classStorageKey(DONE,id));
+   if(more?.week)put(classStorageKey(WEEK,id),more.week);else if(hasWeek)removeStorage(classStorageKey(WEEK,id));
   }
   for(const [name,value] of Object.entries(parsed.extras?.device??{}))put(DEVICE_RECORD_KEYS[name as keyof BackupExtras['device']],value);
  }catch{
@@ -69,6 +72,8 @@ export function applyBackup(parsed:BackupContents):boolean{
   return false;
  }
  replaceRoster(parsed.roster);
+ // 수업방 활동을 어디에 남겼는지 적은 표시는 옛 기록 기준이다. 가져온 기록에서 다시 찾는다(closeoutRecords).
+ removeStorage(ROOM_RECORDS_KEY);
  announceRecords();
  // 방금 가져온 기록은 이미 보관본과 같으니, 보관 알림을 처음부터 다시 센다.
  noteBackedUp(false);

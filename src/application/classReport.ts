@@ -57,7 +57,7 @@ export function buildClassReportCsv(groups: RoomGroup[], options?: ClassReportCs
   ];
 
   const rows = neisList.map((item) => [
-    `${item.rank}위`,
+    item.rankLabel,
     item.groupName,
     item.score,
     item.missionsCount,
@@ -116,7 +116,7 @@ export function buildComprehensiveReportText(
   out += `\n[3] 🌟 모둠별 NEIS 체육 세특 평가 문구 (원클릭 입력용)\n`;
   out += `----------------------------------------------------------\n`;
   neisItems.forEach(item => {
-    out += `\n▶ [${item.rank}위] ${item.groupName} (점수: ${item.score.toLocaleString()}점 / 성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'})\n`;
+    out += `\n▶ [${item.rankLabel}] ${item.groupName} (점수: ${item.score.toLocaleString()}점 / 성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'})\n`;
     out += `성취기준: ${item.standardCodes.join(', ')} (${item.standardTitle})\n`;
     out += `문구 (${item.charCount}자 / ${item.byteCount}바이트):\n`;
     out += `${item.comment}\n`;

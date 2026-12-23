@@ -96,6 +96,22 @@ test('예전 파일(덤이 없음)과 계정 기록은 그대로 읽히고, 메�
  assert.equal(backup.applyBackup(backup.readBackupText(old)!),true);assert.deepEqual(keep.map(k=>store.get(k)),values);
 });
 
+test("새 파일에 '해 봤어요'나 계획이 한 반에만 있으면, 빈 반 아래에 이 기기의 옛것이 남지 않는다",async()=>{
+ const id=seed();store.delete(DONE_KEY);const file=backup.exportFileText();
+ store.set(DONE_KEY,JSON.stringify({'sig-boss-raid':true}));store.set(WEEK,JSON.stringify(pin()));store.set('physical_room_records_v1',JSON.stringify([{play:'room-1',cls:id}]));
+ const parsed=await backup.readBackupFile(file);assert.ok(parsed&&parsed!=='offline');assert.equal(backup.applyBackup(parsed),true);
+ assert.equal(store.has(DONE_KEY),false);assert.equal(store.has(WEEK),false);assert.ok(store.has(classStorageKey(DONE_KEY,id))&&store.has(classStorageKey(WEEK,id)));
+ assert.equal(store.has('physical_room_records_v1'),false,'수업방 표시는 가져온 기록에서 다시 찾는다');
+});
+
+test('다른 탭에서 반 이름만 고치면 아직 저장하지 못한 판이 남는다',async()=>{
+ const id=seed(),p=await import('../src/application/classProgressStore');roster.chooseClass('default');p.recordPlay('zigzag',1,'p1');
+ failKey=/class_progress/;p.recordPlay('zigzag',2,'p2');assert.equal(p.progressSaveFailed(),true);
+ const list=json(roster.CLASS_ROSTER_KEY) as {classes:{id:string;name:string}[]};list.classes.find(c=>c.id===id)!.name='이름만 바꾼 반';otherTab(roster.CLASS_ROSTER_KEY,list);
+ assert.equal(roster.getRoster().classes.find(c=>c.id===id)?.name,'이름만 바꾼 반');failKey=null;p.recordPlay('zigzag',3,'p3');
+ assert.deepEqual((json(p.CLASS_PROGRESS_KEY) as {plays:{play:string}[]}).plays.map(x=>x.play),['p1','p2','p3']);
+});
+
 test('파일에 없는 반은 미리 알리고, 가져오면 그 반의 기록(해 봤어요·계획 포함)을 함께 지운다',async()=>{
  store.clear();listeners.get('physical-device-cleared')?.forEach(fn=>fn({}));
  const one=backup.exportFileText(),id=seed(),parsed=await backup.readBackupFile(one);assert.ok(parsed&&parsed!=='offline');

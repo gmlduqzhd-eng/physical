@@ -1991,7 +1991,7 @@ const BALL_SENTENCE='통로를 분리하고 공은 얼굴을 향해 던지지 �
 function safetyFor(game:ExpeditionSpec):string{
   const caution=EXPEDITION_CAUTION[game.id];
   if(!caution&&game.equipment.some(item=>/공/.test(item)))return game.safety;
-  return game.safety.replace(BALL_SENTENCE,`서로 다른 길로 다녀요.${caution?' '+caution:''}`);
+  return game.safety.replace(BALL_SENTENCE,`다른 모둠과 길이 겹치지 않게 해요.${caution?' '+caution:''}`);
 }
 /** 수업용 안내(준비물 수량·선생님 말투 설명·학년·구간 시간)를 덮어쓴 목록. */
 export const EXPEDITION_GAMES: ExpeditionSpec[] = RAW_EXPEDITION_GAMES.map(game=>{

@@ -258,3 +258,4 @@
 .guided-classroom .guided-closeout-activity{margin-top:16px}
 .guided-classroom .guided-closeout-activity h3{margin:0 0 8px;font-size:18px}
 .guided-classroom .guided-closeout>.muted{margin:14px 0 0}
+.guided-classroom .guided-closeout-classes{display:flex;flex-wrap:wrap;gap:8px}

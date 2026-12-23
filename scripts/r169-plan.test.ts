@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {EMPTY_PROGRESS,type ClassProgress} from '../src/domain/classProgress';
 import {LOW_PLAY_BY_ID,lowPlayNeedsGear} from '../src/domain/lowPlays';
-import {DEFAULT_TODAY,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,buildTodayPlan,mainCandidates,parsePlannedLesson,parseTodaySettings,planGear,stagePlanText,type TodaySettings} from '../src/domain/todayLesson';
+import {DEFAULT_TODAY,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,buildTodayPlan,mainCandidates,parsePlannedLesson,parseRun,startRun,parseTodaySettings,planGear,stagePlanText,type TodaySettings} from '../src/domain/todayLesson';
 import {PICK_REASON_LABEL,WEEK_HEADERS,WEEK_LESSONS,buildWeekPlan,isShortPlan,lessonNote,lessonPath,lessonsDone,parsePinnedWeek,pinWeek,pinnedPlan,weekHeaders,weekRows,type WeekLesson,type WeekPlan} from '../src/domain/weekPlan';
 
 const WEEK='2026-12-21',WEEKS=[WEEK,'2026-11-23','2027-03-01','2027-03-08'];
@@ -103,4 +103,11 @@ test('화면: 계획표는 차시 주소를 그대로 쓰고, 오늘 수업은 �
  const week=readFileSync('src/presentation/WeekPlanPage.tsx','utf8'),today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
  assert.match(week,/to=\{lessonPath\(l\)\}/);assert.match(week,/headers:weekHeaders\(plan\),rows:weekRows\(plan\)/);
  assert.match(today,/planned\?\.seed\?\?todaySeed\(day,settings,shuffle\)/);assert.match(today,/여러 차시 계획 \{planned\.no\}차시/);assert.match(today,/for\(const k of PLANNED_KEYS\)q\.delete\(k\)/);
+});
+test('다른 반의 수업을 내 차시로 열지 않는다: 어느 반의 어느 차시인지 수업에 적고, 이상한 값이면 버린다',()=>{
+ const today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
+ assert.match(today,/run\.planKey!==planKeyOf\(planned,openedFor\)/);assert.match(today,/`\$\{cls\}\|\$\{plannedLessonPath\(planned\)\}`/);
+ const run={...startRun(buildTodayPlan(DEFAULT_TODAY,7),1000),planKey:'default|/today?lesson=1'};
+ assert.equal(parseRun(JSON.parse(JSON.stringify(run)))?.planKey,run.planKey);assert.equal(parseRun({...run,planKey:5}),null);
+ assert.ok(parseRun(JSON.parse(JSON.stringify({...run,planKey:undefined}))),'예전에 하던 수업도 읽는다');
 });

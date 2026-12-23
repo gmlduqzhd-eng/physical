@@ -14,10 +14,11 @@ import { GAMES } from '../domain/gamesData';
 import { GUIDED_REFLECTIONS, reflectionLabel } from '../domain/guidedReflection';
 import { guidedEntries, withNextActivity, MAX_LESSON_ACTIVITIES, type GuidedEntry } from '../domain/guidedMission';
 import { closeoutTime, finishedActivities, readRoomMarks, recordCloseout, roomPlayId } from '../application/closeoutRecords';
-import { chooseClass, useClassRoster } from '../application/classRosterStore';
+import { chooseClass, getRoster, useClassRoster } from '../application/classRosterStore';
 import { currentClass } from '../domain/classRoster';
 import { ClassFeedbackSlot, ClassMapLink } from './components/ClassFeedbackSlot';
-import { useClassProgress } from '../application/classProgressStore';
+import { totalPlays } from '../domain/classProgress';
+import { recordPlay, useClassProgress } from '../application/classProgressStore';
 import { ActivityPicker } from './ActivityLibrary';
 import type { GameDef } from '../domain/gamesData';
 import { QRCodePanel } from './components/admin/QRCodePanel';
@@ -36,15 +37,25 @@ function CloseoutRecords({ activities, scores, finishedAt }: { activities: Guide
   const [marks, setMarks] = useState(readRoomMarks);
   const latest = useRef({ done, finishedAt });
   useEffect(() => { latest.current = { done, finishedAt }; });
-  useEffect(() => { if (key) setMarks(recordCloseout(latest.current.done, closeoutTime(latest.current.finishedAt, Date.now()))); }, [key]);
+  const endedAt = () => closeoutTime(latest.current.finishedAt, Date.now());
+  // 반이 하나면 바로 남긴다. 여러 반이면 고른 반이 이 수업의 반이 아닐 수 있어서 먼저 묻는다.
+  useEffect(() => { if (key) setMarks(recordCloseout(latest.current.done, endedAt(), getRoster().classes.length < 2)); }, [key]);
+  const recordTo = (cls: string) => { chooseClass(cls); setMarks(recordCloseout(done, endedAt(), true, true)); };
   if (!done.length) return <section className="card guided-closeout" aria-label="우리 반 기록"><h2>우리 반 기록</h2><p className="muted">끝까지 마친 활동이 없어서 기록하지 않았어요.</p></section>;
   const now = currentClass(roster), nameOf = (cls?: string) => roster.classes.find(item => item.id === cls)?.name;
-  const rows = done.map(entry => ({ entry, play: roomPlayId(entry.mission.id), cls: marks.find(mark => mark.play === roomPlayId(entry.mission.id))?.cls }));
+  // 지운 반에 남겼던 활동은 어느 반에도 없으니 다시 물어본다.
+  const rows = done.map(entry => { const play = roomPlayId(entry.mission.id), cls = marks.find(mark => mark.play === play)?.cls; return { entry, play, cls: nameOf(cls) ? cls : undefined }; });
+  const unsettled = rows.filter(row => !row.cls);
   const elsewhere = [...new Set(rows.filter(row => row.cls && row.cls !== now.id).map(row => row.cls!))];
-  const here = rows.filter(row => row.cls === now.id);
+  const mine = rows.filter(row => row.cls === now.id);
+  // 선생님이 기록을 지웠으면 남겼다고 말하지 않는다. 아주 오래된 판이 줄어든 반에서는 확인할 수 없어 묻지 않는다.
+  const gone = totalPlays(progress) > progress.plays.length ? [] : mine.filter(row => !progress.plays.some(item => item.play === row.play));
+  const here = mine.filter(row => !gone.includes(row));
   return <section className="card guided-closeout" aria-label="우리 반 기록" data-closeout-records><h2>우리 반 기록</h2>
+    {unsettled.length > 0 && <div className="notice" data-closeout-ask><p>어느 반 수업이었나요? 고른 반의 기록에 활동 {unsettled.length}개를 남겨요.</p><div className="guided-closeout-classes">{roster.classes.map(item => <button key={item.id} type="button" onClick={() => recordTo(item.id)}>{item.name}</button>)}</div></div>}
+    {gone.length > 0 && <div className="notice" data-closeout-gone><p>이 수업의 활동 {gone.length}개는 지금 ‘{now.name}’ 기록에 없어요.</p><button type="button" onClick={() => gone.forEach(row => recordPlay(row.entry.gameType, endedAt(), row.play))}>다시 남기기</button></div>}
     {here.length > 0 && <p role="status">‘{now.name}’ 기록에 활동 {here.length}개를 남겼어요. 어땠는지 눌러 주시면 다음 추천에 반영해요.</p>}
-    {elsewhere.map(cls => <div key={cls} className="notice"><p>이 수업의 활동 {rows.filter(row => row.cls === cls).length}개는 {nameOf(cls) ? `‘${nameOf(cls)}’ 기록에 남겼어요.` : '다른 반 기록에 남겼어요.'}</p>{nameOf(cls) && <button type="button" onClick={() => chooseClass(cls)}>‘{nameOf(cls)}’ 기록 열기</button>}</div>)}
+    {elsewhere.map(cls => <div key={cls} className="notice"><p>이 수업의 활동 {rows.filter(row => row.cls === cls).length}개는 ‘{nameOf(cls)}’ 기록에 남겼어요.</p><button type="button" onClick={() => chooseClass(cls)}>‘{nameOf(cls)}’ 기록 열기</button></div>)}
     {here.map(({ entry, play }) => <div key={play} className="guided-closeout-activity"><h3>{GAMES.find(item => item.type === entry.gameType)?.name || entry.mission.title}</h3><ClassFeedbackSlot gameId={entry.gameType} playId={play} tone="light" showMap={false}/></div>)}
     {here.length > 0 && <ClassMapLink progress={progress}/>}
     {done.length < activities.length && <p className="muted">마친 모둠이 없는 활동 {activities.length - done.length}개는 기록하지 않았어요.</p>}

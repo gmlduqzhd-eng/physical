@@ -12,7 +12,7 @@ export function BackupNudge(){
  const mark=useBackupMark(),total=totalPlaysAllClasses();
  if(!shouldNudge(mark,total))return null;
  return <div className="class-switcher-confirm backup-nudge" role="status" data-backup-nudge>
-  <p>{mark.at?`마지막 보관(${when(mark.at)}) 뒤 ${playsSinceBackup(mark,total)}판이 쌓였어요.`:`기록이 ${total}판 쌓였는데 아직 보관한 적이 없어요.`} 이 기록은 이 기기에만 있어요. 파일로 받아 둘까요?</p>
+  <p>{mark.at?`마지막 보관(${when(mark.at)}) 뒤 ${playsSinceBackup(mark,total)}판이 쌓였어요.`:`기록이 ${total}판 쌓였는데 아직 보관한 적이 없어요.`} 이 기록은 이 기기에만 있어요. 파일로 받아 둘까요? 선생님 메모도 함께 담기니 파일은 선생님만 보관해 주세요.</p>
   <button type="button" className="primary" onClick={()=>downloadBackup()} data-backup-nudge-save>⬇ 기록 파일로 보관</button>
   <button type="button" onClick={snoozeBackupNudge} data-backup-nudge-later>나중에</button>
  </div>;

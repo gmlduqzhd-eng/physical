@@ -1,5 +1,8 @@
 import {recordPlay} from './classProgressStore';
-import {currentClassId} from './classRosterStore';
+import {currentClassId,getRoster} from './classRosterStore';
+import {CLASS_PROGRESS_KEY} from './classProgressStore';
+import {parseProgress} from '../domain/classProgress';
+import {classStorageKey} from '../domain/classRoster';
 import {readJsonStorage,writeStorage} from './browserStorage';
 import type {GuidedEntry} from '../domain/guidedMission';
 
@@ -25,14 +28,22 @@ export function finishedActivities(entries:readonly GuidedEntry[],groups:readonl
 }
 /** 수업을 끝낸 시각. 며칠 뒤 마무리 화면을 다시 열어도 그 수업 날의 기록으로 남는다. */
 export const closeoutTime=(finishedAt:unknown,now:number)=>{const at=typeof finishedAt==='string'?Date.parse(finishedAt):NaN;return Number.isFinite(at)&&at>0&&at<=now?at:now;};
-/** 아직 남기지 않은 활동만 지금 고른 반에 한 판씩 남긴다. 남긴 자리(이전 것 포함)를 돌려준다. */
-export function recordCloseout(activities:readonly GuidedEntry[],at:number):RoomRecordMark[]{
+/** 이 판을 이미 가지고 있는 반(다른 컴퓨터에서 기록을 가져온 때처럼 표시만 없는 경우). */
+const holderOf=(play:string)=>getRoster().classes.find(c=>parseProgress(readJsonStorage(classStorageKey(CLASS_PROGRESS_KEY,c.id))).plays.some(p=>p.play===play))?.id;
+/**
+ * 아직 남기지 않은 활동만 지금 고른 반에 한 판씩 남긴다. 남긴 자리(이전 것 포함)를 돌려준다.
+ * write=false면 새로 남기지 않고, 이미 어느 반에 있는 기록만 찾아 표시한다(어느 반 수업인지 먼저 물어볼 때).
+ * redo=true면 지운 반에 남겼던 활동도 다시 남긴다(선생님이 단추를 눌렀을 때만).
+ */
+export function recordCloseout(activities:readonly GuidedEntry[],at:number,write=true,redo=false):RoomRecordMark[]{
  for(const {mission,gameType} of activities){
-  const play=roomPlayId(mission.id),marks=readRoomMarks();
-  if(marks.some(mark=>mark.play===play))continue;
+  const play=roomPlayId(mission.id),marks=readRoomMarks(),mark=marks.find(m=>m.play===play);
+  if(mark&&!(redo&&!getRoster().classes.some(c=>c.id===mark.cls)))continue;
+  const kept=holderOf(play);
+  if(!kept&&!write)continue;
   // 표시를 먼저 남긴다. 기록이 바뀌었다는 알림으로 화면이 다시 그려져도 또 남기지 않는다.
-  writeStorage(ROOM_RECORDS_KEY,JSON.stringify([...marks,{play,cls:currentClassId()}].slice(-MAX_MARKS)));
-  recordPlay(gameType,at,play);
+  writeStorage(ROOM_RECORDS_KEY,JSON.stringify([...marks.filter(m=>m.play!==play),{play,cls:kept??currentClassId()}].slice(-MAX_MARKS)));
+  if(!kept)recordPlay(gameType,at,play);
  }
  return readRoomMarks();
 }
