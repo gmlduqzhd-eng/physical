@@ -592,6 +592,10 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/hub', { waitUntil: 'networkidle' }); const card = p.locator('[data-game-card]').first(); await card.locator('[data-card-more]>summary').click(); const note = card.locator('[data-activity-note]'); await note.locator('summary').click(); await note.locator('textarea').first().fill('가상 메모예요'); await note.locator('button.primary').click();
       await note.locator('[data-save-failed]').waitFor(); assert.match(await note.locator('summary').innerText(), /저장 안 됨/); assert.equal(await note.locator('textarea').first().inputValue(), '가상 메모예요');
       await p.evaluate(() => { window.__full = false; }); await note.locator('[data-save-retry]').click(); await note.locator('[data-save-failed]').waitFor({ state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('physical_activity_notes_v1') || ''), /가상 메모예요/);
+      // 칸이 열린 직후(열림 알림이 오기 전)에 적은 글도 지워지지 않는다.
+      const other = p.locator('[data-game-card]').nth(1); await other.locator('[data-card-more]>summary').click();
+      await other.locator('[data-activity-note]').evaluate(d => { d.open = true; const t = d.querySelector('textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(t, '바로 적은 글'); t.dispatchEvent(new Event('input', { bubbles: true })); });
+      await p.waitForTimeout(300); assert.equal(await other.locator('textarea').first().inputValue(), '바로 적은 글'); assert.ok(await other.locator('[data-activity-note] button.primary').isEnabled());
     });
     await scene(browser, 'importing a file shows now and file side by side, and undo brings everything back', { width: 1100, height: 900 }, async p => {
       await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.locator('.class-switcher-toggle').click(); const [file] = await Promise.all([p.waitForEvent('download'), p.locator('[data-class-backup]').click()]); const saved = await file.path(); const buffer = require('node:fs').readFileSync(saved);

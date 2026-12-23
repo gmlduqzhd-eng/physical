@@ -23,12 +23,14 @@ export function ActivityNoteEditor({id,name}:{id:string;name:string}){
  const {note,save}=useActivityNote(id);
  const [caution,setCaution]=useState(note?.caution??''),[tip,setTip]=useState(note?.tip??'');
  const [status,setStatus]=useState('');
+ const typed=useRef(false);
  const unsaved=noteUnsaved(id);
  const changed=caution!==(note?.caution??'')||tip!==(note?.tip??'');
- return <details className="activity-note" data-activity-note onToggle={e=>{if(e.currentTarget.open){setCaution(note?.caution??'');setTip(note?.tip??'');setStatus('');}}}>
+ // 칸을 열면 저장된 글로 맞춘다. 열림 알림(toggle)은 조금 늦게 오므로, 그사이 적기 시작한 글은 지우지 않는다.
+ return <details className="activity-note" data-activity-note onToggle={e=>{if(!e.currentTarget.open){typed.current=false;return;}if(!typed.current){setCaution(note?.caution??'');setTip(note?.tip??'');setStatus('');}}}>
   <summary>📝 선생님 메모{unsaved?' (저장 안 됨)':note?' (있음)':''}</summary>
-  <label>유의할 점<textarea value={caution} maxLength={NOTE_MAX} rows={2} onChange={e=>{setCaution(e.target.value);setStatus('');}} aria-label={`${name} 유의할 점`} placeholder="예: 반환점 콘을 벽에서 두 걸음 떨어뜨려요"/></label>
-  <label>다음에 바꿔 볼 점<textarea value={tip} maxLength={NOTE_MAX} rows={2} onChange={e=>{setTip(e.target.value);setStatus('');}} aria-label={`${name} 다음에 바꿔 볼 점`} placeholder="예: 3학년은 신호를 두 가지로 줄이니 잘했어요"/></label>
+  <label>유의할 점<textarea value={caution} maxLength={NOTE_MAX} rows={2} onChange={e=>{typed.current=true;setCaution(e.target.value);setStatus('');}} aria-label={`${name} 유의할 점`} placeholder="예: 반환점 콘을 벽에서 두 걸음 떨어뜨려요"/></label>
+  <label>다음에 바꿔 볼 점<textarea value={tip} maxLength={NOTE_MAX} rows={2} onChange={e=>{typed.current=true;setTip(e.target.value);setStatus('');}} aria-label={`${name} 다음에 바꿔 볼 점`} placeholder="예: 3학년은 신호를 두 가지로 줄이니 잘했어요"/></label>
   <p className="activity-note-hint">이 기기에만 남고 서버로 보내지 않아요. ‘기록 파일로 보관’을 누르면 그 파일에 함께 담겨요. 다음에 이 활동을 열면 준비 화면과 수업 화면에 보여요. 학생 이름은 적지 마세요.</p>
   <div className="activity-note-actions"><button type="button" className="primary" disabled={!changed} onClick={()=>setStatus(!save(caution,tip)?'':caution.trim()||tip.trim()?'저장했어요.':'메모를 지웠어요.')}>저장</button>
    {note&&<button type="button" onClick={()=>{const saved=save('','');setCaution('');setTip('');setStatus(saved?'메모를 지웠어요.':'');}}>메모 지우기</button>}
