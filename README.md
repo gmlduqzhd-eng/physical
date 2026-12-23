@@ -47,7 +47,7 @@ npm run test:ui
 
 ```bash
 npx vite preview --host 127.0.0.1 --port 4173 --strictPort &
-npm run test:catalog:ci      # 등록된 모든 활동을 휴대폰 크기로 열어 본다
+npm run test:catalog:ci      # 등록된 모든 활동을 휴대폰 크기로 열어 본다(절반만: 뒤에 -- --shard=1/2)
 npm run test:signature:e2e   # 대표 게임
 npm run test:mobile:ci       # 주요 화면 × 화면 크기의 가로 넘침·누르는 크기
 npm run test:records:e2e     # 반 관리·보관·주간 계획·학기 정리
@@ -60,7 +60,9 @@ npm run test:lesson-ideas    # 수업 도구·비 오는 날·연속 차시·검
 npm run test:journeys:local  # 가짜 주소로 빌드 → 4174에서 수업방 흐름 + 계정 보관 검사
 ```
 
-같은 검사가 `.github/workflows/checks.yml`에서 PR마다 돈다(verify, catalog). 검사를 고칠 때는 건너뛰지 말고 원인을 고친다.
+같은 검사가 `.github/workflows/checks.yml`에서 PR마다, 그리고 main에 합친 뒤에 돈다(verify, catalog 두 묶음, screens). 검사를 고칠 때는 건너뛰지 말고 원인을 고친다.
+
+**main에 합치면 검사가 끝나기 전에 바로 배포된다.** 배포는 빌드만 하고 검사 실패로 막히지 않으므로, PR의 검사가 모두 통과한 것을 본 뒤에 합친다. 배포 순서와 글꼴 다시 만들기는 [현재 운영 안내](docs/operations-guide.md)에 있다.
 
 ## 화면을 고칠 때 지킬 것
 

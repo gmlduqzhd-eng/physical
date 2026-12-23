@@ -6,15 +6,27 @@ const repo = path.resolve(__dirname, '..');
 const localRequire = createRequire(path.join(repo, 'package.json'));
 const { chromium, webkit, devices } = localRequire(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const work = process.env.TEST_OUTPUT_DIR || path.join(repo, 'test-results', 'game-catalog');
-fs.mkdirSync(work, { recursive: true });
-const base = process.argv[2] || 'http://127.0.0.1:5173';
+// Options may stand anywhere: --shard=1/2 opens only that part of the catalog, --list prints the part without a browser.
+const options = process.argv.slice(2).filter(value => value.startsWith('--'));
+const [baseArgument, subsetArgument] = process.argv.slice(2).filter(value => !value.startsWith('--'));
+const listOnly = options.includes('--list');
+const shard = readShard(options.filter(value => value !== '--list'));
+if (!listOnly) fs.mkdirSync(work, { recursive: true });
+const base = baseArgument || 'http://127.0.0.1:5173';
 const playPrefix = process.env.CATALOG_SOLO === '1' ? '/solo/play/' : '/play/';
 const hubPath = process.env.CATALOG_SOLO === '1' ? '/solo' : '/hub';
-const testSubset = process.argv[3] ? process.argv[3].split(',') : null;
+const testSubset = subsetArgument ? subsetArgument.split(',') : null;
 const engine = process.env.BROWSER_ENGINE || 'chromium';
 if (!['chromium', 'webkit'].includes(engine)) throw new Error('BROWSER_ENGINE must be chromium or webkit');
-const report = { base, engine, started: new Date().toISOString(), scope: 'Catalog launch, real basic touch input, layout and return navigation; physical sensors and full game completion are not covered', cases: [] };
+const report = { base, engine, ...(shard && { shard: shard.part + '/' + shard.total }), started: new Date().toISOString(), scope: 'Catalog launch, real basic touch input, layout and return navigation; physical sensors and full game completion are not covered', cases: [] };
 let activeBrowser;
+// A mistyped shard must stop the check: opening nothing (or everything) quietly would look like a pass.
+function readShard(rest) {
+  if (!rest.length) return null;
+  const match = rest.length === 1 && rest[0].match(/^--shard=([1-9]\d*)\/([1-9]\d*)$/);
+  if (!match || Number(match[1]) > Number(match[2])) throw new Error('Unknown option ' + rest.join(' ') + ' (use --shard=1/2 with the part between 1 and the total, or --list)');
+  return { part: Number(match[1]), total: Number(match[2]) };
+}
 function readGameInventory() {
   const ts = localRequire('typescript');
   const modules = new Map();
@@ -34,16 +46,20 @@ function readGameInventory() {
   return load(path.join(repo, 'src/domain/gamesData.ts')).GAMES.map(game => ({ type: game.type, name: game.name }));
 }
 (async () => {
-  const browser = await (engine === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true }));
-  activeBrowser = browser;
   const allGames = readGameInventory();
   if (testSubset) {
     const unknown = testSubset.filter(type => !allGames.some(game => game.type === type));
     if (unknown.length) throw new Error('Unknown catalog game types: ' + unknown.join(', '));
   }
+  const chosen = testSubset ? allGames.filter(game => testSubset.includes(game.type)) : allGames;
+  // Take every n-th game, so slow families that stand together in the registry are spread over the shards.
+  const games = shard ? chosen.filter((_, index) => index % shard.total === shard.part - 1) : chosen;
+  if (!games.length) throw new Error('No catalog games to check' + (shard ? ' in shard ' + report.shard : ''));
+  if (listOnly) return console.log(games.map(game => game.type).join('\n'));
   fs.writeFileSync(path.join(work, 'game-catalog-inventory.json'), JSON.stringify(allGames, null, 2));
-  const games = testSubset ? allGames.filter(game => testSubset.includes(game.type)) : allGames;
-  console.log('Catalog games: ' + games.length);
+  console.log('Catalog games: ' + games.length + (shard ? ' of ' + chosen.length + ' (shard ' + report.shard + ')' : ''));
+  const browser = await (engine === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true }));
+  activeBrowser = browser;
   const requestedViewport = process.env.CATALOG_VIEWPORT?.match(/^(\d+)x(\d+)$/);
   if (process.env.CATALOG_VIEWPORT && !requestedViewport) throw new Error('CATALOG_VIEWPORT must look like 390x844');
   const viewports = requestedViewport ? [{ width: Number(requestedViewport[1]), height: Number(requestedViewport[2]) }]
