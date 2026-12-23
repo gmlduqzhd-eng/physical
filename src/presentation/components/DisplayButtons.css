@@ -4,7 +4,8 @@
 
 /* 글씨 크기: 화면 CSS 대부분이 px라서 html 글꼴 크기만 바꾸면 거의 커지지 않는다.
    그래서 본문(<main>)을 통째로 확대(zoom)한다. rem도 함께 커지므로 html 글꼴 크기는 바꾸지 않는다(두 번 커지지 않게).
-   대표 게임·반 전체 진행·놀이 화면은 각자 clamp로 크기를 잡으므로 확대하지 않는다. */
+   대표 게임·반 전체 진행·놀이 화면은 본문째로 키우지 않는다. 화면 높이(dvh)에 맞춘 큰 신호와 위에 붙는 도구 막대가
+   함께 커져 화면 밖으로 나가기 때문이다. 대신 아래에서 '읽는 화면'만 골라 키운다. */
 html[data-text-scale="large"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)){zoom:1.125}
 html[data-text-scale="xlarge"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)){zoom:1.25}
 /* 확대하면 화면 폭이 상대적으로 좁아지니, 칸이 내용 폭을 고집하다 옆으로 넘치지 않게 한다. */
@@ -15,3 +16,16 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) main :is(section,a
 html[data-text-scale="large"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)) :is(header,.hub-header-row):has(>.icon-toolbar){zoom:calc(1/1.125)}
 html[data-text-scale="xlarge"] main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content)) :is(header,.hub-header-row):has(>.icon-toolbar){zoom:.8}
 }
+
+/* 놀이 화면의 글씨 크기: 읽는 화면(놀이 준비·규칙·고르기·기록·결과, 안전 교실, 표현 활동)만 같은 비율로 키운다.
+   큰 신호가 나오는 진행 화면은 화면 크기에 맞춰 스스로 커지므로 그대로 둔다(함께 키우면 신호와 단추가 잘린다).
+   감싸는 칸에 걸어, 넓은 화면에서 이미 하는 확대(Readability.css)와 곱해지게 한다. */
+html[data-text-scale="large"]{--play-zoom:1.125}
+html[data-text-scale="xlarge"]{--play-zoom:1.25}
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) :is(.game-prepare-inner,.game-result-card,.phone-class .pc-record,.gameplay-content:has(.flagship-start),.gameplay-content:not(:has(.fun-arena,.phone-class,.flagship,[data-focus],[data-low-step],.expedition-activity:is([data-phase="preview"],[data-phase="countdown"],[data-phase="active"])))){zoom:var(--play-zoom)}
+/* 반 전체 진행의 규칙 화면: 키운 뒤에도 넘치면 useFitSignal이 칸에 맞춰 줄인다. */
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-rules>*{zoom:calc(var(--pc-fit,1)*var(--play-zoom))}
+/* 비밀지도 준비 화면: 글씨를 키운 휴대폰에서 이름과 설명이 나란히 좁아져 '안내/판'처럼 끊긴다. 설명을 이름 아래로 내린다. */
+@media(max-width:700px){html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flagship-start .map-flow li:has(>small){flex-wrap:wrap}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flagship-start .map-flow li:has(>small)>strong{flex:1 1 0;word-break:keep-all}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flagship-start .map-flow li>small{flex:1 1 100%}}
+/* TV 모드의 시작 화면 너비(90vw)는 확대하면 화면보다 넓어진다. 확대한 만큼 줄인다. */
+html[data-tv-mode="on"]:is([data-text-scale="large"],[data-text-scale="xlarge"]) .gameplay-page .phone-play[data-phase="intro"]:not(.phone-class){width:min(90vw/var(--play-zoom),1600px)}

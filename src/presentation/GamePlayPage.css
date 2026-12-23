@@ -81,3 +81,21 @@ body:has(.today-bar) .game-result-overlay{top:var(--today-bar-h,48px)}
 
 /* 놀이 화면 위쪽 여백: 도구 막대 높이는 페이지 위 여백이 이미 맡으므로 준비물 없는 놀이 카드는 바로 붙인다(휴대폰 첫 화면에 빈 칸이 생기지 않게). */
 .game-tools-layout .gameplay-page.has-game-toolbar .phone-play:not(.phone-class){margin-top:8px}
+
+/* 눕힌 휴대폰(높이 499px 이하): 위쪽 두 줄(도구 막대 68px + 놀이 막대 76px)이 화면의 40%를 차지해 신호를 가렸다. 한 줄(52px)로 합친다.
+   왼쪽은 ← 와 놀이 이름, 오른쪽은 도구 단추(그림만, 이름은 읽기 도구에 남는다). 도구 단추 너비는 GamePlayPage가 재서 알려 준다.
+   대표 게임은 자기 막대가 따로 있어 그대로 둔다. */
+@media (max-height:499px) and (min-width:600px){
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)){--game-utility-height:0px}
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) :is(.game-result-overlay,.game-countdown,.expression-achievement-modal){top:var(--game-stage-offset)}
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .gameplay-toolbar{min-height:52px;padding:4px calc(var(--game-utility-width,0px) + 8px) 4px 10px;gap:8px}
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .gameplay-toolbar .game-toolbar-title small{display:none}
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .gameplay-toolbar .game-toolbar-title strong{font-size:16px;line-height:1.25}
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar{left:auto;width:max-content;height:52px;padding:4px 10px 4px 0;border:0;background:none}
+ .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar :is(.game-utilities-brand,.icon-toolbar-action:has(>.lucide-arrow-left)){display:none!important}
+ html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]{display:flex;width:auto;flex-wrap:nowrap;gap:4px}
+ html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action):has(>span){flex-direction:row;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0;border-radius:50%}
+ html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* 눕힌 휴대폰의 준비 화면: 시작 단추가 접힌 아래에 있어도 늘 화면 아래에 보인다. */
+@media (max-height:499px) and (min-width:600px){.game-prepare-start{position:sticky;bottom:0;z-index:1}}

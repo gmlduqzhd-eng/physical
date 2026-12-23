@@ -32,6 +32,7 @@ import './GameTheme.css';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { readParticipationCues } from '../domain/participationCues';
 import { HeaderToolbar } from './components/HeaderToolbar';
+import { BackLabel } from './components/BackLabel';
 import { CircleHelp } from 'lucide-react';
 import { useBackgroundMusic } from '../application/BackgroundMusicContext';
 import { useSyncQueue } from '../application/useSyncQueue';
@@ -261,18 +262,23 @@ const GamePlaySession = () => {
     const layout = gameLayoutRef.current;
     const toolbar = gameToolbarRef.current;
     if (!hasStarted || !layout || !toolbar) return;
+    const utilityBar = layout.querySelector<HTMLElement>(':scope > .game-utilities-bar');
     // Reserve the actual wrapped heading height, including after fonts or viewport changes.
     const measure = () => {
       const declared = parseFloat(getComputedStyle(layout).getPropertyValue('--game-utility-height'));
       const utilities = Number.isFinite(declared) ? declared : 68;
       layout.style.setProperty('--game-stage-offset', `${utilities + Math.ceil(toolbar.getBoundingClientRect().height)}px`);
+      // 눕힌 휴대폰에서는 두 막대가 한 줄이다: 도구 단추가 차지한 만큼 놀이 이름 자리를 비운다.
+      layout.style.setProperty('--game-utility-width', `${utilityBar?.offsetWidth ?? 0}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(toolbar);
+    if (utilityBar) observer.observe(utilityBar);
     return () => {
       observer.disconnect();
       layout.style.removeProperty('--game-stage-offset');
+      layout.style.removeProperty('--game-utility-width');
     };
   }, [hasStarted, tvMode]);
   const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -495,7 +501,7 @@ const GamePlaySession = () => {
 
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
-      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><span>{returnLabel}</span></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
+      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><BackLabel name={returnLabel}/></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
       <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause} {...(classroomActivity.status==='finished'&&(queueLength>0||syncWarning)?{detail:'아직 보내지 못한 점수가 있어요. 선생님께 말해요.'}:{})}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}

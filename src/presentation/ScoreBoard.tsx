@@ -8,6 +8,7 @@ import { useGameLogic } from '../application/useGameLogic';
 import { useGameTimer } from '../application/useGameTimer';
 import { Shield, Clock, AlertTriangle, QrCode, FileText, Volume2, ShieldAlert, Sparkles, ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { HeaderToolbar } from './components/HeaderToolbar';
+import { BackLabel } from './components/BackLabel';
 import { HeaderPopover } from './components/HeaderPopover';
 import { GameIcons as LucideIcons } from './icons';
 import { newLeader, podiumPlaces, rankGroups } from '../domain/ranking';
@@ -130,7 +131,7 @@ const ScoreBoardContent = () => {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-yellow-500/20 via-slate-900 to-slate-900 animate-[pulse_4s_ease-in-out_infinite] pointer-events-none"></div>
         
         {/* 상단 목록 복귀 버튼 */}
-        <header className="scoreboard-results-header relative z-10"><HeaderToolbar><button className="icon-toolbar-action" type="button" title="목록으로 돌아가기" onClick={handleBackToList}><ArrowLeft aria-hidden="true"/><span>목록으로 돌아가기</span></button><button className="icon-toolbar-action" type="button" title="수업 결과 리포트" onClick={()=>setShowReportModal(true)}><FileText aria-hidden="true"/><span>수업 결과 리포트</span></button></HeaderToolbar></header>
+        <header className="scoreboard-results-header relative z-10"><HeaderToolbar><button className="icon-toolbar-action" type="button" title="목록으로 돌아가기" onClick={handleBackToList}><ArrowLeft aria-hidden="true"/><BackLabel name="목록으로 돌아가기"/></button><button className="icon-toolbar-action" type="button" title="수업 결과 리포트" onClick={()=>setShowReportModal(true)}><FileText aria-hidden="true"/><span>수업 결과 리포트</span></button></HeaderToolbar></header>
 
         {/* 컨페티 애니메이션 */}
         {confetti.map(p => (
@@ -199,7 +200,7 @@ const ScoreBoardContent = () => {
             className="ui-btn ui-btn--secondary ui-btn--lg"
           >
             <ArrowLeft className="w-5 h-5" />
-            <span>목록으로 돌아가기</span>
+            <BackLabel name="목록으로 돌아가기"/>
           </button>
           <button
             onClick={() => setShowReportModal(true)}
@@ -254,7 +255,7 @@ const ScoreBoardContent = () => {
           </h1>
         </div>
 
-        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="목록으로 돌아가기" onClick={handleBackToList}><ArrowLeft aria-hidden="true"/><span>목록으로 돌아가기</span></button><button ref={menuTrigger} className="icon-toolbar-action" type="button" title="전광판 메뉴" aria-expanded={menuOpen} aria-controls={menuOpen ? 'board-header-menu' : undefined} onClick={() => setMenuOpen(!menuOpen)}><MoreHorizontal aria-hidden="true"/><span>전광판 메뉴</span></button><HeaderPopover open={menuOpen} onClose={() => setMenuOpen(false)} anchor={menuTrigger} id="board-header-menu" label="전광판 메뉴" className="header-board-popover"><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setShowReportModal(true); }}><FileText aria-hidden="true"/>수업 결과 리포트</button><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setQrChoice(!showQR); }}><QrCode aria-hidden="true"/>{showQR ? '입장 QR 숨기기' : '입장 QR 보이기'}</button></HeaderPopover></HeaderToolbar>
+        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="목록으로 돌아가기" onClick={handleBackToList}><ArrowLeft aria-hidden="true"/><BackLabel name="목록으로 돌아가기"/></button><button ref={menuTrigger} className="icon-toolbar-action" type="button" title="전광판 메뉴" aria-expanded={menuOpen} aria-controls={menuOpen ? 'board-header-menu' : undefined} onClick={() => setMenuOpen(!menuOpen)}><MoreHorizontal aria-hidden="true"/><span>전광판 메뉴</span></button><HeaderPopover open={menuOpen} onClose={() => setMenuOpen(false)} anchor={menuTrigger} id="board-header-menu" label="전광판 메뉴" className="header-board-popover"><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setShowReportModal(true); }}><FileText aria-hidden="true"/>수업 결과 리포트</button><button type="button" onClick={() => { setMenuOpen(false); menuTrigger.current?.focus(); setQrChoice(!showQR); }}><QrCode aria-hidden="true"/>{showQR ? '입장 QR 숨기기' : '입장 QR 보이기'}</button></HeaderPopover></HeaderToolbar>
         <div className="scoreboard-clock flex flex-wrap items-center justify-end gap-4">
           {phase && <p role="status" className="scoreboard-phase">{phase}</p>}
           <div className={`flex items-center gap-6 px-8 py-4 rounded-xl border ${isDanger ? 'bg-red-50 border-red-300 animate-pulse' : 'bg-white border-slate-200 shadow-sm'}`}>
