@@ -10,6 +10,9 @@ import {useModalDialog} from '../../application/useModalDialog';
 import '../TodayLesson.css';
 import './TodayLessonBar.css';
 
+/** 다음 단계로 넘어온 직후 이 시간 안의 누름은 '두 번 누름'으로 본다. */
+const JUST_MOVED_MS=900;
+
 /**
  * 앱 전체에 하나 둔다. '오늘 수업' 중 지금 단계의 활동 화면에 있으면 단계 막대(n/4 · 단계 · 다음 단계 · 건너뛰기)를 띄운다.
  * 게임이 진행 중이면 '다음 단계'를 낮추고, 누르면 결과 발표로 갈지 그냥 넘어갈지 묻는다.
@@ -33,7 +36,7 @@ export function TodayLessonBar(){
  // 확인 창을 열며 게임 시간을 멈췄는지(이미 멈춰 있던 판은 취소해도 그대로 둔다).
  const held=useRef(false);
  const nextRef=useRef<HTMLButtonElement>(null);
- const refocus=useRef(false);
+ const refocus=useRef(false),movedAt=useRef(-Infinity);
  const release=()=>{if(held.current){held.current=false;getLessonActivity()?.release?.();}};
  const cancel=()=>{release();refocus.current=true;setAsking(null);};
  const dialogRef=useModalDialog(!!ask,cancel);
@@ -63,6 +66,7 @@ export function TodayLessonBar(){
  const playing=mine?.phase==='playing';
  const unrecorded=mine?.phase==='result';
  const go=(status:'done'|'skipped')=>{
+  movedAt.current=performance.now();
   // 결과 없이 떠나면 이 판(이어 하기·리모컨 방)을 정리한다. 기록한 판은 이미 정리되어 있다.
   const a=getLessonActivity();if(a&&a.gameId===playId&&a.phase!=='recorded')a.cleanup?.();
   held.current=false;setAsking(null);
@@ -73,6 +77,8 @@ export function TodayLessonBar(){
  const recordAndGo=()=>{getLessonActivity()?.record?.();go('done');};
  // 진행 중이거나 결과를 아직 기록하지 않았으면 바로 넘어가지 않고 묻는다(묻는 동안 게임 시간은 멈춘다).
  const step=(status:'done'|'skipped')=>{
+  // 두 번 이어 누르면 다음 활동까지 열어 보지도 않고 지나간다. 방금 넘어왔으면 받지 않는다.
+  if(performance.now()-movedAt.current<JUST_MOVED_MS)return;
   // 다 하고 기록만 남은 1~2학년 놀이는 묻지 않고 도장을 찍은 뒤 넘어간다.
   if(status==='done'&&unrecorded&&mine?.record){recordAndGo();return;}
   if(!mine||!(playing||unrecorded)){go(status);return;}

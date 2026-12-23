@@ -62,10 +62,11 @@ html[data-design=forest] .warm-game .game-achievement-toast{background:var(--for
 html[data-design=forest] body .warm-game .result-rpe-choice[aria-pressed=true]{background:var(--forest-accent)!important;border-color:var(--forest-accent)!important;color:var(--forest-on)!important;box-shadow:none}
 html[data-design=forest] body .warm-game .result-rpe-choice[aria-pressed=true] *{color:inherit!important}
 /* Keep classroom pause outside game palettes and retain mounted activity state. */
-.activity-classroom-notice{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));z-index:11900;margin:auto;max-width:560px;display:flex;align-items:center;gap:12px;padding:12px 16px;border:2px solid var(--ui-action,var(--forest-accent));border-radius:18px;background:var(--forest-paper);color:var(--forest-ink);font-size:18px;font-weight:750}
+.activity-classroom-notice{position:fixed;inset:calc(8px + env(safe-area-inset-top,0px)) 12px auto;z-index:20015;margin:auto;max-width:560px;display:flex;align-items:center;gap:12px;padding:12px 16px;border:2px solid var(--ui-action,var(--forest-accent));border-radius:18px;background:var(--forest-paper);color:var(--forest-ink);font-size:18px;font-weight:750}
+/* 게임 단추(화면 아래)를 가리지 않게 맨 위에 두고, 화면을 모두 덮는 반 전체 진행보다 앞에 보인다. */
 .activity-classroom-notice p{flex:1;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .activity-classroom-notice button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800}
-.activity-classroom-pause{position:fixed;inset:144px 12px auto;z-index:12000;margin:auto;max-width:620px;padding:28px;border:2px solid #687d5b;border-radius:24px;background:#fffdf6;color:#243d32;box-shadow:0 0 0 200vmax #f4f2e9e8;font:700 18px/1.7 system-ui;overflow-wrap:anywhere}
+.activity-classroom-pause{position:fixed;inset:144px 12px auto;z-index:20020;margin:auto;max-width:620px;padding:28px;border:2px solid #687d5b;border-radius:24px;background:#fffdf6;color:#243d32;box-shadow:0 0 0 200vmax #f4f2e9e8;font:700 18px/1.7 system-ui;overflow-wrap:anywhere}
 
 /* 놀이 머리말의 작은 설명 글씨: 14px 이상. 휴대폰에서는 머리말이 세 줄로 늘어나 놀이 화면을 가리므로 숨긴다(같은 설명이 준비 화면에 있다). */
 .gameplay-toolbar .game-toolbar-title small,.game-toolbar-title small{font-size:14px}

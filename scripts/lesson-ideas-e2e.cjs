@@ -462,11 +462,20 @@ async function scene(browser, name, viewport, run) {
         assert.equal(await p.locator('.stamp-picture').first().locator('li[data-on]').count(), 1, 'one play, one stamp');
       });
     }
+    await scene(browser, 'low lesson on a short phone: once more is in the first screen, rounds survive a reload, a double press moves one stage', { width: 390, height: 664 }, async p => {
+      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.click('[data-low-start]');
+      const run = async () => { for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]'); };
+      await run(); await p.waitForTimeout(300); const again = await p.locator('[data-low-again]').boundingBox(); assert.ok(again.y >= 0 && again.y + again.height <= 664, JSON.stringify(again));
+      await p.reload({ waitUntil: 'networkidle' }); await p.click('[data-low-start]'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
+      await p.goto(base + '/today', { waitUntil: 'networkidle' }); assert.match(await p.locator('.today-clock').innerText(), /2번 했어요/);
+      await p.click('.today-big'); await p.waitForSelector('[data-low-start]'); await p.waitForTimeout(1000); await p.dblclick('.today-bar-next', { delay: 20 }); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index), 1, 'two quick presses are one step');
+    });
     await scene(browser, 'low play sitting down: the words never ask for walking or jumping, and freeze comes at once', { width: 1280, height: 800 }, async p => {
       await p.goto(base + '/play/low-animal-freeze', { waitUntil: 'networkidle' }); await p.click('[data-low-seated]'); await p.click('[data-low-start]');
       for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) {
         const words = (await p.locator('.low-stage h1, .low-say, .low-badge').allInnerTexts()).join(' '); assert.doesNotMatch(words, /걸어요|뛰어요|서요/);
-        if (/얼음!/.test(await p.locator('.low-stage h1').innerText())) { assert.equal(await p.getAttribute('.low-play', 'data-phase'), 'do', 'no preview before freezing'); assert.match(words, /그대로 멈춰요/); }
+        if (/얼음!/.test(await p.locator('.low-stage h1').innerText())) { assert.equal(await p.getAttribute('.low-play', 'data-phase'), 'do', 'no preview before freezing'); assert.match(words, /그대로 멈춰요/); assert.equal(await p.locator('.low-figure animate, .low-figure animateTransform').count(), 0, 'the child in the picture stands still too'); }
         await p.click('[data-low-next]');
       }
       assert.equal(await p.locator('[data-low-record]').count(), 1);
@@ -487,6 +496,6 @@ async function scene(browser, name, viewport, run) {
         assert.fail('the activity never started');
       });
     }
-    console.log(JSON.stringify({ passed: 35 }));
+    console.log(JSON.stringify({ passed: 36 }));
   } finally { await browser.close(); }
 })().catch(error => { console.error('FAIL', error.message); process.exit(1); });

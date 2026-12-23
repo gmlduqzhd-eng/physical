@@ -1,5 +1,9 @@
 /* 1~2학년 놀이 화면: 큰 그림 하나, 짧은 말 하나, 큰 단추. */
 .low-play{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:12px clamp(12px,2.4vw,28px) 20px;color:var(--forest-ink);font-size:18px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+/* 화면 위에 늘 붙어 있는 줄의 높이(오늘 수업 막대가 있으면 그만큼 더). */
+.low-play{--low-top:var(--game-stage-offset,146px)}
+body:has(.today-bar) .low-play{--low-top:calc(var(--game-stage-offset,146px) + var(--today-bar-h,48px))}
+.low-play h1{scroll-margin-top:calc(var(--low-top) + 70px)}
 .low-play *{box-sizing:border-box}
 .low-play h1{margin:0;font-weight:850;line-height:1.25;color:inherit}
 .low-play h1:focus{outline:none}
@@ -35,10 +39,10 @@
 .low-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:4px clamp(10px,2vw,28px);padding:12px clamp(10px,2vw,28px) 14px;border-radius:26px;background:var(--forest-tint);text-align:center}
 .low-words{display:flex;flex-direction:column;align-items:center;gap:6px}
 .low-badge{padding:4px 18px;border-radius:999px;background:var(--forest-paper);font-size:clamp(20px,2.4vw,28px);font-weight:850}
-.low-emoji{font-weight:850;white-space:nowrap;font-size:clamp(48px,min(12vw,17dvh,100dvh - var(--game-stage-offset,146px) - 440px),190px);line-height:1.15}
+.low-emoji{font-weight:850;white-space:nowrap;font-size:clamp(44px,min(12vw,17dvh,100dvh - var(--low-top) - 480px),190px);line-height:1.15}
 /* 앉아서·조금 어렵게 한 줄이 더 있으면 그만큼 그림글자를 줄여 단추까지 한 화면에 들어오게 한다. */
-.low-words:has(.low-way) .low-emoji{font-size:clamp(44px,min(12vw,17dvh,100dvh - var(--game-stage-offset,146px) - 500px),190px)}
-.low-figure{min-width:0;height:clamp(200px,calc(100dvh - var(--game-stage-offset,146px) - 270px),720px)}
+.low-words:has(.low-way) .low-emoji{font-size:clamp(44px,min(12vw,17dvh,100dvh - var(--low-top) - 535px),190px)}
+.low-figure{min-width:0;height:clamp(200px,calc(100dvh - var(--low-top) - 270px),720px)}
 .low-stage h1{font-size:clamp(36px,5vw,80px)}
 .low-say{font-size:clamp(20px,2.4vw,34px);font-weight:700}
 .low-way{padding:4px 14px;border-radius:14px;background:var(--forest-paper);font-size:clamp(17px,1.7vw,24px);font-weight:700}
@@ -62,6 +66,8 @@
 .low-done .low-options{justify-content:center}
 @media(max-height:800px) and (min-width:761px){.low-done{gap:8px;padding:2px 0}.low-done-star{font-size:44px}.low-done h1{font-size:clamp(30px,3.6vw,46px)}.low-stickers li{width:56px;height:56px;font-size:30px}.low-play .low-done .low-start{margin:4px 0;min-height:64px}}
 
+/* 낮은 노트북 화면: 그림글자는 빼고(위 점 줄에 있다) 말과 그림을 줄여 단추까지 한 화면에. */
+@media(max-height:700px) and (min-width:761px){.low-words .low-emoji{display:none}.low-badge{font-size:20px;padding:2px 14px}.low-stage h1{font-size:clamp(30px,3.6vw,48px)}.low-say{font-size:24px}.low-way{font-size:18px;padding:2px 12px}.low-stage{padding:8px 24px}.low-time{height:30px;margin-top:4px}.low-controls{margin-top:8px}.low-controls button{min-height:52px}.low-play .low-head{margin-bottom:4px}.low-figure{height:clamp(160px,100dvh - var(--low-top) - 235px,720px)}}
 @media(max-width:760px){
  .low-intro{grid-template-columns:minmax(0,1fr)}
  .low-preview{gap:8px}
@@ -81,9 +87,11 @@
  .low-stage h1{font-size:34px}
  .low-say{font-size:19px;line-height:1.35}
  .low-way{grid-column:1/-1;justify-self:center;font-size:16px;padding:2px 12px}
- .low-figure{height:clamp(170px,calc(100dvh - var(--game-stage-offset,146px) - 455px),440px)}
+ .low-figure{height:clamp(170px,calc(100dvh - var(--low-top) - 455px),440px)}
  .low-controls{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
  .low-controls button{min-height:52px;padding:6px 4px;font-size:17px}
  .low-controls .low-next{grid-column:1/-1;grid-row:1}
 }
+/* 주소창이 보이는 휴대폰에서도 '한 번 더'·'다 했어요'가 첫 화면에 들어오게 한다. */
+@media(max-width:760px) and (max-height:780px){.low-done{gap:6px;padding:0}.low-done-star{display:none}.low-done h1{font-size:28px}.low-stickers{gap:6px}.low-stickers li{width:38px;height:38px;font-size:20px;border-width:2px}.low-stickers li[data-done]{border-width:3px}.low-question{font-size:18px}.low-lesson{font-size:16px}.low-done .low-note{margin-top:0!important;font-size:16px}.low-play .low-done .low-start{min-height:58px;margin:2px 0}}
 @media(prefers-reduced-motion:no-preference){.low-time i{transition:width .1s linear}}

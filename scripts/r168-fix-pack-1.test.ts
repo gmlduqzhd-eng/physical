@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,LOW_WATCH_SECONDS,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds} from '../src/domain/lowPlays';
-import {SEATED_KEYS,seatedText,spokenStep} from '../src/domain/lowWords';
+import {SEATED_KEYS,SEATED_MOVES,seatedText,spokenStep} from '../src/domain/lowWords';
 import {KID_MOVES,kidFrames,seatedMove} from '../src/presentation/components/low/kidPoses';
 import {DEFAULT_TODAY,LOW_SETUP_SECONDS,LOW_TURN_SECONDS,TODAY_MINUTES,TODAY_SPACES,buildTodayPlan,lowStageRounds,parseRun,planGear,stagePlanText,startRun,swapLowToSpace,type TodaySettings} from '../src/domain/todayLesson';
 import {ROOM_SECONDS,extendedTimeModifier,roomSecondsLeft} from '../src/domain/roomTime';
@@ -63,7 +64,9 @@ test('세어서 하는 동작: 말한 수와 그림이 움직이는 횟수가 �
    assert.equal(frames.length,1+s.count.length+hits*2,`${p.id}`);assert(frames.reduce((a,f)=>a+f.seconds,0)<=s.seconds,`${p.id}: 동작 시간 안에 한 차례를 다 보여 준다`);
   }
  }
- assert(n>=12);
+ assert(n>=14);
+ // 몇 번 하라고 말하면 그림도 그만큼만 한다(한 번씩 번갈아 하는 것과 튀기는 횟수는 뺀다).
+ for(const {p,s} of steps)if(/(두|세|네|다섯) 번/.test(s.say))assert(s.count,`${p.id}: ${s.say}`);
 });
 test('앉은 그림: 걷고 뛰는 동작은 발을 구르고, 앉아서 하는 말과 맞게 두 자세가 다르다',()=>{
  for(const [name,m] of Object.entries(KID_MOVES)){
@@ -72,7 +75,13 @@ test('앉은 그림: 걷고 뛰는 동작은 발을 구르고, 앉아서 하는 
   // 머리에 올리고 버티기는 앉아서 가만히 있는 것이 맞다.
   if(!m.still&&name!=='bagHead')assert.notDeepEqual(k.a,k.b,name);
  }
- for(const {p,s} of steps)if(/발을 (콩콩 )?굴러요/.test(seatedText(s.say)))assert(KID_MOVES[s.move].feet,`${p.id}: ${s.say} (${s.move})`);
+ for(const {p,s} of steps){
+  const say=seatedText(s.say),m=KID_MOVES[SEATED_MOVES[s.say]??s.move],k=seatedMove(m),lifted=(q:typeof k.a)=>[q.lFoot,q.rFoot].filter(f=>f[1]<112).length;
+  if(/발을 (콩콩 )?굴러요/.test(say))assert(m.feet,`${p.id}: ${say} (${s.move})`);
+  if(/한 발을 .*들어요|바꿔서 들어/.test(say))assert(lifted(k.a)===1&&lifted(k.b)===1,`${p.id}: ${say}`);
+  if(/번갈아 짚어요/.test(say))assert.deepEqual(k.path!.map(lifted),[0,1,0,2,0]);
+ }
+ const said=new Set(steps.map(({s})=>s.say));for(const key of Object.keys(SEATED_MOVES))assert(said.has(key),key);
 });
 test('수업방 시간: 끝나고 한참 지나 +1분을 눌러도 지금부터 1분이고, 멈춤·줄이기도 맞다',()=>{
  const t0=Date.parse('2026-12-01T00:00:00Z'),started_at=new Date(t0).toISOString(),room={started_at,global_time_modifier:0};
@@ -90,4 +99,10 @@ test('새 배포: 파일이 하나라도 달라지면 서비스워커 글이 바
  const files=[['assets/a-1.js','a'],['index.html','<html>']] as const,one=markServiceWorker('self.x=1;\n',files);
  assert(one.startsWith('self.x=1;\n// build '));assert.equal(one,markServiceWorker('self.x=1;\n',[files[1],files[0]]));
  assert.notEqual(one,markServiceWorker('self.x=1;\n',[files[0],['index.html','<html >']]));assert.notEqual(one,markServiceWorker('self.x=1;\n',[...files,['fonts/f.woff2',new Uint8Array([1])]]));
+});
+
+test('선생님 공지와 멈춤 안내는 화면을 모두 덮는 진행 화면보다 앞에 있다',()=>{
+ const css=readFileSync('src/presentation/GameTheme.css','utf8'),z=(file:string,sel:string)=>Number(new RegExp(`${sel}\\{[^}]*z-index:(\\d+)`).exec(file)![1]);
+ const full=Math.max(z(readFileSync('src/presentation/components/minigames/common/PhonePlay.css','utf8'),'\\.phone-play\\.phone-class'),z(readFileSync('src/presentation/components/fun/fun.css','utf8'),'\\.fun-arena'));
+ assert(z(css,'\\.activity-classroom-notice')>full);assert(z(css,'\\.activity-classroom-pause')>z(css,'\\.activity-classroom-notice'));
 });

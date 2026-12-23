@@ -7,7 +7,7 @@ export type ActivityRoomStatus='checking'|'playing'|'waiting'|'paused'|'finished
 export const WHISTLE='WHISTLE';
 const ROOM_EVENTS=['boss_raid','time_attack','defense','zombie','mafia'];
 const activityStatus=(status:unknown):ActivityRoomStatus=>typeof status!=='string'?'unavailable':['playing','waiting','paused','finished'].includes(status)?status as ActivityRoomStatus:status==='tsunami'?'held':ROOM_EVENTS.includes(status)?'event':'unavailable';
-const MESSAGES:Partial<Record<ActivityRoomStatus,string>>={paused:'선생님이 수업을 잠시 멈췄어요.',finished:'수업이 종료되었어요.',waiting:'선생님의 수업 시작을 기다려요.',checking:'수업 연결을 확인하고 있어요.',held:'모두 멈춤! 선생님을 바라봐요.',event:'선생님이 특별 이벤트를 열었어요. 참여 화면으로 가요.'};
+const MESSAGES:Partial<Record<ActivityRoomStatus,string>>={paused:'선생님이 수업을 잠시 멈췄어요.',finished:'수업이 종료되었어요.',waiting:'선생님의 수업 시작을 기다려요.',checking:'수업 연결을 확인하고 있어요.',held:'모두 멈춤! 선생님을 바라봐요.',event:'선생님이 특별 이벤트를 열었어요.'};
 
 // Realtime delivers teacher pause/finish at once; the poll is only a backstop.
 export const ACTIVITY_STATUS_POLL_MS=5000;
@@ -51,7 +51,7 @@ export function useClassroomActivityStatus(roomId:string|null){
   return()=>{alive=false;controller?.abort();if(timer!==null)clearTimeout(timer);void supabase.removeChannel(channel);window.removeEventListener('offline',offline);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',visibility);};
  },[roomId]);
  const status=!roomId?'playing':state.room===roomId?state.status:'checking';
- const announcement=state.room===roomId?state.announcement??null:null,whistle=status==='playing'&&announcement===WHISTLE;
+ const announcement=state.room===roomId?state.announcement:undefined,whistle=status==='playing'&&announcement===WHISTLE;
  return {status,paused:activityRoomPaused(status)||whistle,message:whistle?'휘슬! 선생님을 바라봐요.':MESSAGES[status]??'연결 확인 중에는 활동을 멈춰요.',
-  /** 선생님이 보낸 짧은 공지(휘슬은 뺀다). */ notice:roomId&&announcement!==WHISTLE?announcement:null};
+  /** 선생님이 보낸 짧은 공지(휘슬은 뺀다). 공지가 없으면 null, 아직 모르면 undefined. */ notice:announcement===WHISTLE?null:announcement};
 }

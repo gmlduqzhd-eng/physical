@@ -6,7 +6,10 @@ export interface KidPose {head:P;hip:P;lElbow:P;lHand:P;rElbow:P;rHand:P;lKnee:P
 export interface KidMove {a:KidPose;b:KidPose;/** 한 번 오가는 시간(초). */beat:number;/** 물건이 바구니로 들어가는 놀이. */basket?:boolean;/** 두 손에 든 것처럼 보이는 도구 그림. */tool?:'umbrella'|'tail'|'rail'|'rope'|'brush'|'tap';/** 두 팔을 둥글게 이어 그린다. */round?:boolean;/** 마주 선 짝이 함께 만드는 모양(대문). */partner?:boolean;foot?:'l'|'r';still?:boolean;
  /** 좌우를 번갈아 하는 동작(세어서 할 때 한쪽을 한 번으로 친다). */ alternate?:boolean;
  /** 두 자세만으로 모자란 동작이 차례로 지나가는 자세(마지막은 처음과 같다). */ path?:readonly KidPose[];
- /** 앉아서 할 때 발 구르기: walk는 한 발씩, both는 두 발 함께, one은 오른발만. */ feet?:'walk'|'both'|'one'}
+ /** 앉아서 할 때 발 구르기: walk는 한 발씩, both는 두 발 함께, one은 오른발만. */ feet?:'walk'|'both'|'one';
+ /** 앉아서 할 때 계속 들고 있는 발. */ sitLift?:'l'|'r';
+ /** 앉아서 할 때 다리 모양(글자 만들기처럼 다리로 나타내는 동작). */ sitLegs?:Pick<KidPose,'lKnee'|'lFoot'|'rKnee'|'rFoot'>;
+ /** 앉아서 할 때 발만 차례로 지나가는 순서. */ sitSteps?:readonly (undefined|'l'|'r'|'both')[]}
 
 const base:KidPose={head:[50,20],hip:[50,70],lElbow:[34,54],lHand:[30,70],rElbow:[66,54],rHand:[70,70],lKnee:[43,90],lFoot:[42,110],rKnee:[57,90],rFoot:[58,110]};
 type Part=Partial<KidPose>;
@@ -16,7 +19,7 @@ const X=(q:P):P=>[100-q[0],q[1]];
 const mirror=(k:KidPose):KidPose=>({head:X(k.head),hip:X(k.hip),lElbow:X(k.rElbow),lHand:X(k.rHand),rElbow:X(k.lElbow),rHand:X(k.lHand),lKnee:X(k.rKnee),lFoot:X(k.rFoot),rKnee:X(k.lKnee),rFoot:X(k.lFoot),...(k.prop?{prop:X(k.prop)}:{})});
 const swing=(a:KidPose,beat:number,rest:Partial<KidMove>={}):KidMove=>({a,b:mirror(a),beat,alternate:true,...rest});
 const go=(a:KidPose,b:KidPose,beat:number,rest:Partial<KidMove>={}):KidMove=>({a,b,beat,...rest});
-const hold=(a:KidPose):KidMove=>({a,b:a,beat:2,still:true});
+const hold=(a:KidPose,rest:Partial<KidMove>={}):KidMove=>({a,b:a,beat:2,still:true,...rest});
 
 const up:Part={lElbow:[30,20],lHand:[28,0],rElbow:[70,20],rHand:[72,0]};
 const wide:Part={lElbow:[28,38],lHand:[8,38],rElbow:[72,38],rHand:[92,38]};
@@ -52,8 +55,8 @@ export const KID_MOVES:Readonly<Record<LowMove,KidMove>>={
  smallFlap:go(p({lElbow:[28,42],lHand:[34,30],rElbow:[72,42],rHand:[66,30]}),p({lElbow:[26,52],lHand:[34,56],rElbow:[74,52],rHand:[66,56]}),.6),
  glide:swing(p({head:[40,24],hip:[50,70],lElbow:[20,48],lHand:[2,58],rElbow:[62,34],rHand:[84,20],lKnee:[42,90],rKnee:[58,90]}),2.8),
  look:swing(p({head:[42,20],lElbow:[26,34],lHand:[34,14],rElbow:[66,54],rHand:[60,68]}),2.4),
- oneLeg:go(oneLegR,p({...oneLegR,lHand:[8,34],rHand:[92,42]}),2),
- oneLegOther:go(mirror(oneLegR),p({...mirror(oneLegR),lHand:[8,42],rHand:[92,34]}),2),
+ oneLeg:go(oneLegR,p({...oneLegR,lHand:[8,34],rHand:[92,42]}),2,{sitLift:'r'}),
+ oneLegOther:go(mirror(oneLegR),p({...mirror(oneLegR),lHand:[8,42],rHand:[92,34]}),2,{sitLift:'l'}),
  star:go(p({...wide,lKnee:[38,90],lFoot:[30,110],rKnee:[62,90],rFoot:[70,110]}),starP,2),
  small:go(bent,crouch,2.4),
  grow:go(crouch,starP,3),
@@ -122,15 +125,15 @@ export const KID_MOVES:Readonly<Record<LowMove,KidMove>>={
  hopOne:go(hopLand,hopUp,.9,{feet:'one'}),
  hopApart:go(apartUp,apartLand,.9,{feet:'both'}),
  // 한 발로 콩, 두 발로 콩을 이어서 되풀이한다.
- hopMix:go(hopLand,apartLand,.7,{feet:'both',path:[hopLand,hopUp,apartLand,apartUp,hopLand]}),
+ hopMix:go(hopLand,apartLand,.7,{feet:'both',path:[hopLand,hopUp,apartLand,apartUp,hopLand],sitSteps:[undefined,'r',undefined,'both',undefined]}),
  bagFoot:go(p({...wide,rKnee:[62,88],rFoot:[66,106],prop:[72,98]}),p({...wide,rKnee:[66,80],rFoot:[74,96],prop:[80,88]}),1.8),
  strokeI:hold(p({lElbow:[39,56],lHand:[41,72],rElbow:[61,56],rHand:[59,72],lKnee:[46,90],lFoot:[46,110],rKnee:[54,90],rFoot:[54,110]})),
  strokeA:hold(p({lElbow:[39,56],lHand:[41,72],rElbow:[76,42],rHand:[98,42],lKnee:[46,90],lFoot:[46,110],rKnee:[54,90],rFoot:[54,110]})),
  strokeEo:hold(p({rElbow:[61,56],rHand:[59,72],lElbow:[24,42],lHand:[2,42],lKnee:[46,90],lFoot:[46,110],rKnee:[54,90],rFoot:[54,110]})),
  strokeU:hold(p({lElbow:[24,42],lHand:[2,42],rElbow:[76,42],rHand:[98,42],lKnee:[47,90],lFoot:[47,110],rKnee:[53,90],rFoot:[53,110]})),
  strokeG:hold(p({head:[66,24],hip:[66,72],lElbow:[42,10],lHand:[14,2],rElbow:[62,2],rHand:[34,-6],lKnee:[63,90],lFoot:[63,110],rKnee:[70,90],rFoot:[70,110]})),
- strokeN:hold(p({head:[22,46],hip:[22,100],lElbow:[10,78],lHand:[10,96],rElbow:[38,80],rHand:[44,94],lKnee:[52,104],lFoot:[86,106],rKnee:[56,106],rFoot:[92,106]})),
- strokeS:hold(p({head:[50,24],hip:[50,68],lElbow:[34,58],lHand:[26,74],rElbow:[66,58],rHand:[74,74],lKnee:[32,88],lFoot:[16,110],rKnee:[68,88],rFoot:[84,110]})),
+ strokeN:hold(p({head:[22,46],hip:[22,100],lElbow:[10,78],lHand:[10,96],rElbow:[38,80],rHand:[44,94],lKnee:[52,104],lFoot:[86,106],rKnee:[56,106],rFoot:[92,106]}),{sitLegs:{lKnee:[64,88],lFoot:[92,94],rKnee:[70,90],rFoot:[98,98]}}),
+ strokeS:hold(p({head:[50,24],hip:[50,68],lElbow:[34,58],lHand:[26,74],rElbow:[66,58],rHand:[74,74],lKnee:[32,88],lFoot:[16,110],rKnee:[68,88],rFoot:[84,110]}),{sitLegs:{lKnee:[30,92],lFoot:[12,110],rKnee:[70,92],rFoot:[88,110]}}),
  ring:{...hold(p({lElbow:[18,14],lHand:[46,-14],rElbow:[82,14],rHand:[54,-14]})),round:true},
  tri:hold(p({head:[50,26],lElbow:[34,12],lHand:[48,-18],rElbow:[66,12],rHand:[52,-18]})),
  box:hold(p({head:[50,26],lElbow:[20,44],lHand:[20,8],rElbow:[80,44],rHand:[80,8]})),
@@ -145,6 +148,7 @@ export const KID_MOVES:Readonly<Record<LowMove,KidMove>>={
  // 건강·안전 습관 · 계절과 학교생활 · 마음 가라앉히기
  rubHands:go(p({lElbow:[31,54],lHand:[46,58],rElbow:[69,54],rHand:[54,50]}),p({lElbow:[31,54],lHand:[46,50],rElbow:[69,54],rHand:[54,58]}),.5),
  rubBack:go(p({lElbow:[31,56],lHand:[52,60],rElbow:[70,50],rHand:[58,52]}),p({lElbow:[31,56],lHand:[52,60],rElbow:[66,50],rHand:[44,54]}),.6),
+ rubThumb:go(p({lElbow:[31,54],lHand:[50,52],rElbow:[72,46],rHand:[42,42]}),p({lElbow:[31,54],lHand:[50,52],rElbow:[72,54],rHand:[60,50]}),.6),
  rubBetween:go(p({lElbow:[30,56],lHand:[41,56],rElbow:[70,56],rHand:[59,56]}),p({lElbow:[31,55],lHand:[50,56],rElbow:[69,55],rHand:[52,56]}),.6),
  rubTips:go(p({lElbow:[31,58],lHand:[46,64],rElbow:[70,42],rHand:[42,55]}),p({lElbow:[31,58],lHand:[46,64],rElbow:[72,42],rHand:[54,55]}),.5),
  wetHands:{...go(p({head:[26,24],hip:[28,72],lElbow:[24,50],lHand:[54,60],rElbow:[42,56],rHand:[62,64],lKnee:[22,91],lFoot:[20,110],rKnee:[34,91],rFoot:[36,110]}),p({head:[26,24],hip:[28,72],lElbow:[24,52],lHand:[60,66],rElbow:[42,54],rHand:[56,58],lKnee:[22,91],lFoot:[20,110],rKnee:[34,91],rFoot:[36,110]}),.7),tool:'tap'},
@@ -191,7 +195,8 @@ export function seatedPose(k:KidPose,kick?:'l'|'r',lift?:'l'|'r'|'both'):KidPose
 /** 앉아서 할 때의 두 자세. 걷기·뛰기는 발 구르기로 바꿔 보여 준다. */
 export function seatedMove(m:KidMove):KidMove{
  const [la,lb]=m.feet==='walk'?['r','l'] as const:m.feet==='both'?[undefined,'both'] as const:m.feet==='one'?[undefined,'r'] as const:[undefined,undefined] as const;
- return {...m,a:seatedPose(m.a,undefined,la),b:seatedPose(m.b,m.foot,lb),path:undefined};
+ const sit=(k:KidPose,kick?:'l'|'r',lift?:'l'|'r'|'both'):KidPose=>({...seatedPose(k,kick,m.sitLift??lift),...m.sitLegs});
+ return {...m,a:sit(m.a,undefined,la),b:sit(m.b,m.foot,lb),path:m.sitSteps&&m.path?.map((k,i)=>sit(k,undefined,m.sitSteps![i]))};
 }
 /** 가만히 있을 때 서로 만나는 가운데 자세(좌우로 번갈아 하는 동작을 셀 때 한 번마다 돌아온다). */
 const midOf=(k:KidPose,seated:boolean):KidPose=>seated?seatedPose(p({lElbow:k.lElbow,lHand:k.lHand,rElbow:k.rElbow,rHand:k.rHand})):p({lElbow:k.lElbow,lHand:k.lHand,rElbow:k.rElbow,rHand:k.rHand});

@@ -5,6 +5,7 @@ import {FlowShell} from './FlowShell';
 import {ClassFeedbackSlot,ClassMapLink} from './components/ClassFeedbackSlot';
 import {TeacherQuickGuide} from './components/TeacherQuickGuide';
 import {saveTodayRun,useStoredTodayRun} from '../application/todayLessonStore';
+import {loadLowRounds} from '../application/lowRounds';
 import {useClassProgress} from '../application/classProgressStore';
 import {lessonPlayId,type ClassProgress} from '../domain/classProgress';
 import {MAP_MOMENT_MS,lessonMapMoment,type LessonMapMoment} from '../domain/lessonMapMoment';
@@ -12,7 +13,7 @@ import {readStorage,writeStorage} from '../application/browserStorage';
 import {loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,
+ addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,
  type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
@@ -191,11 +192,13 @@ function TodayStageView({run:stored}:{run:TodayRun}){
  // 이 단계에서 기록한 판 수(본게임은 다른 대표 게임으로 한 판도 함께 센다)와 지난 시간으로, 한 판 더 할지 넘어갈지를 알려 준다.
  const others=otherMains(run);
  const stageIds=new Set(stage.kind==='main'?[stage.gameId,...mainCandidates(run.plan.settings.grade,run.plan.settings.space).map(g=>g.id)]:[stage.gameId]);
- const rounds=progress.plays.filter(x=>stageIds.has(x.id)&&x.at>=run.stageStartedAt).length;
+ const recorded=progress.plays.filter(x=>stageIds.has(x.id)&&x.at>=run.stageStartedAt).length;
+ // 그림 놀이는 여러 번 하고 한 번만 기록할 수 있어, 화면에서 센 횟수가 더 많으면 그 수를 쓴다.
+ const rounds=stage.gameId?Math.max(recorded,loadLowRounds(stage.gameId,run.stageStartedAt).rounds):recorded;
  const minute=stageMinute(run,now),over=minute>stage.minutes;
  const unit=stage.kind==='main'?'판':'번';
  const again=stage.kind==='main'?'한 판 더':'한 번 더';
- const nextFirst=rounds>0&&(over||stage.kind!=='main');
+ const nextFirst=rounds>0&&(over||(stage.kind!=='main'&&rounds>=lowStageRounds(stage)));
  return <section className="today-card" aria-labelledby="today-stage-title">
   <p className="eyebrow">오늘 수업 · {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}</p>
   <h1 id="today-stage-title"><span aria-hidden="true">{stage.emoji}</span> {stage.kind==='reflect'?'돌아보기':stage.title}</h1>
@@ -203,7 +206,7 @@ function TodayStageView({run:stored}:{run:TodayRun}){
    ?<><p className="today-question">{stage.note}</p>{isShortRun(run)&&<LowStampBoard since={recordsSince(run)}/>}<p className="today-lead">손을 들어 두세 명이 말해 봐요. 약 {stage.minutes}분이면 충분해요.</p>
      <button type="button" className="primary today-primary today-big" onClick={()=>step('done')}>✅ 오늘 수업 마치기</button></>
    :<><p className="today-clock" role="status">⏱ 지금 {minute}분째 · 계획 {stage.minutes}분{rounds>0?` · ${rounds}${unit} 했어요`:''}</p>
-     <p className="today-lead">{rounds===0?<>{stage.note} {stage.kind==='main'?`한 판은 4~6분쯤이에요. 약 ${stage.minutes}분 동안 여러 판을 해요.`:isLowStage(stage)?`${lowRoundText(stage)} · 모두 약 ${stage.minutes}분이에요. 끝나면 '조금 어렵게 한 번 더'가 나와요.`:`한 번은 2~3분쯤이에요. 약 ${stage.minutes}분 동안 2~3번 되풀이해요.`}</>
+     <p className="today-lead">{rounds===0?<>{stage.note} {stage.kind==='main'?`한 판은 4~6분쯤이에요. 약 ${stage.minutes}분 동안 여러 판을 해요.`:isLowStage(stage)?`${lowRoundText(stage)} · 모두 약 ${stage.minutes}분이에요. 끝나면 한 번 더 할지 물어봐요.`:`한 번은 2~3분쯤이에요. 약 ${stage.minutes}분 동안 2~3번 되풀이해요.`}</>
       :over?'계획한 시간을 다 썼어요. 다음 단계로 넘어가요.'
       :stage.kind==='main'?`시간이 남았어요. ${again} 하거나 다른 대표 게임으로 바꿔 봐요.`:`시간이 남으면 ${again} 해요. 충분하면 다음 단계로 가요.`}</p>
      {nextFirst
