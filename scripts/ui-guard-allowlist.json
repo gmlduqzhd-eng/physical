@@ -22,8 +22,7 @@
   "src/presentation/IntroLandingPage.css": 1,
   "src/presentation/PlayExperiences.css": 2,
   "src/presentation/SportsClassroom.css": 1,
-  "src/presentation/UnifiedHomePage.css": 15,
-  "teacher-studio/studio.css": 5
+  "src/presentation/UnifiedHomePage.css": 15
  },
  "smallFontTsx": {
   "src/presentation/components/BadgeArchiveModal.tsx": 2,
