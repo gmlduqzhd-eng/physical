@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { FlowShell } from '../presentation/FlowShell';
 import { chunkUrlFrom, resetFailedLazies } from '../application/lazyWithRetry';
 import { isChunkLoadError } from './chunkLoadError';
+import { ErrorCode } from './ErrorCode';
+import { reportStoppedScreen } from '../application/errorReport';
 import './ErrorBoundary.css';
 
 interface Props { children?: ReactNode; back: string; backLabel: string; title: string }
@@ -18,7 +20,10 @@ interface State { error?: Error; attempt: number; softRetried: boolean }
 class Boundary extends Component<Props, State> {
   public state: State = { attempt: 0, softRetried: false };
   public static getDerivedStateFromError(error: Error): Partial<State> { return { error }; }
-  public componentDidCatch(error: Error, info: ErrorInfo) { console.error('[땀방울] 수업 화면 오류', window.location.pathname, error, info); }
+  public componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[땀방울] 수업 화면 오류', window.location.pathname, error, info);
+    reportStoppedScreen(error);
+  }
   public componentDidMount() { window.addEventListener('online', this.onOnline); }
   public componentWillUnmount() {
     window.removeEventListener('online', this.onOnline);
@@ -48,6 +53,7 @@ class Boundary extends Component<Props, State> {
           <button type="button" className="app-error-primary" onClick={this.retry}>다시 시도</button>
           <Link to={this.props.back}>{this.props.backLabel}</Link>
         </div>
+        <ErrorCode kind={offline ? 'offline' : chunk ? 'load' : 'crash'} />
       </section>
     </FlowShell>;
   }

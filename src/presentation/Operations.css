@@ -10,3 +10,5 @@
 
 /* 관리자: 익명 활동 횟수 표 */
 .activity-stats-table{width:100%;border-collapse:collapse;margin-top:8px}.activity-stats-table :is(th,td){padding:8px 10px;border-bottom:1px solid var(--ui-line);text-align:left;font-size:16px}.activity-stats-table td:last-child,.activity-stats-table th:last-child{text-align:right}
+.stopped-screens-table :is(th,td){word-break:keep-all;overflow-wrap:break-word}.stopped-screens-table :is(th,td):nth-child(2){min-width:6.5em}.stopped-screens-table :is(th,td):last-child{white-space:nowrap}
+.activity-stats-among{display:block;font-size:14px;font-weight:400;color:var(--ui-muted)}
