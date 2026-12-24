@@ -5,6 +5,8 @@ import { FlowShell } from '../presentation/FlowShell';
 import { chunkUrlFrom, resetFailedLazies } from '../application/lazyWithRetry';
 import { playErrorCleared, playErrorShown } from '../application/playErrorSignal';
 import { isChunkLoadError } from './chunkLoadError';
+import { ErrorCode } from './ErrorCode';
+import { reportStoppedScreen } from '../application/errorReport';
 import './ErrorBoundary.css';
 
 interface State { error?: Error; attempt: number; softRetried: boolean }
@@ -25,6 +27,7 @@ class Boundary extends Component<{ children?: ReactNode }, State> {
   public static getDerivedStateFromError(error: Error): Partial<State> { return { error }; }
   public componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Play screen error:', error, info);
+    reportStoppedScreen(error);
     if (!this.signalled) { this.signalled = true; playErrorShown(); }
   }
   public componentDidMount() { window.addEventListener('online', this.onOnline); window.addEventListener('offline', this.onNetworkChange); }
@@ -68,6 +71,7 @@ class Boundary extends Component<{ children?: ReactNode }, State> {
           <button type="button" className="app-error-primary" onClick={this.retry}>다시 열기</button>
           <Link to="/hub">목록으로</Link>
         </div>
+        <ErrorCode kind={offline ? 'offline' : chunk ? 'load' : 'crash'} />
       </section>
     </FlowShell>;
   }

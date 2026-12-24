@@ -9,3 +9,9 @@
 .play-error{display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(24px,6vh,64px) 16px;text-align:center}
 .play-error .app-error-icon{font-size:48px}
 html.dark-theme .app-error{background:var(--ui-bg,var(--forest-bg,#171819));color:var(--ui-ink,var(--forest-ink,#f2f1ec))}
+/* 문제 번호: 큰 단추 아래 작은 두 줄. 읽어 주거나 사진으로 찍을 수 있게 또렷하게 둔다. */
+:is(.app-error,.play-error) .app-error-code{margin-top:18px;font-size:var(--ui-text-2,16px);line-height:1.6;color:var(--ui-muted,var(--forest-muted,#5d675f));word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;user-select:text}
+.app-error-code strong{margin-right:4px}
+/* 좁은 화면에서는 번호가 가운데에서 끊기지 않고 통째로 다음 줄로 간다. */
+.app-error-code span{display:inline-block;color:var(--ui-ink,var(--forest-ink,#303d35));font-weight:700}
+.app-error-code small{display:block;font-size:var(--ui-text-1,14px)}
