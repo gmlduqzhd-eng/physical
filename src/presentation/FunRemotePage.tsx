@@ -5,6 +5,7 @@ import {ACK_GIVE_UP_MS,ACK_RETRY_MS,createRemoteSender,formatConfirmCode,isRemot
 import {TEAM_COLORS,TEAM_NAMES,type FunPhase,type SurpriseKind} from '../domain/funLoop';
 import {isSendLocked,lockAfterSend,SEND_LOCK_MS,type SendLock} from '../application/remoteSendLock';
 import {REMOTE_NEXT_LABEL} from '../application/remoteLabels';
+import {useWakeLock} from '../application/useWakeLock';
 import './FunRemotePage.css';
 
 const PHASE:Record<FunPhase,string>={demo:'시범',tutorial:'연습 판',play:'본게임',climax:'마지막 승부',result:'결과 발표'};
@@ -124,6 +125,7 @@ export function FunRemotePage(){
  const inPlay=snap?.phase==='play';
  const nextLabel=snap?REMOTE_NEXT_LABEL[snap.phase]:'다음';
  const ended=access==='closed'||access==='rejected'||access==='full'||access==='gone'||access==='conflict';
+ useWakeLock(valid&&!ended); // TV와 이어진 동안 켜 둔다. 연결이 끝나면 휴대폰이 꺼지게 둔다
  const events=snap?.events??DEFAULT_EVENTS;
  // '한 방 공격'은 우리 반 보스전에만 있다(다른 게임에서는 감춘다).
  const hasSpecial=snap?.gameId==='sig-boss-raid'||!!snap?.comboFull;

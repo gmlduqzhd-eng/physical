@@ -59,6 +59,7 @@ function stage(file:string,name:string,props:Record<string,unknown>,{voiceOn=tru
    if(n.endsWith('/ActivityPauseContext'))return {useActivityPause:()=>false};
    if(n.endsWith('/useModalDialog'))return {useModalDialog:()=>({current:null})};
    if(n.endsWith('/useStepFocus'))return {useStepFocus:stub};
+   if(n.endsWith('/useWakeLock'))return {useWakeLock:stub};
    if(n.endsWith('/storageSync'))return {useStorageWatch:stub};
    if(n.startsWith('.')){
     const base=resolve(dirname(path),n.replace(/\.js$/,'')),found=['.ts','.tsx'].map(x=>base+x).find(existsSync);
