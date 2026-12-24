@@ -139,9 +139,11 @@ export const secondsLeft=(s:FunState)=>s.phase==='result'?0:Math.max(0,Math.ceil
 /**
  * 게임이 엔진에 건네는 선택 규칙(상태에 넣지 않는 함수라 저장·이어 하기와 상관없다).
  * mustShow: 단계가 거의 끝났어도 꼭 보여 줘야 하는 다음 신호인지(예: '눈 떠요').
+ * roomSeconds: 이 신호를 시작하려면 단계에 남아 있어야 하는 시간(예: '눈 감기'는 '눈 떠요'까지 갈 수 있을 때만). 모자라면 하던 신호로 끝까지 간다.
+ * wholeTurns: 신호 수가 정해진 놀이(라운드·모둠 발표)인지. '얼음'이나 말을 기다리는 동안 단계 시계도 멈춰, 마지막 차례가 짧아지거나 빠지지 않는다.
  * cueSeconds: 지금 신호만 다른 길이로 보여 줄 때(예: '10초 달리기'는 12초). 없으면 게임 기본 간격.
  */
-export interface FunHooks {cueSeconds?:(s:FunState)=>number|undefined;mustShow?:(next:FunState)=>boolean;
+export interface FunHooks {cueSeconds?:(s:FunState)=>number|undefined;mustShow?:(next:FunState)=>boolean;roomSeconds?:(next:FunState)=>number|undefined;wholeTurns?:boolean;
  /** 지금 신호에 이 깜짝 이벤트가 맞는지(아니면 예약된 이벤트는 맞는 신호까지 미룬다). 없으면 늘 맞음. */ allowsEvent?:(s:FunState,kind:SurpriseKind)=>boolean}
 /** 지금 신호 간격(ms). 연습 판은 느리게, '빨리빨리!' 동안은 빠르게. cueSeconds를 주면 그 신호만 그 길이로. */
 export function cueIntervalMs(s:FunState,cueSeconds?:number):number{
@@ -294,13 +296,20 @@ function startEvent(s:FunState,kind:SurpriseKind):FunState{
  return {...s,eventSeq:seq,event:{kind,leftMs:SURPRISE_INFO[kind].ms,seq},rev:kind==='reverse'?{phase:s.phase,from:s.cueIndex,to:s.cueIndex}:s.rev,log:[...s.log,{phase:s.phase,text:SURPRISE_INFO[kind].title}]};
 }
 
+/** 신호 시간은 다 됐지만 안내하는 말이 끝나기를 기다리는 중인지. */
+function waitingForSpeech(s:FunState):boolean{
+ if(s.cueLenSec===null||s.cueLenSec===undefined)return false;
+ const interval=cueIntervalMs(s,s.cueLenSec||undefined),over=s.cueMs-interval;
+ return over>=0&&interval<=LONG_CUE_MS&&over<CUE_WAIT_MAX_MS;
+}
 function tick(s:FunState,ms:number,hooks?:FunHooks,speaking=false):FunState{
  if(s.paused||s.phase==='result'||!Number.isFinite(ms)||ms<=0)return s;
  // 움직임 줄이기: 시범은 선생님이 넘길 때까지 기다린다.
  if(s.phase==='demo'&&s.holdDemo)return s;
  const step=Math.min(ms,1000);
  // 얼음 동안에는 신호 시간이 흐르지 않는다(얼음이 풀리면 그 신호를 이어서 보여 준다).
- let n:FunState={...s,phaseMs:s.phaseMs+step,cueMs:s.cueMs+(frozen(s)?0:step)};
+ const held=!!hooks?.wholeTurns&&s.phase!=='demo'&&(frozen(s)||speaking&&waitingForSpeech(s));
+ let n:FunState={...s,phaseMs:s.phaseMs+(held?0:step),cueMs:s.cueMs+(frozen(s)?0:step)};
  if(n.event){const leftMs=n.event.leftMs-step;n={...n,event:leftMs>0?{...n.event,leftMs}:null};}
  // 예약된 깜짝 이벤트. 다른 이벤트가 진행 중이거나 안내하는 말이 나오는 중이면 미뤘다가 끝나자마자 일으킨다(단계 끝에는 일으키지 않음).
  // 지금 신호에 맞지 않는 이벤트(예: 숫자 카드의 '거꾸로!')도 맞는 신호가 올 때까지 미룬다.
@@ -330,7 +339,8 @@ function tick(s:FunState,ms:number,hooks?:FunHooks,speaking=false):FunState{
    // 말을 다 듣고 움직일 수 있게: 안내가 나오는 중이면 잠깐 더 기다렸다가 넘긴다. 방금 이벤트가 시작됐으면 그 말부터 한다.
    const wait=n.eventSeq!==s.eventSeq||speaking&&interval<=LONG_CUE_MS&&over<CUE_WAIT_MAX_MS;
    const next:FunState={...n,cueIndex:n.cueIndex+1,cueMs:Math.min(over,step,interval-1),cueLenSec:null};
-   const late=n.phase!=='demo'&&n.phase!=='result'&&phaseSeconds(n)*1000-n.phaseMs<LAST_NEW_CUE_MS[n.phase]&&!hooks?.mustShow?.(next);
+   const left=phaseSeconds(n)*1000-n.phaseMs,room=(hooks?.roomSeconds?.(next)??0)*1000*(n.phase==='tutorial'?1.6:1);
+   const late=n.phase!=='demo'&&n.phase!=='result'&&(left<room||left<LAST_NEW_CUE_MS[n.phase]&&!hooks?.mustShow?.(next));
    if(!wait&&!late)n=next;
   }
  }

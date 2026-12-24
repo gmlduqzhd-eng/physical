@@ -78,6 +78,20 @@ test('a repeating cue is read once, then only clapped; read-all and a new run re
  w.a.fresh();assert.equal(cue('앉아요'),true);
 });
 
+test('a cue the voice failed to say, or had not started yet, is not counted as heard', () => {
+ // (1) 목소리가 오류를 내면 다음에 다시 읽는다.
+ let fail=true,claps=0;const spoken:string[]=[];let t=0;const timers:{at:number;fn:()=>void}[]=[];
+ const run=(ms:number)=>{const end=t+ms;for(;;){timers.sort((a,b)=>a.at-b.at);if(!timers.length||timers[0].at>end)break;const x=timers.shift()!;t=x.at;x.fn();}t=end;};
+ const a=createAnnouncer({synth:{cancel(){},getVoices:()=>[HEAMI],speak(u:SpeechUtteranceLike){timers.push({at:t+100,fn:()=>{if(fail)(u.onerror as ((e:{error:string})=>void))({error:'synthesis-failed'});else{spoken.push(u.text);(u.onstart as ()=>void)();timers.push({at:t+500,fn:()=>(u.onend as ()=>void)()});}}});}},
+  utterance:text=>({text,lang:'',rate:1,volume:1,pitch:1}),now:()=>t,later:(fn,ms)=>{const x={at:t+ms,fn};timers.push(x);return x;},clearLater:x=>{const i=timers.indexOf(x as never);if(i>=0)timers.splice(i,1);},cueSound:()=>{claps++;}});
+ a.say('앉아요',{cue:true});run(4000);assert.deepEqual(spoken,[]);
+ fail=false;assert.equal(a.say('앉아요',{cue:true}),true,'read again after a failure');run(4000);assert.deepEqual([spoken,claps],[['앉아요'],0]);
+ assert.equal(a.say('앉아요',{cue:true}),false);assert.equal(claps,1,'really heard now');
+ // (2) 온라인 목소리가 소리를 내기 전에 끊기면 시간이 흘렀어도 들은 것이 아니다.
+ const w=world({cueSound:()=>true},{startMs:u=>u.text==='돌아요'?REMOTE_VOICE_WAIT_MS-100:50});
+ w.a.say('돌아요',{cue:true});w.run(REMOTE_VOICE_WAIT_MS-300);w.a.setPaused(true);w.run(100);w.a.setPaused(false);
+ assert.equal(w.a.say('돌아요',{cue:true}),true,'never sounded, so it is read');
+});
 test('a waiting line starts after the current one ends instead of cutting it', () => {
  const w=world();
  w.a.say('이제 본게임!',{priority:true});w.run(200);

@@ -12,6 +12,7 @@ export interface SignatureCue {
  /** 신호 번호가 바뀌어도 이 이름이 같으면 한 번만 읽는다(예: 한 팀 차례 동안 같은 안내). */ sayKey?:string;
  /** 듣고 바로 반응해야 하는 신호: 앞에서 읽은 말이어도 늘 읽는다(없으면 되풀이될 때 손뼉 소리만 낸다). */ listen?:boolean;
  /** 놓치면 안 되는 신호('눈 떠요'): 단계가 거의 끝나도 꼭 나오고, 마지막 5초에도 읽는다. */ mustHear?:boolean;
+ /** 이 신호를 시작하려면 단계에 남아 있어야 하는 시간(초). 모자라면 하던 신호로 끝까지 간다(예: '눈 감기'는 '눈 떠요'까지 갈 수 있을 때만). */ needSeconds?:number;
  /** 규칙 안내: 다음 신호가 이 말을 끊지 않고 끝난 뒤에 이어진다. */ rule?:boolean;
  /** 신호 칸 색: go 초록, stop 빨강, warn 노랑, gold 황금, calm 하늘, rest 회색. 정답을 색으로 알려 주면 안 되는 놀이는 비워 둔다. */
  tone?:'go'|'stop'|'warn'|'gold'|'calm'|'rest';
@@ -67,6 +68,7 @@ export interface SignatureGameDef {
  commandGate?:FunCommandGate;
  /** 이 게임에서 쓰는 깜짝 이벤트(없으면 모두). 규칙과 부딪히는 이벤트(예: 차례 놀이의 '빨리빨리')는 뺀다. */
  surprises?:SurpriseAllowance;
+ /** 신호 수가 정해진 놀이(라운드·모둠 발표): '얼음'이나 말을 기다리는 동안 단계 시계도 멈춰, 마지막 차례가 짧아지거나 빠지지 않는다. */ wholeTurns?:boolean;
  /** 깜짝 이벤트 이름 뒤에 이어 말할 규칙(예: 신호 대장의 '거꾸로!' → '이제 반대로 움직여요!'). 신호가 스스로 바뀐 규칙을 말하는 놀이에는 쓰지 않는다. */
  eventSay?:Partial<Record<SurpriseKind,string>>;
  /** 결과의 MVP 동작 이름. 기본은 그 신호의 move/text. */

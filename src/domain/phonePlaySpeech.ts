@@ -1,5 +1,6 @@
 import type {PhonePlay} from './phonePlayCatalog.js';
 import {BINGO_BOARD,EVOLVE_CUE} from './phonePlayClassicsMode.js';
+import {PHONE_REST_SEATED,withSeatedRound} from './phoneTaskRules.js';
 
 /**
  * 준비물 없는 놀이에서 소리로 읽는 말. 화면 글(큰 글씨·그림 찾기·기록)은 그대로 두고, 읽을 때만 이 말로 바꾼다.
@@ -339,8 +340,9 @@ export function handWrittenCue(id:string,cue:string):string|null{
 }
 /** 신호 하나를 읽는 말. */
 export const phoneCueSpeech=(play:Pick<PhonePlay,'id'>&{seated?:string},cue:string)=>cue===play.seated?phoneSeatedSpeech({id:play.id,seated:cue}):handWrittenCue(play.id,cue)??naturalize(cue);
+const REST_SEATED_SAY='앉아서 무릎을 짚고, 손뼉을 치고, 팔을 펴고, 네 번째는 멈춰요';
 /** 앉아서 하는 방법을 읽는 말. '앉아서'가 이미 들어 있어 '앉은 대안으로 해요'를 따로 붙이지 않는다. */
-export const phoneSeatedSpeech=(play:Pick<PhonePlay,'id'|'seated'>)=>end(SEATED[play.id]??(play.seated.startsWith('앉')?play.seated:`앉아서 해요. ${play.seated}`));
+export const phoneSeatedSpeech=(play:Pick<PhonePlay,'id'|'seated'>)=>end((play.seated===PHONE_REST_SEATED?REST_SEATED_SAY:SEATED[play.id])??(play.seated.startsWith('앉')?play.seated:`앉아서 해요. ${play.seated}`));
 
 /** 놀이를 시작할 때 읽는 말: 놀이 이름과 핵심 한 문장. 음성 설정이 '모두 읽기'면 규칙 세 줄을 다 읽는다. */
 export function phoneRuleSpeech(play:SpokenPlay,{all=false,seated=false}:{all?:boolean;seated?:boolean}={}):string{
@@ -369,7 +371,7 @@ export const SPEECH_MAX=60;
  */
 export function phoneBriefSpeech(play:SpokenPlay,round:number,{seated=false,order=[],plan=false}:{seated?:boolean;order?:readonly string[];plan?:boolean}={}):string{
  const r=Math.max(0,Math.min(2,round)),nthWord=ORDINAL[r],title=end(phoneRoundSpeech(play.rounds[Math.min(r,play.rounds.length-1)]));
- if(seated)return r===0?`${nthWord} ${phoneSeatedSpeech(play)}`:ON_FEET.test(title)?`${nthWord} ${r===1?'앉은 채로 이어서 해요.':'마지막 과제예요. 편한 크기로 해요.'}`:`${nthWord} ${title}`;
+ if(seated)return r===0?`${nthWord} ${phoneSeatedSpeech(withSeatedRound(play,r))}`:ON_FEET.test(title)?`${nthWord} ${r===1?'앉은 채로 이어서 해요.':'마지막 과제예요. 편한 크기로 해요.'}`:`${nthWord} ${title}`;
  if(order.length){
   const sequence=phoneSequenceSpeech(play.id,order);
   // 006은 시작하면 동작 하나가 숨는다. 몇 번째가 숨는지는 난이도마다 달라 '하나가 숨어요'로만 말한다.

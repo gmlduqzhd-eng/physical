@@ -22,10 +22,10 @@ const MOVES:readonly {say:string;pose:Pose;seated:string;opposite:string;call?:s
  {say:'무릎 살짝 굽히기',pose:'squat',seated:'허리 쭉 펴기',opposite:'쭉 서기',call:'무릎 살짝 굽혀요',seatedCall:'허리를 쭉 펴요'},
  {say:'양팔 옆으로',pose:'armsSide',seated:'양팔 옆으로',opposite:'팔 몸에 붙이기'},
 ];
-const OPPOSITES:readonly {say:string;do:string;pose:Pose}[]=[
+const OPPOSITES:readonly {say:string;do:string;pose:Pose;seated?:string}[]=[
  {say:'위!',do:'팔을 아래로',pose:'armsDown'},{say:'아래!',do:'팔을 위로',pose:'armsUp'},
  {say:'크게!',do:'몸을 작게',pose:'squat'},{say:'작게!',do:'몸을 크게',pose:'armsSide'},
- {say:'앞으로!',do:'팔을 뒤로',pose:'armsDown'},{say:'멈춰!',do:'제자리 걷기',pose:'run'},
+ {say:'앞으로!',do:'팔을 뒤로',pose:'armsDown'},{say:'멈춰!',do:'제자리 걷기',pose:'run',seated:'앉아서 발 구르기'},
 ];
 /** 라운드 카드 순서: 연습 판은 출동, 본게임은 6신호마다 카드를 바꾸고, 마지막 승부는 거꾸로. */
 export const CARD_EVERY=6,NUMBER_CUE_SECONDS=8;
@@ -73,8 +73,8 @@ export function signalCaptainCue(ctx:SignatureCueContext):SignatureCue{
    break;
   }
   default:{
-   const o=r(OPPOSITES) as typeof OPPOSITES[number];
-   cue={text:o.say,sub:`반대로 → ${o.do}`,icon:'🔄',move:`${o.say} → ${o.do}`,pose:o.pose,say:o.say};
+   const o=r(OPPOSITES) as typeof OPPOSITES[number],act=ctx.seated?o.seated??o.do:o.do;
+   cue={text:o.say,sub:`반대로 → ${act}`,icon:'🔄',move:`${o.say} → ${act}`,pose:o.pose,say:o.say};
   }
  }
  // 깜짝 '거꾸로!' 동안에는 반대로 움직인다(거꾸로 카드는 이미 반대라 그대로).

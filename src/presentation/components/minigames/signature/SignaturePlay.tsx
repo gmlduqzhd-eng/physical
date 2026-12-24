@@ -186,10 +186,11 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  const cueSeconds=(s:FunState)=>isCuePhase(s.phase)?cueOf(game,s,seated).seconds:undefined;
  // 단계가 거의 끝나도 꼭 나와야 하는 신호('눈 떠요!').
  const mustShow=(next:FunState)=>isCuePhase(next.phase)&&!!cueOf(game,next,seated).mustHear;
+ const roomSeconds=(next:FunState)=>isCuePhase(next.phase)?cueOf(game,next,seated).needSeconds:undefined;
  const cueNameRef=useRef('');
  // 안내기의 말하는 순서(director)는 아래에서 만든다. 엔진은 틱마다 '지금 말하는 중인지'만 묻는다.
  const talking=useRef<()=>boolean>(()=>false);
- const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,mustShow,speaking:()=>talking.current(),surprises:game.surprises,initialState:restore?.state,
+ const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,mustShow,roomSeconds,wholeTurns:game.wholeTurns,speaking:()=>talking.current(),surprises:game.surprises,initialState:restore?.state,
   voiceCounts:canSpeak,milestone:s=>mod.milestone?.(s)??game.milestone?.(s)??0,comboSound:!!mod.special,cueName:()=>cueNameRef.current});
  const {state,dispatch}=engine;
  const [recorded,setRecorded]=useState(restore?.recorded??false);

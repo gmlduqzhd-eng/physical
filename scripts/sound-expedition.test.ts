@@ -209,6 +209,16 @@ test('expedition rhythm: the task is read before the start, then only beats with
  assert.deepEqual(beats.map((x,i)=>x==='sfxBeat:true'?i+1:0).filter(Boolean),[8,16,24]);
  s.advance(900);assert.equal(s.take()[0],'sfxStop');
 });
+test('expedition rhythm and timing: a first instruction cut by a pause is read again before the count',()=>{
+ for(const spec of ['S12','S29']){
+  const {s,a}=expedition(spec,{speechMs:4000});s.press(a,'expedition-primary');const line=s.take()[0];assert.match(line,/^말:/,spec);
+  s.advance(1500);s.press(a,/일시정지/);s.advance(5000);assert.deepEqual(s.take(),[],spec);
+  s.press(a,/계속하기/);assert.deepEqual(s.take(),[line],spec);s.advance(3900);assert.deepEqual(s.take(),[],`${spec}: 다 읽을 때까지 초읽기를 미룬다`);
+  s.advance(3200);assert.deepEqual(s.take().slice(0,4),[...KNOCKS,'sfxGo'],spec);
+ }
+ // 다 읽은 뒤에 멈췄으면 다시 읽지 않는다.
+ const {s,a}=expedition('S12',{speechMs:2000});s.press(a,'expedition-primary');s.advance(3200);s.take();s.press(a,/일시정지/);s.advance(1000);s.press(a,/계속하기/);assert.ok(!s.take().some(x=>x.startsWith('말:')));
+});
 test('a voice that never reports its end cannot hold the start for more than eight seconds',()=>{
  const {s,a}=expedition('S12',{speechMs:1e9});s.press(a,'expedition-primary');s.advance(11_300);assert(s.take().includes('sfxGo'));
 });
@@ -312,7 +322,11 @@ test('quest lines fit their signal, so the next signal does not cut the part tha
    p.cues.forEach((cue,i)=>{const line=questSay(id,splitQuestCue(cue).main,{seated,first:i===0});assert(estimateSpeechMs(line)<=p.cueMs+100,`${id}: ${line} ${estimateSpeechMs(line)} > ${p.cueMs}`);});}
  }
  const one=(cue:string,first=false)=>questSay('one_leg',cue,{first});
- assert.equal(one('오른쪽 발로 지지 · 다른 발은 발끝 대기 · 팔 옆으로',true),'오른발로 서요. 팔은 옆으로, 왼발은 발끝만 대요.');
+ assert.equal(one('오른쪽 발로 지지 · 다른 발은 발끝 대기 · 팔 옆으로',true),'오른발로 서요. 왼발은 발끝만!');
+ // 기본 속도(3.5초)에서도 한 발 서기의 모든 신호가 다음 신호 앞에 끝난다.
+ for(let round=0;round<3;round++)for(const choice of [undefined,...makeQuestRound('one_leg',round,{seated:false,practice:true,players:3,seed:1,gentle:false}).choices.map(c=>c.id)]){const p=makeQuestRound('one_leg',round,{seated:false,practice:true,players:3,seed:1,gentle:false},choice);p.cues.forEach((cue,i)=>{const line=one(splitQuestCue(cue).main,i===0);assert(estimateSpeechMs(line)<=p.cueMs,`${line} ${estimateSpeechMs(line)} > ${p.cueMs}`);});}
+ // 앉아서 할 때는 걸어가서 줍지 않는다(말과 화면 모두).
+ for(const id of ['target','badminton-drop-clear'] as const){const p=makeQuestRound(id,0,{seated:true,practice:true,players:3,seed:1,gentle:true}),cue=p.cues.find(c=>c.includes('모두 멈춘'))!;assert.match(cue,/도우미가 주워 와요/);assert.equal(questSay(id,splitQuestCue(cue).main,{seated:true}),'모두 멈춰요! 다 멈추면 도우미가 주워 와요.');}
  assert.equal(one('왼쪽 발로 지지 · 다른 발은 발끝 대기 · 팔 앞으로'),'왼발로 서요. 팔은 앞으로!');
  assert.match(questSay('pulse-detective','손목 안쪽에 두 손가락을 가볍게 대보기 · 목 누르지 않기'),/^목은 누르지 말고/,'안전한 말을 먼저 한다');
  assert.match(questSay('squat','중간 선반으로 물건 옮기기'),/^물건을 /);

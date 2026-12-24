@@ -19,7 +19,7 @@ const start=(g:SignatureGameDef,teams=2,seed=7)=>createFunState({teams,timing:g.
 const inCue=(s:FunState)=>s.phase==='tutorial'||s.phase==='play'||s.phase==='climax';
 // 화면(SignaturePlay)이 엔진에 건네는 것과 같은 규칙.
 const allows=(g:SignatureGameDef,s:FunState,k:SurpriseKind)=>!inCue(s)||!g.isComplete?.(s)&&!(cueOf(g,s,false).blockEvents??[]).includes(k);
-const hooksOf=(g:SignatureGameDef):FunHooks=>({cueSeconds:x=>inCue(x)?cueOf(g,x,false).seconds:undefined,allowsEvent:(x,k)=>allows(g,x,k),mustShow:x=>inCue(x)&&!!cueOf(g,x,false).mustHear});
+const hooksOf=(g:SignatureGameDef):FunHooks=>({cueSeconds:x=>inCue(x)?cueOf(g,x,false).seconds:undefined,allowsEvent:(x,k)=>allows(g,x,k),mustShow:x=>inCue(x)&&!!cueOf(g,x,false).mustHear,roomSeconds:x=>inCue(x)?cueOf(g,x,false).needSeconds:undefined,wholeTurns:g.wholeTurns});
 const cmd=(s:FunState,c:FunCommand,g?:SignatureGameDef)=>reduceGated(s,c,g?.commandGate,g?hooksOf(g):undefined);
 
 // ── 엔진 소리 ──
@@ -215,15 +215,15 @@ test('the arena wires the shared voice: fresh run, soft ticks while counting, cl
 type Spoken={t:number;text:string;frac:number};
 type Shown={t:number;end:number;say:string;listen:boolean;again:boolean;phase:string;left:number};
 /** 화면과 같은 순서로 한 판을 돌린다. frac = 그 말이 얼마나 나왔는지(1이면 끝까지). */
-function live(g:SignatureGameDef,o:{seed?:number;rate?:'normal'|'slow';press?:boolean;teams?:number;patch?:(s:FunState)=>FunState;act?:(s:FunState,t:number)=>FunCommand|null;memory?:boolean}={}){
- let t=0,id=0,sig=0;const timers:{at:number;id:number;fn:()=>void}[]=[],spoken:Spoken[]=[],shown:Shown[]=[],events:{t:number;kind:SurpriseKind;left:number;phase:string}[]=[];
+function live(g:SignatureGameDef,o:{seed?:number;rate?:'normal'|'slow';press?:boolean;teams?:number;/** 글자 하나를 읽는 시간(ms). */ perChar?:number;patch?:(s:FunState)=>FunState;act?:(s:FunState,t:number)=>FunCommand|null;memory?:boolean}={}){
+ let t=0,id=0,sig=0;const timers:{at:number;id:number;fn:()=>void}[]=[],spoken:Spoken[]=[],claps:number[]=[],shown:Shown[]=[],events:{t:number;kind:SurpriseKind;left:number;phase:string}[]=[];
  const later=(fn:()=>void,ms:number)=>{timers.push({at:t+ms,fn,id:++id});return id;},clear=(x:unknown)=>{const i=timers.findIndex(z=>z.id===x);if(i>=0)timers.splice(i,1);};
  let cur:{t0:number;dur:number;rec:Spoken;end:number}|null=null;
  const synth={get speaking(){return !!cur;},get pending(){return false;},getVoices:()=>[{lang:'ko-KR',name:'K',localService:true}],
   cancel(){if(cur){clear(cur.end);cur.rec.frac=Math.max(0,(t-cur.t0)/cur.dur);cur=null;}},
-  speak(u:{text:string;rate:number;onstart?:(e:unknown)=>void;onend?:(e:unknown)=>void}){const rec:Spoken={t,text:u.text,frac:0},x={t0:t+50,dur:u.text.length*150/u.rate,rec,end:0};spoken.push(rec);cur=x;later(()=>{if(cur===x)u.onstart?.({});},50);x.end=later(()=>{if(cur===x){cur=null;rec.frac=1;u.onend?.({});}},x.dur+50);}};
+  speak(u:{text:string;rate:number;onstart?:(e:unknown)=>void;onend?:(e:unknown)=>void}){const rec:Spoken={t,text:u.text,frac:0},x={t0:t+50,dur:u.text.length*(o.perChar??150)/u.rate,rec,end:0};spoken.push(rec);cur=x;later(()=>{if(cur===x)u.onstart?.({});},50);x.end=later(()=>{if(cur===x){cur=null;rec.frac=1;u.onend?.({});}},x.dur+50);}};
  const a=createAnnouncer({synth,utterance:(text:string)=>({text}),now:()=>t,later,clearLater:clear,random:()=>0,signalLeft:()=>Math.max(0,sig-t),cueSound:()=>true,earcon:()=>{},prefs:{...DEFAULT_SPEECH_PREFS,on:true,rate:o.rate??'normal'}} as unknown as Parameters<typeof createAnnouncer>[0]);
- const d=createSpeechDirector({now:()=>t,ready:()=>true,busy:()=>a.busy(),change:()=>{},say:(x,opt)=>a.say(x,opt)});
+ const d=createSpeechDirector({now:()=>t,ready:()=>true,busy:()=>a.busy(),change:()=>{claps.push(t);},say:(x,opt)=>a.say(x,opt)});
  const rnd=seededRandom((o.seed??7)*977+5),heard=new Set<string>();
  let s=start(g,o.teams??g.teamsDefault,o.seed??7),phase=s.phase,seq=0,open:(Shown&{key:string})|null=null,nextPress=20_000,after=0;if(o.patch)s=o.patch(s);
  const show=()=>{
@@ -251,7 +251,7 @@ function live(g:SignatureGameDef,o:{seed?:number;rate?:'normal'|'slow';press?:bo
   }
   show();
  }
- return {spoken,shown,events,state:s,said:(text:string)=>spoken.filter(x=>x.text===speechText(text))};
+ return {spoken,claps,shown,events,state:s,said:(text:string)=>spoken.filter(x=>x.text===speechText(text))};
 }
 /** 한 판에서 잘린 깜짝 말, 읽지 못했거나 뒤늦게 읽은 신호. */
 function faults(r:ReturnType<typeof live>){
@@ -290,6 +290,19 @@ test('signal captain, a "speed" pressed three seconds into a signal: the line is
   assert.ok(at);assert.equal(r.said(VOICE_LINES.speed)[0]?.frac,1);assert.deepEqual(faults(r),[],`seed ${seed}`);
  }
 });
+test('signal captain: every new signal is heard as words or as a clap, even the same word right after a freeze',()=>{
+ const g=game('sig-signal-captain');let claps=0;
+ for(let seed=1;seed<=20;seed++){const r=live(g,{seed,press:true});
+  const silent=faults(r).filter(x=>{const at=Number(x.split(':')[0]);if(!/never read/.test(x))return false;const clap=r.claps.some(c=>c>=at&&c<at+1000);if(clap)claps++;return !clap;});
+  assert.deepEqual(silent,[],`seed ${seed}`);
+ }
+ assert.ok(claps>0,'the case really happens');
+});
+test('signal captain, seated: "stop" is answered seated too',()=>{
+ const g=game('sig-signal-captain');let s:FunState={...start(g),phase:'climax'},seen=0;
+ for(let i=0;i<60;i++){s={...s,cueIndex:i,phaseCues:{...s.phaseCues,climax:i}};const c=cueOf(g,s,true);if(c.text==='멈춰!'){seen++;assert.match(c.sub!,/앉아서 발 구르기/);assert.doesNotMatch(c.move??'',/제자리 걷기/);}}
+ assert.ok(seen>0);
+});
 test('boss raid: every rest is read, so nobody jumps through it',()=>{
  const r=live(game('sig-boss-raid'),{patch:noSurprise}),rests=r.shown.filter(x=>x.listen);
  assert.ok(rests.length>=8);for(const x of rests)assert.ok(r.spoken.some(y=>y.text===speechText(x.say)&&y.t>=x.t&&y.t<x.end),`${x.t}: ${x.say}`);
@@ -313,6 +326,23 @@ test('mirror pair: the closed-eyes partner hears "open your eyes" before the las
  for(const rate of ['normal','slow'] as const)for(const seed of [1,2,3,4,5]){
   const r=live(game('sig-mirror-pair'),{seed,rate}),find=r.spoken.filter(x=>/눈 떠요! 두 군데를 찾아봐요/.test(x.text)),five=r.said(VOICE_LINES.five)[0];
   assert.equal(find.length,2,`${rate} ${seed}`);assert.ok(find.every(x=>x.frac===1));if(five)assert.ok(find[1].t<five.t);
+ }
+});
+test('mirror pair: whatever the teacher presses, closed eyes are always opened again',()=>{
+ for(const rate of ['normal','slow'] as const)for(let seed=1;seed<=20;seed++){
+  const r=live(game('sig-mirror-pair'),{seed,rate,press:true});
+  const steps=r.shown.filter(x=>/눈 감아요|눈 떠요/.test(x.say));let closed=0,opened=0;
+  for(const x of steps){if(/눈 감아요/.test(x.say)){assert.equal(closed,opened,`${rate} ${seed} ${x.t}`);closed++;}else{opened++;assert.ok(r.spoken.some(y=>y.text===speechText(x.say)&&y.t>=x.t&&y.t<x.end&&y.frac>.97),`${rate} ${seed} ${x.t}: ${x.say}`);}}
+  assert.equal(closed,opened,`${rate} ${seed}`);assert.ok(closed>=6,`${rate} ${seed}: ${closed} rounds`);
+ }
+});
+test('stage show with four groups: every group gets its full turn however often the teacher presses a surprise',()=>{
+ const g=game('sig-stage-show');
+ for(const rate of ['normal','slow'] as const)for(let seed=1;seed<=10;seed++){
+  const r=live(g,{seed,rate,press:true,teams:4});
+  const turn=(name:string)=>r.shown.filter(x=>x.phase==='play'&&x.say.startsWith(`${name} 무대`)).reduce((sum,x)=>sum+x.end-x.t,0);
+  const cues=(s:FunState)=>s.phaseCues.play??0;assert.ok(cues(r.state)>=25,`${rate} ${seed}: ${cues(r.state)} cues`);
+  assert.ok(turn('녹팀')>0&&turn('청팀')>0);
  }
 });
 test('memory relay: a "reverse" that crosses a turn change calls the new team and is not taken back half way',()=>{

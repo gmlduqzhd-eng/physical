@@ -125,7 +125,12 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
     // 박자에 맞추거나 시간을 재는 활동은 시작한 뒤에 말이 겹치지 않게 준비 신호 앞에서 미리 읽는다.
     const early=!!plan.steps[0].beats||!!plan.timing,holding=()=>{hold.current=performance.now()+HOLD_MAX_MS;};
     if(phase==='countdown'||phase==='preview'){
-      if(again)return;
+      // 멈춤에 끊긴 안내는 이어 할 때 처음부터 다시 읽는다(hold가 남아 있으면 다 듣지 못한 것이다).
+      if(again){
+        if(phase==='preview')speak(PREVIEW_LINE,true);
+        else if(hold.current&&speak(early?expeditionSay(game.spec,plan.steps[0],alternative):VOICE_LINES.practice,true,early?undefined:{tone:'calm'}))holding();
+        return;
+      }
       const practice=practicing&&speak(VOICE_LINES.practice,true,{tone:'calm'});
       if(phase==='preview')speak(PREVIEW_LINE,!practice);
       else if((early&&speak(expeditionSay(game.spec,plan.steps[0],alternative),!practice))||practice)holding();

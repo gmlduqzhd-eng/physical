@@ -158,6 +158,8 @@ export const stageShow=defineSignatureGame({
  ],
  // 본게임은 모둠 4개가 다 발표할 시간(준비 45초 + 20초×4 = 125초)에 여유를 둔다. 모든 모둠이 발표하면 커튼콜로 바로 넘어간다.
  timing:{demo:12,tutorial:24,play:135,climax:35,cueSeconds:5},
+ // 얼음이나 말을 기다린 시간 때문에 마지막 모둠의 무대가 짧아지지 않게 한다.
+ wholeTurns:true,
  teamsDefault:3,teamsMin:2,
  mergedFrom:['phone-play-029','phone-play-032','story_drama_relay','musical_scene_maker'],
  cue:stageShowCue,

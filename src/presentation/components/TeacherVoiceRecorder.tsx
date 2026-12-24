@@ -141,7 +141,7 @@ export function TeacherVoiceRecorder(){
     </li>;})}</ul>
   </section>)}
   <h3>파일로 남기고 옮기기</h3>
-  <p>휴대폰에서 녹음한 다음 파일로 저장해, 교실 컴퓨터의 이 화면에서 가져올 수 있어요. 녹음이 지워졌을 때도 이 파일로 되살려요. 파일에는 선생님 목소리가 들어 있으니 다른 사람에게 보내지 않게 조심해요.</p>
+  <p>휴대폰에서 녹음한 다음 파일로 저장해, 교실 컴퓨터의 이 화면에서 가져올 수 있어요. 녹음이 지워졌을 때도 이 파일로 되살려요. 파일에는 선생님 목소리가 들어 있으니 다른 사람에게 보내지 않게 조심해요. 저장한 파일은 기기 정보 지우기로 지워지지 않아요. 같이 쓰는 컴퓨터에서는 옮긴 뒤 파일을 지워 주세요.</p>
   <div className="teacher-voice-actions">
    <button type="button" className={button} data-voice-export disabled={!ids.size} {...softDisabled(locked,()=>void save())}>파일로 저장</button>
    <button type="button" className={button} data-voice-import disabled={storage==='blocked'} {...softDisabled(locked,()=>fileRef.current?.click())}>파일에서 가져오기</button>

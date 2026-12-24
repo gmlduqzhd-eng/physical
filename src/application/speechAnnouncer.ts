@@ -218,7 +218,8 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
  // 되풀이 신호는 끝까지(거의) 들려준 뒤에야 '들은 것'으로 친다. 멈춤이나 다른 말에 끊기면 다음에 다시 읽는다.
  /** 멈춤에 끊긴 말은 다시 시작하자마자 같은 말이라도 다시 읽는다. */ let cutCue=false;
  let cueNow:{text:string;enough:number}|null=null;
- const settleCue=(done:boolean)=>{const c=cueNow;cueNow=null;if(c&&(done||now()>=c.enough))heardCues.add(c.text);};
+ /** 온라인 목소리가 아직 소리를 내지 않았다: 시간이 흘렀어도 들려준 것이 아니다. */ let silent=false;
+ const settleCue=(done:boolean)=>{const c=cueNow;cueNow=null;if(c&&(done||!silent&&now()>=c.enough))heardCues.add(c.text);};
  /** 같은 말을 늦게(신호 소리 뒤)·다시(기기 목소리로) 읽을 때: 준비하느라 앞 소리를 끊어도 이 신호의 기록은 남긴다. */
  const keepCue=(read:()=>void)=>{const c=cueNow;cueNow=null;read();cueNow=c;};
  let next:{text:string;opts:SayOptions}|null=null;
@@ -228,7 +229,7 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
  const dropNext=()=>{next=null;if(nextTimer!==null){clearLater(nextTimer);nextTimer=null;}};
  const runNext=()=>{const n=next;dropNext();priorityAt=-Infinity;if(n)api.say(n.text,{...n.opts,after:false,noEarcon:true});};
  /** 말이 끝났다: 기다리던 말이 있으면 이어 읽는다. */
- const finished=()=>{settleCue(true);busyUntil=-Infinity;quietSince=now();setSpeaking(false);if(next)runNext();};
+ const finished=(read=true)=>{settleCue(read);silent=false;busyUntil=-Infinity;quietSince=now();setSpeaking(false);if(next)runNext();};
  const status=():SpeechStatus=>{
   if(!synth||!make)return 'unsupported';
   let voices:ReadonlyArray<{lang:string}>;
@@ -238,7 +239,7 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
  };
  const dropWaiting=()=>{if(waiting!==null){clearLater(waiting);waiting=null;}};
  const cancel=()=>{
-  settleCue(false);dropWaiting();dropLead();warming=false;current=null;
+  settleCue(false);silent=false;dropWaiting();dropLead();warming=false;current=null;
   if(now()<busyUntil)quietSince=now();
   busyUntil=-Infinity;
   const stop=stopClip;stopClip=null;try{stop?.();}catch{/* 무시 */}
@@ -262,21 +263,26 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
    const voice=korean() as VoiceLike|null;if(voice)u.voice=voice;
    const remote=voice?.localService===false;
    let started=false;
-   u.onstart=()=>{started=true;if(remote)remoteFails=0;markHeard();if(u===current)setSpeaking(true);};
+   u.onstart=()=>{
+    started=true;if(remote)remoteFails=0;markHeard();if(u!==current)return;
+    // 늦게 시작한 온라인 목소리는 소리가 난 때부터 센다.
+    if(silent&&cueNow?.text===original)cueNow.enough=now()+original.length*110/SPEECH_RATE[prefs.rate];
+    silent=false;setSpeaking(true);
+   };
    u.onend=()=>{if(u===current)finished();};
    /** 이 온라인 목소리로는 안 된다: 지금 말을 기기 목소리로 다시 읽는다(기기 목소리가 없으면 그대로 둔다). */
    const readLocally=()=>{
     remoteFailed();
     const local=korean() as VoiceLike|null;
-    if(local&&local!==voice&&!paused)keepCue(()=>speakNow(text,tone));else finished();
+    if(local&&local!==voice&&!paused)keepCue(()=>speakNow(text,tone,original));else finished(false);
    };
    u.onerror=(event?:{error?:string})=>{
     // 끊긴 말(새 말이 왔거나 멈춤)은 이미 current가 아니다.
     if(u!==current)return;
-    if(remote&&!started&&!HARMLESS_ERRORS.has(event?.error??''))readLocally();else finished();
+    if(remote&&!started&&!HARMLESS_ERRORS.has(event?.error??''))readLocally();else finished(false);
    };
    if(remote)later(()=>{if(!started&&u===current)readLocally();},REMOTE_VOICE_WAIT_MS);
-   const begin=()=>{current=u;busyUntil=now()+Math.max(1500,text.length*190/u.rate+(remote?REMOTE_VOICE_WAIT_MS:900));};
+   const begin=()=>{current=u;silent=remote;busyUntil=now()+Math.max(1500,text.length*190/u.rate+(remote?REMOTE_VOICE_WAIT_MS:900));};
    // 깨우기용 빈 문장만 줄에 있으면 끊지 않고 바로 뒤에 붙인다(끊고 쉬면 손동작 밖에서 읽게 되어 iOS에서 소리가 안 난다).
    if(warming){warming=false;dropWaiting();dropLead();begin();synth.speak(u);return true;}
    // 방금 끊고 쉬는 중이어도 '읽는 중'으로 본다(끊은 바로 뒤에 읽으면 Safari가 새 말을 버린다).

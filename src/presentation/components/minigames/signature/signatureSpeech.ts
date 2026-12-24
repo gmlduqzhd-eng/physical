@@ -167,7 +167,8 @@ export function createSpeechDirector(io:SpeechPorts):SpeechDirector{
    // 앞말이 우선 말이었어도(막 끝난 10초 알림, 방금 부른 '어느 칸을 고를까요?') 안내기가 이 신호를 건너뛰지 않게 한다.
    :speak(cue.say,{...opts,priority:lastPriority},cue.rule);
   if(ok){open.once=cue.once?cue.key:null;if(cue.listen)urgent=true;}
-  else if(!io.ready()&&!first)io.change();
+  // 방금 읽은 말과 똑같은 새 신호(예: 얼음이 풀리며 다시 읽은 '새!' 뒤의 '새!')는 읽지 않으므로 손뼉으로 알린다.
+  else if(!first&&(!io.ready()||cue.listen&&!resumed&&!busy()))io.change();
  }};
 }
 

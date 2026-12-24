@@ -20,7 +20,7 @@ export function makeSportsQuest(id:SportsQuestId,round:number,s:QuestSettings,ch
   const far=choice==='far';
   const p:QuestRound={title:['첫 시도','방법 조절','비교 도전'][round],goal:'선택한 스포츠 미션을 실행해요',hint:'기기는 내려놓고 실제 도구로 시도해요. 성공 횟수와 운동량을 자동 측정하지 않아요.',choices:[],cues:[],cueMs:s.gentle?6000:5000,repeats:1,confirmation:'세 번 시도하고 선택한 방법의 결과를 비교했어요'};
   const action=(a:string,b:string)=>s.seated?b:a;
-  const trials=(a:string)=>Array.from({length:3},(_,i)=>[`${i+1}차 · ${a}`,`${i+1}차 · 모두 멈춘 뒤 걸어가서 주워 와요`]).flat();
+  const trials=(a:string)=>Array.from({length:3},(_,i)=>[`${i+1}차 · ${a}`,`${i+1}차 · 모두 멈춘 뒤 ${action('걸어가서','도우미가')} 주워 와요`]).flat();
   switch(id){
     case 'target':p.choices=options('가까운 표적','조금 먼 표적');p.goal=['가운데','왼쪽','오른쪽'][round]+` 표적에 세 번 보내고 힘 조절하기`;p.cues=trials(action(`${far?'멀리 있는':'가까이 있는'} ${['가운데','왼쪽','오른쪽'][round]} 표적으로 콩주머니를 던져요`,`${far?'멀리 있는':'가까이 있는'} 책상 표적으로 공을 굴려요`));break;
     case 'slingshot-archery':p.choices=options('가까운 바구니','먼 바구니');p.goal='낮은 곡선으로 종이 공을 보내고 거리 비교하기';p.cues=trials(`${far?'먼':'가까운'} 바구니로 종이 공을 낮게 던지기${round===1?' · 앞 시도보다 힘 조절':round===2?' · 편했던 방법 다시 확인':''}`);p.hint='손으로 보내는 표적 게임이에요. 사람을 향해 던지지 않고, 고무줄·슬링샷을 사용하지 않아요.';break;

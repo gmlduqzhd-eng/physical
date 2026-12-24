@@ -9,7 +9,7 @@ import {fxAudible,sfxChange,sfxCountdown,sfxGo,sfxStop,unlockAudio} from '../../
 import './PhonePlay.css';
 import {ActivityProgress} from './ActivityProgress';
 import {phoneTeamMotion,phoneRoles,phoneRoundCues,phoneStrategies,phoneNextHint,type PhoneStrategy} from '../../../../domain/phonePlayProgression';
-import {phoneFillOptions,phoneMemoryTask,phoneRoundCheck,phoneObservation,phoneScenario,phoneBundle} from '../../../../domain/phoneTaskRules';
+import {phoneFillOptions,phoneMemoryTask,phoneRoundCheck,phoneObservation,phoneScenario,phoneBundle,withSeatedRound} from '../../../../domain/phoneTaskRules';
 import {PhonePlayIcon} from '../../PhonePlayIcon';
 import {PhonePlayClass} from './PhonePlayClass';
 import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,deviceMemorySignals,deviceRuleLine} from '../../../../domain/phoneClassMode';
@@ -35,7 +35,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  const [phase,setPhase]=useState<Phase>(skipIntro?'plan':'intro'),[round,setRound]=useState(0),[practice,setPractice]=useState(true),[rehearsed,setRehearsed]=useState(false);
  const [players,setPlayers]=useState(solo?1:range.min),[seated,setSeated]=useState(false),[level,setLevel]=useState('기본 방법'),[voice,setVoice]=useState(false),[sound,setSound]=useState(true);
  // 숫자 모둠 만들기는 쉬운 방법·함께하는 인원에 맞춰 과제 제목·자리별 동작·신호가 같은 모둠 크기를 말한다.
- const p=useMemo(()=>adaptClassicPlay(play,level==='쉬운 방법',players),[play,level,players]);
+ const p=useMemo(()=>withSeatedRound(adaptClassicPlay(play,level==='쉬운 방법',players),round),[play,level,players,round]);
  const [elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false),[moved,setMoved]=useState(false),[checked,setChecked]=useState(false);
  // 고를 것은 기본값을 미리 골라 두어, 시작 버튼을 한 번만 눌러도 바로 시작된다(바꾸고 싶으면 다른 것을 누르면 된다).
  const [participants,setParticipants]=useState<number[]>([]),[count,setCount]=useState(''),[answer,setAnswer]=useState<string[]>([]),[choice,setChoice]=useState('core'),[feeling,setFeeling]=useState('');

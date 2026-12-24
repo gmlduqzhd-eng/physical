@@ -20,6 +20,7 @@ import {useReportLessonActivity} from '../../todayLessonActivity';
 import {classBriefChangesRule,classBriefMs,QUICK_BRIEF_MS} from '../../../../domain/phonePlayBriefs';
 import {SPEECH_RATE} from '../../../../application/speechAnnouncer';
 import {phoneBriefSpeech,phoneCueMoment,phoneCueSpeech,phoneRuleSpeech,phoneSeatedSpeech,phoneSetupSpeech} from '../../../../domain/phonePlaySpeech';
+import {withSeatedRound} from '../../../../domain/phoneTaskRules';
 import {adaptClassicPlay,BINGO_BOARD,BINGO_ROWS_TO_WIN,bingoRows,CLASSIC_CLASS_BRIEF,CLASSIC_LADDER,groupSizeOf,ladderTop} from '../../../../domain/phonePlayClassicsMode';
 
 type Phase='rules'|'countdown'|'brief'|'active'|'record'|'done';
@@ -68,11 +69,11 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  const {isDark,toggleTheme}=useTheme();
  useWakeLock();
  // 숫자 모둠 만들기는 쉬운 방법이면 과제 제목도 쉬운 신호(둘 모둠)에 맞춘다.
- const p=adaptClassicPlay(play,level==='쉬운 방법',Infinity);
+ const basePlay=adaptClassicPlay(play,level==='쉬운 방법',Infinity);
  // 역할·번호를 정해야 하는 놀이는 교사가 '준비됐어요'를 누를 때까지 규칙 카드에서 기다린다.
  // 시작 화면에서 이미 역할을 정하고 들어왔으면(rolesReady) 기다리지 않는다.
- const waitForTeacher=!!p.setup&&!seated&&!rolesReady;
- const [phase,setPhase]=useState<Phase>('rules'),[round,setRound]=useState(Math.min(2,resume?.round??0)),[elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false);
+ const waitForTeacher=!!basePlay.setup&&!seated&&!rolesReady;
+ const [phase,setPhase]=useState<Phase>('rules'),[round,setRound]=useState(Math.min(2,resume?.round??0)),[elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false),p=withSeatedRound(basePlay,round);
  const [leaving,setLeaving]=useState(false);
  // 화면을 덮는 창: 열리면 초점을 창에 두고(‘그만두기’ 단추에 두면 실수로 눌린다), Esc는 ‘그만두기’와 같다.
  const dialogRef=useRef<HTMLElement>(null);
@@ -129,7 +130,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  const baseMs=quickBrief?QUICK_BRIEF_MS:classPhaseMs(phase,taskSeconds,view.memory||!!view.plan);
  const duration=phase==='brief'?classBriefMs(baseMs,briefLine,voiceOn?{on:true,rate:SPEECH_RATE[voice.prefs.rate]}:null):baseMs;
  // 규칙·과제 안내(긴 문장)는 차분하게, 신호는 보통으로 읽는다.
- const explain=useCallback((text:string)=>say(text,{long:true,tone:'calm'}),[say]);
+ const explain=useCallback((text:string)=>say(text,{long:true,tone:'calm',after:true}),[say]);
 
  // 기록 화면에는 '이어서 하기'가 없으므로 다른 탭에 다녀와도 멈춤으로 두지 않는다(마무리 말이 막히지 않게).
  useEffect(()=>{const hide=()=>{if(document.hidden){if(phase!=='record'&&phase!=='done')setPaused(true);stopVoice();}};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[stopVoice,phase]);
@@ -156,8 +157,12 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   if(phase==='rules'){setElapsed(0);setPhase('countdown');}
   else if(phase==='countdown'){setElapsed(0);setPhase('brief');}
   else if(phase==='brief'){setElapsed(0);setPhase('active');}
-  else if(phase==='active'){stopVoice();if(sound)sfxStop();setElapsed(0);if(round<2){setRound(round+1);setPhase('brief');}else{setPhase('record');say(VOICE_LINES.look);}}
- },[phase,elapsed,duration,quiet,waiting,round,sound,say,stopVoice,busy,seatedLine]);
+  else if(phase==='active'){
+   stopVoice();if(sound)sfxStop();setElapsed(0);
+   // 끝 호루라기가 나지 않으면(효과음 끔) 말로 멈추게 한 뒤 다음 과제를 안내한다.
+   if(round<2){if(voiceOn&&!(sound&&fxAudible()))say(VOICE_LINES.stop,{priority:true});setRound(round+1);setPhase('brief');}else{setPhase('record');say(VOICE_LINES.look);}
+  }
+ },[phase,elapsed,duration,quiet,waiting,round,sound,voiceOn,say,stopVoice,busy,seatedLine]);
  // 소리와 말: 규칙 한 문장 → 준비 똑·똑·똑 → '첫 번째! …' → 시작 호루라기와 신호 → 끝 호루라기. 한순간에는 소리를 하나만 낸다.
  useEffect(()=>{if(phase==='rules'&&!resume&&!quiet)explain(ruleLineSpoken);},[phase,quiet,explain,ruleLineSpoken,resume]);
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000)),knock=useRef(0);

@@ -1,7 +1,7 @@
 import type {GameResultDetails} from './gameResultDetails.js';
 import {phoneSequence,type PhonePlay} from './phonePlayCatalog.js';
 import {phoneRoles,phoneRoundCues,phoneTeamMotion} from './phonePlayProgression.js';
-import {phoneFillOptions,phoneMemoryTask} from './phoneTaskRules.js';
+import {phoneFillOptions,phoneMemoryTask,withSeatedRound} from './phoneTaskRules.js';
 import {adaptClassicPlay,classicClassCues,isClassicPlay} from './phonePlayClassicsMode.js';
 
 // Whole-class mode for the 100 no-equipment plays: one teacher screen, no student devices.
@@ -117,7 +117,7 @@ export function deviceRuleLine(play:PhonePlay,round:number,cues:readonly string[
 }
 export function classRoundView(source:PhonePlay,round:number,level:string,seated:boolean,seed=0,cueSeconds=classCueMs(source.id)/1000,taskSeconds=CLASS_DEFAULT_SECONDS):ClassRoundView{
  // 반 전체는 인원 제한이 없으므로 큰 모둠 신호도 쓴다. 쉬운 방법이면 과제 제목도 쉬운 신호에 맞춘다.
- const play=adaptClassicPlay(source,level==='쉬운 방법',Infinity);
+ const play=withSeatedRound(adaptClassicPlay(source,level==='쉬운 방법',Infinity),round);
  const easy=level==='쉬운 방법',hard=level==='추가 도전',isMemory=play.kind==='memory',r=Math.min(round,play.rounds.length-1);
  // 진화 산책의 추가 도전은 지면 한 단계 내려가므로, 신호 아래 규칙 한 줄도 그대로 맞춘다.
  const rule=play.id==='phone-play-104'&&hard?EVOLVE_HARD_RULE:classRuleLine(play,r),empty={sequence:NO_CHOICES,steps:NO_STEPS,reveal:NO_CHOICES};

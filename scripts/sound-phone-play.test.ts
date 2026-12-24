@@ -11,6 +11,7 @@ import {classCueIntervalMs,classCueMs,classRoundView,deviceMemorySignals} from '
 import {phoneRoles,phoneRoundCues,phoneTeamMotion} from '../src/domain/phonePlayProgression.js';
 import {adaptClassicPlay,fitGroupCues,isClassicPlay} from '../src/domain/phonePlayClassicsMode.js';
 import {estimateSpeechMs} from '../src/domain/phonePlayBriefs.js';
+import {withSeatedRound} from '../src/domain/phoneTaskRules.js';
 import {handWrittenCue,naturalize,phoneBriefSpeech,phoneCueMoment,phoneCueSpeech,phoneRuleSpeech,phoneSeatedSpeech,SPEECH_MAX} from '../src/domain/phonePlaySpeech.js';
 import {speechText} from '../src/application/speechAnnouncer.js';
 import {VOICE_LINES} from '../src/application/voiceLines.js';
@@ -94,7 +95,7 @@ test('규칙은 놀이 이름과 핵심 한 문장, "모두 읽기"면 세 줄�
 });
 test('앉아서 하는 말은 "앉"이 들어간 한 문장이고, 과제마다 되풀이하지 않는다',()=>{
  for(const p of PHONE_PLAYS){
-  const line=phoneSeatedSpeech(p);natural(p.id,line);assert.match(line,/앉/);assert.doesNotMatch(line,/대안/);
+  const line=phoneSeatedSpeech(withSeatedRound(p,0));natural(p.id,line);assert.match(line,/앉/);assert.doesNotMatch(line,/대안/);
   const [a,b,c]=ROUNDS.map(round=>phoneBriefSpeech(p,round,{seated:true}));
   assert.ok(a.includes(line)&&!b.includes(line)&&!c.includes(line),p.id);
   assert.doesNotMatch(b+c,/걸어|걷기|뛰|발만|둘째 줄|셋째 줄/,`${p.id}: ${b} ${c}`);
@@ -256,6 +257,16 @@ test('진짜 안내기: 세 과제가 끝나면 "멈추고 선생님을 봐요",
   assert.deepEqual(s,['성공',`말 ${VOICE_LINES.thanks}`,`다 읽음 ${VOICE_LINES.thanks}`],id);
  }
 });
+test('진짜 안내기: 효과음을 끄면 과제 1·2가 끝날 때도 말로 멈추게 하고, 그 말이 끝난 뒤 다음 과제를 안내한다',()=>{
+ for(const id of ['016','103']){
+  const {w}=klass(id,{real:true,fx:false});w.advance(170_000);const s:string[]=w.sounds(),stop=`말 ${VOICE_LINES.stop}`;
+  assert.equal(s.filter(x=>x===stop).length,2,`${id}: ${s.join(' / ')}`);
+  for(const round of [1,2]){const next=s.findIndex(x=>x.startsWith(`말 ${['','두','세'][round]} 번째!`));assert.deepEqual(s.slice(next-2,next),[stop,`다 읽음 ${VOICE_LINES.stop}`],id);}
+  assert.ok(s.includes(`다 읽음 ${VOICE_LINES.look}`),id);
+  // 호루라기가 나면 말하지 않는다.
+  const on=klass(id,{real:true}).w;on.advance(170_000);assert.ok(!on.sounds().includes(stop),id);
+ }
+});
 test('진짜 안내기: "멈추고 선생님을 봐요"를 읽는 중에 기록해도 마무리 말이 이어진다',()=>{
  const w=withPage('047');let limit=0;while(!w.sounds().includes(`말 ${VOICE_LINES.look}`)&&limit++<2000)w.advance(100);
  const n=w.log.length;w.click('모두 함께 했어요');w.advance(6000);assert.deepEqual(w.sounds().slice(n),['성공',`말 ${VOICE_LINES.thanks}`,`다 읽음 ${VOICE_LINES.thanks}`]);
@@ -368,6 +379,14 @@ test('듣고 바로 알아들을 수 있게 고친 말',()=>{
  assert.match(phoneSeatedSpeech(byId('045')),/친구와 닿지 않게/);assert.match(phoneSeatedSpeech(byId('103')),/^앉아서 해요\. 술래가/);
  assert.equal(cue('016','오른발 끝으로 앞 → 옆'),'오른발 끝으로 앞에서 옆으로 이어 그려요.');
  assert.doesNotMatch(briefs(byId('015'),false).join(' '),/[른왼]발 살짝/);assert.doesNotMatch(briefs(byId('053'),false).join(' '),/(로|서) 세요/);
+});
+test('네 번째 박자 채우기를 앉아서 할 때도 첫 과제는 네 번째에 멈추고, 다음 과제부터 새 손 모양을 한다',()=>{
+ const p=byId('033');
+ for(const round of ROUNDS){
+  const v=classRoundView(p,round,'기본 방법',true),q=withSeatedRound(p,round),said=phoneCueSpeech(q,v.cues[0]);natural('033',said);
+  if(round===0){assert.match(v.cues[0],/네 번째는 멈춰요\.$/);assert.match(said,/네 번째는 멈춰요\.$/);assert.ok(phoneBriefSpeech(p,0,{seated:true}).endsWith(said));}
+  else{assert.match(v.cues[0],/새 손 모양/);assert.match(said,/새 손 모양/);}
+ }
 });
 test('네 번째 박자 채우기: 첫 과제는 화면·안내·신호가 모두 "멈춰요"라고 한다',()=>{
  const p=byId('033');
