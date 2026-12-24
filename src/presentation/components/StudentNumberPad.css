@@ -11,9 +11,10 @@
 .snp{scroll-margin-block:12px}
 .snp-notice{margin:-4px 0 0;padding:10px 12px;border-radius:var(--ui-radius-2,14px);background:var(--ui-paper,var(--forest-paper,#fffefa));border:2px solid var(--ui-danger,var(--forest-danger,#9e3833));color:var(--ui-danger,var(--forest-danger,#9e3833));font-size:1rem;font-weight:800;line-height:1.45;text-align:center}
 .snp-notice:focus{outline:none}
+/* 이미 있는 번호: 표시는 남기되 누를 수 있다(선생님이 풀어 주면 다시 누른다). */
+.snp .snp-num[data-taken]{background:var(--ui-tint,var(--forest-tint,#e9efe3));border-style:dashed;color:var(--ui-muted,var(--forest-muted,#5d675f))}
 .snp .snp-num[aria-pressed="true"]{background:var(--ui-action,var(--forest-action,#566d4d))!important;border-color:var(--ui-action,var(--forest-action,#566d4d))!important;color:var(--ui-on-action,var(--forest-on,#ffffff))!important;box-shadow:0 0 0 3px var(--ui-tint,var(--forest-tint,#e9efe3))}
 .snp .snp-num:active{background:var(--ui-tint,var(--forest-tint,#e9efe3));border-color:var(--ui-action,var(--forest-action,#566d4d))}
-.snp .snp-num:disabled{opacity:.55;cursor:not-allowed;background:var(--ui-tint,var(--forest-tint,#e9efe3));border-style:dashed}
 .snp-tools{display:grid;gap:8px}
 .snp .snp-more,.snp .snp-rename{min-height:48px!important;border-radius:var(--ui-radius-pill,999px)!important;border:2px dashed var(--ui-muted,var(--forest-muted,#5d675f));background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
 .snp label{display:grid;gap:6px;font-weight:800;text-align:left}

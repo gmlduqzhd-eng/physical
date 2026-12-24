@@ -123,3 +123,4 @@ html[data-text-scale="xlarge"] main .classroom-presentation.is-presenting{zoom:.
   :root body .classroom-presentation.is-presenting[data-size="lots"] .classroom-group-pin{font-size:clamp(2.6rem,4.6vw,4.4rem);letter-spacing:.02em;white-space:nowrap}
   :root body .classroom-presentation.is-presenting[data-size="lots"] .classroom-qr-card img{width:min(100%,20vh)}
 }
+.classroom-presentation-notice{margin:0 0 12px;padding:8px 14px;border-radius:var(--ui-radius-1,8px);background:var(--ui-stage,#171819);color:var(--ui-on-stage,#f2f1ec);font-size:16px;font-weight:700;text-align:center;word-break:keep-all}

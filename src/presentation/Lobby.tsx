@@ -21,7 +21,7 @@ export const Lobby = () => {
   const [studentNumber,setStudentNumber]=useState(()=>savedStudentIdentity().number);
   const [nickname,setNickname]=useState(()=>savedStudentIdentity().nickname);
   const [resumePending,setResumePending]=useState(false);
-  // 이미 다른 기기가 쓰고 있다고 확인된 번호(번호판에서 누를 수 없게 막는다). PIN이 바뀌면 다시 비운다.
+  // 이미 다른 기기가 쓰고 있다고 확인된 번호(표시만 하고 다시 누를 수 있다). PIN이 바뀌면 다시 비운다.
   const [taken,setTaken]=useState<ReadonlySet<number>>(()=>new Set());
   // 번호가 이미 있으면 번호판 바로 위에 짧게 알린다(아래쪽 오류 상자로 내려가면 막힌 번호가 화면 밖으로 밀려난다).
   const [padNotice,setPadNotice]=useState('');
