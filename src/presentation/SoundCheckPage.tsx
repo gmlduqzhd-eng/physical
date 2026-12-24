@@ -8,6 +8,9 @@ import {FxButton,ReadAllButton,VoiceGuideButton} from './components/DisplayButto
 import {TeacherVoiceRecorder} from './components/TeacherVoiceRecorder';
 import './SoundCheckPage.css';
 
+/** 징·꽹과리 녹음을 받은 곳. 공공누리 제1유형이라 출처를 화면에 꼭 적어야 한다(docs/licenses/SOUNDS.md). */
+const GUGAK_SOUNDS_URL='https://www.gugak.go.kr/digitaleum/front/monotone/list.do';
+
 /** 소리 말뜻: 소리마다 뜻이 하나다. every가 있으면 수업에서처럼 1초마다 이어서 들려준다(남은 수를 넘긴다). */
 const SOUNDS:ReadonlyArray<{id:string;label:string;use:string;play:(left:number)=>void;every?:readonly number[]}>=[
  {id:'ready',label:'준비',use:'나무 소리 똑, 똑, 똑. 시작하기 전 셋을 세요.',play:sfxCountdown,every:[3,2,1]},
@@ -18,7 +21,7 @@ const SOUNDS:ReadonlyArray<{id:string;label:string;use:string;play:(left:number)
  {id:'success',label:'성공',use:'올라가는 네 음. 해냈을 때 나요.',play:sfxSuccess},
  {id:'fail',label:'아쉬워요',use:'낮고 부드러운 두 음. 다시 해 보면 돼요.',play:sfxFail},
  {id:'result',label:'결과 발표',use:'짧은 가락과 손뼉. 결과를 볼 때 나요.',play:()=>sfxFanfare()},
- {id:'cheer',label:'축하',use:'여럿이 치는 손뼉. 다 함께 축하해요.',play:sfxCheer},
+ {id:'cheer',label:'축하',use:'꽹과리 세 번과 여럿이 치는 손뼉. 다 함께 축하해요.',play:sfxCheer},
  {id:'gather',label:'모이기',use:'징 소리. 활동이 모두 끝나 선생님 앞에 모여요.',play:sfxGather},
  {id:'golden',label:'깜짝 이벤트 · 황금 신호',use:'반짝이는 쇠 소리. 점수가 두 배예요.',play:()=>sfxSurprise('golden')},
  {id:'reverse',label:'깜짝 이벤트 · 거꾸로',use:'오르내리는 피리 소리. 거꾸로 해요.',play:()=>sfxSurprise('reverse')},
@@ -74,6 +77,11 @@ export function SoundCheckPage(){
    <p className="sound-check-note">같은 신호가 되풀이되면 처음 한 번만 읽고, 그다음부터는 손뼉 소리로 알려요. 화면을 보기 어려운 학생이 있으면 ‘신호 모두 읽기’를 켜 주세요. 여기서 바꾸면 모든 활동에 함께 적용돼요. 말 빠르기와 크기는 놀이 화면의 음성 안내 설정에서 바꿔요.</p>
   </section>
   <TeacherVoiceRecorder/>
+  <section aria-labelledby="sound-check-credit">
+   <h2 id="sound-check-credit">소리의 출처</h2>
+   <p className="sound-check-note">징과 꽹과리 소리는 국립국악원이 공공누리 제1유형(출처표시)으로 개방한 ‘국악기 디지털 음원’을 짧게 자르고 크기를 맞춰 썼어요. 원래 소리는 <a href={GUGAK_SOUNDS_URL} target="_blank" rel="noopener noreferrer">국립국악원 누리집(www.gugak.go.kr, 새 창) ↗</a>에서 무료로 받을 수 있어요.</p>
+   <p className="sound-check-note">다른 악기 소리와 손뼉, 호루라기 소리는 누구나 쓸 수 있게 공개된 녹음 모음(VCSL, CC0)으로 만들었어요. 바람·비·천둥·물방울 소리는 녹음이 아니라 앱이 직접 만들어 내요.</p>
+  </section>
   <p className="sound-check-links"><Link to="/guide">← 1분 안내로</Link> · <Link to="/hub">활동 고르기</Link></p>
  </main>;
 }

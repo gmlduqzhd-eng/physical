@@ -1,7 +1,8 @@
 """앱 효과음 녹음 파일(src/assets/sfx/*.mp3)을 다시 만드는 도구.
 
-재료: VCSL(Versilian Community Sample Library, CC0 1.0) https://github.com/sgossner/VCSL
-쓰는 법: python -I scripts/sound/build_clips.py <VCSL 원본 폴더> [출력 폴더]
+재료 1: VCSL(Versilian Community Sample Library, CC0 1.0) https://github.com/sgossner/VCSL
+재료 2: 국립국악원 국악기 디지털 음원의 단음 WAV(공공누리 제1유형) https://www.gugak.go.kr/digitaleum/front/monotone/list.do
+쓰는 법: python -I scripts/sound/build_clips.py <VCSL 원본 폴더> <국립국악원 WAV 폴더> [출력 폴더]
 하는 일: 앞의 조용한 부분을 잘라 내고, 길이를 맞춰 부드럽게 끝내고, 짧은 구간 크기를 고르게 맞춘 뒤 한쪽 채널 MP3로 저장한다.
 필요: ffmpeg(libmp3lame), numpy
 """
@@ -37,7 +38,6 @@ CLIPS = {
     'marimba-c6': (I + 'Marimba/Marimba_hit_Outrigger_C6_med_01.wav', 0.9, 80),
     'marimba-f3': (I + 'Marimba/Marimba_hit_Outrigger_F3_med_01.wav', 1.0, 60),
     'chime-1': (I + 'Hand Chimes/sus_E5_r01_main.wav', 1.1, 200),
-    'gather-1': (I + 'Gong 1/gong_mf.wav', 2.4, 60),
     'drum-1': (D + 'HDrumL_Hit_v3_rr1_Sum.wav', 0.7, 50),
     'drum-2': (D + 'HDrumL_Hit_v3_rr2_Sum.wav', 0.7, 50),
     'hand-1': (D + 'HDrumS_HitMuted_v3_rr1_Sum.wav', 0.35, 80),
@@ -46,20 +46,28 @@ CLIPS = {
     'shake-2': (I + 'Shaker, Small/Mid_ShakerDouble_Up_rr1.wav', 0.3, 300),
 }
 
+# 국립국악원 단음. 이름: (원본, 최대 길이 초, 저음 자르기 Hz, 끝을 줄이는 시간 초)
+# 징은 여운이 14초나 이어져, 앞 1.2초는 그대로 두고 그 뒤로 천천히 줄인다(이어지는 말이 묻히지 않게).
+GUGAK = {
+    'gather-1': ('Jing_1.wav', 3.2, 60, 2.0),
+    'kkwaenggwari-1': ('Kkwaenggwari_1_1.wav', 0.7, 200, 0.3),
+}
+
 
 def read(path, highpass):
-    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-af', f'highpass=f={highpass}',
+    # 소수로 바꾼 뒤에 거른다. 16비트 그대로 거르면 징처럼 큰 녹음은 넘친 곳이 잘려 찌그러진다.
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-af', f'aformat=sample_fmts=fltp,highpass=f={highpass}',
                           '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(out, np.float32).astype(float)
 
 
-def trim(a, seconds):
+def trim(a, seconds, fade_seconds=None):
     peak = np.abs(a).max()
     start = max(0, int(np.argmax(np.abs(a) > peak * 0.02)) - int(0.002 * SR))
     a = a[start:start + int(seconds * SR)].copy()
     loud = np.nonzero(np.abs(a) > peak * 0.004)[0]
     a = a[:loud[-1] + 1]
-    fade = min(len(a), int(max(0.03, min(0.25, seconds * 0.3)) * SR))
+    fade = min(len(a), int((fade_seconds or max(0.03, min(0.25, seconds * 0.3))) * SR))
     a[-fade:] *= np.cos(np.linspace(0, np.pi / 2, fade)) ** 2
     lead = min(len(a), int(0.001 * SR))
     a[:lead] *= np.linspace(0, 1, lead)
@@ -103,20 +111,22 @@ def applause(src):
 
 
 def main():
-    src = sys.argv[1]
-    dst = sys.argv[2] if len(sys.argv) > 2 else 'src/assets/sfx'
+    src, gugak = sys.argv[1], sys.argv[2]
+    dst = sys.argv[3] if len(sys.argv) > 3 else 'src/assets/sfx'
     os.makedirs(dst, exist_ok=True)
     total = 0
-    for name, (path, seconds, highpass) in CLIPS.items():
-        a = level(trim(read(os.path.join(src, path), highpass), seconds))
+    jobs = [(name, os.path.join(src, path), seconds, highpass, None) for name, (path, seconds, highpass) in CLIPS.items()]
+    jobs += [(name, os.path.join(gugak, path), seconds, highpass, fade) for name, (path, seconds, highpass, fade) in GUGAK.items()]
+    for name, path, seconds, highpass, fade in jobs:
+        a = level(trim(read(path, highpass), seconds, fade))
         write(a, os.path.join(dst, name + '.mp3'))
         size = os.path.getsize(os.path.join(dst, name + '.mp3'))
         total += size
-        print(f'{name:12} {len(a) / SR:5.2f}s {size:6d}B peak {np.abs(a).max():.2f}')
+        print(f'{name:14} {len(a) / SR:5.2f}s {size:6d}B peak {np.abs(a).max():.2f}')
     a = level(trim(applause(src), 1.9), target=0.14)
     write(a, os.path.join(dst, 'cheer-1.mp3'))
     size = os.path.getsize(os.path.join(dst, 'cheer-1.mp3'))
-    print(f'cheer-1      {len(a) / SR:5.2f}s {size:6d}B  합계 {total + size}B')
+    print(f'cheer-1        {len(a) / SR:5.2f}s {size:6d}B  합계 {total + size}B')
 
 
 if __name__ == '__main__':
