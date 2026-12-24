@@ -1,7 +1,12 @@
-import type { RoomGroup, GameRoom } from '../domain/types';
+import type { RoomGroup, GameRoom, MissionButton } from '../domain/types';
 import { anyoneScored, rankGroups } from '../domain/ranking';
-import { 
-  generateNeisGroupComments, 
+import {
+  DRAFT_NOTICE,
+  LEVEL_LABEL,
+  NO_RECORD_TEXT,
+  draftListText,
+  draftOrBlank,
+  generateNeisGroupComments,
   generateClassGeneralComment,
   type GradeGroupKey,
   type DomainKey,
@@ -30,100 +35,88 @@ export interface ClassReportCsvOptions {
 }
 
 export function buildClassReportCsv(groups: RoomGroup[], options?: ClassReportCsvOptions): string {
-  const gradeGroup = options?.gradeGroup || '3~4학년군';
-  const domain = options?.domain || 'all';
-  const gameRoom = options?.gameRoom || null;
-
-  // 화면에서 교사가 수정한 최종 이름, 수준, 문장이 전달된 경우 우선 사용
+  // 화면에서 선생님이 고른 수준과 고친 문장이 오면 그대로 쓴다.
   const neisList = options?.finalizedComments && options.finalizedComments.length > 0
     ? options.finalizedComments
-    : generateNeisGroupComments(groups, gameRoom, {
-        gradeGroup,
-        domain,
+    : generateNeisGroupComments(groups, options?.gameRoom || null, {
+        gradeGroup: options?.gradeGroup || '3~4학년군',
+        domain: options?.domain || 'all',
       });
 
   const headers = [
-    '순위',
-    '모둠명/학생명',
-    '최종점수',
-    '완료미션수',
-    '해체성공여부',
-    '성취수준(검토초안)',
-    '2022성취기준코드',
-    '성취기준영역',
-    'NEIS_체육_세특_평가문구(최종수정본)',
-    '글자수',
-    '바이트수'
+    '모둠',
+    '학생 이름',
+    '점수',
+    '완료 미션 수',
+    '마지막 미션',
+    '성취수준(선생님이 고름)',
+    '참고 성취기준',
+    '성취기준 내용',
+    '생활기록부 문장 초안',
+    '글자 수',
+    '바이트'
   ];
 
   const rows = neisList.map((item) => [
-    item.rankLabel,
     item.groupName,
+    item.studentName,
     item.score,
     item.missionsCount,
-    item.isDefused ? '성공' : '미완료',
-    item.level === 'high' ? '상(우수)' : item.level === 'mid' ? '중(보통)' : '하(노력요함)',
+    item.isDefused ? '마침' : '',
+    item.level ? LEVEL_LABEL[item.level] : '',
     item.standardCodes.join(', '),
     item.standardTitle,
-    item.comment,
+    draftOrBlank(item),
     item.charCount,
     item.byteCount,
   ]);
 
-  const noticeRow = [
-    '# [안내] 본 문구는 모둠 신체활동 참여 기록을 기반으로 자동 생성된 관찰 평가 참고 초안입니다. 학생별 실제 참여 태도와 역할을 바탕으로 검토·수정하여 사용하세요.'
-  ];
-
-  return '\uFEFF' + [headers, ...rows, noticeRow].map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
+  // 표에서 가장 먼저 보이는 첫 줄에 초안이라고 적는다. 등수는 문장과 함께 내보내지 않는다.
+  return '\uFEFF' + [[DRAFT_NOTICE], headers, ...rows].map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
 
 export function buildComprehensiveReportText(
   room: GameRoom,
   groups: RoomGroup[],
   gradeGroup: GradeGroupKey = '3~4학년군',
-  domain: DomainKey = 'all'
+  domain: DomainKey = 'all',
+  missions?: readonly MissionButton[] | null
 ): string {
   const ranked = rankGroups(groups);
   const scored = anyoneScored(groups);
   const now = new Date();
   const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   
-  const generalNeis = generateClassGeneralComment(room, groups, gradeGroup, domain);
-  const neisItems = generateNeisGroupComments(groups, room, { gradeGroup, domain });
+  const generalNeis = generateClassGeneralComment(room, groups, missions);
+  const neisItems = generateNeisGroupComments(groups, room, { gradeGroup, domain, missions });
 
-  let out = `==========================================================\n`;
-  out += `📋 땀방울 원정대 2022 개정 체육과 수업 리포트 & NEIS 세특\n`;
+  let out = `${DRAFT_NOTICE}\n`;
+  out += `==========================================================\n`;
+  out += `📋 땀방울 원정대 수업 리포트와 생활기록부 문장 초안\n`;
   out += `==========================================================\n`;
   out += `📅 수업 일시: ${dateStr}\n`;
   out += `🏫 수업/방 이름: ${room.name}\n`;
-  out += `🔑 핀 번호: ${room.pin_code}\n`;
-  out += `🎯 적용 교육과정: 2022 개정 초등 체육과 (${gradeGroup})\n\n`;
+  out += `🔑 핀 번호: ${room.pin_code}\n\n`;
 
   out += `[1] 🏆 명예의 전당 및 최종 순위\n`;
   out += `----------------------------------------------------------\n`;
   ranked.forEach(({ group: g, rank }) => {
     const medal = scored ? ['🥇', '🥈', '🥉'][rank - 1] ?? `${rank}위` : '👏';
-    const missions = g.completed_missions?.length || 0;
-    out += `${medal} ${g.group_name} : ${g.score.toLocaleString()}점 (미션 ${missions}회 완료, ${g.is_defused ? '해체 성공' : '도전 완료'})\n`;
+    const done = g.completed_missions?.length || 0;
+    out += `${medal} ${g.group_name} : ${g.score.toLocaleString()}점 (미션 ${done}회 완료${g.is_defused ? ', 마지막 미션까지 마침' : ''})\n`;
   });
 
-  out += `\n[2] 📝 NEIS 세부능력 및 특기사항 (학급 공통 총평)\n`;
+  out += `\n[2] 📝 ${generalNeis.title}\n`;
   out += `----------------------------------------------------------\n`;
-  generalNeis.lines.forEach(l => {
-    out += `• ${l}\n`;
-  });
+  out += generalNeis.lines.length ? generalNeis.lines.map(l => `• ${l}\n`).join('') : `[빈칸] ${NO_RECORD_TEXT}\n`;
 
-  out += `\n[3] 🌟 모둠별 NEIS 체육 세특 평가 문구 (원클릭 입력용)\n`;
+  // 이 부분만 따로 옮겨 붙여도 초안이라는 말이 따라가게 한 번 더 적는다.
+  out += `\n[3] 🌟 모둠별 생활기록부 문장 초안\n`;
   out += `----------------------------------------------------------\n`;
-  neisItems.forEach(item => {
-    out += `\n▶ [${item.rankLabel}] ${item.groupName} (점수: ${item.score.toLocaleString()}점 / 성취수준: ${item.level === 'high' ? '상' : item.level === 'mid' ? '중' : '하'})\n`;
-    out += `성취기준: ${item.standardCodes.join(', ')} (${item.standardTitle})\n`;
-    out += `문구 (${item.charCount}자 / ${item.byteCount}바이트):\n`;
-    out += `${item.comment}\n`;
-  });
+  out += `${DRAFT_NOTICE}\n\n${draftListText(neisItems)}\n`;
 
   out += `\n==========================================================\n`;
-  out += `© 땀방울 원정대 - 2022 개정 초등 체육과 교육과정 성취기준 연계\n`;
+  out += `© 땀방울 원정대\n`;
 
   return out;
 }

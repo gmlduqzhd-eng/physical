@@ -86,9 +86,9 @@ test('학생 화면의 점수 안내는 방의 점수 확인 설정을 따르고
 test('수업 보고서도 같은 등수를 쓴다: 동점은 같은 등수, 모두 0점이면 등수를 매기지 않는다',async()=>{
  const {buildComprehensiveReportText}=await import('../src/application/classReport');
  const make=(scores:number[])=>buildComprehensiveReportText({name:'방',pin_code:'1'} as never,scores.map((score,i)=>({id:String(i),group_name:`${i+1}모둠`,score,completed_missions:[]})) as never);
- const tie=make([10,30,30]);assert.match(tie,/🥇 2모둠[^\n]*\n🥇 3모둠[^\n]*\n🥉 1모둠/);assert.match(tie,/\[3위\] 1모둠/);
+ const tie=make([10,30,30]);assert.match(tie,/🥇 2모둠[^\n]*\n🥇 3모둠[^\n]*\n🥉 1모둠/);
  const zero=make([0,0]).split('[2]')[0];assert.doesNotMatch(zero,/🥇|위 /);assert.match(zero,/👏 1모둠/);
- assert.doesNotMatch(make([0,0]),/\d위\]/,'세특 부분도 등수를 매기지 않는다');assert.match(make([0,0]),/\[함께했어요\] 1모둠/);
+ for(const text of [tie,make([0,0])]){const drafts=text.split('[3]')[1];assert.match(drafts,/▶ 1모둠\n/);assert.doesNotMatch(drafts,/\d위|함께했어요|🥇|👏/,'생활기록부 문장 초안에는 등수를 적지 않는다');}
 });
 test('반이 여럿이면 먼저 묻고, 이미 다른 반에 있는 판은 찾아 표시하며, 지운 반의 활동만 다시 남길 수 있다',()=>{
  chooseClass('default');createClass('옆 반');const next=getRoster().current,one=[entry('m-ask','zigzag')];
