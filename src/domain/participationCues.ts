@@ -25,7 +25,7 @@ export function readParticipationCues(hash: string, activityId: string): Partici
   if (hash.length > MAX_PARTICIPATION_HASH_LENGTH) return null;
   try {
     const params = new URLSearchParams(hash.replace(/^#/, ''));
-    if (params.size !== 1) return null;
+    if ([...params.keys()].length !== 1) return null; // params.size는 Safari 17·Chrome 113부터 있다.
     const raw = params.get('participation');
     if (!raw) return null;
     const result = participationCuesSchema.safeParse(JSON.parse(raw));
