@@ -201,7 +201,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
   },
   {
     id: 'stretch', title: '스트레칭 타이머', emoji: '🧘‍♂️', route: '/play/stretch',
-    description: '부위별 스트레칭 안내에 따라 유연성 기르기',
+    description: '팔·옆구리·다리·발목 여덟 동작을 그림 보며 천천히 늘리고 숨쉬기로 마치기',
     domain: '운동', subCategory: '건강·생활 습관 (유연성)',
     achievementCode: '[4체01-04]',
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
@@ -212,7 +212,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
     intensity: '낮음',
     movementSkills: ['스트레칭', '유연성', '근육 이완'],
     learningKeywords: ['유연성', '준비운동', '정리운동', '건강 습관'],
-    safetyNotes: ['반동을 주지 않고 천천히 늘린다.', '통증이 느껴지면 즉시 멈춘다.'],
+    safetyNotes: ['반동을 주지 않고 천천히 늘린다.', '한 발로 서는 동작은 벽이나 책상, 짝의 어깨를 잡고 한다.', '통증이 느껴지면 즉시 멈춘다.'],
     teachingTips: ['수업 도입 준비운동이나 정리운동으로 활용한다.', '교사용 1대를 TV에 연결하면 전체 학급이 함께 할 수 있다.'],
     noDeviceAlternative: '교사가 부위별 스트레칭 동작을 시범하고 전체 학생이 따라한다.',
   },

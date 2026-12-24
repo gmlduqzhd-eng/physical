@@ -1,141 +1,191 @@
-import {stretchCompletion} from '../../../domain/fourthGameRules';
 import {useActivityPause} from '../../../application/ActivityPauseContext';
-import { useState, useEffect, useRef } from 'react';
-import { sfxPop, sfxSuccess, sfxTap } from '../../../application/soundEffects';
-import {useBgmHold} from '../../../application/useTvVoice';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {sfxPop,sfxSuccess,sfxTap,unlockAudio} from '../../../application/soundEffects';
+import {useBgmHold,useTvVoice} from '../../../application/useTvVoice';
 import {useStepFocus} from '../../../application/useStepFocus';
+import {useReportLessonActivity} from '../todayLessonActivity';
+import {TvVoiceToggle} from '../TvVoiceToggle';
+import {STRETCH_LEAD_SECONDS,STRETCH_POSES,STRETCH_SECONDS,breathStep,stretchFlipped,stretchResult,stretchRunSeconds,stretchSpeech,type StretchPoseId} from '../../../domain/stretchPoses';
 import './common/MovementQuest.css';
-import '../PlayResumeCard.css';
+import './StretchTimer.css';
 
-interface Props { groupId: string; enqueueAction: (a: any) => void; }
+interface Props {groupId:string;enqueueAction:(a:any)=>void;
+ /** 오늘 수업 결과 카드의 '한 번 더'로 다시 연 판: 방금 고른 시간·자세로 바로 시작한다. */ again?:boolean;
+ /** 수업방 학생 폰: 여러 대가 한꺼번에 읽지 않게 음성 안내를 쓰지 않는다. */ quiet?:boolean}
 
-interface StretchPose {
-  id: 'reach_sky' | 'side_stretch' | 'shoulder_roll';
-  name: string;
-  desc: string;
-  duration: number;
+/** 그림 색. 사람은 예전 세 동작과 같은 색, 늘리는 팔다리는 빨강, 초록 화살표는 움직이는 쪽, 노란 점선은 당기는 느낌이 나는 곳. */
+const C={skin:'#FDE047',face:'#713F12',body:'#38BDF8',leg:'#818CF8',far:'#6366F1',pull:'#F43F5E',go:'#34D399',feel:'#FBBF24',chair:'#B08968',wall:'#94A3B8'};
+const Limb=({d,c,w=11}:{d:string;c:string;w?:number})=><path d={d} stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none"/>;
+const Hand=({x,y}:{x:number;y:number})=><circle cx={x} cy={y} r="5.5" fill={C.skin}/>;
+/** turn: 옆을 보는 얼굴이면 눈과 입을 그쪽으로 조금 옮긴다. calm: 눈을 감은 얼굴. */
+const Head=({x,y,turn=0,calm=false}:{x:number;y:number;turn?:number;calm?:boolean})=><>
+ <circle cx={x} cy={y} r="16" fill={C.skin}/>
+ {calm?<path d={`M ${x-9} ${y-2} q 3 3 6 0 M ${x+3} ${y-2} q 3 3 6 0`} stroke={C.face} strokeWidth="2.2" strokeLinecap="round" fill="none"/>
+  :<><circle cx={x-6+turn} cy={y-2} r="2" fill={C.face}/><circle cx={x+6+turn} cy={y-2} r="2" fill={C.face}/></>}
+ <path d={`M ${x-5+turn} ${y+4} q 5 5 10 0`} stroke={C.face} strokeWidth="2.5" strokeLinecap="round" fill="none"/>
+</>;
+/** 끝에 화살촉이 달린 초록 선. to는 화살촉 끝, back은 화살촉 두 날개의 끝. */
+const Go=({d,to,back}:{d:string;to:[number,number];back:[number,number,number,number]})=><>
+ <path d={d} stroke={C.go} strokeWidth="4" strokeLinecap="round" fill="none"/>
+ <path d={`M ${back[0]} ${back[1]} L ${to[0]} ${to[1]} L ${back[2]} ${back[3]}`} stroke={C.go} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+</>;
+const Feel=({d}:{d:string})=><path d={d} stroke={C.feel} strokeWidth="4" strokeLinecap="round" strokeDasharray="2 7" fill="none"/>;
+const Floor=()=><path d="M 22 152 H 138" stroke={C.wall} strokeWidth="3" strokeLinecap="round"/>;
+const Wall=()=><rect x="131" y="24" width="9" height="128" rx="3" fill={C.wall}/>;
+const LegsFront=()=><><Limb d="M 80 105 L 62 146" c={C.leg} w={12}/><Limb d="M 80 105 L 98 146" c={C.leg} w={12}/></>;
+const Torso=()=><Limb d="M 80 58 V 105" c={C.body} w={14}/>;
+/** 앞에서 본 의자에 앉은 아랫몸. */
+const SitFront=()=><><rect x="52" y="60" width="56" height="52" rx="9" fill="none" stroke={C.chair} strokeWidth="5"/><Limb d="M 48 112 H 112 M 52 114 V 150 M 108 114 V 150" c={C.chair} w={6}/>
+ <Limb d="M 74 104 L 66 118 V 146" c={C.leg} w={12}/><Limb d="M 86 104 L 94 118 V 146" c={C.leg} w={12}/></>;
+/** 옆에서 본 의자. */
+const ChairSide=()=><Limb d="M 42 54 V 150 M 42 110 H 86 V 150" c={C.chair} w={6}/>;
+const ArmsUp=()=><><Limb d="M 78 66 L 44 24" c={C.pull} w={10}/><Limb d="M 82 66 L 116 24" c={C.pull} w={10}/><Hand x={43} y={21}/><Hand x={117} y={21}/>
+ <Go d="M 30 34 V 14" to={[30,12]} back={[24,20,36,20]}/><Go d="M 130 34 V 14" to={[130,12]} back={[124,20,136,20]}/></>;
+/** 어깨 돌리기는 좌우가 같은 그림이라, 반대 방향일 때 화살표가 도는 쪽만 바꾼다. */
+const ArmsShoulder=({back}:{back:boolean})=><><Limb d="M 80 64 L 47 74 L 66 58" c={C.pull} w={10}/><Limb d="M 80 64 L 113 74 L 94 58" c={C.pull} w={10}/><Hand x={66} y={58}/><Hand x={94} y={58}/>
+ {back?<><Go d="M 36 60 A 15 15 0 1 0 40 84" to={[38,58]} back={[27,55,32,68]}/><Go d="M 124 60 A 15 15 0 1 1 120 84" to={[122,58]} back={[133,55,128,68]}/></>
+  :<><Go d="M 36 60 A 15 15 0 1 0 40 84" to={[42,83]} back={[34,76,33,90]}/><Go d="M 124 60 A 15 15 0 1 1 120 84" to={[118,83]} back={[126,76,127,90]}/></>}</>;
+const ArmsBelly=()=><><Limb d="M 80 64 L 54 80 L 72 92" c={C.body} w={10}/><Limb d="M 80 64 L 106 80 L 88 92" c={C.body} w={10}/><Hand x={73} y={92}/><Hand x={87} y={92}/>
+ <circle cx="80" cy="90" r="23" fill="none" stroke={C.feel} strokeWidth="4" strokeLinecap="round" strokeDasharray="2 8"/>
+ <Go d="M 106 40 q 8 -7 16 0 t 16 0" to={[140,38]} back={[133,31,132,44]}/></>;
+
+type Draw=(back:boolean)=>ReactNode;
+/** 동작마다 서서 하는 그림과 앉아서 하는 그림. 오른쪽을 보고 그리고, 반대쪽은 좌우를 뒤집어 보여 준다. */
+const DRAW:Record<StretchPoseId,{stand:Draw;seat:Draw}>={
+ reach_sky:{
+  stand:()=><><Floor/><LegsFront/><Torso/><ArmsUp/><Head x={80} y={40}/></>,
+  seat:()=><><Floor/><SitFront/><Torso/><ArmsUp/><Head x={80} y={40}/></>},
+ side_stretch:{
+  stand:()=><><Floor/><Limb d="M 74 105 L 56 146" c={C.leg} w={12}/><Limb d="M 74 105 L 94 146" c={C.leg} w={12}/><Limb d="M 90 62 Q 86 84 74 105" c={C.body} w={14}/><Limb d="M 90 68 L 110 82 L 86 98" c={C.body} w={9}/><Hand x={85} y={99}/>
+   <Head x={98} y={44}/><Limb d="M 88 64 C 58 46, 78 10, 122 22" c={C.pull}/><Hand x={124} y={23}/><Feel d="M 68 58 Q 72 78 58 98"/><Go d="M 112 8 Q 132 8 144 24" to={[146,28]} back={[136,24,149,17]}/></>,
+  seat:()=><><Floor/><SitFront/><Limb d="M 92 64 Q 90 86 80 104" c={C.body} w={14}/><Limb d="M 92 70 L 116 88 L 111 108" c={C.body} w={9}/><Hand x={111} y={109}/>
+   <Head x={100} y={46}/><Limb d="M 90 66 C 60 48, 80 12, 124 24" c={C.pull}/><Hand x={126} y={25}/><Feel d="M 68 60 Q 74 78 64 96"/><Go d="M 114 9 Q 134 9 146 25" to={[148,29]} back={[138,25,151,18]}/></>},
+ shoulder_roll:{
+  stand:back=><><Floor/><LegsFront/><Torso/><Head x={80} y={38}/><ArmsShoulder back={back}/></>,
+  seat:back=><><Floor/><SitFront/><Torso/><Head x={80} y={38}/><ArmsShoulder back={back}/></>},
+ calf:{
+  stand:()=><><Floor/><Wall/><Limb d="M 72 98 L 98 116 L 94 144 H 108" c={C.far}/><Limb d="M 72 98 L 32 144 H 46" c={C.pull} w={12}/><Limb d="M 72 98 L 92 62" c={C.body} w={14}/><Limb d="M 92 66 L 126 74" c={C.body} w={10}/><Limb d="M 92 64 L 126 58" c={C.body} w={10}/><Hand x={127} y={57}/><Hand x={127} y={75}/>
+   <Head x={100} y={40} turn={4}/><Feel d="M 46 110 L 26 134"/><Go d="M 16 120 V 144" to={[16,147]} back={[9,139,23,139]}/></>,
+  seat:()=><><Floor/><ChairSide/><Limb d="M 60 102 L 90 106 L 92 144 H 106" c={C.far}/><Limb d="M 60 102 L 94 110 L 128 142 L 138 124" c={C.pull} w={12}/><Limb d="M 60 102 V 62" c={C.body} w={14}/><Limb d="M 60 68 L 50 88 L 54 106" c={C.body} w={9}/><Hand x={54} y={107}/>
+   <Head x={63} y={40} turn={4}/><Feel d="M 92 124 L 112 144"/><Go d="M 146 112 Q 138 98 124 100" to={[121,101]} back={[129,93,130,107]}/></>},
+ thigh:{
+  stand:()=><><Floor/><Wall/><Limb d="M 74 98 L 78 144 H 92" c={C.far}/><Limb d="M 74 98 L 74 128 L 40 116 L 34 102" c={C.pull}/><Limb d="M 74 98 V 60" c={C.body} w={14}/><Limb d="M 76 66 L 126 66" c={C.body} w={10}/><Hand x={127} y={66}/><Limb d="M 72 66 L 48 82 L 37 100" c={C.body} w={9}/><Hand x={36} y={102}/>
+   <Head x={77} y={38} turn={4}/><Feel d="M 90 98 V 124"/><Go d="M 22 122 L 22 100" to={[22,97]} back={[15,105,29,105]}/></>,
+  seat:()=><><Floor/><ChairSide/><Limb d="M 60 102 L 96 104 L 106 144 H 120" c={C.far}/><Limb d="M 60 102 L 92 114 L 60 138 L 68 146" c={C.pull}/><Limb d="M 60 102 V 62" c={C.body} w={14}/><Limb d="M 60 68 L 50 88 L 54 106" c={C.body} w={9}/><Hand x={54} y={107}/>
+   <Head x={63} y={40} turn={4}/><Feel d="M 72 92 L 98 98"/><Go d="M 94 134 L 76 134" to={[73,134]} back={[81,127,81,141]}/></>},
+ hamstring:{
+  stand:()=><><Floor/><Limb d="M 54 94 L 68 118 L 50 144 H 64" c={C.far}/><Limb d="M 54 94 L 118 144 L 127 128" c={C.pull} w={12}/><Limb d="M 54 94 L 88 66" c={C.body} w={14}/><Limb d="M 86 70 L 82 94 L 68 112" c={C.body} w={9}/><Hand x={68} y={113}/>
+   <Head x={102} y={52} turn={4}/><Feel d="M 82 128 L 102 143"/><Go d="M 92 26 Q 116 24 128 42" to={[130,46]} back={[120,41,134,35]}/></>,
+  seat:()=><><Floor/><ChairSide/><Limb d="M 58 102 L 90 106 L 90 144 H 104" c={C.far}/><Limb d="M 58 102 L 96 112 L 130 142 L 139 126" c={C.pull} w={12}/><Limb d="M 58 102 L 80 68" c={C.body} w={14}/><Limb d="M 80 72 L 96 86 L 90 102" c={C.body} w={9}/><Hand x={90} y={103}/>
+   <Head x={92} y={50} turn={4}/><Feel d="M 66 122 L 84 128"/><Go d="M 84 24 Q 108 22 120 40" to={[122,44]} back={[112,39,126,33]}/></>},
+ ankle:{
+  stand:()=><><Floor/><Wall/><Limb d="M 86 104 L 94 144 H 108" c={C.leg} w={12}/><Limb d="M 86 104 L 62 118 L 50 130 L 45 146" c={C.pull}/><Limb d="M 86 62 V 104" c={C.body} w={14}/><Limb d="M 86 68 L 126 68" c={C.body} w={10}/><Hand x={127} y={68}/><Limb d="M 86 68 L 62 82 L 78 98" c={C.body} w={9}/><Hand x={79} y={99}/>
+   <Head x={86} y={42}/><Go d="M 58 144 A 20 14 0 1 1 68 126" to={[69,131]} back={[59,129,73,120]}/></>,
+  seat:()=><><Floor/><ChairSide/><Limb d="M 60 102 L 90 106 L 88 144 H 102" c={C.far}/><Limb d="M 60 102 L 96 102 L 116 122 L 130 116" c={C.pull}/><Limb d="M 60 102 V 62" c={C.body} w={14}/><Limb d="M 60 68 L 50 88 L 54 106" c={C.body} w={9}/><Hand x={54} y={107}/>
+   <Head x={63} y={40} turn={4}/><Go d="M 112 138 A 19 19 0 1 1 134 134" to={[131,138]} back={[134,126,142,137]}/></>},
+ breath:{
+  stand:()=><><Floor/><LegsFront/><Torso/><Head x={80} y={38} calm/><ArmsBelly/></>,
+  seat:()=><><Floor/><SitFront/><Torso/><Head x={80} y={38} calm/><ArmsBelly/></>},
+};
+/** flipped: 반대쪽을 할 때 그림도 좌우를 뒤집는다. */
+function PoseIllustration({id,name,seated,flipped=false,className=''}:{id:StretchPoseId;name:string;seated:boolean;flipped?:boolean;className?:string}){
+ return <svg viewBox="0 0 160 160" className={`stretch-figure ${className}`} role="img" aria-label={`${name} · ${seated?'앉아서':'서서'} 하는 그림${flipped?' · 반대쪽':''}`} data-pose={id} data-seated={seated||undefined} data-flipped={flipped||undefined}>
+  <circle cx="80" cy="82" r="72" className="stretch-figure-bg"/>
+  <g transform={flipped&&id!=='shoulder_roll'?'translate(160 0) scale(-1 1)':undefined}>{DRAW[id][seated?'seat':'stand'](flipped)}</g>
+ </svg>;
 }
 
-const POSES: StretchPose[] = [
-  { id: 'reach_sky', name: '기지개 켜기', desc: '두 팔을 하늘 높이 쭉 뻗어 온몸을 펴세요!', duration: 7 },
-  { id: 'side_stretch', name: '옆구리 늘리기', desc: '한 손을 머리 위로 넘겨 상체를 옆으로 길게 늘리세요!', duration: 7 },
-  { id: 'shoulder_roll', name: '어깨 돌리기', desc: '양손을 어깨에 올리고 팔꿈치로 원을 그리며 돌리세요!', duration: 7 },
-];
+/** '한 번 더'가 이어받을, 이 화면에서 마지막으로 고른 시간과 자세. */
+let chosen:{seconds:number;seated:boolean}={seconds:STRETCH_SECONDS[0],seated:false};
 
-const PoseIllustration = ({ poseId,seated=false }: { poseId: StretchPose['id'];seated?:boolean }) => {
-  if(seated)return <svg viewBox="0 0 160 170" className="w-44 h-44 mx-auto" role="img" aria-label="앉은 작은 팔 동작 시범"><path d="M45 100H110V150M45 65V150" fill="none" stroke="#879477" strokeWidth="6"/><circle cx="80" cy="35" r="15" fill="#eac780"/><path d="M80 50V100H105V148" fill="none" stroke="#526c53" strokeWidth="10" strokeLinecap="round"/><path d={poseId==='reach_sky'?'M80 60L50 30M80 60L110 30':poseId==='side_stretch'?'M80 60L105 45L112 65M80 65L52 78':'M80 60L52 66L65 53M80 60L108 66L95 53'} fill="none" stroke="#526c53" strokeWidth="8" strokeLinecap="round"/><text x="80" y="166" textAnchor="middle" fontSize="10">편한 범위의 예시 · 모양을 똑같이 만들 필요 없어요</text></svg>;
-  if (poseId === 'reach_sky') {
-    // 기지개 켜기: 두 팔을 Y자로 하늘을 향해 높이 뻗고 몸통을 곧게 편 자세
-    return (
-      <div className="relative flex items-center justify-center">
-        <svg viewBox="0 0 160 160" className="w-44 h-44 drop-shadow-2xl">
-          {/* 부드러운 배경 원광 */}
-          <circle cx="80" cy="80" r="70" fill="#0D9488" fillOpacity="0.25" />
-          {/* 머리 */}
-          <circle cx="80" cy="38" r="16" fill="#FDE047" />
-          {/* 미소 */}
-          <path d="M 75 42 Q 80 47 85 42" stroke="#713F12" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          {/* 눈 */}
-          <circle cx="74" cy="36" r="2" fill="#713F12" />
-          <circle cx="86" cy="36" r="2" fill="#713F12" />
-          {/* 몸통 */}
-          <line x1="80" y1="54" x2="80" y2="105" stroke="#38BDF8" strokeWidth="14" strokeLinecap="round" />
-          {/* 왼팔 (위로 쭉 뻗음) */}
-          <path d="M 80 62 L 44 20" stroke="#38BDF8" strokeWidth="10" strokeLinecap="round" />
-          <circle cx="43" cy="18" r="6" fill="#FDE047" />
-          {/* 오른팔 (위로 쭉 뻗음) */}
-          <path d="M 80 62 L 116 20" stroke="#38BDF8" strokeWidth="10" strokeLinecap="round" />
-          <circle cx="117" cy="18" r="6" fill="#FDE047" />
-          {/* 양다리 */}
-          <line x1="80" y1="105" x2="62" y2="148" stroke="#818CF8" strokeWidth="12" strokeLinecap="round" />
-          <line x1="80" y1="105" x2="98" y2="148" stroke="#818CF8" strokeWidth="12" strokeLinecap="round" />
-          {/* 하늘 방향 신장 가이드 화살표 */}
-          <path d="M 80 18 L 80 4" stroke="#34D399" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M 74 10 L 80 4 L 86 10" stroke="#34D399" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-        </svg>
-      </div>
-    );
-  }
-
-  if (poseId === 'side_stretch') {
-    // 옆구리 늘리기: 한 손은 허리에 올리고 다른 팔은 머리 위로 아치형으로 넘겨 옆구리를 늘린 정확한 자세
-    return (
-      <div className="relative flex items-center justify-center">
-        <svg viewBox="0 0 160 160" className="w-44 h-44 drop-shadow-2xl">
-          {/* 부드러운 배경 원광 */}
-          <circle cx="80" cy="80" r="70" fill="#0EA5E9" fillOpacity="0.25" />
-          {/* 머리 (상체 기울기에 맞춤) */}
-          <circle cx="94" cy="42" r="16" fill="#FDE047" />
-          <path d="M 89 45 Q 94 50 99 45" stroke="#713F12" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          <circle cx="88" cy="40" r="2" fill="#713F12" />
-          <circle cx="99" cy="40" r="2" fill="#713F12" />
-          {/* 상체 (옆으로 휜 아치형) */}
-          <path d="M 90 58 Q 84 82 76 105" stroke="#38BDF8" strokeWidth="14" strokeLinecap="round" fill="none" />
-          {/* 왼팔 (손을 허리에 올림) */}
-          <path d="M 88 66 L 66 78 L 72 92" stroke="#38BDF8" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <circle cx="73" cy="93" r="5" fill="#FDE047" />
-          {/* 오른팔 (머리 위로 포물선 아치를 그리며 시원하게 옆구리를 늘림) */}
-          <path d="M 94 62 C 122 36, 92 8, 52 18" stroke="#F43F5E" strokeWidth="11" strokeLinecap="round" fill="none" />
-          <circle cx="50" cy="19" r="6" fill="#FDE047" />
-          {/* 양다리 (안정적인 지지) */}
-          <line x1="76" y1="105" x2="56" y2="148" stroke="#818CF8" strokeWidth="12" strokeLinecap="round" />
-          <line x1="76" y1="105" x2="98" y2="148" stroke="#818CF8" strokeWidth="12" strokeLinecap="round" />
-          {/* 옆구리 스트레치 효과선 */}
-          <path d="M 52 64 Q 62 82 60 98" stroke="#FBBF24" strokeWidth="3" strokeDasharray="4 3" fill="none" />
-          <text x="32" y="84" fill="#FBBF24" fontSize="10" fontWeight="900">옆구리 쭉~</text>
-        </svg>
-      </div>
-    );
-  }
-
-  // 어깨 돌리기: 양손을 어깨에 올리고 팔꿈치를 둥글게 회전하는 모션 + 회전 화살표
-  return (
-    <div className="relative flex items-center justify-center">
-      <svg viewBox="0 0 160 160" className="w-44 h-44 drop-shadow-2xl">
-        {/* 부드러운 배경 원광 */}
-        <circle cx="80" cy="80" r="70" fill="#6366F1" fillOpacity="0.25" />
-        {/* 머리 */}
-        <circle cx="80" cy="38" r="16" fill="#FDE047" />
-        <path d="M 75 42 Q 80 47 85 42" stroke="#713F12" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        <circle cx="74" cy="36" r="2" fill="#713F12" />
-        <circle cx="86" cy="36" r="2" fill="#713F12" />
-        {/* 몸통 */}
-        <line x1="80" y1="54" x2="80" y2="105" stroke="#38BDF8" strokeWidth="14" strokeLinecap="round" />
-        {/* 왼팔 (손을 어깨에 올린 팔꿈치 자세) */}
-        <path d="M 80 62 L 48 64 L 68 58" stroke="#38BDF8" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <circle cx="68" cy="58" r="5" fill="#FDE047" />
-        {/* 오른팔 (손을 어깨에 올린 팔꿈치 자세) */}
-        <path d="M 80 62 L 112 64 L 92 58" stroke="#38BDF8" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <circle cx="92" cy="58" r="5" fill="#FDE047" />
-        {/* 양다리 */}
-        <line x1="80" y1="105" x2="62" y2="148" stroke="#818CF8" strokeWidth="12" strokeLinecap="round" />
-        <line x1="80" y1="105" x2="98" y2="148" stroke="#818CF8" strokeWidth="12" strokeLinecap="round" />
-        {/* 어깨 회전 궤적 화살표 좌/우 */}
-        <path d="M 38 64 A 14 14 0 1 1 48 78" stroke="#34D399" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-        <path d="M 48 81 L 53 74 L 43 75" fill="#34D399" />
-        <path d="M 122 64 A 14 14 0 1 0 112 78" stroke="#34D399" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-        <path d="M 112 81 L 107 74 L 117 75" fill="#34D399" />
-      </svg>
+/**
+ * 스트레칭 타이머: 한 번 시작하면 여덟 동작이 저절로 이어진다(다음 동작 그림 3초 → 안내 시간 → 다음).
+ * 양쪽을 하는 동작은 반이 지나면 그림을 뒤집어 반대쪽을 알려 주고, 했는지는 끝에 한 번만 묻는다.
+ */
+export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props)=>{
+ const classroomPaused=useActivityPause();
+ const [seated,setSeated]=useState(again&&chosen.seated),[seconds,setSeconds]=useState(again?chosen.seconds:STRETCH_SECONDS[0]);
+ const [phase,setPhase]=useState<'ready'|'lead'|'active'|'confirm'|'done'>(again?'lead':'ready'),[index,setIndex]=useState(0),[left,setLeft]=useState(STRETCH_LEAD_SECONDS),[paused,setPaused]=useState(false);
+ // 끝까지 안내한 동작만 true. 건너뛴 동작은 한 것으로 세지 않는다.
+ const [held,setHeld]=useState<boolean[]>([]);
+ const sent=useRef(false),titleRef=useRef<HTMLHeadingElement>(null);
+ const pose=STRETCH_POSES[index],running=phase==='lead'||phase==='active',last=index===STRETCH_POSES.length-1;
+ const flipped=phase==='active'&&stretchFlipped(pose,left,seconds),how=seated?pose.seat:pose.stand;
+ const stopped=paused&&running,doneCount=held.filter(Boolean).length;
+ // 동작은 저절로 넘어가므로 초점은 시작할 때와 끝에 물을 때만 옮긴다(쉬기 단추에 둔 초점을 동작마다 빼앗지 않게).
+ useStepFocus(titleRef,running?'run':phase);
+ useBgmHold(stopped);
+ const voice=useTvVoice({paused:stopped});
+ /** 읽었으면 true. 음성 안내를 껐거나 못 하는 기기, 학생 폰에서는 false. */
+ const say=(text:string)=>!quiet&&voice.say(text,{tone:'calm',long:true,priority:true});
+ // 낭독기에는 동작과 쪽이 바뀔 때 한 번만 알린다. 음성 안내가 읽어 주면 겹쳐 알리지 않는다.
+ const voiceOn=!quiet&&voice.prefs.on&&(voice.status==='ok'||voice.status==='unknown');
+ const announce=!running?'':stopped?'멈췄어요.':voiceOn?'':flipped?pose.half:`${pose.name}. ${how}`;
+ // '오늘 수업' 막대가 하는 중인지 알 수 있게 알린다. 확인 창이 떠 있는 동안에는 시간을 멈춘다.
+ const pausedRef=useRef(paused);pausedRef.current=paused;
+ useReportLessonActivity(running||phase==='confirm'?{gameId:'stretch',phase:running?'playing':'result',
+  hold:()=>{if(pausedRef.current)return false;setPaused(true);return true;},release:()=>setPaused(false)}:null);
+ useEffect(()=>{const hide=()=>{if(document.hidden)setPaused(true);};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
+ useEffect(()=>{if(!running||paused||classroomPaused)return;const timer=setInterval(()=>{if(!document.hidden)setLeft(t=>Math.max(0,t-1));},1000);return()=>clearInterval(timer);},[phase,index,running,paused,classroomPaused]);
+ const nextPose=(done:boolean)=>{
+  setHeld(list=>[...list,done]);
+  if(last){setPhase('confirm');voice.stop();sfxPop();return;}
+  setIndex(index+1);setLeft(STRETCH_LEAD_SECONDS);setPhase('lead');
+ };
+ useEffect(()=>{
+  if(left>0||!running)return;
+  if(phase==='lead'){setLeft(seconds);setPhase('active');}else nextPose(true);
+ },[phase,left]); // eslint-disable-line react-hooks/exhaustive-deps -- 남은 시간이 0이 된 순간에만 넘어간다
+ // 스트레칭은 차분하게: 호루라기나 점수 소리를 쓰지 않는다. 다음 동작과 반대쪽은 차분한 말로, 읽지 못하면 부드러운 소리 하나로 알린다.
+ useEffect(()=>{if(phase==='lead'&&!say(stretchSpeech(index,seated,seconds))&&index>0)sfxPop();},[phase,index]); // eslint-disable-line react-hooks/exhaustive-deps -- 동작이 바뀔 때 한 번만
+ useEffect(()=>{if(flipped&&!say(pose.half??''))sfxPop();},[flipped]); // eslint-disable-line react-hooks/exhaustive-deps -- 반대쪽으로 바뀔 때 한 번만
+ const start=()=>{unlockAudio();sfxTap();chosen={seconds,seated};setHeld([]);setIndex(0);setLeft(STRETCH_LEAD_SECONDS);setPaused(false);setPhase('lead');};
+ const resume=()=>{unlockAudio();setPaused(false);};
+ const pause=()=>{voice.stop();setPaused(true);};
+ const finish=(joined:boolean)=>{
+  if(sent.current)return;sent.current=true;
+  const result=stretchResult(held,{joined,seconds,seated});
+  setPhase('done');
+  if(result.amount)sfxSuccess();else sfxPop();
+  enqueueAction({id:crypto.randomUUID(),type:'INCREMENT_SCORE',payload:{id:groupId,...result},timestamp:Date.now()});
+ };
+ const minutes=(sec:number)=>Math.max(1,Math.round(stretchRunSeconds(sec)/60));
+ return <section className="movement-quest stretch" aria-label="스트레칭 타이머" data-stretch={phase} data-stretch-index={index}>
+  <p className="sr-only" role="status">{announce}</p>
+  {phase==='ready'&&<>
+   <header className="stretch-head"><div><h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭 타이머</h1><p>{STRETCH_POSES.length}가지 동작이 저절로 이어져요. 약 {minutes(seconds)}분이에요.</p></div>{!quiet&&<TvVoiceToggle voice={voice}/>}</header>
+   <button type="button" className="mq-primary stretch-start" onClick={start}>▶ 스트레칭 시작</button>
+   <p className="stretch-safe">🌿 반동을 주지 않고 천천히 해요. 편한 만큼만 하고, 아프면 바로 멈춰요.</p>
+   <div className="stretch-options">
+    <fieldset><legend>자세</legend>{([[false,'서서'],[true,'앉아서']] as const).map(([v,label])=><button key={label} type="button" aria-pressed={seated===v} onClick={()=>setSeated(v)}>{label}</button>)}</fieldset>
+    <fieldset><legend>한 동작</legend>{STRETCH_SECONDS.map(n=><button key={n} type="button" aria-pressed={seconds===n} onClick={()=>setSeconds(n)}>{n}초</button>)}</fieldset>
+   </div>
+   <ol className="stretch-preview" aria-label="오늘 할 동작">{STRETCH_POSES.map((p,i)=><li key={p.id}><PoseIllustration id={p.id} name={p.name} seated={seated}/><b>{i+1}. {p.name}</b></li>)}</ol>
+   <p className="stretch-legend">빨간 팔다리를 늘려요. 초록 화살표는 움직이는 쪽, 노란 점선은 당기는 느낌이 나는 곳이에요.</p>
+  </>}
+  {running&&<div className="stretch-stage" data-stopped={stopped||undefined}>
+   <PoseIllustration id={pose.id} name={pose.name} seated={seated} flipped={flipped} className="stretch-figure-big"/>
+   <div className="stretch-now">
+    <p className="stretch-count">{index+1} / {STRETCH_POSES.length}{phase==='lead'&&<b> · {index===0?'곧 시작해요':last?'마지막 동작':'다음 동작'}</b>}</p>
+    <h1 ref={titleRef} tabIndex={-1} data-play-title>{pose.name}</h1>
+    <p className="stretch-how">{how}</p>
+    <p className="stretch-side">{stopped?'멈췄어요. 준비되면 이어서 해요.':phase==='lead'?(pose.half?'그림을 보고 따라 할 준비를 해요.':'그림을 보고 준비해요.'):flipped?`🔄 ${pose.half}`:pose.id==='breath'?`🌬 ${breathStep(left,seconds)}`:pose.half?(pose.id==='shoulder_roll'?'한 방향으로 돌려요. 곧 방향을 바꿔요.':'한쪽 먼저 해요. 곧 반대쪽도 해요.'):'천천히 숨 쉬며 그대로 있어요.'}</p>
+    <strong className="stretch-left" role="timer" aria-live="off">{phase==='lead'?left:`${left}초`}</strong>
+    <div className="stretch-actions">
+     {paused?<button type="button" className="mq-primary" onClick={resume}>▶ 이어서 하기</button>:<button type="button" className="mq-primary" onClick={pause}>⏸ 잠깐 쉬기</button>}
+     <button type="button" className="mq-secondary" onClick={()=>{voice.stop();nextPose(false);}}>{last?'이 동작 건너뛰고 마치기':'이 동작 건너뛰기'}</button>
+     {paused&&!last&&<button type="button" className="mq-secondary" onClick={()=>{setHeld(list=>[...list,...Array.from({length:STRETCH_POSES.length-list.length},()=>false)]);setPaused(false);setPhase('confirm');}}>여기까지 하고 마치기</button>}
     </div>
-  );
-};
-
-export const StretchTimer = ({ groupId, enqueueAction }: Props) => {
-  const classroomPaused=useActivityPause();
-  const [seated,setSeated]=useState(false);
-  const [poseIdx,setPoseIdx]=useState(0),[duration,setDuration]=useState(7),[timeLeft,setTimeLeft]=useState(7);
-  const [phase,setPhase]=useState<'ready'|'active'|'confirm'>('ready'),[paused,setPaused]=useState(false),[confirmed,setConfirmed]=useState(false);
-  const [records,setRecords]=useState<{performed:boolean;duration:number;seated:boolean}[]>([]);const finishedRef=useRef(false),titleRef=useRef<HTMLHeadingElement>(null);const current=POSES[poseIdx];
-  useStepFocus(titleRef,`${phase}|${poseIdx}`);
-  useBgmHold(paused&&phase==='active');
-  useEffect(()=>{const hide=()=>{if(document.hidden)setPaused(true);};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
-  useEffect(()=>{if(phase!=='active'||paused||classroomPaused)return;const timer=setInterval(()=>{if(!document.hidden)setTimeLeft(t=>Math.max(0,t-1));},1000);return()=>clearInterval(timer);},[phase,paused,classroomPaused]);
-  // 스트레칭은 차분하게: 안내 시간이 끝나면 호루라기나 점수 소리 대신 부드러운 소리 하나만 낸다.
-  useEffect(()=>{if(phase==='active'&&timeLeft===0){setPhase('confirm');sfxPop();}},[phase,timeLeft]);
-  const next=(performed:boolean)=>{if(finishedRef.current)return;const values=[...records,{performed,duration,seated}];if(poseIdx<POSES.length-1){setRecords(values);setPoseIdx(n=>n+1);setConfirmed(false);setPhase('ready');return;}finishedRef.current=true;if(values.some(v=>v.performed))sfxSuccess();else sfxPop();enqueueAction({id:crypto.randomUUID(),type:'INCREMENT_SCORE',payload:{id:groupId,amount:values.some(v=>v.performed)?100:0,details:{completion:stretchCompletion(values.map(v=>v.performed)),participation:values.some(v=>v.performed)?'performed':'rested',criteria:POSES.map(p=>p.name),metrics:{'수행 확인':values.map((v,i)=>POSES[i].name+': '+(v.performed?'직접 참여 확인':'쉬거나 건너뜀')+(v.seated?' · 앉은 자세':' · 기본 자세')).join(' / '),'기록 기준':'시간 경과로 수행을 판정하지 않아요. 직접 확인한 참여 기록이에요.','선택 시간':values.map((v,i)=>`${POSES[i].name} ${v.duration}초 안내`).join(' / ')} }},timestamp:Date.now()});};
-  return <section className="movement-quest" aria-label="스트레칭 타이머"><header><p>준비·정리 도구 · 직접 참여 확인</p><h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭 타이머</h1><p>{poseIdx+1} / {POSES.length} · {current.name}</p></header><PoseIllustration poseId={current.id} seated={seated}/><p>{seated?'앉은 채 손과 팔로 이 동작의 방향을 작고 편안하게 표현해요. 발은 바닥에 두어요.':current.desc}</p><p>서거나 앉아서 편한 범위로 작게 해요. 억지로 늘리거나 참지 않고 불편하면 멈춰요.</p>
-  {phase==='ready'&&<><label><input type="checkbox" checked={seated} onChange={e=>setSeated(e.target.checked)}/>앉은 팔·손 동작으로 참여하기</label><label>내가 고르는 안내 시간<select value={duration} onChange={e=>setDuration(Number(e.target.value))}>{[7,12,20].map(n=><option key={n} value={n}>{n}초</option>)}</select></label><p>시간은 안내일 뿐이에요. 편한 만큼만 해요.</p><div className="stretch-actions"><button className="mq-primary" onClick={()=>{sfxTap();setTimeLeft(duration);setPaused(false);setPhase('active');}}>내 속도로 스트레칭 시작</button></div></>}
-  {phase==='active'&&<><strong className="text-5xl">{timeLeft}초</strong><p role="status">{paused?'멈췄어요. 준비되면 이어가요.':'자기 속도로 동작을 살펴요.'}</p><div className="stretch-actions"><button className="mq-secondary" onClick={()=>setPaused(v=>!v)}>{paused?'이어서 하기':'잠깐 쉬기'}</button><button className="mq-secondary" onClick={()=>setPhase('confirm')}>안내를 멈추고 수행 확인</button></div></>}
-  {phase==='confirm'&&<><button onClick={()=>{setConfirmed(false);setTimeLeft(duration);setPhase('ready');}}>현재 동작 다시 해보기</button><p>{timeLeft===0?'선택한 안내 시간이 끝났어요.':'안내를 직접 멈췄어요.'} 실제 참여 여부를 직접 확인해요.</p><label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>편한 범위에서 이 동작을 해 보았어요.</label><div className="stretch-actions"><button className="mq-primary" disabled={!confirmed} onClick={()=>next(true)}>{poseIdx===2?'참여 확인하고 마치기':'참여 확인하고 다음 동작'}</button><button className="mq-secondary" onClick={()=>next(false)}>쉬었어요 · {poseIdx===2?'마치기':'다음 동작'}</button></div></>}
-  </section>;
+    <p className="stretch-safe">천천히 해요. 아프면 바로 멈춰요.</p>
+   </div>
+  </div>}
+  {(phase==='confirm'||phase==='done')&&<div className="stretch-ask">
+   <h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭을 함께 했나요?</h1>
+   <p>{doneCount===STRETCH_POSES.length?`${doneCount}가지 동작을 모두 안내했어요.`:doneCount?`${STRETCH_POSES.length}가지 중 ${doneCount}가지를 끝까지 안내했어요. 건너뛴 동작은 한 것으로 적지 않아요.`:'끝까지 안내한 동작이 없어요.'} 한 번만 고르면 기록돼요.</p>
+   <div className="stretch-actions">
+    {doneCount>0&&<button type="button" className="mq-primary" disabled={phase==='done'} onClick={()=>finish(true)}>✅ 편한 만큼 했어요</button>}
+    <button type="button" className={doneCount>0?'mq-secondary':'mq-primary'} disabled={phase==='done'} onClick={()=>finish(false)}>쉬었어요 · 마치기</button>
+   </div>
+  </div>}
+ </section>;
 };

@@ -1,0 +1,44 @@
+/* 스트레칭 타이머: 멀리서도 보이게 그림을 크게 두고, 동작 이름·남은 시간·단추가 한 화면에 들어오게 한다. */
+.movement-quest.stretch{max-width:1240px;padding-top:14px;word-break:keep-all}
+.movement-quest.stretch p{margin:0}
+.movement-quest.stretch:is([data-stretch=lead],[data-stretch=active]){max-width:1640px;min-height:0;padding-bottom:12px}
+.stretch-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.movement-quest .stretch-start{min-height:64px;margin:12px 0;font-size:clamp(20px,2.2vw,28px)}
+.stretch-options{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0}
+.stretch-options fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.stretch-options legend{float:left;padding:0;margin-right:4px;font-weight:700}
+.movement-quest .stretch-options button{min-width:64px;padding:8px 14px;border:1px solid var(--forest-line,#9bb2a6);border-radius:var(--ui-radius-pill,999px);background:var(--forest-paper,#fff);color:var(--mq-ink);font-weight:700}
+.movement-quest .stretch-options button[aria-pressed=true]{background:var(--mq-accent);border-color:var(--mq-accent);color:var(--forest-on,#fff)}
+.stretch-preview{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stretch-preview li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:clamp(14px,1.2vw,18px);line-height:1.35}
+.stretch-figure{display:block;width:100%;height:auto;aspect-ratio:1}
+.stretch-figure-bg{fill:var(--forest-tint,#e6eddc)}
+.stretch-stage{display:grid;gap:8px;justify-items:center;text-align:center}
+.stretch-figure-big{width:min(68vw,290px)}
+.stretch-now{display:grid;gap:8px;width:100%;align-content:center;min-width:0}
+.movement-quest.stretch .stretch-now h1{font-size:clamp(28px,4.4vw,72px);line-height:1.2}
+.movement-quest .stretch-count{font-size:clamp(16px,1.4vw,26px);font-weight:700}
+.movement-quest .stretch-safe{font-size:clamp(15px,1.1vw,21px)}
+.movement-quest .stretch-how{font-size:clamp(18px,2vw,32px);line-height:1.5;font-weight:600}
+.movement-quest .stretch-side{font-size:clamp(17px,1.7vw,28px);font-weight:700;color:var(--forest-accent,#566d4d)}
+.stretch-left{font-size:clamp(48px,min(9vw,15vh),150px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.stretch-actions{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
+.movement-quest .stretch-actions>button{flex:1 1 200px;width:auto;margin:0;min-height:52px;font-size:clamp(16px,1.3vw,22px)}
+.stretch-ask{display:grid;gap:12px;max-width:760px;margin:0 auto}
+.movement-quest .stretch-ask .stretch-actions>button{min-height:64px;font-size:clamp(18px,1.8vw,24px)}
+@media (min-width:900px){.stretch-preview{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* 넓은 화면(TV·눕힌 휴대폰): 그림을 왼쪽에 화면 높이만큼 크게, 글과 단추를 오른쪽에. */
+@media (min-width:700px),(max-height:499px) and (orientation:landscape){
+ .stretch-stage{--stretch-room:calc(100dvh - var(--game-stage-offset,144px) - 32px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:clamp(14px,3vw,48px);text-align:left;min-height:var(--stretch-room)}
+ body:has(.today-bar) .stretch-stage{--stretch-room:calc(100dvh - var(--game-stage-offset,144px) - var(--today-bar-h,48px) - 32px)}
+ .stretch-figure-big{width:min(100%,var(--stretch-room))}
+}
+@media (max-height:499px) and (orientation:landscape){
+ .movement-quest.stretch{padding-top:6px;padding-bottom:6px}
+ .movement-quest .stretch-now{gap:3px}
+ .movement-quest.stretch .stretch-now h1{font-size:24px}
+ .movement-quest .stretch-how,.movement-quest .stretch-side{font-size:15px;line-height:1.35}
+ .stretch-left{font-size:40px}
+ .movement-quest .stretch-actions>button{flex:1 1 120px;min-height:44px;padding:4px 10px;font-size:15px}
+ .stretch-now .stretch-safe{display:none}
+}

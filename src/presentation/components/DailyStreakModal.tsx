@@ -49,7 +49,7 @@ export const DailyStreakModal: React.FC<DailyStreakModalProps> = ({ isOpen, onCl
   });
 
   const routines = [
-    { title: '1분 목 & 어깨 워밍업', desc: '고개를 좌우로 천천히 돌리고 어깨를 으쓱으쓱!', emoji: '🧘', type: 'stretch' },
+    { title: '3분 온몸 스트레칭', desc: '팔·옆구리·다리·발목을 그림 보며 천천히 늘려요!', emoji: '🧘', type: 'stretch' },
     { title: `1분 ${QUEST_META.red_green.name}`, desc: '신호를 보고 멈췄다 움직이며 순발력 깨우기!', emoji: '🚦', type: 'red_green' },
     { title: '1분 심호흡 & 쿨다운', desc: '코로 숨을 깊게 들이마시고 입으로 후~', emoji: '🌬️', type: 'breathe' }
   ];

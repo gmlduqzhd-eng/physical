@@ -1,0 +1,6 @@
+/* 결과 카드 맨 위 '한 번 더 / 다음 단계로'. 권하는 쪽만 채운 큰 단추, 다른 쪽은 테두리만 있는 작은 단추. */
+.lesson-again{display:grid;justify-items:center;gap:10px}
+.warm-game .lesson-again-line{margin:0;text-align:center;font-size:clamp(17px,1.4vw,20px);font-weight:700;line-height:1.45;word-break:keep-all;text-wrap:balance;color:var(--forest-ink,#303d35)}
+.warm-game .lesson-again .lesson-again-big{width:100%;min-height:64px;padding:0 20px;border:0;font-size:clamp(21px,1.8vw,26px);font-weight:800;cursor:pointer}
+.lesson-again-small{min-height:46px;padding:0 20px;border-radius:var(--ui-radius-pill,999px);border:1px solid var(--forest-control-line,#64748b);background:transparent;color:var(--forest-ink,#303d35);font-size:16px;font-weight:700;cursor:pointer}
+.lesson-again-small:hover{background:var(--forest-tint,#eef3ea)}

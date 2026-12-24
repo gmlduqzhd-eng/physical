@@ -23,8 +23,8 @@ test('정리운동 후보에 혼자 하는 숨 쉼터가 없고, 모든 학년·
 test('단계 시간: 계획 글과 지금 몇 분째인지, 다른 대표 게임 고르기',()=>{
  const plan=buildTodayPlan(DEFAULT_TODAY,7);
  const [warm,main,cool,reflect]=plan.stages;
- assert.match(stagePlanText(warm),/^2~3번 되풀이 · 약 \d+분$/);
- assert.match(stagePlanText(cool),/^2~3번 되풀이 · 약 \d+분$/);
+ assert.equal(stagePlanText(warm),`한 번 약 3분 · 2번 · 약 ${warm.minutes}분`);
+ assert.equal(stagePlanText(cool),`한 번 약 3분 · 2번 · 약 ${cool.minutes}분`);
  assert.match(stagePlanText(main),/^여러 판 · 약 \d+분$/);
  assert.match(stagePlanText(reflect),/^약 \d+분$/);
  let run=startRun(plan,day);

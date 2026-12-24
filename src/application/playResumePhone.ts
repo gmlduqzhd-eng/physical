@@ -23,3 +23,8 @@ export function parsePhoneResume({step,data:d}:PlayResume,play:PhonePlay,solo:bo
  return records.every((r,i)=>r.round===i&&phoneRecordValid(p,r,players)&&text(r.before)&&text(r.after)&&text(r.fill)&&texts(r.created)&&(r.strategy===undefined||['core','small','seated'].includes(r.strategy)))
   ?{...common,mode:'device',records,players,compact:d.compact===true,voice:d.voice===true}:null;
 }
+/** 방금 마친 반 전체 진행의 설정(시간·방법·빠르기)만 남기고 첫 과제부터 새로 시작하게 만든다. 반 전체 진행이 아니었으면 null. */
+export function phoneAgain(last:PlayResume,play:PhonePlay,seed=Math.floor(Math.random()*1e9)):PhoneClassResume|null{
+ const saved=parsePhoneResume(last,play,false);
+ return saved?.mode==='class'?{...saved,round:0,movedMs:0,seed,bingo:Array(9).fill(false)}:null;
+}
