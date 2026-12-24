@@ -7,7 +7,7 @@ interface Props {
   nickname: string;
   onNumberChange: (value: string) => void;
   onNicknameChange: (value: string) => void;
-  /** 이미 다른 기기가 쓰고 있다고 확인된 번호. 누를 수 없게 막는다. */
+  /** 이미 다른 기기가 쓰고 있다고 확인된 번호. 표시만 하고, 선생님이 풀어 준 뒤 다시 누를 수 있게 막지 않는다. */
   taken?: ReadonlySet<number>;
   /** 번호판 바로 위에 띄우는 짧은 안내(예: 번호가 이미 있을 때). 바뀌면 번호판이 화면에 보이게 올린다. */
   notice?: string;
@@ -65,8 +65,8 @@ export function StudentNumberPad({ number, nickname, onNumberChange, onNicknameC
     <div className="snp-grid" id={gridId} role="group" aria-labelledby={titleId} data-more={more || undefined}>
       {shown.map(value => {
         const isTaken = taken?.has(value) ?? false;
-        return <button key={value} type="button" className="snp-num" data-number={value} aria-pressed={picked === value} disabled={isTaken}
-          aria-label={isTaken ? `${value}번 (이미 있어요)` : `${value}번`} onClick={() => onNumberChange(String(value))}>
+        return <button key={value} type="button" className="snp-num" data-number={value} aria-pressed={picked === value} data-taken={isTaken || undefined}
+          aria-label={isTaken ? `${value}번 (이미 있어요. 선생님이 풀어 주면 다시 눌러요)` : `${value}번`} onClick={() => onNumberChange(String(value))}>
           {value}{isTaken && <small aria-hidden="true">찼어요</small>}
         </button>;
       })}

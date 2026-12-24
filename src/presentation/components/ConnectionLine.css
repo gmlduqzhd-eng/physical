@@ -1,0 +1,7 @@
+/* 화면 맨 아래에 붙는 얇은 한 줄. 스크롤 끝에서는 제자리를 차지해 마지막 단추를 가리지 않고, 누르기를 막지 않는다. */
+.connection-line{position:sticky;bottom:0;z-index:900;pointer-events:none}
+.connection-line p{margin:0;border-top:1px solid var(--ui-muted,var(--forest-muted,#5d675f));padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--ui-stage,#171819);color:var(--ui-on-stage,#f2f1ec);font-size:16px;font-weight:700;line-height:1.4;text-align:center;text-wrap:balance;word-break:keep-all}
+/* 학생 폰의 놀이 화면은 화면 전체를 덮으므로 그 위에 보인다. */
+.connection-line.is-student{z-index:10040}
+/* 아래에 붙은 미션·상점 단추가 있는 화면에서는 그 단추 위에 띄운다. */
+.mobile-mission-root~.connection-line{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom))}
