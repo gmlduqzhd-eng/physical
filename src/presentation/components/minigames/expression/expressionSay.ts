@@ -48,5 +48,5 @@ export function expressionSay(id:string,index:number,step:Parameters<typeof step
  const own=LINES[id]?.[index];
  if(own)return own[small?1:0];
  const base=spokenLine(stepCue(step)),whole=small?`앉아서 작게 해 봐요. ${base}`:base;
- return whole.length<=SPOKEN_MAX?whole:base.split(/(?<=[.!?])\s/)[0].slice(0,SPOKEN_MAX);
+ return whole.length<=SPOKEN_MAX?whole:(/^[\s\S]*?[.!?](?=\s)/.exec(base)?.[0]??base).slice(0,SPOKEN_MAX);
 }

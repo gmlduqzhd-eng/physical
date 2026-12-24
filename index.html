@@ -55,6 +55,76 @@
       })();
     </script>
 
+    <!-- 앱이 시작되지 못하면 빈 화면 대신 안내를 보여 준다. 아주 오래된 브라우저에서도 돌아야 하므로 옛 문법(ES5)으로만 쓰고, CSS 파일에 기대지 않는다. -->
+    <script>
+      (function() {
+        // 이 기능이 없으면 오래된 브라우저다(iOS 15.3 이하, 크롬 92 이하). 그래도 열리는 기기가 있어 오류가 났을 때만 말한다. 모듈을 모르면 앱 파일을 부르지도 않는다.
+        var noModules = !('noModule' in document.createElement('script'));
+        var old = noModules || !Object.hasOwn;
+        var box = null, shown = '', wanted = '';
+        var TEXT = {
+          old: ['이 기기의 인터넷 앱이 오래돼서 열 수 없어요', '아이폰·아이패드: 설정 → 일반 → 소프트웨어 업데이트를 해 주세요.', '컴퓨터·안드로이드: 크롬(Chrome)이나 엣지(Edge)를 새로 업데이트해서 열어 주세요.', 'TV: 노트북을 TV에 연결해서 열어 주세요.'],
+          fail: ['앱을 열지 못했어요', "인터넷 연결을 확인하고 '다시 열기'를 눌러 주세요.", '계속 안 되면 기기를 업데이트하거나, 다른 기기의 크롬(Chrome)·엣지(Edge)로 열어 주세요.'],
+          slow: ['앱을 여는 데 시간이 걸려요', '인터넷이 느릴 수 있어요. 조금만 더 기다려 주세요.', "계속 안 열리면 '다시 열기'를 눌러 주세요. 그래도 안 되면 기기를 업데이트하거나 다른 기기로 열어 주세요."]
+        };
+
+        function root() { return document.getElementById('root'); }
+        function started() { var r = root(); return !!(r && r.firstChild); }
+        function hide() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; shown = ''; }
+        function isDark() {
+          var saved = null;
+          try { saved = localStorage.getItem('physical_theme_v1'); } catch(e) {}
+          if (saved === 'dark' || saved === 'light') return saved === 'dark';
+          return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        }
+        function add(parent, tag, text, css) {
+          var el = document.createElement(tag);
+          if (text) el.appendChild(document.createTextNode(text));
+          el.style.cssText = css;
+          parent.appendChild(el);
+          return el;
+        }
+        function show(kind) {
+          // 이미 열렸으면 하지 않는다. 먼저 나온 오류 안내는 '시간이 걸려요'로 바꾸지 않는다.
+          if (started() || (shown && shown !== 'slow')) return;
+          if (!root()) { wanted = kind; return; }
+          hide();
+          var dark = isDark(), tv = window.innerWidth >= 1200, lines = TEXT[kind];
+          box = document.createElement('div');
+          box.id = 'start-help';
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;overflow:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:' + (tv ? '9vh 8vw' : '48px 24px') + ';font-family:sans-serif;line-height:1.6;word-break:keep-all;word-wrap:break-word;background:' + (dark ? '#171819;color:#f2f1ec' : '#faf8f2;color:#303d35');
+          var inner = add(box, 'div', '', 'max-width:' + (tv ? '1100px' : '560px') + ';margin:0 auto');
+          add(inner, 'h1', lines[0], 'margin:0 0 ' + (tv ? '32px' : '20px') + ';font-weight:bold;line-height:1.35;font-size:' + (tv ? '48px' : '26px'));
+          for (var i = 1; i < lines.length; i++) add(inner, 'p', lines[i], 'margin:0 0 ' + (tv ? '20px' : '14px') + ';font-size:' + (tv ? '30px' : '18px'));
+          var button = add(inner, 'button', '다시 열기', 'margin:16px 0 0;min-height:' + (tv ? '72px;padding:0 48px;font-size:30px' : '52px;padding:0 32px;font-size:19px') + ';border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:bold;' + (dark ? 'background:#e6e7ea;color:#171819' : 'background:#566d4d;color:#ffffff'));
+          button.type = 'button';
+          button.onclick = function() { location.reload(); };
+          document.body.appendChild(box);
+          shown = kind;
+          // 늦게라도 앱이 그려지면 안내를 지운다(화면 읽기에도 남지 않는다).
+          if (window.MutationObserver) {
+            var watch = new MutationObserver(function() { if (started()) { watch.disconnect(); hide(); } });
+            watch.observe(root(), { childList: true });
+          }
+        }
+
+        window.addEventListener('error', function(event) {
+          // 앱 파일(/assets/…)에서 난 오류만 본다: 파일을 못 받음(script 태그의 오류)이거나, 읽다가·켜다가 난 오류.
+          var tag = event.target, fromTag = !!tag && tag.tagName === 'SCRIPT';
+          if (!/\/(assets|src)\//.test((fromTag ? tag.src : event.filename) || '')) return;
+          var message = event.message || '';
+          show(old || (/SyntaxError/.test(message) && !/JSON/.test(message)) ? 'old' : 'fail');
+        }, true);
+        window.addEventListener('unhandledrejection', function() { if (old) show('old'); });
+        // 느린 학교 와이파이에서는 10초 넘게 걸리기도 한다. 오류 없이 오래 걸릴 때만 부드럽게 알린다.
+        setTimeout(function() { show('slow'); }, 30000);
+        document.addEventListener('DOMContentLoaded', function() {
+          if (noModules) show('old'); else if (wanted) show(wanted);
+        });
+      })();
+    </script>
+
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>땀방울 원정대</title>

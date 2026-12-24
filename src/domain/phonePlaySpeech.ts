@@ -350,7 +350,7 @@ export function phoneRuleSpeech(play:SpokenPlay,{all=false,seated=false}:{all?:b
  const core=RULES[play.id]??play.rule3[1];
  if(seated)return `${head} 오늘은 앉아서 해요.${STANDING_RULES.has(play.id)?'':` ${end(core)}`}`;
  if(!all)return `${head} ${end(core)}`;
- return `${head} ${play.rule3.map(line=>end((RULE_LINES[line]??naturalize(line).replace(/[.]$/,'')).replace(/한 과제 끝$/,'한 과제가 끝나요').replace(/과제 3개를 하면 끝$/,'과제 세 개를 하면 끝나요').replace(/(?<!\d)([1-5])번(?=[ 하]*하면)/,(_m,n:string)=>`${NATIVE[Number(n)]} 번`).replace(/끝$/,'끝나요'))).join(' ')}`;
+ return `${head} ${play.rule3.map(line=>end((RULE_LINES[line]??naturalize(line).replace(/[.]$/,'')).replace(/한 과제 끝$/,'한 과제가 끝나요').replace(/과제 3개를 하면 끝$/,'과제 세 개를 하면 끝나요').replace(/(^|\D)([1-5])번(?=[ 하]*하면)/,(_m,before:string,n:string)=>`${before}${NATIVE[Number(n)]} 번`).replace(/끝$/,'끝나요'))).join(' ')}`;
 }
 /** 역할·번호를 정하라는 말(교사가 누를 때까지 기다리는 화면에서만). */
 export const phoneSetupSpeech=(setup:string)=>SETUPS[setup]??setup.split(' · ').map(end).join(' ');

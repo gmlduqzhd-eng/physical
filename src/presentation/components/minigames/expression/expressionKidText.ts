@@ -15,7 +15,7 @@ export interface KidText {
  videoTitle?:string;
 }
 /** 짧은 동작 문장: 단계의 cue, 없으면 안내의 첫 문장. */
-export const stepCue=(step:{cue?:string;guide:string;title:string})=>step.cue??(step.guide.split(/(?<=[.!?요다])\s/)[0]||step.title);
+export const stepCue=(step:{cue?:string;guide:string;title:string})=>step.cue??((/^[\s\S]*?[.!?요다](?=\s)/.exec(step.guide)?.[0]??step.guide)||step.title);
 export const RULE_LABELS=['무엇을','어떻게','언제 끝나요'] as const;
 /** 화면 문구에 쓰지 않는 어려운 말. 테스트가 22종 문구를 이 목록으로 검사한다. */
 export const BANNED_EXPRESSION_WORDS=['루브릭','마스터','원테이크','싱크로','에어로크','화룡점정','기하학','텍스처','Texture','시각화','잽','위빙','진양조','중모리','자진모리','유영','큐레이터','콤보','앙상블','모션','스냅','피날레','포지셔닝','칼군무','시퀀스','BPM'];

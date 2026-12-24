@@ -28,6 +28,13 @@ import './presentation/components/DisplayButtons.css'
 import './presentation/Readability.css'
 import './presentation/ForcedColors.css'
 
+// 조금 오래된 브라우저에 없는 기능 네 가지만 채운다(iOS 15·16 초반, 크롬 87~102를 쓰는 TV). 없으면 오늘 수업·활동 목록·원정·기기 점검이 열리다 멈춘다.
+// 복사하는 값은 모두 저장·전송용 자료(JSON)라 이렇게 복사해도 같다.
+globalThis.structuredClone ??= value => JSON.parse(JSON.stringify(value));
+if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { value(this: unknown[], index: number) { return this[index < 0 ? this.length + index : index]; }, configurable: true, writable: true });
+Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
+AbortSignal.timeout ??= ms => { const control = new AbortController(); setTimeout(() => control.abort(), ms); return control.signal; };
+
 purgeLegacyPersonalData();
 startSound(); // 첫 손동작 때 효과음 녹음을 받고, 저장된 효과음 설정을 맞춘다
 startTeacherVoice(); // 선생님이 이 기기에 녹음한 말이 있을 때만 읽어 온다

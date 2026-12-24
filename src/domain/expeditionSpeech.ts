@@ -38,7 +38,7 @@ export function politeVerb(stem:string):string{
 }
 /** 이름씨로 끝난 말의 마무리. 앞에서부터 먼저 맞는 것을 쓴다. */
 const NOUN_END:readonly (readonly [RegExp,string])[]=[
- [/(?<!제자리)(?:\s|^)한 걸음$/,' 한 걸음 가요'],[/작은 걸음$/,'작게 걸어요'],[/작은 (.+) 딛기$/,'작게 $1 디뎌요'],[/넓은 걸음$/,'넓게 걸어요'],[/큰 걸음$/,'크게 걸어요'],[/옆걸음$/,'옆으로 걸어요'],[/제자리걸음$/,'제자리에서 걸어요'],
+ [/^(?![\s\S]*제자리\s한 걸음$)([\s\S]*?)(?:\s|^)한 걸음$/,'$1 한 걸음 가요'],[/작은 걸음$/,'작게 걸어요'],[/작은 (.+) 딛기$/,'작게 $1 디뎌요'],[/넓은 걸음$/,'넓게 걸어요'],[/큰 걸음$/,'크게 걸어요'],[/옆걸음$/,'옆으로 걸어요'],[/제자리걸음$/,'제자리에서 걸어요'],
  [/준비$/,'준비해요'],[/지지$/,'버텨요'],[/원$/,'원을 그려요'],[/작은 원$/,'작은 원을 그려요'],[/동작$/,'움직여요'],[/위로$/,'위로 올려요'],[/(왼쪽|오른쪽|정면)으로$/,'$1으로 돌아요'],[/(보기|받기|보내기) 역할$/,'$1 역할을 해요'],[/로$/,'로 가요'],
  [/(표현|비교|연결|유지|통과|이동|관찰|교대|확인|조절|회수|방문|정리|기록|운반|도착|귀환|배치|재시도|참여|배송|시도|선택)$/,'$1해요'],
 ];
@@ -49,7 +49,7 @@ const NOUN_END:readonly (readonly [RegExp,string])[]=[
 export function spokenLine(label:string):string{
  const clean=label.replace(/[(（][^)）]*[)）]?/g,'').replace(/((?:빨강|파랑|노랑|초록|보라|주황|정지)) [●▲■◆★♥]/g,'$1').replace(SHAPE,c=>SHAPE_NAME[c]??'').replace(/\s*→\s*/g,', ').replace(/(빨강|파랑|노랑)(?=\s+[가-힣])/g,c=>COLOR_WORD[c])
   .replace(/([가-힣]):\s+/g,'$1, ').replace(/\s*·\s*/g,', ').replace(/스텝를/g,'스텝을').replace(/\s{2,}/g,' ').trim();
- return clean.split(/(?<=[.!?])\s+/).map(sentence=>{
+ return clean.match(/[\s\S]*?(?:[.!?](?=\s)|$)/g)!.map(s=>s.trim()).map(sentence=>{
   const body=sentence.replace(/[.!?,\s]+$/,'');
   if(!body)return '';
   if(/(요|다)$/.test(body))return body+(/[!?]$/.test(sentence)?sentence.slice(-1):'.');
@@ -106,7 +106,7 @@ export function expeditionSay(spec:string,step:SpokenStep,easy=false):string{
  // 표에 없는 원정: '하는 일: 대상' 꼴이면 대상만 읽는다.
  const colon=step.instruction.indexOf(': '),base=spokenLine(colon>=0?step.instruction.slice(colon+2):step.instruction.replace(/ 같은 8박자를 .*$/,'')),whole=easy?`팔로 해 봐요. ${base}`:base;
  if(whole.length<=SPOKEN_MAX)return whole;
- const first=base.split(/(?<=[.!?])\s/)[0];
+ const first=/^[\s\S]*?[.!?](?=\s)/.exec(base)?.[0]??base;
  return first.length<=SPOKEN_MAX?first:spokenLine(step.title.replace(/…$/,''));
 }
 /** 기억 라운드에서 순서를 보여 줄 때. */
