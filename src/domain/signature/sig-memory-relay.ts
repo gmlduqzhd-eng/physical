@@ -1,5 +1,5 @@
 import {cueIntervalMs,phaseSeconds,seededRandom,TEAM_NAMES,type FunCommand,type FunState} from '../funLoop.js';
-import {defineSignatureGame} from './define.js';
+import {defineSignatureGame,nativeNum} from './define.js';
 import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
 
 /**
@@ -132,11 +132,15 @@ export function memoryRelayGate(s:FunState,cmd:FunCommand):FunCommand|null{
  return cmd;
 }
 
+const FROM_THE_END='이번엔 끝에서부터 해요.';
+/** 순서가 가려져 몸으로 해낼 때 하는 말. */
+export const memoryDoSay=(variation:MemoryVariation)=>variation==='reverse'||variation==='reverse-quick'?'이제 끝에서부터 해 봐요!':'이제 순서대로 해 봐요!';
+
 export function memoryRelayCue(ctx:SignatureCueContext):SignatureCue{
  // 지금 차례인데 남은 시간이 한 차례보다 짧으면 새 차례를 시작하지 않는다.
  if(ctx.phase===ctx.state.phase&&ctx.index===ctx.state.cueIndex&&turnTooShort(ctx.state))
   // 빈 시간 대신 반 전체 마무리: 방금 외운 순서를 다 같이 한 번 더(점수 없음).
-  return {text:'다 같이 마무리!',sub:'새 차례는 시간이 모자라요 · 방금 순서를 반 전체가 함께 한 번 더 해요',icon:'🙌',tone:'calm',pose:'clap',move:'다 같이 마무리',scorable:false};
+  return {text:'다 같이 마무리!',sub:'새 차례는 시간이 모자라요 · 방금 순서를 반 전체가 함께 한 번 더 해요',icon:'🙌',tone:'calm',pose:'clap',move:'다 같이 마무리',scorable:false,say:'방금 순서를 다 같이 한 번 더 해요!',sayKey:'together'};
  const len=sequenceLength(ctx.state,ctx.phase,ctx.index);
  const variation=variationFor(ctx.state,ctx.phase,ctx.index);
  const backwards=ctx.reversed||variation==='reverse'||variation==='reverse-quick';
@@ -144,12 +148,16 @@ export function memoryRelayCue(ctx:SignatureCueContext):SignatureCue{
  const who=turnTeamNameAt(ctx.state,ctx.phase,ctx.index);
  const act=(t:MemoryTile)=>ctx.seated?t.seated:t.action;
  const order=seq.map(act).join(' → ');
- if(ctx.phase==='tutorial')return {text:`지금 ${len}개 순서를 외워요!`,sub:`연습 판 · 순서가 사라지면 ${who}이 차례대로 몸으로 해요`,icon:'🧠',tone:'calm',move:order,pose:seq[0].pose};
+ const sayKey=`turn${ctx.index}${ctx.reversed?':rev':''}`;
+ if(ctx.phase==='tutorial')return {text:`지금 ${len}개 순서를 외워요!`,sub:`연습 판 · 순서가 사라지면 ${who}이 차례대로 몸으로 해요`,icon:'🧠',tone:'calm',move:order,pose:seq[0].pose,say:ctx.reversed?FROM_THE_END:`${nativeNum(len)} 개만 외워 볼까요?`,sayKey,listen:true,rule:true};
  const climax=ctx.phase==='climax';
+ const quick=variation==='quick'||variation==='reverse-quick';
  return {
   text:`${who} 차례 · ${len}개 순서!`,
   sub:`${variation!=='normal'?`${VARIATION_TEXT[variation]} `:''}외운 순서대로 이어서 해요${climax?` · 마지막 승부! 성공하면 +${CLIMAX_POINTS}`:''}${backwards?' · 🔄 마지막 모양부터 해요':''}`,
   icon:'🧠',tone:climax?'gold':undefined,move:`${len}개 순서 이어 하기`,pose:seq[0].pose,
+  // 차례 도중에 '거꾸로!'가 걸리면 바뀐 규칙만 말하고, 차례 안내를 되풀이하지 않는다.
+  say:ctx.reversed?FROM_THE_END:`${who} 차례! ${quick?backwards?'빨리 외우고 끝에서부터 해요.':'이번엔 빨리 외워 봐요.':backwards?'이번엔 끝에서부터 해요.':`${nativeNum(len)} 개 외워 봐요.`}`,sayKey,listen:true,rule:true,
  };
 }
 
@@ -177,6 +185,7 @@ export const memoryRelay=defineSignatureGame({
  surprises:{play:['golden','reverse','freeze'],climax:['golden','reverse']},
  commandGate:memoryRelayGate,
  resultHeadline:s=>{const n=longestSuccess(s);return n?`가장 긴 순서 ${n}개까지 해냈어요!`:undefined;},
+ resultSay:s=>{const n=longestSuccess(s);return n?`가장 긴 순서는 ${nativeNum(n)} 개! 정말 잘 외웠어요.`:undefined;},
  domain:'운동',subCategory:'기억·협동 대표 게임',
  achievement:{code:'연계 확인 필요',title:'움직임 순서를 기억하며 표현하기',desc:'여러 가지 움직임을 순서대로 이어 하며 기억하고 표현한다.'},
  spaces:['교실','체육관','다목적실','운동장'],minutes:6,players:{min:2,max:30},intensity:'보통',

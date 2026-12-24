@@ -3,7 +3,7 @@ import {useEffect,useState,useSyncExternalStore} from 'react';
 import type {SignatureCue} from '../../../../../domain/signatureGames';
 import {TEAM_SHAPES,TeamShape} from '../../../fun';
 import {TEAM_COLORS,TEAM_NAMES,acceptsPlayInput,frozen} from '../../../../../domain/funLoop';
-import {BINGO_BONUS,boardFull,boardSizeFor,buildMoveBoard,cellHints,claimPoints,emptyOwners,linesForCells,newLinesIfClaimed,turnTeam,type MoveBingoCell} from '../../../../../domain/signature/sig-move-bingo';
+import {BINGO_BONUS,bingoTurnSay,boardFull,boardSizeFor,buildMoveBoard,cellHints,claimPoints,emptyOwners,linesForCells,newLinesIfClaimed,turnTeam,type MoveBingoCell} from '../../../../../domain/signature/sig-move-bingo';
 import type {SignatureModule,SignatureModuleProps} from '../moduleTypes';
 import './sig-move-bingo.css';
 
@@ -32,7 +32,8 @@ function write(key:string,rec:BoardRecord){
  * 지금 차례에 고른 칸(판마다). 판 화면과 큰 신호 칸이 함께 읽는다(고른 칸의 동작을 큰 글씨로 띄우려고).
  * turn은 '단계:판 번호:차례 수'라서 차례가 넘어가면 저절로 지난 선택이 된다.
  */
-interface BingoPick {turn:string;cell:number;reveal:boolean}
+interface BingoPick {turn:string;cell:number;reveal:boolean;/** 고른 순서: 같은 칸을 다시 눌러도 다시 읽어 준다. */ no:number}
+let pickNo=0;
 const picks=new Map<string,BingoPick>();
 function setPick(key:string,pick:BingoPick|null){if(pick)picks.set(key,pick);else picks.delete(key);listeners.forEach(l=>l());}
 /** 판이 끝나면 그 seed의 연습·본판 기록을 지운다. */
@@ -94,11 +95,19 @@ function useBingoSignal({state,seated}:SignatureModuleProps):SignatureCue|null{
  const team=turnTeam(rec.turns,state.teams);
  const who=teamName(team);
  const willBingo=newLinesIfClaimed(rec.owners,cell.index,team)>0;
- if(cell.kind==='quiz')return {kicker:`${who} 도전! · 체육 지식`,text:cell.prompt??'체육 지식 문제',
+ const spoken={sayKey:`pick:${pick.turn}:${pick.no}${pick.reveal?':answer':''}`,listen:true};
+ if(cell.kind==='quiz')return {...spoken,say:pick.reveal?`정답은… ${cell.answer}!`:`${who}, 문제예요! ${cell.prompt??''}`,kicker:`${who} 도전! · 체육 지식`,text:cell.prompt??'체육 지식 문제',
   sub:pick.reveal?`정답: ${cell.answer}`:(cell.choices??[]).map((c,i)=>`${i+1} ${c}`).join('   ·   '),bigSub:true,
   icon:'❓',accent:TEAM_COLORS[team],scorable:false,tone:pick.reveal?'go':undefined};
  const label=(seated?cell.seated:undefined)??cell.label;
- return {kicker:`${who} 도전!${willBingo?' 🎯 이 칸이면 빙고!':''}`,text:`${label}!`,sub:'팀이 모두 해내면 선생님이 ‘✔ 성공’을 눌러요',icon:'🎯',accent:TEAM_COLORS[team],pose:cell.pose,move:label};
+ return {...spoken,say:`${who} 도전! ${(seated?cell.seatedSay:undefined)??cell.say??label}`,kicker:`${who} 도전!${willBingo?' 🎯 이 칸이면 빙고!':''}`,text:`${label}!`,sub:'팀이 모두 해내면 선생님이 ‘✔ 성공’을 눌러요',icon:'🎯',accent:TEAM_COLORS[team],pose:cell.pose,move:label};
+}
+/** 칸을 고르기 전: 차례가 바뀔 때 한 번만 그 팀을 부른다(연습 판은 게임 신호의 말을 쓴다). */
+function useBingoSpoken({state}:SignatureModuleProps){
+ const phase=state.phase,rec=useBoard(state.seed,phase,boardSizeFor(state.teams));
+ if(phase!=='play'&&phase!=='climax')return null;
+ const flipped=state.event?.kind==='reverse';
+ return {say:bingoTurnSay(teamName(turnTeam(rec.turns,state.teams)),phase==='climax',flipped),sayKey:`turn:${turnIdOf(phase,rec)}${flipped?':rev':''}`,listen:true};
 }
 const lineCells=(owners:readonly (number|null)[])=>new Set(linesForCells(owners.length).filter(l=>owners[l[0]]!==null&&l.every(i=>owners[i]===owners[l[0]])).flat());
 
@@ -139,7 +148,7 @@ function BingoPanel({state,seated,dispatch}:SignatureModuleProps){
      <button type="button" className="sig-bingo-cell" data-kind={c.kind} data-owner={owner??undefined} data-line={done.has(c.index)||undefined} data-hint={hints[c.index]??undefined} aria-pressed={selected?.cell===c.index}
       disabled={owner!==null} style={owner!==null?{background:TEAM_COLORS[owner]}:undefined}
       aria-label={`${c.index+1}번 칸 · ${c.kind==='quiz'?'체육 지식 문제':(seated?c.seated:c.label)}${owner!==null?` · ${teamName(owner)} 차지`:hints[c.index]==='win'?' · 차지하면 빙고':hints[c.index]==='block'?' · 상대 팀 빙고를 막는 칸':''}`}
-      onClick={()=>setPick(key,{turn:turnId,cell:c.index,reveal:false})}>
+      onClick={()=>setPick(key,{turn:turnId,cell:c.index,reveal:false,no:++pickNo})}>
       {owner!==null?<span className="sig-bingo-owner"><i aria-hidden="true">{TEAM_SHAPES[owner]} </i>{teamName(owner)}</span>:<span>{c.kind==='quiz'?<><i className="sig-bingo-quiz-badge" aria-hidden="true">❓</i>체육 지식</>:(seated?c.seated:c.label)}</span>}
       {owner===null&&hints[c.index]&&<em className="sig-bingo-hint" aria-hidden="true">{hints[c.index]==='win'?'🎯 빙고!':'🛡️ 막기'}</em>}
      </button>
@@ -176,5 +185,8 @@ function useBingoTurnTeam({state}:SignatureModuleProps):number|null{
  if(state.teams<2||(phase!=='tutorial'&&phase!=='play'&&phase!=='climax'))return null;
  return turnTeam(rec.turns,state.teams);
 }
-const moveBingoModule:SignatureModule={Panel:BingoPanel,useSignalCue:useBingoSignal,useTurnTeam:useBingoTurnTeam,Result:BingoResult,hideFigure:true,wide:true,scoreButtons:false,dispose:disposeBingo,snapshot:snapshotBingo,restore:restoreBingo};
+const moveBingoModule:SignatureModule={Panel:BingoPanel,useSignalCue:useBingoSignal,useSpoken:useBingoSpoken,
+ // 빙고 줄이 새로 생기면 박수(점수 소리 대신).
+ milestone:state=>read(boardKey(state.seed,state.phase),boardSizeFor(state.teams)).lines.reduce((a,b)=>a+b,0),
+ useTurnTeam:useBingoTurnTeam,Result:BingoResult,hideFigure:true,wide:true,scoreButtons:false,dispose:disposeBingo,snapshot:snapshotBingo,restore:restoreBingo};
 export default moveBingoModule;

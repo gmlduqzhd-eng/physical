@@ -14,7 +14,8 @@ import { GameIcons as LucideIcons } from './icons';
 import { newLeader, podiumPlaces, rankGroups } from '../domain/ranking';
 import { joinAddress } from '../application/joinAddress';
 import { ClassReportModal } from './components/ClassReportModal';
-import { sfxWhistle } from '../application/soundEffects';
+import { sfxCoin, sfxFanfare, sfxGo, sfxStop } from '../application/soundEffects';
+import { boardSound, type BoardState } from './classroomSounds';
 import { BoardAccess } from './components/BoardAccess';
 import './ScoreBoard.css';
 import './StudentUi.css';
@@ -27,6 +28,11 @@ const PODIUM_LOOK: Record<number, { name: string; icon: string; score: string; b
 /** 모둠이 활동하고 있는 상태. 시작 전·멈춤에서는 '작전 중'이라고 하지 않는다. */
 const RUNNING = ['playing', 'boss_raid', 'time_attack', 'defense', 'zombie', 'mafia'];
 
+/** 끝 호루라기(1.15초)가 끝난 뒤 결과 발표 소리를 잇는다. */
+const FINISH_WHISTLE_SECONDS = 1.3;
+/** 여러 모둠이 잇따라 점수를 얻어도 소리는 이 간격으로만 낸다. */
+const COIN_GAP_MS = 1500;
+
 export const ScoreBoard = () => <BoardAccess><ScoreBoardContent/></BoardAccess>;
 const ScoreBoardContent = () => {
   const { roomId } = useParams<{ roomId: string }>();
@@ -34,7 +40,7 @@ const ScoreBoardContent = () => {
   const { scores, gameRoom, template, loading, error, refresh } = useGameLogic(roomId);
   // The current activity is the latest guided mission (a room can run several in a row).
   const boardGame = template?.buttons?.findLast?.(button => button.gameType)?.gameType ?? template?.buttons?.[0]?.gameType;
-  const { mins, secs, isDanger: lastMinute, isTimeUp } = useGameTimer(gameRoom);
+  const { timeLeft, mins, secs, isDanger: lastMinute, isTimeUp } = useGameTimer(gameRoom);
   const isRunning = RUNNING.includes(gameRoom?.status ?? '') && !isTimeUp;
   const isDanger = lastMinute && isRunning;
   // 반 전체가 지금 해야 하는지 멈춰야 하는지 시계 옆 한마디로 안다.
@@ -44,8 +50,8 @@ const ScoreBoardContent = () => {
     navigate('/board');
   };
   
-  const sirenPlayed = useRef(false);
-  const whistlePlayed = useRef(false);
+  const boardBefore = useRef<BoardState | null>(null);
+  const lastCoin = useRef(0);
   // 시작 전에는 입장 QR을 처음부터 보여 준다. 선생님이 메뉴에서 켜거나 끄면 그대로 따른다.
   const [qrChoice, setQrChoice] = useState<boolean | null>(null);
   const showQR = qrChoice ?? gameRoom?.status === 'waiting';
@@ -57,7 +63,7 @@ const ScoreBoardContent = () => {
   const [confetti, setConfetti] = useState<{id:number;x:number;color:string;delay:number;spinDuration:number}[]>([]);
 
   useEffect(() => {
-    if (!gameRoom?.status || gameRoom.status === 'waiting') { sirenPlayed.current = false; whistlePlayed.current = false; prevScoresRef.current = []; setConfetti([]); }
+    if (!gameRoom?.status || gameRoom.status === 'waiting') { prevScoresRef.current = []; setConfetti([]); }
   }, [roomId, gameRoom?.status]);
 
   // 순위 역전 감지 토스트
@@ -90,24 +96,19 @@ const ScoreBoardContent = () => {
   const isTsunami = gameRoom?.status === 'tsunami';
   const isWhistle = gameRoom?.announcement === 'WHISTLE';
 
+  // 시작(짧은 호루라기)·멈춤(긴 호루라기)·결과 발표·점수 소리. 한 번에 하나만 낸다. 재난 경보처럼 들리는 소리는 쓰지 않는다.
+  const roomKey = gameRoom?.id, roomStatus = gameRoom?.status;
   useEffect(() => {
-    // '모두 멈춤'은 사이렌 대신 호루라기 한 번으로 알린다. 재난 경보처럼 들리지 않게 한다.
-    if (isTsunami && !sirenPlayed.current) {
-      sfxWhistle();
-      sirenPlayed.current = true;
-    } else if (!isTsunami) {
-      sirenPlayed.current = false;
-    }
-  }, [isTsunami]);
-
-  useEffect(() => {
-    if (isWhistle && !whistlePlayed.current) {
-      sfxWhistle();
-      whistlePlayed.current = true;
-    } else if (!isWhistle) {
-      whistlePlayed.current = false;
-    }
-  }, [isWhistle]);
+    if (!roomKey || !roomStatus) return;
+    const now: BoardState = { id: roomKey, status: roomStatus, whistle: isWhistle, left: timeLeft, scores: scores.map(s => ({ id: s.id, score: s.score })) };
+    const sound = boardSound(boardBefore.current, now);
+    boardBefore.current = now;
+    if (sound === 'go') sfxGo();
+    else if (sound === 'stop') sfxStop();
+    else if (sound === 'finish') { sfxStop(); sfxFanfare(FINISH_WHISTLE_SECONDS); }
+    else if (sound === 'result') sfxFanfare();
+    else if (sound === 'coin' && Date.now() - lastCoin.current >= COIN_GAP_MS) { lastCoin.current = Date.now(); sfxCoin(); }
+  }, [roomKey, roomStatus, isWhistle, timeLeft, scores]);
 
   if (!gameRoom) return (
     <div className="sui min-h-[100dvh] flex flex-col items-center justify-center gap-4 p-6 text-center">

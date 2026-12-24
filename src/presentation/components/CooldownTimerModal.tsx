@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Heart, Wind, CheckCircle, X, Activity } from 'lucide-react';
-import { sfxSuccess, sfxTap } from '../../application/soundEffects';
+import { sfxPop, sfxTap } from '../../application/soundEffects';
 import { useModalDialog } from '../../application/useModalDialog';
 import './CooldownTimerModal.css';
 
@@ -63,7 +63,8 @@ export const CooldownTimerModal: React.FC<CooldownTimerModalProps> = ({ isOpen, 
       if (remaining === 0) {
         pulseDeadline.current = null;
         setIsPulseTiming(false);
-        sfxSuccess();
+        // 조용히 맥박을 느끼는 시간이라 호루라기 대신 부드러운 소리로 끝을 알린다.
+        sfxPop();
       }
     }, 250);
     return () => clearInterval(t);
@@ -85,7 +86,7 @@ export const CooldownTimerModal: React.FC<CooldownTimerModalProps> = ({ isOpen, 
     if (Number.isInteger(count) && count > 0 && count <= 100) {
       const bpm = count * 4;
       setCalculatedBpm(bpm);
-      sfxSuccess();
+      sfxPop();
       setPulseError('');
     } else { setPulseError('숫자는 적지 않아도 돼요. 적고 싶다면 15초 동안 센 횟수를 1~100 사이로 적어요.'); setCalculatedBpm(null); }
   };

@@ -11,20 +11,20 @@ import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
  * 칸 차지 기록(어느 팀이 어느 칸)은 화면 모듈이 판마다 따로 보관하고, 점수는 엔진의 score 명령으로만 준다.
  * 이 파일은 판 만들기·줄 판정·차례 계산 같은 순수 함수만 둔다.
  */
-export interface BingoMove {label:string;seated:string;pose:Pose}
+export interface BingoMove {label:string;seated:string;pose:Pose;/** 동작을 부르는 말. */say:string;seatedSay?:string}
 export const BINGO_MOVES:readonly BingoMove[]=[
- {label:'팔 벌려 높이 뛰기 5번',seated:'두 팔 위로 쭉 뻗기 5번',pose:'jump'},
- {label:'무릎 굽혔다 펴기 5번',seated:'발 구르기 10번',pose:'squat'},
- {label:'한 발로 5초 서기',seated:'한 발 들고 5초',pose:'oneLeg'},
- {label:'제자리 달리기 10초',seated:'앉아서 팔 빠르게 흔들기 10초',pose:'run'},
- {label:'손뼉 치며 한 바퀴 돌기',seated:'머리 위로 손뼉 5번',pose:'clap'},
- {label:'옆으로 두 걸음 갔다 오기',seated:'몸을 옆으로 기울였다 오기 4번',pose:'stepRight'},
- {label:'허공 펀치 10번',seated:'허공 펀치 10번',pose:'punch'},
- {label:'얼음 자세 5초',seated:'얼음 자세 5초',pose:'freeze'},
- {label:'팔 크게 원 그리기 5번',seated:'팔 크게 원 그리기 5번',pose:'armsSide'},
- {label:'발끝 들었다 내리기 10번',seated:'발끝 들었다 내리기 10번',pose:'armsDown'},
- {label:'제자리 걷기 20걸음',seated:'앉아서 발 구르기 20번',pose:'run'},
- {label:'두 팔 위로 쭉 뻗고 5초',seated:'두 팔 위로 쭉 뻗고 5초',pose:'armsUp'},
+ {label:'팔 벌려 높이 뛰기 5번',seated:'두 팔 위로 쭉 뻗기 5번',pose:'jump',say:'팔 벌려 높이 뛰기, 다섯 번!',seatedSay:'두 팔을 위로 쭉 뻗어요, 다섯 번!'},
+ {label:'무릎 굽혔다 펴기 5번',seated:'발 구르기 10번',pose:'squat',say:'무릎 굽혔다 펴기, 다섯 번!',seatedSay:'발 구르기, 열 번!'},
+ {label:'한 발로 5초 서기',seated:'한 발 들고 5초',pose:'oneLeg',say:'한 발로 5초 동안 서 봐요!',seatedSay:'한 발을 들고 5초 버텨요!'},
+ {label:'제자리 달리기 10초',seated:'앉아서 팔 빠르게 흔들기 10초',pose:'run',say:'제자리에서 10초 동안 달려요!',seatedSay:'앉아서 팔을 빠르게 흔들어요, 10초!'},
+ {label:'손뼉 치며 한 바퀴 돌기',seated:'머리 위로 손뼉 5번',pose:'clap',say:'손뼉 치며 한 바퀴 돌아요!',seatedSay:'머리 위로 손뼉 쳐요, 다섯 번!'},
+ {label:'옆으로 두 걸음 갔다 오기',seated:'몸을 옆으로 기울였다 오기 4번',pose:'stepRight',say:'옆으로 두 걸음 갔다 와요!',seatedSay:'몸을 옆으로 기울였다 와요, 네 번!'},
+ {label:'허공 펀치 10번',seated:'허공 펀치 10번',pose:'punch',say:'허공에 펀치, 열 번!'},
+ {label:'얼음 자세 5초',seated:'얼음 자세 5초',pose:'freeze',say:'얼음처럼 5초 멈춰요!'},
+ {label:'팔 크게 원 그리기 5번',seated:'팔 크게 원 그리기 5번',pose:'armsSide',say:'팔로 크게 원을 그려요, 다섯 번!'},
+ {label:'발끝 들었다 내리기 10번',seated:'발끝 들었다 내리기 10번',pose:'armsDown',say:'발끝을 들었다 내려요, 열 번!'},
+ {label:'제자리 걷기 20걸음',seated:'앉아서 발 구르기 20번',pose:'run',say:'제자리에서 스무 걸음 걸어요!',seatedSay:'앉아서 발을 굴러요, 스무 번!'},
+ {label:'두 팔 위로 쭉 뻗고 5초',seated:'두 팔 위로 쭉 뻗고 5초',pose:'armsUp',say:'두 팔을 위로 쭉 뻗고 5초 버텨요!'},
 ];
 /** 체육 지식 칸에 쓰는 문제(객관식만: 손을 들어 보기 중 하나를 골라요). */
 export const BINGO_QUIZ=EXAMPLE_QUESTIONS.filter(q=>q.wrong.length>=2);
@@ -58,7 +58,7 @@ export type BingoCellKind='move'|'quiz';
 export interface MoveBingoCell {
  index:number;kind:BingoCellKind;
  /** 칸에 보이는 짧은 이름. */ label:string;
- /** 앉아서 하는 동작(동작 칸). */ seated?:string;pose?:Pose;
+ /** 앉아서 하는 동작(동작 칸). */ seated?:string;pose?:Pose;/** 동작을 부르는 말. */say?:string;seatedSay?:string;
  /** 문제 칸: 문제·정답·보기(정답 포함, 섞음). */ prompt?:string;answer?:string;choices?:string[];
 }
 
@@ -84,7 +84,7 @@ export function buildMoveBoard(seed:number,boardNo=0,size=3):MoveBingoCell[]{
    return {index,kind:'quiz',label:'❓ 체육 지식',prompt:item.prompt,answer:item.answer,choices};
   }
   const mv=moves[m++];
-  return {index,kind:'move',label:mv.label,seated:mv.seated,pose:mv.pose};
+  return {index,kind:'move',label:mv.label,seated:mv.seated,pose:mv.pose,say:mv.say,seatedSay:mv.seatedSay??mv.say};
  });
 }
 
@@ -128,16 +128,21 @@ export const turnTeam=(turns:number,teams:number)=>((turns%Math.max(1,teams))+Ma
 export function moveBingoCue(ctx:SignatureCueContext):SignatureCue{
  if(ctx.phase==='tutorial'){
   return ctx.index%2===0
-   ?{text:'지금 칸 하나를 골라요!',sub:'연습 판이에요. 칸을 누르고 동작을 해 본 뒤 ‘성공’을 눌러요',icon:'🎯',move:'칸 고르기',pose:'point',scorable:false}
-   :{text:'세 칸 이으면 빙고!',sub:'가로·세로·대각선으로 이어진 세 칸을 한 팀이 모두 차지하면 보너스 +2',icon:'✨',tone:'calm',pose:'armsUp',scorable:false};
+   ?{text:'지금 칸 하나를 골라요!',sub:'연습 판이에요. 칸을 누르고 동작을 해 본 뒤 ‘성공’을 눌러요',icon:'🎯',move:'칸 고르기',pose:'point',scorable:false,say:'칸 하나를 골라 봐요!',sayKey:'pick'}
+   :{text:'세 칸 이으면 빙고!',sub:'가로·세로·대각선으로 이어진 세 칸을 한 팀이 모두 차지하면 보너스 +2',icon:'✨',tone:'calm',pose:'armsUp',scorable:false,say:'세 칸을 이으면 빙고예요!',sayKey:'rule'};
  }
  const climax=ctx.phase==='climax';
  return {
   text:climax?'마지막 승부! 빙고를 노려요':'칸을 골라 동작을 해내요!',
   sub:`해내면 그 칸은 우리 팀 것 · 세 칸 이으면 빙고 +${BINGO_BONUS}${ctx.reversed?' · 🔄 거꾸로! 이번에는 상대 팀이 칸을 골라 줘요':''}`,
   icon:climax?'🏁':'🎯',tone:climax?'gold':undefined,move:'칸 차지하기',pose:'point',scorable:false,
+  // 차례인 팀 이름은 화면 부품이 안다: 보통은 bingoTurnSay()가 이 말을 대신한다.
+  say:climax?'빙고를 노려 봐요!':'어느 칸을 할까요?',sayKey:'pick',
  };
 }
+
+/** 차례가 바뀔 때 한 번 하는 말. 깜짝 '거꾸로!' 동안에는 상대 팀이 칸을 골라 준다. */
+export const bingoTurnSay=(team:string,climax:boolean,reversed=false)=>reversed?`이번엔 상대 팀이 ${team} 칸을 골라 줘요!`:climax?`${team}, 빙고를 노려 봐요!`:`${team}, 어디 할까요?`;
 
 export const moveBingo=defineSignatureGame({
  id:'sig-move-bingo',ready:true,

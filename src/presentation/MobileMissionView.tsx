@@ -7,7 +7,6 @@ import { HeaderToolbar } from './components/HeaderToolbar';
 import { useGameLogic } from '../application/useGameLogic';
 import { useGameTimer } from '../application/useGameTimer';
 import { useSyncQueue } from '../application/useSyncQueue';
-import { useAudio } from '../application/useAudio';
 import { useOutdoorMode } from '../application/useOutdoorMode';
 import { useWakeLock } from '../application/useWakeLock';
 import { GameIcons as LucideIcons } from './icons';
@@ -21,7 +20,8 @@ import { anyoneScored, rankGroups } from '../domain/ranking';
 import { useGuidedSubmission } from '../application/useGuidedSubmission';
 import { GUIDED_REFLECTIONS } from '../domain/guidedReflection';
 import { readStorage, writeStorage, removeStorage } from '../application/browserStorage';
-import { sfxWhistle } from '../application/soundEffects';
+import { sfxCoin, sfxPop, sfxStop, sfxSuccess, unlockAudio } from '../application/soundEffects';
+import { timeJustEnded } from './classroomSounds';
 import './StudentUi.css';
 import './MobileMissionView.css';
 
@@ -49,9 +49,8 @@ export const MobileMissionView = () => {
   // The teacher can move the class to another activity; the latest guided mission is the current one.
   const guidedEntry = template ? currentGuidedEntry(gameRoom?.name, template.name, template.buttons) : undefined;
   const guidedSubmission = useGuidedSubmission(guidedEntry ? roomId ?? null : null, guidedEntry ? groupId ?? null : null, guidedEntry?.mission.id ?? null);
-  const { isTimeUp, mins, secs } = useGameTimer(gameRoom);
+  const { timeLeft, isTimeUp, mins, secs } = useGameTimer(gameRoom);
   const { enqueueAction, isOnline, queueLength, isSyncing, storageAvailable, syncWarning } = useSyncQueue();
-  const { playBeep, playVictory } = useAudio();
   const { isOutdoorMode, toggleOutdoorMode } = useOutdoorMode();
   const { isActive: isWakeLockActive } = useWakeLock(true);
   const [isStandMode, setIsStandMode] = useState(() => readStorage('physical_stand_mode') === 'true');
@@ -94,7 +93,7 @@ export const MobileMissionView = () => {
 
   useEffect(() => {
     if (isWhistleActive && !whistlePlayedRef.current) {
-      sfxWhistle();
+      sfxStop();
       try { 
         navigator?.vibrate?.([300, 100, 300, 100, 600]); 
       } catch { /* ignore */ }
@@ -103,6 +102,14 @@ export const MobileMissionView = () => {
       whistlePlayedRef.current = false;
     }
   }, [isWhistleActive]);
+
+  // 수업 시간이 저절로 끝난 순간에 한 번. 이미 끝난 방을 열었을 때는 울리지 않는다.
+  const leftBefore = useRef(timeLeft);
+  useEffect(() => {
+    const ended = timeJustEnded(leftBefore.current, timeLeft);
+    leftBefore.current = timeLeft;
+    if (ended && gameRoom?.status !== 'finished') sfxStop();
+  }, [timeLeft, gameRoom?.status]);
 
   const toggleStandMode = () => {
     setIsStandMode(prev => {
@@ -193,7 +200,6 @@ export const MobileMissionView = () => {
     }
 
     if (navigator.vibrate) navigator.vibrate(50);
-    playBeep();
     setShowFlash(true);
     setTimeout(() => setShowFlash(false), 400);
     const cdSecs = mission.cooldown ?? 5;
@@ -224,6 +230,8 @@ export const MobileMissionView = () => {
       actualAmount = -Math.abs(actualAmount);
       if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
     }
+
+    if (actualAmount > 0) sfxCoin(); else sfxPop();
 
     let x = window.innerWidth / 2; let y = window.innerHeight / 2;
     if ('touches' in e && (e as React.TouchEvent).touches && (e as React.TouchEvent).touches.length > 0) {
@@ -274,7 +282,7 @@ export const MobileMissionView = () => {
           stats: { ...(myGroup?.stats || {}), laps: currentLaps + 1 }
         }).eq('id', groupId);
         notify(`🎉 랩(Lap) ${currentLaps + 1} 완성! 서킷 1바퀴를 완주했습니다!`);
-        playVictory();
+        sfxSuccess();
       } else {
         await supabase.from('room_groups').update({ completed_missions: newCompleted }).eq('id', groupId);
       }
@@ -295,7 +303,7 @@ export const MobileMissionView = () => {
     const newStats = { ...myGroup.stats, found_treasures: [...foundTreasures, treasureId] };
     await supabase.from('room_groups').update({ stats: newStats }).eq('id', groupId);
 
-    playVictory();
+    sfxSuccess();
     if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 300]);
 
     if (treasureId === 'TREASURE_SCORE_500') {
@@ -383,10 +391,11 @@ export const MobileMissionView = () => {
   }, [roomId, groupId, deviceId]);
 
   useEffect(() => {
-    const init = () => playBeep();
-    window.addEventListener('touchstart', init, { once: true });
-    return () => window.removeEventListener('touchstart', init);
-  }, [playBeep]);
+    // 첫 손동작에 소리만 깨워 둔다(전에는 아무 뜻 없는 '삐' 소리가 났다).
+    const init = () => unlockAudio();
+    window.addEventListener('click', init, { once: true });
+    return () => window.removeEventListener('click', init);
+  }, []);
 
   useEffect(() => {
     if (!myGroup || !groupId) return;
@@ -438,7 +447,7 @@ export const MobileMissionView = () => {
       if(await ask(`${actualCost}점을 소모하여 [${item.name}]${withParticle(item.name,'을를').slice(item.name.length)} 구매하시겠습니까?`)) {
         const { data, error } = await supabase.rpc('purchase_classroom_buff', { row_id: groupId });
         if (error || !data) return notify('물약 구매에 실패했습니다. 잔액이나 적용 중인 물약을 확인해주세요.');
-        playBeep();
+        sfxPop();
         await trackPurchase();
       }
       return;
@@ -451,11 +460,11 @@ export const MobileMissionView = () => {
       const target=item.id==='time'?null:scores.filter(g=>g.id!==groupId).sort((a,b)=>item.id==='donate'?a.score-b.score:b.score-a.score)[0]?.id;
       const result=await supabase.rpc('classroom_effect',{room_uuid:roomId,effect:item.id,target_uuid:target,player_role:'novice'});
       if(result.error || !result.data) return notify('수업 상태·점수·참여 권한을 확인하세요.');
-      await trackPurchase();playBeep();return;
+      await trackPurchase();sfxPop();return;
     }
     if (item.id !== 'tsunami') {
       enqueueAction({ id: crypto.randomUUID(), type: 'INCREMENT_SCORE', payload: { id: groupId, amount: -actualCost }, timestamp: Date.now() });
-      playBeep();
+      sfxPop();
       await trackPurchase();
     }
 
@@ -489,7 +498,7 @@ export const MobileMissionView = () => {
     if (!await ask('50점을 소모하여 해킹을 즉시 복구하시겠습니까?')) return;
     enqueueAction({ id: crypto.randomUUID(), type: 'INCREMENT_SCORE', payload: { id: groupId, amount: -50 }, timestamp: Date.now() });
     await supabase.from('room_groups').update({ is_hacked: false }).eq('id', groupId);
-    playBeep();
+    sfxPop();
   };
 
   // 화면 안 알림(위쪽에 잠깐)과 확인 창. 어느 화면 갈래에서든 보이게 body에 붙인다.
@@ -595,7 +604,7 @@ export const MobileMissionView = () => {
           handleMissionComplete={handleMissionComplete} 
           setShowScanner={setShowScanner} 
           enqueueAction={enqueueAction} 
-          playVictory={playVictory} 
+          playVictory={sfxSuccess} 
         />
         {showScanner && (
           <div ref={scannerRef} role="dialog" aria-modal="true" aria-label="QR 미션 스캐너" tabIndex={-1} className="fixed inset-0 z-[10000] bg-black flex flex-col">

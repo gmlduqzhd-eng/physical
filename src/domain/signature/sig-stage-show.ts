@@ -31,6 +31,8 @@ export const REACTIONS:readonly {id:Reaction;emoji:string;label:string}[]=[
 ];
 /** 본게임: 처음 신호 9개(45초)는 모든 모둠이 동시에 준비, 그다음 모둠마다 신호 4개(20초)씩 발표. */
 export const PREP_CUES=9,PERFORM_CUES=4;
+/** 준비가 이만큼 남으면(신호 수) '곧 발표해요'를 한 번 말한다. */
+const PREP_SOON_CUES=2;
 export type StageSlot=
  |{kind:'prep';cuesLeft:number}
  |{kind:'perform';group:number;cuesLeft:number}
@@ -102,29 +104,32 @@ export function stageShowCue(ctx:SignatureCueContext):SignatureCue{
  const scenes=scenesFor(ctx.seed,ctx.teams);
  if(ctx.phase==='tutorial'){
   const steps:SignatureCue[]=[
-   {text:'지금 모둠끼리 모여요',sub:'무대(앞쪽)와 관객석을 정해요. 관객은 무대를 보고 앉아요',icon:'🎭',tone:'calm',pose:'wave',scorable:false},
-   {text:'지금 첫 자세 정하기!',sub:'장면 카드를 받으면 시작 자세 → 가운데 → 끝 자세 3장면을 정해요',icon:'🎴',tone:'calm',pose:'armsSide',scorable:false},
-   {text:'지금 관객 연습: 👏 눌러 보기!',sub:'발표가 끝나면 관객이 반응 버튼으로 응원해요(연습 점수는 본게임에서 0부터)',icon:'👏',tone:'go',pose:'clap',move:'관객 응원'},
+   {text:'지금 모둠끼리 모여요',sub:'무대(앞쪽)와 관객석을 정해요. 관객은 무대를 보고 앉아요',icon:'🎭',tone:'calm',pose:'wave',scorable:false,say:'모둠끼리 모여요. 무대와 관객석을 정해요.'},
+   {text:'지금 첫 자세 정하기!',sub:'장면 카드를 받으면 시작 자세 → 가운데 → 끝 자세 3장면을 정해요',icon:'🎴',tone:'calm',pose:'armsSide',scorable:false,say:'첫 자세를 정해 볼까요?'},
+   {text:'지금 관객 연습: 👏 눌러 보기!',sub:'발표가 끝나면 관객이 반응 버튼으로 응원해요(연습 점수는 본게임에서 0부터)',icon:'👏',tone:'go',pose:'clap',move:'관객 응원',say:'이번엔 관객 연습! 큰 박수를 보내 봐요.'},
   ];
   return steps[Math.max(0,ctx.index)%steps.length];
  }
  if(ctx.phase==='climax'){
   const g=curtainGroup(ctx.index,ctx.teams);
   if(g===null)return ctx.index<=0
-   ?{text:'🎬 마지막 인사!',sub:'모둠마다 한 번씩, 자기 장면에서 가장 멋진 순간으로 인사해요 (점수는 세지 않아요)',icon:'🎬',tone:'gold',pose:'armsUp',scorable:false}
-   :{text:'🎉 다 같이 인사!',sub:'모든 모둠이 손잡고 함께 인사해요. 서로에게 큰 박수!',icon:'👏',tone:'gold',pose:'armsUp',scorable:false};
+   ?{text:'🎬 마지막 인사!',sub:'모둠마다 한 번씩, 자기 장면에서 가장 멋진 순간으로 인사해요 (점수는 세지 않아요)',icon:'🎬',tone:'gold',pose:'armsUp',scorable:false,say:'모둠마다 가장 멋진 장면으로 인사해요.'}
+   :{text:'🎉 다 같이 인사!',sub:'모든 모둠이 손잡고 함께 인사해요. 서로에게 큰 박수!',icon:'👏',tone:'gold',pose:'armsUp',scorable:false,say:'다 같이 인사해요! 서로에게 큰 박수!',sayKey:'all'};
   const sc=scenes[g];
-  return {text:`${teamName(ctx.teams,g)} 인사!`,sub:`${sc.emoji} ${sc.title} · 가장 멋진 순간에서 얼음! 관객은 큰 박수`,icon:sc.emoji,tone:'gold',pose:'freeze',move:sc.title,scorable:false};
+  return {text:`${teamName(ctx.teams,g)} 인사!`,sub:`${sc.emoji} ${sc.title} · 가장 멋진 순간에서 얼음! 관객은 큰 박수`,icon:sc.emoji,tone:'gold',pose:'freeze',move:sc.title,scorable:false,say:`${teamName(ctx.teams,g)}, 멋지게 인사해요!`,listen:true};
  }
  const slot=stageSlot(ctx.index,ctx.teams);
  if(slot.kind==='prep'){
   const sec=slot.cuesLeft*ctx.state.timing.cueSeconds;
-  return {text:ctx.index===0?'장면 카드 뽑기!':`모둠별 준비 · ${sec}초`,sub:ctx.index===0?'모둠마다 다른 장면 카드를 받아요. 시작 → 가운데 → 끝 3장면을 함께 정해요':'말 대신 몸과 표정으로! 시작 자세와 끝 자세를 꼭 정해요',icon:'🎴',tone:'calm',pose:'armsSide',scorable:false};
+  return {text:ctx.index===0?'장면 카드 뽑기!':`모둠별 준비 · ${sec}초`,sub:ctx.index===0?'모둠마다 다른 장면 카드를 받아요. 시작 → 가운데 → 끝 3장면을 함께 정해요':'말 대신 몸과 표정으로! 시작 자세와 끝 자세를 꼭 정해요',icon:'🎴',tone:'calm',pose:'armsSide',scorable:false,
+   // 의논하는 동안에는 조용히 한다: 시작할 때 한 번, 끝나 갈 때 한 번만 말하고 남은 초는 읽지 않는다.
+   ...(slot.cuesLeft<=PREP_SOON_CUES?{say:'곧 발표해요. 시작 자세를 잡아 볼까요?',sayKey:'prep-soon'}:{say:`장면 카드를 받았어요! ${PREP_CUES*ctx.state.timing.cueSeconds}초 동안 함께 준비해요.`,sayKey:'prep',rule:true})};
  }
- if(slot.kind==='done')return {text:'모든 모둠 발표 끝!',sub:'마지막 인사로 넘어가요',icon:'🎬',tone:'calm',pose:'armsUp',scorable:false};
+ if(slot.kind==='done')return {text:'모든 모둠 발표 끝!',sub:'마지막 인사로 넘어가요',icon:'🎬',tone:'calm',pose:'armsUp',scorable:false,say:''};
  const sc=scenes[slot.group];
  const reverse=ctx.reversed?' · 🔄 거꾸로! 끝 장면부터 거꾸로 보여 줘요':'';
- return {text:`${teamName(ctx.teams,slot.group)} 무대!`,sub:`${sc.emoji} ${sc.title} · 관객은 👏 😮 😂 버튼으로 응원해요${reverse}`,icon:sc.emoji,tone:'go',pose:'wave',move:sc.title};
+ return {text:`${teamName(ctx.teams,slot.group)} 무대!`,sub:`${sc.emoji} ${sc.title} · 관객은 👏 😮 😂 버튼으로 응원해요${reverse}`,icon:sc.emoji,tone:'go',pose:'wave',move:sc.title,
+  say:ctx.reversed?'이번엔 끝 장면부터 보여 줘요!':`${teamName(ctx.teams,slot.group)} 무대예요! 박수로 맞이해요.`,sayKey:`stage${slot.group}${ctx.reversed?':rev':''}`,listen:true};
 }
 
 export const stageShow=defineSignatureGame({
@@ -160,6 +165,7 @@ export const stageShow=defineSignatureGame({
  mvpLabel:'가장 큰 응원 장면',
  mvpMove:s=>{const best=bestByScore(s.scores);if(!best.length)return undefined;const scenes=scenesFor(s.seed,s.teams);return best.map(g=>`${teamName(s.teams,g)} 「${scenes[g].title}」`).join(' · ');},
  resultHeadline:s=>{const best=bestByScore(s.scores);if(!best.length)return undefined;const scenes=scenesFor(s.seed,s.teams);return `가장 많은 응원: ${best.map(g=>`${teamName(s.teams,g)} 「${scenes[g].title}」`).join(' · ')}`;},
+ resultSay:s=>{const best=bestByScore(s.scores);if(!best.length)return undefined;const names=best.map(g=>teamName(s.teams,g)).join(', ');return best.length===1?`응원을 제일 많이 받은 팀은… ${names}! 큰 박수!`:`${names}! 모두 응원을 제일 많이 받았어요!`;},
  domain:'표현',subCategory:'표현 대표 게임',
  achievement:{code:'연계 확인 필요',title:'장면을 몸으로 표현하기',desc:'주어진 장면을 모둠이 함께 구성하고 몸과 표정으로 표현하며, 친구의 표현을 감상하고 응원한다.'},
  grades:['1~2학년','3~4학년군','5~6학년군'],

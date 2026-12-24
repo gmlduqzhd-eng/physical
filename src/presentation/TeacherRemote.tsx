@@ -10,7 +10,7 @@ import type { GameRoom } from '../domain/types';
 import { useGameTimer } from '../application/useGameTimer';
 import { extendedTimeModifier } from '../domain/roomTime';
 import { anyoneScored, rankGroups } from '../domain/ranking';
-import { sfxWhistle, sfxTap, sfxSuccess, sfxClick, hapticHeavy, hapticDouble } from '../application/soundEffects';
+import { sfxGo, sfxStop, sfxTap, hapticHeavy, hapticDouble } from '../application/soundEffects';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import {
   Volume2, Play, Pause, Plus, Minus, Zap, Waves, ShieldAlert,
@@ -82,7 +82,8 @@ export const TeacherRemote: React.FC = () => {
   // --- 1. 원터치 휘슬 (집중 모드) ---
   const handleToggleWhistle = async () => {
     if (!currentRoom) return;
-    sfxWhistle();
+    // 이 단추가 알리는 뜻 그대로: 멈추고 집중=긴 호루라기, 다시 시작=짧은 호루라기.
+    if (isWhistling) sfxGo(); else sfxStop();
     hapticHeavy();
 
     if (!isWhistling) {
@@ -110,7 +111,7 @@ export const TeacherRemote: React.FC = () => {
 
   const handleTimeModifier = async (amount: number) => {
     if (!currentRoom) return;
-    sfxClick();
+    sfxTap();
     const newMod = extendedTimeModifier(currentRoom, amount, Date.now() + timeOffset);
     if (!await updateRoom({ global_time_modifier: newMod })) return;
     showFeedback(amount > 0 ? `⏱️ +${amount}초 연장` : `⏱️ ${amount}초 단축`);
@@ -119,7 +120,8 @@ export const TeacherRemote: React.FC = () => {
   // --- 3. 긴급 이벤트 발동 ---
   const handleTriggerEvent = async (type: 'tsunami' | 'boss_raid' | 'buff' | 'underdog' | 'fever' | 'finish') => {
     if (!currentRoom) return;
-    sfxSuccess();
+    // 선생님 손안의 폰에서는 누른 느낌만 준다. 신호 소리는 TV 점수판이 낸다.
+    sfxTap();
     hapticHeavy();
 
     if (type === 'tsunami') {
@@ -173,7 +175,7 @@ export const TeacherRemote: React.FC = () => {
   // --- 4. 공지사항 전송 ---
   const handleSendAnnouncement = async (text: string) => {
     if (!currentRoom || !text.trim()) return;
-    sfxClick();
+    sfxTap();
     if (!await updateRoom({ announcement: text.trim() })) return;
     setAnnouncementInput('');
     showFeedback(`📢 공지 전송: "${text.slice(0, 15)}..."`);
@@ -181,7 +183,7 @@ export const TeacherRemote: React.FC = () => {
 
   const handleClearAnnouncement = async () => {
     if (!currentRoom) return;
-    sfxClick();
+    sfxTap();
     if (!await updateRoom({ announcement: null })) return;
     showFeedback('공지사항을 지웠습니다.');
   };

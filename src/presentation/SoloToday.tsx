@@ -4,10 +4,10 @@ import {FlowShell} from './FlowShell';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
 import {SoloStampCard} from './components/SoloStampCard';
 import {MoveFigureView} from './components/MoveFigure';
-import {BREATH_SECONDS,SOLO_COOLDOWN,SOLO_WARMUP,courseMission,courseSeconds,levelHow,type CourseMove} from '../domain/soloCourse';
+import {BREATH_SECONDS,SOLO_COOLDOWN,SOLO_WARMUP,courseMission,courseSeconds,levelHow,moveSpeech,type CourseMove} from '../domain/soloCourse';
 import {SOLO_FEEL_TEXT,SOLO_LEVEL_TEXT,finishCourse,localDay,nextLevelLine,stampedOn,type SoloFeel,type SoloLevel} from '../domain/soloStamps';
 import {useTvVoice} from '../application/useTvVoice';
-import {sfxEarcon,unlockAudio} from '../application/soundEffects';
+import {sfxChange,sfxGo,sfxPop,sfxStop,sfxSuccess,unlockAudio} from '../application/soundEffects';
 import {SaveFailed} from './components/SaveFailed';
 import {useStorageWatch} from '../application/storageSync';
 import {SOLO_LOG_KEY,clearSoloLog,readCourseProgress,readSoloLog,writeCourseProgress,writeSoloLog,type CourseStep} from '../application/soloStampsStore';
@@ -22,7 +22,8 @@ const STEP_LIST:{id:CourseStep;label:string}[]=[
 
 /**
  * 동작을 차례로 세어 주는 타이머. 시간이 끝나면 다음 동작으로 넘어가고, 언제든 다음 단계로 갈 수 있다.
- * 동작이 바뀌면 짧은 알림음과 함께 '다음, ○○'을 읽어 준다(화면·소리의 음성 안내를 끄면 알림음만 낸다).
+ * 시작은 짧은 호루라기, 끝은 긴 호루라기이고, 동작이 바뀌면 어떻게 하는지를 읽어 준다(음성 안내를 끄면 손뼉 소리로 알린다).
+ * 숨 고르기(breath)는 차분하게: 호루라기 없이 말로만 시작하고 끝낸다.
  */
 function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[];breath?:boolean;onDone:()=>void;next:string}){
  const [index,setIndex]=useState(0),[startAt,setStartAt]=useState<number|null>(null),[now,setNow]=useState(()=>Date.now()),[finished,setFinished]=useState(false);
@@ -32,20 +33,24 @@ function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[]
  const timerRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(startAt!==null)timerRef.current?.scrollIntoView({block:'nearest'});},[startAt!==null,index]); // eslint-disable-line react-hooks/exhaustive-deps -- 시작·동작이 바뀔 때만
  const voice=useTvVoice();
- const cue=(text:string)=>{if(!voice.say(text,{priority:true,tone:'calm'}))sfxEarcon();};
+ /** 읽지 못하면(음성 안내 끔 등) false. */
+ const say=(text:string)=>voice.say(text,{priority:true,tone:'calm'});
+ /** 움직이기 시작(이어 하기도 같다): 신호를 먼저 내고, 이어서 어떻게 하는지 읽는다. */
+ const signalStart=(m:CourseMove)=>{if(!breath)sfxGo();if(!say(moveSpeech(m))&&breath)sfxPop();};
  useEffect(()=>{if(startAt===null)return;const t=window.setInterval(()=>setNow(Date.now()),250);return()=>window.clearInterval(t);},[startAt]);
  const move=moves[index];
  const elapsed=startAt===null?0:Math.max(0,Math.floor((now-startAt)/1000));
  const left=Math.max(0,move.seconds-elapsed);
  useEffect(()=>{
   if(startAt===null||left>0)return;
-  if(index<moves.length-1){const t=Date.now();setIndex(index+1);setStartAt(t);setNow(t);cue(`다음, ${moves[index+1].name}`);}
-  else{setStartAt(null);setFinished(true);cue('끝! 잘했어요.');}
- },[left,startAt,index,moves]); // eslint-disable-line react-hooks/exhaustive-deps -- cue는 매번 새로 만들어지지만 같은 안내기를 쓴다
+  if(index<moves.length-1){const t=Date.now();setIndex(index+1);setStartAt(t);setNow(t);if(!say(`이번에는 ${moveSpeech(moves[index+1])}`))sfxChange();}
+  else{setStartAt(null);setFinished(true);if(!breath)sfxStop();if(!say(breath?'숨 고르기를 마쳤어요. 수고했어요!':'준비운동 끝! 이제 미션으로 가요.')&&breath)sfxPop();}
+ },[left,startAt,index,moves]); // eslint-disable-line react-hooks/exhaustive-deps -- say는 매번 새로 만들어지지만 같은 안내기를 쓴다
  // 시작 단추(손동작) 안에서 소리를 깨우고 첫 동작을 읽는다.
- const start=()=>{unlockAudio();const t=Date.now();setFinished(false);setPausedAt(null);setIndex(0);setStartAt(t);setNow(t);cue(moves[0].name);};
- const pause=()=>{setPausedAt(elapsed);setStartAt(null);};
- const resume=()=>{unlockAudio();const t=Date.now();setStartAt(t-(pausedAt??0)*1000);setNow(t);setPausedAt(null);};
+ const start=()=>{unlockAudio();const t=Date.now();setFinished(false);setPausedAt(null);setIndex(0);setStartAt(t);setNow(t);signalStart(moves[0]);};
+ // 멈추면 읽던 말도 바로 끊는다.
+ const pause=()=>{voice.stop();setPausedAt(elapsed);setStartAt(null);};
+ const resume=()=>{unlockAudio();const t=Date.now();setStartAt(t-(pausedAt??0)*1000);setNow(t);setPausedAt(null);signalStart(move);};
  const running=startAt!==null;
  const paused=!running&&pausedAt!==null;
  const breathText=Math.floor(elapsed/BREATH_SECONDS)%2===0?'들이쉬고…':'내쉬고…';
@@ -93,6 +98,8 @@ export function SoloToday(){
   const newStamp=!stampedOn(log,day);
   const next=finishCourse(log,day,f);
   setLog(next);writeSoloLog(next);
+  // 오늘 도장을 새로 찍었을 때만 축하한다.
+  if(newStamp){unlockAudio();sfxSuccess();}
   setResult({before:log.level,after:next.level,newStamp});
   go('done');
  };

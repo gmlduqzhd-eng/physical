@@ -22,6 +22,9 @@ export interface SignatureModuleProps {
  * - special: true면 이 놀이에 필살기가 있다(콤보 게이지·S 단축키를 보여 준다). 없으면 게이지를 숨기고 필살기 명령을 받지 않는다.
  * - scoreAllButton: false면 선생님 버튼 줄에 '모든 팀 +1'을 두지 않는다(모듈이 자기 성공 버튼을 둘 때).
  * - scoreAllLabel: 단축키 A의 뜻(단축키 안내에 쓴다. 기본 '모든 팀 +1').
+ * - useSpoken: 큰 신호 글은 그대로 두고 말만 바꿀 때 쓰는 훅(예: 빙고의 '청팀, 어디 할까요?'). 바꿀 것이 없으면 null.
+ * - milestone: 화면 부품이 따로 세는 큰일의 수(빙고 줄). 늘어나면 점수 소리 대신 박수를 낸다.
+ * - praise: false면 점수를 준 뒤 칭찬하는 말을 하지 않는다(발표 중 관객 응원처럼 조용히 봐야 할 때).
  * - useSignalCue: 판에서 고른 것(예: 빙고 칸)을 큰 신호 칸에 띄울 때 쓰는 훅. 신호를 돌려주면 게임 신호 대신 그것을 크게 보여 준다(없으면 null).
  */
 export interface SignatureModule {
@@ -38,6 +41,9 @@ export interface SignatureModule {
  useSignalCue?:(p:SignatureModuleProps)=>SignatureCue|null;
  /** 팀이 차례로 하는 놀이: 지금 차례인 팀 번호(없으면 null)를 돌려주는 훅. 화면 테두리와 점수판에 그 팀을 표시한다. */
  useTurnTeam?:(p:SignatureModuleProps)=>number|null;
+ useSpoken?:(p:SignatureModuleProps)=>Pick<SignatureCue,'say'|'sayKey'|'listen'>|null;
+ milestone?:(state:FunState)=>number;
+ praise?:boolean;
  snapshot?(seed:number):unknown;
  restore?(seed:number,data:unknown):void;
  dispose?(seed:number):void;

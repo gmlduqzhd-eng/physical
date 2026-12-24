@@ -17,14 +17,16 @@ export const SOLO_MISSIONS:readonly PhonePlay[]=PHONE_PLAYS.filter(p=>p.players=
 const MISSION_IDS=new Set(SOLO_MISSIONS.map(p=>p.id));
 export const isSoloMission=(id:string)=>MISSION_IDS.has(id);
 
-/** figure: 혼자 하는 학생이 글을 다 읽지 않아도 따라 할 수 있게 붙이는 막대 사람 그림(뜻이 분명한 동작에만). */
-export interface CourseMove {name:string;cue:string;seconds:number;figure?:MoveFigure}
+/** say: 소리로 읽을 말(없으면 cue를 그대로 읽는다). figure: 혼자 하는 학생이 글을 다 읽지 않아도 따라 할 수 있게 붙이는 막대 사람 그림(뜻이 분명한 동작에만). */
+export interface CourseMove {name:string;cue:string;say?:string;seconds:number;figure?:MoveFigure}
 export const SOLO_WARMUP:readonly CourseMove[]=[
  {name:'제자리 걷기',cue:'팔을 크게 흔들며 제자리에서 걸어요.',seconds:20,figure:{kind:'body',pose:'march'}},
- {name:'어깨 돌리기',cue:'두 손을 어깨에 얹고 팔꿈치로 큰 원을 그려요.',seconds:20,figure:{kind:'body',pose:'armsHalf',mark:'roll'}},
- {name:'무릎 살짝 굽혔다 펴기',cue:'발을 어깨너비로 벌리고 의자에 앉듯 살짝 굽혔다 펴요.',seconds:20,figure:{kind:'body',pose:'squat'}},
+ {name:'어깨 돌리기',cue:'두 손을 어깨에 얹고 팔꿈치로 큰 원을 그려요.',say:'두 손을 어깨에 얹어요. 팔꿈치로 큰 원을 그려요.',seconds:20,figure:{kind:'body',pose:'armsHalf',mark:'roll'}},
+ {name:'무릎 살짝 굽혔다 펴기',cue:'발을 어깨너비로 벌리고 의자에 앉듯 살짝 굽혔다 펴요.',say:'발을 어깨너비로 벌려요. 의자에 앉듯 무릎을 살짝 굽혔다 펴요.',seconds:20,figure:{kind:'body',pose:'squat'}},
 ];
-export const SOLO_COOLDOWN:CourseMove={name:'숨 고르기',cue:'코로 4초 들이쉬고, 입으로 4초 천천히 내쉬어요.',seconds:30};
+export const SOLO_COOLDOWN:CourseMove={name:'숨 고르기',cue:'코로 4초 들이쉬고, 입으로 4초 천천히 내쉬어요.',say:'코로 천천히 들이쉬어요. 입으로 후, 길게 내쉬어요.',seconds:30};
+/** 소리로 읽을 말: 이름표(‘무릎 살짝 굽혔다 펴기’)가 아니라 어떻게 하는지를 말한다. */
+export const moveSpeech=(move:CourseMove)=>move.say??move.cue;
 export const BREATH_SECONDS=4;
 export const courseSeconds=(moves:readonly CourseMove[])=>moves.reduce((s,m)=>s+m.seconds,0);
 

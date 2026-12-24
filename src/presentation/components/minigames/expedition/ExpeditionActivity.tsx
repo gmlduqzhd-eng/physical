@@ -9,7 +9,9 @@ import {SOLO_ROLE,createExpeditionRound,expeditionRuleCard,checkExpeditionAnswer
 import {isRevampedExpedition,expeditionRehearsal} from '../../../../domain/expeditionRevamps';
 import type {GameResultDetails} from '../../../../domain/gameResultDetails';
 import {useVoiceCoach} from '../../../../application/useVoiceCoach';
-import {useAudio} from '../../../../application/useAudio';
+import {VOICE_LINES} from '../../../../application/voiceLines';
+import {sfxBeat,sfxChange,sfxCountdown,sfxGo,sfxStop} from '../../../../application/soundEffects';
+import {PRACTICE_DONE_LINE,PREVIEW_LINE,expeditionSay} from '../../../../domain/expeditionSpeech';
 import {clearPlayResume,loadPlay,savePlayResume} from '../../../../application/playResume';
 import {buildExpedition,draftExpedition,parseExpeditionResume,type ExpeditionDraft} from '../../../../application/playResumeExpedition';
 import {canSpeak,useStepFocus} from '../../../../application/useStepFocus';
@@ -23,6 +25,8 @@ import {stickyTopBottom} from '../../../stickyTop';
 interface Props { game:ExpeditionSpec;groupId:string;solo:boolean;enqueueAction:(action:{payload:{id:string;amount:number;details:GameResultDetails}})=>void; }
 type Phase='ready'|'tutorial'|'countdown'|'preview'|'active'|'record';
 const fourPlayers=new Set(['T01','T02','T07','T21','T22','T24','T33','T35','T36','T38','T40','T42','T44']);
+/** 안내를 읽는 동안 시작을 미루는 가장 긴 시간. */
+const HOLD_MAX_MS=8000;
 const expeditionMinimumPlayers=(game:ExpeditionSpec)=>game.spec[0]==='T'?(fourPlayers.has(game.spec)?4:2):game.players;
 
 export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
@@ -53,7 +57,11 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   const rules=useMemo(()=>expeditionRuleCard(game.desc),[game.desc]);
   const saving=useRef(false);
   const remaining=useRef(0),elapsed=useRef(0),last=useRef(0),completed=useRef(false);
-  const {speak,stop,enabled}=useVoiceCoach();const {playBeep}=useAudio();
+  const {speak,stop,enabled,busy}=useVoiceCoach();
+  // 소리를 낸 순간(연습·라운드·단계)과 마지막으로 읽은 말: 멈췄다가 이어 하면 호루라기 없이 할 일만 다시 읽고, 같은 말은 되풀이하지 않는다.
+  const moment=useRef(''),line=useRef(''),silent=useRef(false);
+  // 안내를 다 읽을 때까지 시계를 붙잡아 두는 끝 시각(0이면 붙잡지 않음), 마지막으로 소리 낸 박자와 초읽기.
+  const hold=useRef(0),beatAt=useRef(-1),knocked=useRef(0);
   const sectionRef=useRef<HTMLElement>(null);
   // 하는 중에는 지금 할 지시가 화면 맨 위에 오게 하고, 그 밖의 단계는 처음부터 읽게 맨 위로 올린다.
   useEffect(()=>{
@@ -65,7 +73,7 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   const focusPlay=['active','countdown','preview'].includes(phase)&&!paused;
   const resetRecord=useCallback((next:ExpeditionRound,count:number)=>{setParticipants([]);setChecks([]);setCounts(next.targets.map(()=>''));setAnswer(next.allocation?next.allocation.labels.map(()=>''):[]);setArrivals(Array(count).fill(null));setRevealed(false);setError('');setDetailOpen(false);},[]);
   const beginRound=useCallback((index:number,all:ExpeditionRound[],count=players)=>{
-    elapsed.current=0;remaining.current=all[index].secret?Math.max(5,all[index].secret!.length*2):3;setSeconds(remaining.current);setRound(index);setStep(0);setBeat(0);setPaused(false);resetRecord(all[index],count);setPhase(all[index].secret?'preview':'countdown');
+    elapsed.current=0;hold.current=0;beatAt.current=-1;knocked.current=0;moment.current='';remaining.current=all[index].secret?Math.max(5,all[index].secret!.length*2):3;setSeconds(remaining.current);setRound(index);setStep(0);setBeat(0);setPaused(false);resetRecord(all[index],count);setPhase(all[index].secret?'preview':'countdown');
   },[resetRecord,players]);
   const buildFrom=(from:number)=>{
     const next=Array.from({length:game.rounds},(_,i)=>i<from?drafts[i]:{seed,gentle:revamped&&gentle,pace}),all=next.map((d,i)=>i<from?plans[i]:buildExpedition(game,i,players,d));
@@ -79,29 +87,54 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
     last.current=performance.now();
     const timer=setInterval(()=>{
       const now=performance.now(),delta=Math.max(0,now-last.current);last.current=now;
+      // 박자 놀이·시간 재기는 할 일을 다 들은 뒤에 시작한다. 말이 안 끝나는 기기에서도 HOLD_MAX_MS를 넘기지 않는다.
+      if(hold.current){if(now<hold.current&&busy())return;hold.current=0;}
       remaining.current=Math.max(0,Math.round((remaining.current-delta/1000)*1000)/1000);
-      setSeconds(Math.ceil(remaining.current));
+      const left=Math.ceil(remaining.current);setSeconds(left);
+      if(phase!=='active'&&left>0&&left<=3&&knocked.current!==left){knocked.current=left;if(sound)sfxCountdown();}
       if(phase==='active'){
         elapsed.current+=delta;
-        const duration=current.seconds;
-        setBeat(Math.floor((duration-remaining.current)/(duration/((current.bars??1)*8)))%8);
+        const duration=current.seconds,count=Math.floor((duration-remaining.current)/(duration/((current.bars??1)*8)));
+        setBeat(count%8);
+        // 첫 박자는 시작 호루라기가 대신한다(한 순간에 소리 하나).
+        if(current.beats&&remaining.current>0&&beatAt.current!==count){beatAt.current=count;if(sound&&(step>0||count>0))sfxBeat(count%8===0);}
       }
       if(remaining.current>0)return;
       if(phase==='preview'||phase==='countdown'){
-        remaining.current=plan.steps[0].seconds;setStep(0);setSeconds(Math.ceil(remaining.current));setPhase('active');
+        remaining.current=plan.steps[0].seconds;setStep(0);setSeconds(Math.ceil(remaining.current));beatAt.current=-1;setPhase('active');
       }else if(step+1<plan.steps.length){
-        remaining.current=plan.steps[step+1].seconds;setSeconds(Math.ceil(remaining.current));setStep(step+1);setBeat(0);
+        remaining.current=plan.steps[step+1].seconds;setSeconds(Math.ceil(remaining.current));setStep(step+1);setBeat(0);beatAt.current=-1;
       }else{stop();setPhase('record');}
-    },100);
+    },phase==='active'&&current?.beats?40:100);// 박자 소리가 들쭉날쭉하지 않게
     return()=>clearInterval(timer);
-  },[phase,paused,plan,current,step,game.bpm,stop,revamped,gentle,classroomPaused]);
+  },[phase,paused,plan,current,step,game.bpm,stop,revamped,gentle,classroomPaused,busy,sound]);
   useEffect(()=>{
     const onVisibility=()=>{if(document.hidden&&phase!=='ready'&&phase!=='record'){setPaused(true);stop();}};
     document.addEventListener('visibilitychange',onVisibility);return()=>document.removeEventListener('visibilitychange',onVisibility);
   },[phase,stop]);
-  useEffect(()=>{if(!sound||paused||classroomPaused)return;if(phase==='active'&&current)speak(alternative?`${current.instruction} ${game.alternative}`:current.instruction,true);else if(phase==='record')speak('라운드가 끝났어요. 직접 확인한 기록을 입력해 주세요.',true);},[phase,current,paused,sound,speak,alternative,game.alternative,classroomPaused]);
-  useEffect(()=>{if(sound&&!paused&&!classroomPaused&&phase==='active'&&current?.beats)playBeep();},[beat,phase,current,sound,paused,playBeep,classroomPaused]);
-  useEffect(()=>{if(sound&&!paused&&!classroomPaused&&phase==='active'&&current&&!current.beats)playBeep();},[phase,current,sound,paused,playBeep,classroomPaused]);
+  // 한 순간에 소리 하나: 시작 호루라기 → 할 일 한 줄, 단계가 바뀌면 새 할 일만(말이 꺼져 있으면 손뼉), 끝 호루라기 → 마무리 한마디.
+  useEffect(()=>{
+    if(paused||classroomPaused||!sound){silent.current=true;if(paused||classroomPaused)return;}
+    const key=`${practicing}|${round}|${phase}|${step}`,again=moment.current===key,back=silent.current&&sound;moment.current=key;
+    if(!sound||!plan)return;
+    silent.current=false;
+    if(again&&!back)return;
+    // 박자에 맞추거나 시간을 재는 활동은 시작한 뒤에 말이 겹치지 않게 준비 신호 앞에서 미리 읽는다.
+    const early=!!plan.steps[0].beats||!!plan.timing,holding=()=>{hold.current=performance.now()+HOLD_MAX_MS;};
+    if(phase==='countdown'||phase==='preview'){
+      if(again)return;
+      const practice=practicing&&speak(VOICE_LINES.practice,true,{tone:'calm'});
+      if(phase==='preview')speak(PREVIEW_LINE,!practice);
+      else if((early&&speak(expeditionSay(game.spec,plan.steps[0],alternative),!practice))||practice)holding();
+    }else if(phase==='active'&&current){
+      const say=expeditionSay(game.spec,current,alternative),first=step===0;
+      if(first&&!again)sfxGo();
+      if(current.beats||plan.timing){if(!first&&!again){if(speak(say,true))holding();else sfxChange();}}
+      else if((first||again||say!==line.current)&&speak(say,true)){/* 읽었으면 다른 소리는 내지 않는다 */}
+      else if(!first&&!again)sfxChange();
+      line.current=say;
+    }else if(phase==='record'&&!again){sfxStop();speak(practicing?PRACTICE_DONE_LINE:VOICE_LINES.done,true);}
+  },[phase,current,step,plan,round,practicing,paused,sound,speak,alternative,game.spec,classroomPaused]);
   useEffect(()=>()=>stop(),[stop]);
   // 확인한 라운드가 생기면 적어 두고, 새로 시작했으면 지운다. 끝까지 기록하면 save가 지운다.
   useEffect(()=>{

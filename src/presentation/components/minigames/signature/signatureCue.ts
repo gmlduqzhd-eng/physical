@@ -8,7 +8,7 @@ export function cueOf(game:SignatureGameDef,s:FunState,seated:boolean,at?:{phase
  // 지난 신호를 다시 그릴 때(결과의 MVP 동작)는 그 신호가 나오기 전 상태로 만든다(보스전: 그때 싸우던 보스).
  const state=at?stateBeforeCue(s,at):s;
  const ctx:SignatureCueContext={phase,index:at?.index??s.cueIndex,seed:s.seed,reversed:at?false:reversed(s),frozen:at?false:frozen(s),seated,teams:s.teams,state};
- if(!at&&frozen(s))return {text:'🧊 얼음!',sub:'3초 동안 그대로 멈춰요',tone:'calm',pose:'freeze'};
+ if(!at&&frozen(s))return {text:'🧊 얼음!',sub:'3초 동안 그대로 멈춰요',tone:'calm',pose:'freeze',say:''};// '모두 얼음!'은 깜짝 이벤트 말로 한 번만 한다.
  return game.cue(ctx);
 }
 

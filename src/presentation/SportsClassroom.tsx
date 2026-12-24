@@ -8,7 +8,7 @@ import {FlowShell} from './FlowShell';
 import {isUnsaved,readJsonStorage,readStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
 import {MEDAL_KEY,awardMedals,clearTally,readTally} from '../application/medalStore';
-import {sfxWhistle,sfxCountdown,unlockAudio} from '../application/soundEffects';
+import {sfxFanfare,sfxGo,sfxStop,sfxTimerTick,unlockAudio} from '../application/soundEffects';
 import {LESSON_STAGES,MEDAL_LABEL,awardReady,blankResults,parseLessonProgress,startScores,SPORT_BY_ID,SPORT_FILTERS,SPORT_GROUPS,TEAM_COLORS,TEAM_NAMES,filterSports,formatResult,medalStandings,rankTeams,scoreChange,type MedalTally,type SportEvent,type SportFilter,type SportGrade} from '../domain/sportsClassroom';
 import {hasDeepDive} from '../domain/sportDeepDive';
 import {OfflineReady} from './components/OfflineReady';
@@ -62,14 +62,15 @@ export function SportsClassroom(){
 type Results=(number|null)[];
 function ScoreMatch({event,teams,scores,setScores}:{event:SportEvent;teams:number;scores:Results;setScores:(next:Results)=>void}){
  const [seconds,setSeconds]=useState(event.timers[0]),[running,setRunning]=useState(false);
- const clock=useRunningClock(running),left=Math.max(0,seconds-Math.floor(clock.ms/1000)),ended=useRef(false);
- useEffect(()=>{if(running&&left===0&&!ended.current){ended.current=true;setRunning(false);sfxWhistle();}if(running&&left>0&&left<=3)sfxCountdown();},[left,running]);
+ const clock=useRunningClock(running),left=Math.max(0,seconds-Math.floor(clock.ms/1000)),ended=useRef(false),ticked=useRef(0);
+ // 마지막 3초는 한 번씩만 세고(멈췄다 이어 해도 시작 호루라기와 겹치지 않게), 끝나면 긴 호루라기.
+ useEffect(()=>{if(left>3)ticked.current=0;if(!running)return;if(left===0&&!ended.current){ended.current=true;setRunning(false);sfxStop();}if(left>0&&left<=3&&ticked.current!==left){ticked.current=left;sfxTimerTick(left);}},[left,running]);
  const add=(team:number,amount:number)=>{const started=startScores(event,scores);setScores(started.map((s,i)=>i===team?Math.max(0,(s??0)+amount):s));};
  const unit=event.unit??'점';
  return <>
   <div className="sports-timer"><strong aria-live="off">{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</strong>
    <div className="flagship-row">{event.timers.map(t=><button key={t} aria-pressed={seconds===t} disabled={running} onClick={()=>{setSeconds(t);clock.reset();ended.current=false;}}>{t}초</button>)}
-    <button className="primary" onClick={()=>{unlockAudio();if(!running&&left===0){clock.reset();ended.current=false;}if(!running){sfxWhistle();setScores(startScores(event,scores));}setRunning(!running);}}>{running?'멈춤':left===0?'다시 시작':'시작'}</button>
+    <button className="primary" onClick={()=>{unlockAudio();if(!running&&left===0){clock.reset();ended.current=false;}if(running)sfxStop();else{sfxGo();setScores(startScores(event,scores));}setRunning(!running);}}>{running?'멈춤':left===0?'다시 시작':'시작'}</button>
     <button disabled={running} onClick={()=>{clock.reset();ended.current=false;}}>시계 되돌리기</button></div></div>
   <div className="sports-teams">{Array.from({length:teams},(_,i)=><article key={i} className="sports-team" style={{borderColor:TEAM_COLORS[i]}}><h3 style={{color:TEAM_COLORS[i]}}>{TEAM_NAMES[i]}</h3>
    <strong className="sports-score" aria-live="polite" data-long={(scores[i]??0)>99||undefined}><span className="sports-sr">{TEAM_NAMES[i]} </span>{scores[i]??(event.lowerWins?'–':0)}<small>{unit}</small></strong>
@@ -81,11 +82,11 @@ function ScoreMatch({event,teams,scores,setScores}:{event:SportEvent;teams:numbe
 function TimeMatch({event,teams,scores,setScores}:{event:SportEvent;teams:number;scores:Results;setScores:(next:Results)=>void}){
  const [running,setRunning]=useState(false),[penalties,setPenalties]=useState<number[]>(()=>Array(teams).fill(0)),[announce,setAnnounce]=useState('');
  const clock=useRunningClock(running),now=clock.ms/1000;
- const finish=(team:number)=>{const value=Math.round((clock.read()/1000+(penalties[team]??0))*10)/10,next=scores.map((s,i)=>i===team?value:s);setScores(next);setAnnounce(`${TEAM_NAMES[team]} 도착 ${formatResult(event,value)}`);if(next.slice(0,teams).every(v=>v!==null)){setRunning(false);sfxWhistle();}};
+ const finish=(team:number)=>{const value=Math.round((clock.read()/1000+(penalties[team]??0))*10)/10,next=scores.map((s,i)=>i===team?value:s);setScores(next);setAnnounce(`${TEAM_NAMES[team]} 도착 ${formatResult(event,value)}`);if(next.slice(0,teams).every(v=>v!==null)){setRunning(false);sfxStop();}};
  const undo=(team:number)=>{setScores(scores.map((s,i)=>i===team?null:s));setAnnounce(`${TEAM_NAMES[team]} 도착 취소`);};
  return <>
   <div className="sports-timer"><strong aria-live="off">{formatResult(event,now)}</strong><div className="flagship-row">
-   <button className="primary" {...softDisabled(running,()=>{unlockAudio();sfxWhistle();setRunning(true);})}>{clock.ms?'이어서 출발':'출발!'}</button><button {...softDisabled(!running,()=>setRunning(false))}>멈춤</button>
+   <button className="primary" {...softDisabled(running,()=>{unlockAudio();sfxGo();setRunning(true);})}>{clock.ms?'이어서 출발':'출발!'}</button><button {...softDisabled(!running,()=>{sfxStop();setRunning(false);})}>멈춤</button>
    <button disabled={running} onClick={()=>{clock.reset();setScores(scores.map(()=>null));setPenalties(Array(teams).fill(0));setAnnounce('');}}>레이스 처음으로</button></div></div>
   <div className="sports-teams">{Array.from({length:teams},(_,i)=><article key={i} className="sports-team" style={{borderColor:TEAM_COLORS[i]}}><h3 style={{color:TEAM_COLORS[i]}}>{TEAM_NAMES[i]}</h3>
    <strong className="sports-score">{scores[i]===null?(running?'달리는 중':'대기'):formatResult(event,scores[i]!)}</strong>
@@ -168,7 +169,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  const hasRecord=scores.slice(0,teams).some(v=>v!==null);
  const undoScores=()=>{const last=undoStack.at(-1);if(!last)return;setUndoStack(u=>u.slice(0,-1));setScores(last);};
  const resetMatch=()=>{setScores(blankResults());setAwarded(false);setRound(r=>r+1);setUndoStack([]);};
- const award=()=>{if(awarded||!ready)return;setTally(awardMedals(ranking));setAwarded(true);sfxWhistle();};
+ const award=()=>{if(awarded||!ready)return;setTally(awardMedals(ranking));setAwarded(true);sfxFanfare();};
  // 경기 단계는 시계·점수·+1 단추가 한 화면에 들어오도록 제목과 단계를 한 줄로 줄인다(CSS의 [data-stage=match]).
  const banner=series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>;
  return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>

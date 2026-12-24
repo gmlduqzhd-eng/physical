@@ -44,7 +44,8 @@ import { CooldownTimerModal } from './components/CooldownTimerModal';
 import { Heart } from 'lucide-react';
 import {useReportLessonActivity} from './components/todayLessonActivity';
 import {READY_SIGNATURE_GAMES,isSignatureId} from '../domain/signatureGames';
-import {newPlayId,openPlayId,recordPlay} from '../application/classProgressStore';
+import {newPlayId,openPlayId,readProgress,recordPlay} from '../application/classProgressStore';
+import {totalPlays} from '../domain/classProgress';
 import {countActivityPlay} from '../application/activityStats';
 import {loadPlayResume} from '../application/playResume';
 import {ClassFeedbackSlot} from './components/ClassFeedbackSlot';
@@ -53,7 +54,9 @@ import {useDisplayPrefs} from '../application/displayPrefs';
 import { EXPRESSION_GAMES } from './components/minigames/expression/expressionGamesData';
 import { CURRICULUM_GAMES_META } from './components/minigames/curriculum/curriculumGamesMeta';
 import { ArrowLeft, Home, RotateCcw, Trophy } from 'lucide-react';
-import { startBgm, stopBgm, sfxSuccess, sfxTap } from '../application/soundEffects';
+import { holdBgm, msUntilSignalEnds, sfxPop, sfxSuccess, startBgm, stopBgm } from '../application/soundEffects';
+import { VOICE_LINES } from '../application/voiceLines';
+import { hasOwnSound } from './inGameMusic';
 import { usePlayerProfile } from '../application/usePlayerProfile';
 import { ReadyCountdownOverlay } from './components/common/ReadyCountdownOverlay';
 import { readJsonStorage, readStorage, writeStorage, isRecord, nonnegativeNumber } from '../application/browserStorage';
@@ -341,11 +344,21 @@ const GamePlaySession = () => {
   // The shared music preference controls the game's synthesized BGM too.
   const { enabled: musicEnabled, volume: musicVolume,suspendLesson } = useBackgroundMusic();
   useEffect(()=>{suspendLesson(classroomActivity.paused);return()=>suspendLesson(false);},[classroomActivity.paused,suspendLesson]);
+  // 스스로 박자·음악을 내거나 소리를 귀 기울여 듣는 활동에는 놀이 음악을 겹치지 않는다. 준비 화면에서도 틀지 않는다.
+  const playMusic = musicEnabled && hasStarted && !gameFinished && !hasOwnSound(gameType || '', selectedVariant?.id);
   useEffect(() => {
-    if (musicEnabled && !gameFinished&&!classroomActivity.paused) startBgm(musicVolume);
-    else stopBgm();
+    if (!playMusic) return;
+    startBgm(musicVolume);
     return () => stopBgm();
-  }, [musicEnabled, musicVolume, gameFinished,classroomActivity.paused]);
+  }, [playMusic, musicVolume]);
+  // 선생님이 멈춘 동안, 3-2-1을 세는 동안, 다른 탭을 보는 동안에는 음악도 쉰다(활동 안의 일시정지는 활동 화면이 따로 알린다).
+  const musicHeld = classroomActivity.paused || isCountingDown;
+  useEffect(() => {
+    const sync = () => holdBgm('game-page', musicHeld || document.hidden);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => { document.removeEventListener('visibilitychange', sync); holdBgm('game-page', false); };
+  }, [musicHeld]);
 
   const baseGameInfo=GAME_TITLES[gameType||''];
   const gameInfo=useMemo(()=>selectedVariant?{...baseGameInfo,name:`${baseGameInfo.name} · ${selectedVariant.name}`,target:'통합 활동의 선택 코스'}:baseGameInfo,[baseGameInfo,selectedVariant]);
@@ -367,6 +380,7 @@ const GamePlaySession = () => {
     setResultDetails(details);
     setLastEarnedScore(earned);
     setFinishedAt(Date.now());
+    const playsBefore=stampPlay?totalPlays(readProgress()):0;
     setGameFinished(true);
     // 혼자 해 보기와 수업방 학생 폰은 반 기록(학기 정리·반 원정 지도·이번 주 판 수)에 넣지 않는다(수업방은 선생님 마무리 화면이 남긴다). 이름 없는 활동 판 수만 센다.
     if(gameType){if(soloMode||hasBattle)countActivityPlay(gameType);else recordPlay(gameType,Date.now(),openPlayId(gameType)??sessionPlayId);}
@@ -374,14 +388,10 @@ const GamePlaySession = () => {
       enqueueGuidedCompletion();
     }
 
-    // 성공/실패 효과음
-    if (earned > 0) {
-      sfxSuccess();
-      speak(stampPlay ? '우리 반 도장을 하나 모았어요!' : hasBattle ? `참여 기록을 이 기기에 남겼어요. 전송 상태와 교사 확인은 화면에서 살펴보세요.` : `참여 기록 ${earned}점을 이 기기에 남겼어요.`, true);
-    } else {
-      sfxTap();
-      speak(stampPlay ? '우리 반 도장을 하나 모았어요!' : '확인한 도전을 기록했어요. 다음에는 다른 방법도 골라 보세요.', true);
-    }
+    // 소리 먼저, 말은 그 뒤. 활동 화면이 이미 축하 소리를 내는 중이면 겹치지 않는다.
+    // 점수·저장 자리 같은 안내는 화면에만 두고, 말은 짧게 한다. 도장은 이번 판으로 정말 늘었을 때만 말한다.
+    if (msUntilSignalEnds() <= 0) { if (earned > 0) sfxSuccess(); else sfxPop(); }
+    speak(stampPlay && totalPlays(readProgress()) > playsBefore ? '우리 반 도장을 하나 모았어요!' : VOICE_LINES.thanks, true);
 
     // 땀방이 다마고치 경험치 및 코인 적립
     if(earnsParticipationReward(earned,details))addXpAndCoins(15, 20);

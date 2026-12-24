@@ -2,7 +2,7 @@ import {useActivityPause} from '../../../application/ActivityPauseContext';
 import { useState, useEffect } from 'react';
 import { PhysicalActivityLayout } from './common/PhysicalActivityLayout';
 import { Play, CheckCircle2 } from 'lucide-react';
-import { sfxCoin, sfxSuccess } from '../../../application/soundEffects';
+import { sfxGo, sfxStop } from '../../../application/soundEffects';
 import './common/NativeActivityControls.css';
 
 const EMOTIONS = [
@@ -49,14 +49,14 @@ export const EmotionThermometer = ({ groupId, enqueueAction, onExit }: Props) =>
     if (isTimerRunning && expressTimer === 0) {
       setIsTimerRunning(false);
       setPhase(3);
-      sfxSuccess();
+      sfxStop();
     }
   }, [isTimerRunning, expressTimer]);
 
   const handleStartExpress = () => {
     if (expressTimer === 0) setExpressTimer(15);
     setIsTimerRunning(true);
-    sfxCoin();
+    sfxGo();
   };
   const restore=(round:EmotionRound)=>{setScene(round.scene);setSelectedEmotion(EMOTIONS.find(e=>e.name===round.emotion)??EMOTIONS[0]);setTemperature(round.temperature);setPeerGuessEmotion(round.guess);setPeerGuessTemp(round.guessTemperature);setExpressTimer(15);setIsTimerRunning(false);setReveal(false);};
   const retryRole=(role:'A'|'B')=>{const current={emotion:selectedEmotion.name,temperature,guess:peerGuessEmotion,guessTemperature:peerGuessTemp,scene};setSecondRound(current);setActor(role);restore(role==='A'?firstRound!:current);setPeerGuessEmotion('');setPhase(1);};

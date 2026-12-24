@@ -60,10 +60,10 @@ test('the course never picks a cool-down play as the mission (it already ends wi
   assert.equal(after.from, null);
 });
 
-test('course timer reads the next move aloud with a tone, and only a tone when voice is off', () => {
+test('course timer says how to do the next move, and claps for the change when voice is off', () => {
   const today = read('src/presentation/SoloToday.tsx');
   assert.match(today, /const voice=useTvVoice\(\);/);
-  assert.match(today, /if\(!voice\.say\(text,\{priority:true,tone:'calm'\}\)\)sfxEarcon\(\);/);
-  assert.match(today, /cue\(`다음, \$\{moves\[index\+1\]\.name\}`\)/);
+  assert.match(today, /const say=\(text:string\)=>voice\.say\(text,\{priority:true,tone:'calm'\}\);/);
+  assert.match(today, /if\(!say\(`이번에는 \$\{moveSpeech\(moves\[index\+1\]\)\}`\)\)sfxChange\(\);/);
   assert.match(today, /const start=\(\)=>\{unlockAudio\(\);/);
 });

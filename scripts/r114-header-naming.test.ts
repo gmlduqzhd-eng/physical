@@ -41,7 +41,7 @@ test('음성 안내 켜기·끄기는 하나: 예전 음성 코칭 설정을 한
   assert.equal(loadVoicePrefs(store({ [SPEECH_PREFS_KEY]: JSON.stringify({ on: false, rate: 'normal', volume: 'soft' }) })).volume, 'soft');
   // 두 음성 훅이 같은 설정을 쓴다.
   const coach = read('src/application/useVoiceCoach.ts');
-  assert.match(coach, /useVoicePrefs\(\)\.on/);assert.doesNotMatch(coach, /voice_coach_enabled/);
+  assert.match(coach, /useTvVoice\(\)/);assert.match(coach, /setVoiceOn\(/);assert.doesNotMatch(coach, /voice_coach_enabled/);
   const tv = read('src/application/useTvVoice.ts');
   assert.match(tv, /setVoicePrefs\(next\)/);assert.match(tv, /subscribeVoicePrefs\(/);
   assert.match(read('src/presentation/SoundCheckPage.tsx'), /<VoiceGuideButton\/>/);
@@ -50,7 +50,7 @@ test('음성 안내 켜기·끄기는 하나: 예전 음성 코칭 설정을 한
 test("머리말: '화면·소리' 하나에 화면·소리 설정을 모으고, 공유·설치는 '더보기'로", () => {
   const util = read('src/presentation/components/HeaderUtilities.tsx');
   assert.match(util, /<TextScaleButton\/><TvModeButton\/><ThemeButton\/>/);
-  assert.match(util, /<VoiceGuideButton\/><BackgroundMusicButton\/>/);
+  assert.match(util, /<VoiceGuideButton\/><ReadAllButton\/><FxButton\/><BackgroundMusicButton\/>/);
   assert.match(util, /<span>화면·소리<\/span>/);
   assert.match(util, /label="더보기"/);assert.match(util, /share\.shareLink\(\)/);assert.match(util, /app\.install\(\)/);
   // 설치 안내 창은 메뉴가 닫혀도 남게 메뉴 바깥에 그린다.

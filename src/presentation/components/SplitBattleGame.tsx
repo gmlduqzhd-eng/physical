@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useModalDialog } from '../../application/useModalDialog';
 import { X, Trophy, Swords, RotateCcw } from 'lucide-react';
-import { useAudio } from '../../application/useAudio';
+import { msUntilSignalEnds, sfxFanfare, sfxGo, sfxPop, unlockAudio } from '../../application/soundEffects';
+import { VOICE_LINES } from '../../application/voiceLines';
 import { useVoiceCoach } from '../../application/useVoiceCoach';
 
 interface SplitBattleGameProps {
@@ -22,8 +23,7 @@ export const SplitBattleGame: React.FC<SplitBattleGameProps> = ({ isOpen, onClos
   const ended = useRef(false);
   const rope = useRef(0);
   const counts = useRef({ p1: 0, p2: 0 });
-  const { playBeep } = useAudio();
-  const { speak } = useVoiceCoach();
+  const { speak, stop } = useVoiceCoach();
 
   const [battleType, setBattleType] = useState<BattleType>('tug');
   const [gameState, setGameState] = useState<'menu' | 'playing' | 'ended'>('menu');
@@ -47,16 +47,30 @@ export const SplitBattleGame: React.FC<SplitBattleGameProps> = ({ isOpen, onClos
   const clearLocks = () => { for (const k of ['p1', 'p2'] as const) { if (lockTimers.current[k]) clearTimeout(lockTimers.current[k]!); lockTimers.current[k] = null; } setLocked({ p1: false, p2: false }); };
 
   useEffect(() => () => { if (flagTimer.current) clearTimeout(flagTimer.current); for (const k of ['p1', 'p2'] as const) if (lockTimers.current[k]) clearTimeout(lockTimers.current[k]!); }, []);
+  // 창을 닫으면 기다리던 깃발 신호와 말도 함께 거둔다(닫은 뒤에 호루라기가 울리지 않게).
+  const wasOpen = useRef(isOpen);
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) {
+      if (flagTimer.current) clearTimeout(flagTimer.current);
+      flagTimer.current = null;
+      stop();
+      setGameState('menu');
+    }
+    wasOpen.current = isOpen;
+  }, [isOpen, stop]);
   if (!isOpen) return null;
   const finish = (player: 'p1' | 'p2') => {
     if (ended.current) return;
     ended.current = true;
     setWinner(player);
     setGameState('ended');
-    speak(`${player === 'p1' ? '플레이어 1' : '플레이어 2'} 승리!`, true);
+    // 깃발 호루라기가 아직 나는 중이면 끝난 뒤에 잇는다.
+    sfxFanfare(msUntilSignalEnds() / 1000);
+    speak(player === 'p1' ? '청팀이 이겼어요!' : '홍팀이 이겼어요!', true, { tone: 'excited' });
   };
 
   const startBattle = (type: BattleType) => {
+    unlockAudio();
     if (flagTimer.current) clearTimeout(flagTimer.current);
     ended.current = false;
     rope.current = 0;
@@ -74,12 +88,17 @@ export const SplitBattleGame: React.FC<SplitBattleGameProps> = ({ isOpen, onClos
     if (type === 'flag') {
       const delay = Math.floor(Math.random() * 2500) + 1500;
       flagTimer.current = window.setTimeout(() => {
+        // 깃발이 뜨는 이때가 진짜 시작이다. '준비'를 읽는 중이었으면 끊고 호루라기만 낸다.
+        stop();
         setFlagVisible(true);
-        playBeep();
+        sfxGo();
       }, delay);
+      speak(VOICE_LINES.ready, true);
+    } else {
+      // 누르자마자 할 수 있는 놀이라, 시작 신호도 바로 낸다(이미 시작했는데 뒤늦게 '준비'라고 하지 않는다).
+      stop();
+      sfxGo();
     }
-
-    speak('배틀 시작! 준비, 출발!', true);
   };
 
   /** 동작을 마치고 누른 한 번만 인정한다. 잠긴 동안 누른 것은 세지 않는다. */
@@ -95,11 +114,11 @@ export const SplitBattleGame: React.FC<SplitBattleGameProps> = ({ isOpen, onClos
   const handleTug = (player: 'p1' | 'p2') => {
     if (gameState !== 'playing' || battleType !== 'tug') return;
     if (ended.current || !completeMove(player)) return;
-    playBeep();
     rope.current += player === 'p1' ? -9 : 9;
     setRopePos(rope.current);
     if (rope.current <= -45) finish('p1');
     else if (rope.current >= 45) finish('p2');
+    else sfxPop();
   };
 
   // 깃발 터치
@@ -116,10 +135,9 @@ export const SplitBattleGame: React.FC<SplitBattleGameProps> = ({ isOpen, onClos
   const handleTap = (player: 'p1' | 'p2') => {
     if (gameState !== 'playing' || battleType !== 'tap') return;
     if (ended.current || !completeMove(player)) return;
-    playBeep();
     const next = ++counts.current[player];
     if (player === 'p1') setP1Count(next); else setP2Count(next);
-    if (next >= RACE_GOAL) finish(player);
+    if (next >= RACE_GOAL) finish(player); else sfxPop();
   };
 
   const activatePlayer = (player: 'p1' | 'p2') => {

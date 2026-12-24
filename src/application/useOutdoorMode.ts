@@ -37,28 +37,12 @@ export const useOutdoorMode = () => {
   // 시간 종료 진동 (긴 2회)
   const vibrateTimeUp = useCallback(() => vibrate([500, 200, 500]), [vibrate]);
 
-  // TTS 음성 안내
-  const speak = useCallback((text: string) => {
-    if (isOutdoorMode && 'speechSynthesis' in window) {
-      try {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'ko-KR';
-      utterance.rate = 1.1;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-      } catch { /* Voice guidance is optional. */ }
-    }
-  }, [isOutdoorMode]);
-
   return { 
     isOutdoorMode, 
     toggleOutdoorMode, 
     vibrate, 
     vibrateSuccess, 
     vibrateFail, 
-    vibrateTimeUp, 
-    speak 
+    vibrateTimeUp 
   };
 };

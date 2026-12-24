@@ -1,16 +1,20 @@
 import {useCallback,useEffect,useMemo,useReducer,useRef,useState} from 'react';
-import {createFunState,cueIntervalMs,isFinalCountdown,reduceGated,secondsLeft,comboFull,type FunCommand,type FunCommandGate,type FunHooks,type FunState,type FunTiming,type SurpriseAllowance} from '../../../domain/funLoop';
+import {createFunState,cueIntervalMs,frozen,isFinalCountdown,reduceGated,secondsLeft,comboFull,type FunCommand,type FunCommandGate,type FunHooks,type FunState,type FunTiming,type SurpriseAllowance} from '../../../domain/funLoop';
 import {createFunCommandBus,keyToFunCommand,type ExternalFunCommand,type FunCommandBus} from '../../../application/funCommandBus';
 import {isLessonConfirming} from '../todayLessonActivity';
 import {isRemotePanelOpen} from './remotePanelState';
 import {shouldIgnoreRemoteNext} from './remoteNextGuard';
-import {sfxCountdown,sfxFanfare,sfxTimerTick,sfxWhistle,sfxWhoosh} from '../../../application/soundEffects';
+import {holdBgm,sfxCheer,sfxCoin,sfxFanfare,sfxGo,sfxStop,sfxSuccess,sfxSurprise,sfxTimerTick} from '../../../application/soundEffects';
 
 export interface FunEngineOptions {
  teams:number;timing:FunTiming;seed:number;
  /** true면 키보드 단축키를 받는다(진행 화면에서만). */ keyboard:boolean;
  /** 목표를 이루면 true(엔진이 2.5초 승리 연출 뒤 결과로 넘긴다). */ isComplete?:(s:FunState)=>boolean;
  sound?:boolean;
+ /** 음성 안내가 마지막 초를 읽는지(읽으면 째깍은 작게). */ voiceCounts?:()=>boolean;
+ /** 지금까지 이룬 큰일의 수(보스 물리치기·빙고 줄). 늘어나면 점수 소리 대신 박수를 낸다. */ milestone?:(s:FunState)=>number;
+ /** 콤보 게이지를 보여 주는 놀이만 true: 게이지가 꽉 찬 순간을 소리로 알린다. */ comboSound?:boolean;
+ /** 지금 신호의 이름. 신호가 바뀌는 순간에는 째깍을 내지 않는다(신호 말이나 손뼉과 겹치지 않게). */ cueName?:()=>string;
  /** 게임 화면 바깥(대표 게임 화면)이 가진 버스를 쓰면, 판이 바뀌어도 리모컨 연결이 이어진다. */
  bus?:FunCommandBus;
  /** 점수·이벤트 명령 문지기(게임 규칙). 버튼·키보드·리모컨 모두 같은 규칙을 지난다. */
@@ -27,6 +31,25 @@ const isSkipPhase=(p:FunState['phase'])=>p==='play'||p==='climax';
 /** 음성 설정·리모컨 창·리모컨 막대(📱 휴대폰 리모컨·← 목록)·일시정지 덮개 */
 const NATIVE_SPACE_ZONES='.tv-voice,.fun-remote-panel,.fun-dock,.fun-paused';
 type Action={kind:'cmd';cmd:FunCommand}|{kind:'reset';state:FunState};
+/** 소리를 가르는 데 필요한 것만 모은 값. */
+export interface FunSoundCheck {voiceCounts:boolean;milestoneUp:boolean;completed:boolean;comboSound:boolean;cueChanged:boolean}
+const FUN_FX={sfxCheer,sfxCoin,sfxFanfare,sfxGo,sfxStop,sfxSuccess,sfxSurprise,sfxTimerTick};
+/**
+ * 상태가 바뀔 때 내는 소리 하나를 고른다. 한 순간에 하나만: 단계 > 깜짝 이벤트 > 큰일 > 점수 > 째깍.
+ * (결과만 '끝' 호루라기 뒤에 결과 발표 가락을 이어 낸다.)
+ */
+export function playFunSounds(p:FunState,state:FunState,c:FunSoundCheck,fx:typeof FUN_FX=FUN_FX){
+ const {sfxCheer,sfxCoin,sfxFanfare,sfxGo,sfxStop,sfxSuccess,sfxSurprise,sfxTimerTick}=fx;
+ if(p.phase!==state.phase){if(state.phase==='result'){sfxStop();sfxFanfare(1.3);}else if(state.phase!=='demo')sfxGo();return;}
+ if(state.event&&state.event.seq!==p.event?.seq){sfxSurprise(state.event.kind);return;}
+ if(c.completed||c.milestoneUp){sfxCheer();return;}
+ if(c.comboSound&&(state.specials>p.specials||(comboFull(state)&&!comboFull(p)))){sfxSuccess();return;}
+ // 점수를 빼는 정정에는 소리를 내지 않는다(틀린 팀을 드러내지 않게).
+ if(state.scores.some((v,i)=>v>(p.scores[i]??0))){sfxCoin();return;}
+ const left=secondsLeft(state);
+ // 9~6초는 늘 작게. 10초와 5~1초는 음성이 수를 읽지 않을 때만 또렷하게.
+ if(isFinalCountdown(state)&&left!==secondsLeft(p)&&!c.cueChanged)sfxTimerTick(left,c.voiceCounts||(left<10&&left>5));
+}
 /** 움직임 줄이기 설정이면 시범을 저절로 넘기지 않는다. */
 export const prefersReducedMotion=()=>typeof window!=='undefined'&&!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -116,19 +139,21 @@ export function useFunEngine(opts:FunEngineOptions){
  // 단계가 바뀌면 '한 번 더' 대기를 푼다.
  useEffect(()=>disarm,[state.phase,disarm]);
 
- // 소리: 단계가 바뀔 때 호루라기, 깜짝 이벤트 때 휙, 마지막 10초 째깍.
- const prev=useRef(state);
- useEffect(()=>{
-  const p=prev.current;prev.current=state;
-  if(opts.sound===false)return;
-  if(p.phase!==state.phase){if(state.phase==='result')sfxFanfare();else if(state.phase!=='demo')sfxWhistle();}
-  if(!p.event&&state.event)sfxWhoosh();
-  if(isFinalCountdown(state)&&secondsLeft(state)!==secondsLeft(p))sfxTimerTick(secondsLeft(state));
-  if(state.phase==='tutorial'&&p.phase==='demo')sfxCountdown();
- },[state,opts.sound]);
-
  // 목표 달성(보스 처치 등): 2.5초 승리 연출 뒤 결과로.
  const completeNow=!!opts.isComplete&&(state.phase==='play'||state.phase==='climax')&&opts.isComplete(state);
+
+ // 소리(playFunSounds). 화면의 음성 안내는 이 훅 뒤에서 돌므로, 신호 소리가 늘 말보다 먼저 난다.
+ const optsRef=useRef(opts);optsRef.current=opts;
+ const prev=useRef<{state:FunState;milestone:number;complete:boolean;cueName:string}|null>(null);
+ useEffect(()=>{
+  const o=optsRef.current,p=prev.current,now={state,milestone:o.milestone?.(state)??0,complete:completeNow,cueName:o.cueName?.()??''};
+  prev.current=now;
+  if(!p||o.sound===false)return;
+  playFunSounds(p.state,state,{voiceCounts:o.voiceCounts?.()??false,milestoneUp:now.milestone>p.milestone,completed:now.complete&&!p.complete,comboSound:!!o.comboSound,cueChanged:now.cueName!==p.cueName});
+ },[state,completeNow]);
+ // 멈춘 동안과 '얼음' 동안에는 놀이 음악도 멈춘다.
+ const quiet=state.paused||frozen(state);
+ useEffect(()=>{holdBgm('fun-engine',quiet);return ()=>holdBgm('fun-engine',false);},[quiet]);
  useEffect(()=>{
   if(!completeNow)return;
   const id=window.setTimeout(()=>send({kind:'cmd',cmd:{type:'finish'}}),2500);

@@ -27,7 +27,6 @@ function world(){
     if(name.endsWith('ActivityPauseContext'))return {useActivityPause:()=>env.paused};
     if(name.endsWith('useLocalPose'))return {useLocalPose:()=>pose};
     if(name.endsWith('useVoiceCoach'))return {useVoiceCoach:()=>audio};
-    if(name.endsWith('useAudio'))return {useAudio:()=>audio};
     if(name.endsWith('soundEffects'))return new Proxy({},{get:()=>()=>{}});
     if(name.endsWith('deviceStatusContext'))return {useReportDevice(){}};
     if(name.endsWith('ActivityReviewRecord'))return {ActivityReviewRecord(){return null;}};

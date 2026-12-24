@@ -1,5 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {TvVoice} from '../../application/useTvVoice';
+import {setFxPrefs,useFxPrefs} from '../../application/fxPrefs';
+import {sfxCoin,unlockAudio} from '../../application/soundEffects';
 import './TvVoiceToggle.css';
 
 /** 글꼴에 따라 ⚙가 ☼처럼 보이는 일이 있어, 톱니바퀴를 그림으로 그린다. */
@@ -17,7 +19,7 @@ function GearIcon(){
 export function TvVoiceToggle({voice,className}:{voice:TvVoice;className?:string}){
  const [open,setOpen]=useState(false);
  const rootRef=useRef<HTMLDivElement>(null),moreRef=useRef<HTMLButtonElement>(null);
- const {prefs,status}=voice;
+ const {prefs,status}=voice,fx=useFxPrefs();
  // 목소리 목록이 비어 있는 기기(no-voices)는 켜고 끄기는 막되 '목소리 확인'은 남긴다: 소리가 나면 그때부터 쓸 수 있다.
  const noVoices=status==='no-voices';
  const unsupported=status==='unsupported'||status==='no-korean'||noVoices;
@@ -49,11 +51,17 @@ export function TvVoiceToggle({voice,className}:{voice:TvVoice;className?:string
     <fieldset><legend>크기</legend>
      {(['normal','soft'] as const).map(v=><label key={v}><input type="radio" name="tv-voice-volume" checked={prefs.volume===v} onChange={()=>voice.setPrefs({...prefs,volume:v})}/>{v==='normal'?'보통':'작게'}</label>)}
     </fieldset>
+    <fieldset><legend>같은 신호</legend>
+     {(['less','all'] as const).map(v=><label key={v}><input type="radio" name="tv-voice-talk" checked={prefs.talk===v} onChange={()=>voice.setPrefs({...prefs,talk:v})}/>{v==='less'?'처음만 읽기':'모두 읽기'}</label>)}
+    </fieldset>
     <button type="button" className="tv-voice-test" onClick={()=>voice.test()}>🔈 목소리 확인</button>
     <p className="tv-voice-name">목소리: {voice.voiceName??'이 기기의 기본 목소리'}</p>
     <a className="tv-voice-link" href="/sound-check" target="_blank" rel="noopener noreferrer">소리 미리듣기(새 창) ↗</a>
     <p className="tv-voice-note">신호·깜짝 이벤트·마지막 10초·결과를 읽어 줘요. 일시정지하면 멈춰요. 닫으려면 Esc나 바깥을 눌러요.</p>
    </>}
+   <fieldset className="tv-voice-fx"><legend>효과음</legend>
+    {([['normal','보통'],['soft','작게'],['off','끄기']] as const).map(([v,label])=><label key={v}><input type="radio" name="tv-fx" checked={v===(fx.on?fx.level:'off')} onChange={()=>{setFxPrefs(v==='off'?{on:false}:{on:true,level:v});unlockAudio();sfxCoin();}}/>{label}</label>)}
+   </fieldset>
   </div>}
  </div>;
 }

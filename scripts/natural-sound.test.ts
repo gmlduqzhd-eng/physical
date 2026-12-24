@@ -147,8 +147,9 @@ test('new effects use rounded waves, a shared reverb and limiter, and skip ident
  g.window={AudioContext};
  const sfx=await import('../src/application/soundEffects');
  sfx.setSoundRandom(()=>0.5);
- for(const fn of [sfx.sfxTap,sfx.sfxSuccess,sfx.sfxFail,sfx.sfxCountdown,sfx.sfxPop,sfx.sfxCoin,sfx.sfxWhoosh,sfx.sfxClick,sfx.sfxWhistle,sfx.sfxUrgentWarning,sfx.sfxFanfare])fn();
- sfx.sfxTimerTick(2);sfx.sfxBeat(true);sfx.sfxDirectionalBell(1);
+ for(const fn of [sfx.sfxTap,sfx.sfxSuccess,sfx.sfxFail,sfx.sfxCountdown,sfx.sfxPop,sfx.sfxCoin,sfx.sfxClick,sfx.sfxGo,sfx.sfxStop,sfx.sfxGather,sfx.sfxCheer,sfx.sfxEarcon,sfx.sfxFanfare])fn();
+ for(const kind of ['golden','reverse','freeze','speed'] as const)sfx.sfxSurprise(kind);
+ sfx.sfxTimerTick(2);sfx.sfxBeat(true);sfx.sfxSoundColor('wind');
  const types=made.filter(n=>n.kind==='osc').map(n=>n.type);
  assert.ok(types.length>20);
  assert.ok(types.every(t=>t==='sine'||t==='triangle'),`no square/sawtooth: ${[...new Set(types)].join(',')}`);
@@ -168,7 +169,7 @@ test('the TV voice ducks music, shows the chosen voice, the result plays a fanfa
  const tv=read('src/application/useTvVoice.ts');
  assert.match(tv,/onSpeaking:duckForSpeech/);assert.match(tv,/earcon:sfxEarcon/);
  assert.match(read('src/presentation/components/TvVoiceToggle.tsx'),/목소리: \{voice\.voiceName/);
- assert.match(read('src/presentation/components/fun/useFunEngine.ts'),/state\.phase==='result'\)sfxFanfare\(\)/);
+ assert.match(read('src/presentation/components/fun/useFunEngine.ts'),/state\.phase==='result'\)\{sfxStop\(\);sfxFanfare\(1\.3\);\}/);
  assert.match(read('src/App.tsx'),/path="\/sound-check"/);
  const sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
  assert.match(sig,/tone:state\.phase==='climax'\?'excited'/);

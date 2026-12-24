@@ -3,7 +3,7 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {isUnsaved,readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
-import {sfxPop,sfxSuccess,unlockAudio} from '../application/soundEffects';
+import {sfxCheer,sfxSuccess,unlockAudio} from '../application/soundEffects';
 import {JOURNEY_ISLANDS,JOURNEY_KINDS,JOURNEY_TOTAL,STAMPS_PER_ISLAND,addStamp,islandStamps,isJourneyKind,journeyProgress,kindCounts,localDate,parseJourney,restoreStamps,sameStamps,undoStamp,type JourneyKind,type JourneyStamp} from '../domain/classJourney';
 import {useClassRoster} from '../application/classRosterStore';
 import {classStorageKey,currentClass} from '../domain/classRoster';
@@ -43,7 +43,7 @@ function JourneyOf({classId,className}:{classId:string;className:string}){
  const cancelLast=()=>{setConfirmUndo(false);if(adopt(stored())){setUndoNote(CHANGED);return;}setUndoNote('');save(undoStamp(stamps));setFresh(false);};
  const restart=()=>{if(adopt(stored())){setUndoNote(CHANGED);return;}setWiped({stamps,at:Date.now()});setUndoNote('');setSaveFailed(false);removeStorage(JOURNEY_KEY);setStamps([]);setConfirm(false);setFresh(false);};
  const bringBack=(before:JourneyStamp[])=>{const now=stored(),next=restoreStamps(before,now);if(!next){adopt(now);setUndoNote('그사이 다른 화면에서 새 도장을 찍어서 되돌리지 않았어요.');return;}save(next);setUndoNote('지운 도장을 되살렸어요.');};
- const stamp=()=>{const base=stored();if(journeyProgress(base).finished){adopt(base);return;}const now=Date.now();if(now-lastStamp.current<STAMP_GAP_MS)return;lastStamp.current=now;setUndoNote('');setWiped(null);unlockAudio();const next=addStamp(base,kind);save(next);setFresh(true);if(journeyProgress(next).justArrived)sfxSuccess();else sfxPop();};
+ const stamp=()=>{const base=stored();if(journeyProgress(base).finished){adopt(base);return;}const now=Date.now();if(now-lastStamp.current<STAMP_GAP_MS)return;lastStamp.current=now;setUndoNote('');setWiped(null);unlockAudio();const next=addStamp(base,kind);save(next);setFresh(true);if(journeyProgress(next).justArrived)sfxCheer();else sfxSuccess();};
  const arrival=fresh?progress.justArrived:null,target=progress.sailingTo===null?null:JOURNEY_ISLANDS[progress.sailingTo];
  return <FlowShell utilities><section className="play-experiences sports-classroom class-journey" aria-label="우리 반 원정 지도">
   <p className="eyebrow">체육수업 대백과 · 우리 반 원정 지도</p><h1>{className} 원정 지도</h1>

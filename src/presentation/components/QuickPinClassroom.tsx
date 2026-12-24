@@ -5,7 +5,7 @@ import { rememberStudentIdentity, savedStudentIdentity, takenNumberNotice, valid
 import { StudentNumberPad } from './StudentNumberPad';
 import { readStorage, writeStorage, removeStorage } from '../../application/browserStorage';
 import { X, Users, Play, AlertCircle, Copy, Check, Crown, LogOut } from 'lucide-react';
-import { useAudio } from '../../application/useAudio';
+import { sfxPop, sfxTap } from '../../application/soundEffects';
 import { useModalDialog } from '../../application/useModalDialog';
 import { withParticle } from '../../domain/koreanParticle';
 import '../StudentUi.css';
@@ -28,7 +28,6 @@ interface PinRoom {
 }
 
 export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, onClose, onStartGame }) => {
-  const { playBeep } = useAudio();
   const [clientId] = useState(() => crypto.randomUUID());
   const [teacherInvites, setTeacherInvites] = useState<{group_name:string;code:string;short_pin:string}[]>([]);
   const [inputPin, setInputPin] = useState('');
@@ -133,7 +132,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
       writeStorage('pin_battle_current_room', room.id, 'session');
       writeStorage('pin_battle_current_pin', room.pin_code, 'session');
       // Keep host controls usable when browser storage is unavailable.
-      setCurrentRoom({ ...battle, hostId: clientId }); setInRoom(true); playBeep();
+      setCurrentRoom({ ...battle, hostId: clientId }); setInRoom(true); sfxPop();
     } catch (cause) { setErrorMsg(classroomError(cause, '배틀 방 생성에 실패했습니다.')); }
     finally { busyRef.current = false; setBusy(false); }
   };
@@ -150,7 +149,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
       setSelectedTeam(entry.group_name === '청팀' ? 'blue' : 'white');
       writeStorage('pin_battle_current_room', entry.room_id, 'session');
       writeStorage('pin_battle_current_pin', inputPin, 'session');
-      setCurrentRoom(battle); setInRoom(true); playBeep();
+      setCurrentRoom(battle); setInRoom(true); sfxPop();
     } catch (cause) {
       // 번호가 이미 있으면 번호판 바로 위에 알린다(막힌 번호가 그대로 보이게).
       if (isNumberTakenError(cause) && studentNumber) { const n = Number(studentNumber); setTaken(prev => new Set(prev).add(n)); setStudentNumber(''); setPadNotice(takenNumberNotice(n, false)); }
@@ -164,7 +163,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
     busyRef.current = true; setBusy(true); setErrorMsg(null);
     try {
       const groupId = selectedTeam === 'blue' ? currentRoom.blueGroupId : currentRoom.whiteGroupId;
-      playBeep(); onStartGame(gameType, { roomId: currentRoom.id, groupId, pin: currentRoom.pin }); onClose();
+      sfxTap(); onStartGame(gameType, { roomId: currentRoom.id, groupId, pin: currentRoom.pin }); onClose();
     } catch (cause) { setErrorMsg(classroomError(cause, '게임 시작에 실패했습니다.')); }
     finally { busyRef.current = false; setBusy(false); }
   };
