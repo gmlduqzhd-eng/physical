@@ -510,11 +510,11 @@ const KEPT_MIN_MS=10*60000;
 export const lastActiveAt=(run:TodayRun,now:number,lastPlayAt=0)=>Math.max(run.stageStartedAt,run.keptAt??0,lastPlayAt,run.playedAt===undefined?0:Math.min(now,run.playedAt+LEFT_OVER_MS));
 /**
  * 오늘 안에 남은 앞 수업인지: 'class'는 다른 반을 골랐다, 'over'는 계획한 시간이 5분 넘게 지났고 5분 넘게 아무 일도 없었다.
- * 날짜가 바뀐 수업은 isStaleRun이 따로 본다. 게임 화면이 아니라 '오늘 수업' 화면을 열거나 돌아왔을 때만 부른다.
+ * 날짜가 바뀐 수업은 isStaleRun으로 따로 묻는다(여기서도 앞 수업으로 보면 같은 수업을 두 번 묻는다). 게임 화면이 아니라 '오늘 수업' 화면을 열거나 돌아왔을 때만 부른다.
  */
 export type LeftOverReason='class'|'over';
 export function leftOverReason(run:TodayRun,{now,cls,lastPlayAt=0}:{now:number;cls?:string;lastPlayAt?:number}):LeftOverReason|null{
- if(run.finishedAt!==undefined)return null;
+ if(run.finishedAt!==undefined||isStaleRun(run,now))return null;
  if(run.cls&&cls&&run.cls!==cls)return 'class';
  const minutes=(from:number)=>run.plan.stages.slice(from).reduce((a,s)=>a+s.minutes,0)*60000;
  // '이어 하기'를 눌렀으면 그때부터 남은 계획만큼 새로 센다(두 시간 이어 하는 수업에 자꾸 묻지 않게).
@@ -523,9 +523,9 @@ export function leftOverReason(run:TodayRun,{now,cls,lastPlayAt=0}:{now:number;c
 }
 /** 이만큼(30분) 넘게 손대지 않은 수업은 이어 할 때 지금 단계의 시간을 처음부터 다시 센다('지금 56분째'가 되지 않게). */
 const LONG_BREAK_MS=30*60000;
-/** 앞 수업을 지금 고른 반으로 이어 한다. */
+/** 앞 수업(다른 날 하던 수업도)을 지금 고른 반으로 이어 한다. */
 export function keepRun(run:TodayRun,{now,cls,lastPlayAt=0}:{now:number;cls:string;lastPlayAt?:number}):TodayRun{
- return {...(now-lastActiveAt(run,now,lastPlayAt)>=LONG_BREAK_MS?resumeRun(run,now):run),cls,keptAt:now};
+ return {...(isStaleRun(run,now)||now-lastActiveAt(run,now,lastPlayAt)>=LONG_BREAK_MS?resumeRun(run,now):run),cls,keptAt:now};
 }
 /** 종이 울려 여기서 마친다: 하던 단계는 지금까지의 시간으로, 남은 단계는 건너뛴 것으로 적는다. */
 export function endRun(run:TodayRun,now:number,current:'done'|'skipped'='skipped'):TodayRun{

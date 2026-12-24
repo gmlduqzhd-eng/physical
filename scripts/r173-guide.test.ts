@@ -106,8 +106,37 @@ test('학년과 다른 말을 함께 적으면 둘 다 맞는 활동만, 여러 
  assert.deepEqual(ids('3~6학년'),AVAILABLE_GAMES.filter(g=>fitsGrade(g,MID)&&fitsGrade(g,HIGH)).map(g=>g.type));
 });
 
+test('학년 뒤에 조사나 문장 부호를 붙이거나 학년을 이어 적어도 그 글자가 검색어로 남지 않는다',()=>{
+ const asks:[string[],string[]][]=[
+  [[LOW],['1학년이랑','1학년과 2학년','초 1','(2학년)','저학년은?','1학년들']],
+  [[MID],['3학년이랑','3학년과 4학년','3학년4학년','3학년하고 4학년','초 3','초3?','초 3~4','초등 3 학년','3학년?','3학년!','3학년.','3학년으로','3학년들이랑','3학년의','3학년을 4학년 까지','중학년과 4학년','3학년 2반이랑','3학년이랑 활동']],
+  [[HIGH],['6학년까지','초5랑 초6','고학년이랑','5학년과6학년']],
+  [[LOW,MID],['1학년부터 3학년','1학년부터 3학년까지','1학년 부터 3학년 까지','1학년에서 4학년까지','1부터 4학년','초1부터 초3까지','초1~초3','1학년~3학년','2학년과 3학년','저학년과 중학년']],
+  [[LOW,MID,HIGH],['1학년부터 6학년까지','2학년부터 5학년','저학년부터 고학년까지','저~고학년']],
+ ];
+ for(const [grades,queries] of asks){
+  const fit=(pool:typeof AVAILABLE_GAMES)=>pool.filter(g=>grades.every(x=>fitsGrade(g,x))).map(g=>g.type),want=fit(AVAILABLE_GAMES);assert.ok(want.length>0);
+  for(const q of queries){assert.deepEqual(splitGradeQuery(q),{grades,rest:''},q);assert.deepEqual(ids(q),want,q);assert.deepEqual(ids(q,SOLO_ACTIVITIES),fit(SOLO_ACTIVITIES),`혼자 하기 ${q}`);}
+ }
+ // 조사처럼 생긴 글자로 시작하는 낱말은 그대로 남기고, 다른 낱말에 붙은 부호는 뗀다.
+ for(const [q,rest] of [['3학년과학','과학'],['3학년 이어달리기','이어달리기'],['3학년의자','의자'],['3학년과 피구','피구'],['3학년 공?','공'],['3학년 5분','5분'],['3학년 6모둠','6모둠'],['3학년 4대4','4대4'],['3학년에서 하는 공','하는 공']] as const)assert.deepEqual(splitGradeQuery(q),{grades:[MID],rest},q);
+});
+
+test('아주 긴 말을 넣어도 학년 찾기가 멈추지 않고, 검색어는 활동마다가 아니라 한 번만 읽는다',async()=>{
+ const units=['고 ','저 중 ','저','3 ','3,','3 , ','초','초 3','초3,','학년','3학년','3학년 ','3학년과 ','3학년?','1부터 ','고,고 ','~ ','?',' ?','활동','2반 '];
+ // 짧은 글부터 재서, 글자마다 두 배씩 느려지는 규칙이면 여기서 바로 걸린다.
+ for(const size of [50,200,2000])for(const unit of units)for(const q of [unit.repeat(size).slice(0,size),`학년 ${unit.repeat(size).slice(0,size)}x`,`초${unit.repeat(size).slice(0,size)}x`,`${unit.repeat(size).slice(0,size)}학년`]){
+  const start=performance.now();splitGradeQuery(q);const ms=performance.now()-start;
+  assert.ok(ms<250,`${size}자 '${unit}…${q.slice(-4)}': ${Math.round(ms)}ms`);
+ }
+ const query='3학년 공놀이 찾기',whole=String.prototype.normalize;let reads=0;
+ String.prototype.normalize=function(this:string,form?:string){if(String(this)===query)reads++;return whole.call(this,form);};
+ try{await hub('/hub?view=all&q='+encodeURIComponent(query));}finally{String.prototype.normalize=whole;}
+ assert.ok(reads>0&&reads<20,`검색어를 ${reads}번 읽었다`);
+});
+
 test('숫자가 든 이름과 말은 학년으로 읽지 않는다',()=>{
- for(const q of ['3분','5분','10초','초시계','4인','2명','3','3 4','13학년','7학년','학년','최고','저글링','중심','고무줄','8박','3점 슛','초록불','초대장','왕초보'])assert.deepEqual(splitGradeQuery(q),{grades:[],rest:q},q);
+ for(const q of ['3번','6모둠','100m','4대4','3 대 3','5,6번','1~6모둠','10초 3번','10 초 3','초 3분','초 5분 놀이','초 3번','초3~5분','1부터 5까지','3분','5분','10초','초시계','4인','2명','3','3 4','13학년','7학년','학년','최고','저글링','중심','고무줄','8박','3점 슛','초록불','초대장','왕초보'])assert.deepEqual(splitGradeQuery(q),{grades:[],rest:q},q);
  // 모든 활동 이름은 그 이름으로 그대로 찾아진다.
  for(const g of AVAILABLE_GAMES){assert.deepEqual(splitGradeQuery(g.name).grades,[],g.name);assert.ok(ids(g.name).includes(g.type),g.name);}
  for(const g of GAMES)assert.deepEqual(splitGradeQuery(g.name).grades,[],g.name);
@@ -152,4 +181,6 @@ test('활동 화면: 학년 조건과 검색한 학년이 다르면 비우고 �
  assert.match(html,/data-grade-clash-fix/);assert.doesNotMatch(html,/data-game-card/);
  const plain=textOf(await hub('/hub?q='+encodeURIComponent('없는말없는말')));
  assert.match(plain,/학년은 검색칸 아래 ‘목적 · 영역 · 학년’에서도 고를 수 있어요/);
+ // 학년과 함께 적은 다른 말 때문에 비었으면 무엇을 빼면 되는지 알려 준다.
+ assert.match(textOf(await hub('/hub?q='+encodeURIComponent('3학년 없는말없는말'))),/맞는 활동이 없어요\. ‘없는말없는말’ 말을 빼고 찾아보세요/);
 });

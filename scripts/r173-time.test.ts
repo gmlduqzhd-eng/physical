@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {dirname,resolve} from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {DEFAULT_TODAY,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,addExtraMain,advanceRun,buildTodayPlan,currentStage,endRun,isLowStage,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,lowStageRounds,pacedRounds,parseRun,resumeRun,runSeconds,stagePlanText,stageRepeat,stageRepeatText,startRun,type TodayRun} from '../src/domain/todayLesson';
+import {DEFAULT_TODAY,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,addExtraMain,advanceRun,buildTodayPlan,currentStage,endRun,isLowStage,isPacedStage,isStaleRun,keepRun,lastStagePlayAt,leftOverReason,lowStageRounds,mainCandidates,pacedRounds,parseRun,plannedLessonPath,resumeRun,runSeconds,stagePlanText,stageRepeat,stageRepeatText,startRun,type TodayRun} from '../src/domain/todayLesson';
 import {STRETCH_LEAD_SECONDS,STRETCH_POSES,STRETCH_SECONDS,breathStep,stretchFlipped,stretchResult,stretchRunSeconds,stretchSpeech} from '../src/domain/stretchPoses';
 import {normalizeGameResultDetails} from '../src/domain/gameResultDetails';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
@@ -124,6 +124,54 @@ test("'이어 하기' 뒤에는 남은 계획만큼 다시 세고, 그동안은 
  // 돌아보기만 남았어도 이어 한 뒤 10분은 묻지 않는다.
  const last=advanceRun(advanceRun(run,'done',at(30)),'done',at(36)),held=keepRun(last,{now,cls:'a'});
  assert.equal(leftOverReason(held,{now:now+14*MIN,cls:'a'}),null);
+});
+
+test('다른 날 하던 수업은 앞 수업으로 또 묻지 않고, 이어 하면 지금 반의 오늘 수업이 된다',()=>{
+ const run=inMain({cls:'a'}),next=at(24*60);
+ assert.equal(leftOverReason(run,{now:next,cls:'a'}),null);assert.equal(leftOverReason(run,{now:next,cls:'b'}),null);
+ const kept=keepRun(run,{now:next,cls:'b'});assert.equal(kept.cls,'b');assert.equal(isStaleRun(kept,next),false);assert.equal(kept.recordsSince,run.startedAt);
+ for(const m of [0,5,9])assert.equal(leftOverReason(kept,{now:next+m*MIN,cls:'b'}),null);
+ // 자정 직전까지 하던 수업을 몇 분 뒤에 이어도 오늘 수업이다.
+ const late=new Date(2026,10,23,23,55).getTime(),night=startRun(buildTodayPlan(upper,7),late);assert.equal(isStaleRun(keepRun(night,{now:late+10*MIN,cls:'a'}),late+10*MIN),false);
+});
+
+/** '오늘 수업' 화면을 가짜 저장소와 시계 위에서 돌린다. 어느 화면이 나오는지와 단추를 눌렀을 때만 본다. */
+async function todayScreen(run:TodayRun|null,now:number,cls='a',search=''){
+ const env={run,now,went:[] as unknown[]},cells:unknown[]=[],back:Fn[]=[];let cursor=0,mounted=false,dirty=true,view:Node;
+ const React={useState:(init:unknown)=>{const i=cursor++;if(!(i in cells))cells[i]=typeof init==='function'?(init as Fn)():init;return [cells[i],(n:unknown)=>{const v=typeof n==='function'?(n as Fn)(cells[i]):n;if(!Object.is(v,cells[i])){cells[i]=v;dirty=true;}}];},useEffect:(fn:Fn)=>{if(!mounted)fn();}};
+ const store={loadTodayRun:()=>env.run,useStoredTodayRun:()=>env.run,saveTodayRun:(next:TodayRun|null)=>{env.run=next;dirty=true;}};
+ const file=resolve(import.meta.dirname,'../src/presentation/TodayLesson.tsx'),source=readFileSync(file,'utf8'),domain=new Map<string,unknown>();
+ for(const [,name] of source.matchAll(/from '(\.\.\/domain\/\w+)'/g))domain.set(name,await import(`../src/${name.slice(3)}`));
+ const jsx=(type:unknown,props:unknown)=>({type,props}),nothing=new Proxy({},{get:()=>()=>null}),exports:Record<string,unknown>={};
+ const require=(n:string):unknown=>n==='react'?React:n==='react/jsx-runtime'?{jsx,jsxs:jsx,Fragment:'fragment'}:n==='react-router-dom'?{useNavigate:()=>(...to:unknown[])=>env.went.push(to[0]),useSearchParams:()=>[new URLSearchParams(search)]}
+  :n.endsWith('/todayLessonStore')?store:n.endsWith('/classRosterStore')?{currentClassId:()=>cls,useClassRoster:()=>({classes:[],current:cls})}:n.endsWith('/classProgressStore')?{readProgress:()=>({plays:[]})}:domain.get(n)??nothing;
+ const listen=(_:string,fn:Fn)=>back.push(fn);
+ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require,URLSearchParams,Date:class extends Date{static now(){return env.now;}},document:{visibilityState:'visible',addEventListener:listen,removeEventListener(){}},window:{addEventListener:listen,removeEventListener(){}}},{filename:file});
+ const draw=()=>{while(dirty){dirty=false;cursor=0;view=((exports.TodayLesson as Fn)() as {props:{children:Node[]}}).props.children[1];mounted=true;}return (view.type as Fn).name;};
+ const walk=(n:unknown):Node[]=>n===null||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(walk):[n as Node,...walk((n as Node).props?.children)];
+ return {env,draw,save(next:TodayRun|null){store.saveTodayRun(next);return draw();},
+  /** 시간이 흐른 뒤 이 화면으로 돌아온다. */ returnAt(when:number){env.now=when;back.forEach(fn=>fn());return draw();},
+  click(pick:RegExp){draw();const b=walk((view.type as Fn)(view.props)).find(n=>n.type==='button'&&pick.test(JSON.stringify(n.props.children)));assert(b,`단추 ${pick}`);(b.props.onClick as Fn)();return draw();}};
+}
+
+test('어제 수업 물음에 답하면 앞 수업이 남았다고 다시 묻지 않는다',async()=>{
+ const run=inMain({cls:'a'}),reflect=advanceRun(advanceRun(run,'done',at(30)),'done',at(36)),next=at(24*60);
+ // 돌아보기만 남은 수업을 이어 하면 바로 돌아보기가 나온다. 계획표의 다른 차시 주소였으면 주소도 비운다.
+ const last=await todayScreen(reflect,next);assert.equal(last.draw(),'StalePrompt');assert.equal(last.click(/이어 하기/),'TodayStageView');assert.deepEqual(last.env.went,[]);
+ const weekly=await todayScreen(reflect,next,'a',plannedLessonPath({no:2,seed:9,settings:{...upper,mainId:mainCandidates(upper.grade,upper.space)[0].id}}).split('?')[1]);
+ assert.equal(weekly.draw(),'StalePrompt');weekly.click(/이어 하기/);assert.deepEqual(weekly.env.went,['/today']);
+ // 다른 반이 하던 수업을 이어 해도, 첫 놀이를 마치고 돌아왔을 때 앞 수업으로 묻지 않는다.
+ const other=await todayScreen(run,next,'b');assert.equal(other.draw(),'StalePrompt');other.click(/이어 하기/);assert.equal(other.env.went.length,1);assert.equal(other.env.run!.cls,'b');
+ assert.equal((await todayScreen(other.env.run,next+6*MIN,'b')).draw(),'TodayStageView');
+ // 새로 짜면 방금 시작한 수업에는 묻지 않는다.
+ const fresh=await todayScreen(run,next);assert.equal(fresh.draw(),'StalePrompt');assert.equal(fresh.click(/새로 짜기/),'TodaySetup');assert.equal(fresh.save({...startRun(buildTodayPlan(upper,8),next),cls:'a'}),'TodayStageView');
+});
+
+test('수업이나 앞 수업 물음을 띄워 둔 채 날이 바뀌면, 돌아왔을 때 어제 수업인지 묻는다',async()=>{
+ const run=inMain({cls:'a'}),next=at(24*60);
+ const kept=await todayScreen(run,at(10));assert.equal(kept.draw(),'TodayStageView');assert.equal(kept.returnAt(at(20)),'TodayStageView');assert.equal(kept.returnAt(next),'StalePrompt');
+ const asked=await todayScreen(run,at(300));assert.equal(asked.draw(),'LeftOverPrompt');assert.equal(asked.returnAt(at(310)),'LeftOverPrompt');assert.equal(asked.returnAt(next),'StalePrompt');
+ assert.equal(asked.click(/새로 짜기/),'TodaySetup');assert.equal(asked.save({...startRun(buildTodayPlan(upper,8),next),cls:'a'}),'TodayStageView');
 });
 
 test('저장한 수업: 반과 시각이 있어도 없어도 읽고, 엉뚱한 값은 버린다',()=>{

@@ -150,8 +150,9 @@ const html = read('index.html');
 const helpScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(found => found[1]).find(code => code.includes('start-help'))!;
 
 interface FakeNode { tagName: string; type?: string; id?: string; src?: string; text: string; css: string; role?: string; children: FakeNode[]; parentNode: FakeNode | null; firstChild: FakeNode | undefined; onclick?: () => void }
+const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1', TV = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.141 Safari/537.36';
 /** 안내 스크립트가 쓰는 만큼만 흉내 낸 페이지. */
-function fakePage({ hasOwn = true, noModule = true, width = 390, dark = false, saved = null as string | null } = {}) {
+function fakePage({ hasOwn = true, noModule = true, width = 390, dark = false, saved = null as string | null, agent = SAFARI } = {}) {
   const make = (tag: string): FakeNode => {
     const node = { tagName: tag.toUpperCase(), text: '', css: '', children: [] as FakeNode[], parentNode: null as FakeNode | null, get firstChild() { return this.children[0]; } } as FakeNode & Record<string, unknown>;
     node.style = { set cssText(value: string) { node.css = value; } };
@@ -167,7 +168,7 @@ function fakePage({ hasOwn = true, noModule = true, width = 390, dark = false, s
   let parsed = false, reloads = 0;
   const document = { createElement: make, createTextNode: (text: string) => ({ ...make('#text'), text }), getElementById: (id: string) => id === 'root' && parsed ? root : null, body, addEventListener: listen };
   const context: Record<string, unknown> = {
-    document, addEventListener: listen, innerWidth: width, location: { reload: () => { reloads++; } }, setTimeout: (run: () => void, ms: number) => { timers.push({ run, ms }); },
+    document, addEventListener: listen, innerWidth: width, navigator: { userAgent: agent }, location: { protocol: 'https:', host: 'x', reload: () => { reloads++; } }, setTimeout: (run: () => void, ms: number) => { timers.push({ run, ms }); },
     localStorage: { getItem: () => saved }, matchMedia: () => ({ matches: dark }),
     MutationObserver: class { run: () => void; constructor(run: () => void) { this.run = run; } observe() { observers.push(this.run); } disconnect() { observers.splice(observers.indexOf(this.run), 1); } },
   };
@@ -201,9 +202,8 @@ test('오래된 브라우저: 문법 오류·기능 없음·모듈 모름이면 
   const syntax = fakePage(); syntax.parse(); syntax.crash("Uncaught SyntaxError: Unexpected token '{'");
   assert.match(syntax.text()!, OLD);
   for (const what of ['설정 → 일반 → 소프트웨어 업데이트', '크롬(Chrome)', '엣지(Edge)', '노트북을 TV에 연결', '다시 열기']) assert.ok(syntax.text()!.includes(what), what);
-  // 옛 사파리는 문법 오류를 script 태그의 오류로만 알린다. 기능으로 오래된 기기인지 가른다.
-  const safari = fakePage({ hasOwn: false }); safari.parse(); assert.equal(safari.box(), undefined, '오류가 나기 전에는 기다린다'); safari.script('https://x/assets/index-a.js'); assert.match(safari.text()!, OLD);
-  const reject = fakePage({ hasOwn: false }); reject.parse(); reject.fire('unhandledrejection'); assert.match(reject.text()!, OLD);
+  const tv = fakePage({ hasOwn: false, agent: TV, width: 1920 }); tv.parse(); tv.crash("Uncaught SyntaxError: Unexpected token '||='"); assert.match(tv.text()!, OLD);
+  const reject = fakePage({ hasOwn: false }); reject.parse(); reject.fire('unhandledrejection', { reason: new SyntaxError('Unexpected token') }); assert.match(reject.text()!, OLD);
   const none = fakePage({ hasOwn: false, noModule: false }); none.parse(); assert.match(none.text()!, OLD);
   // 페이지를 다 읽기 전에 난 오류도 잊지 않는다.
   const early = fakePage(); early.script('https://x/assets/index-a.js'); assert.equal(early.box(), undefined); early.parse(); assert.match(early.text()!, FAIL);
@@ -217,6 +217,20 @@ test('파일을 못 받으면 기기 탓을 하지 않고, 다시 열기를 누�
   assert.ok(Number(/min-height:(\d+)px/.exec(page.button().css)![1]) >= 44);
   page.button().onclick!(); assert.equal(page.reloads(), 1);
   const saved = fakePage(); saved.parse(); saved.crash("Uncaught SyntaxError: Unexpected end of JSON input"); assert.match(saved.text()!, FAIL, '저장된 자료가 깨진 것은 오래된 기기가 아니다');
+});
+
+test('오래된 TV라도 파일을 못 받은 것뿐이면 오래돼서 못 연다고 하지 않고, 인터넷을 먼저 말한다', () => {
+  const tv = fakePage({ hasOwn: false, agent: TV, width: 1920 }); tv.parse();
+  // 글을 읽지 못한 것이 아닌 오류는 앱이 열리는 중에도 날 수 있어 아무 말도 하지 않는다.
+  tv.fire('unhandledrejection', { reason: new TypeError('Failed to fetch') }); tv.fire('unhandledrejection', { reason: 'SyntaxError: Unexpected end of JSON input' }); assert.equal(tv.box(), undefined);
+  tv.script('https://x/assets/react-dom-a.js');
+  assert.match(tv.text()!, FAIL); assert.match(tv.text()!, /인터넷 연결을 확인하고 '다시 열기'/); assert.doesNotMatch(tv.text()!, OLD); assert.doesNotMatch(tv.text()!, /아이폰/);
+  // 옛 사파리는 문법 오류도 script 태그의 오류로만 알려 둘을 가를 수 없다. 인터넷을 먼저, 그래도 안 되면 업데이트를 말한다.
+  const safari = fakePage({ hasOwn: false }); safari.parse(); assert.equal(safari.box(), undefined, '오류가 나기 전에는 기다린다'); safari.script('https://x/assets/index-a.js');
+  const said = safari.text()!; assert.match(said, FAIL); assert.doesNotMatch(said, OLD);
+  assert.ok(said.indexOf('인터넷 연결을 확인') > 0 && said.indexOf('인터넷 연결을 확인') < said.indexOf('설정 → 일반 → 소프트웨어 업데이트'), said);
+  // 새 사파리는 업데이트할 일이 없으니 보통 안내를 보여 준다.
+  const now = fakePage(); now.parse(); now.script('https://x/assets/index-a.js'); assert.doesNotMatch(now.text()!, /아이폰/);
 });
 
 test('느린 와이파이에서는 30초가 지나야 부드럽게 알리고, 앱이 열리면 사라진다', () => {
@@ -235,7 +249,10 @@ test('앱이 열렸거나 다른 곳에서 난 오류에는 안내가 나오지 
   assert.equal(open.box(), undefined);
   const other = fakePage(); other.parse();
   other.crash('Uncaught Error', 'chrome-extension://a/b.js'); other.script('https://www.youtube.com/iframe_api'); other.fire('error', { target: { tagName: 'IMG', src: 'https://x/assets/a.webp' } }); other.fire('unhandledrejection');
+  // 주소에 /assets/·/src/가 들어 있어도 이 사이트의 파일이 아니면 앱과 상관없다.
+  for (const url of ['chrome-extension://a/assets/b.js', 'https://other/assets/b.js', 'https://x.other/assets/b.js', 'http://x:81/src/b.js', 'https://other/?https://x/assets/b.js']) { other.script(url); other.crash('Uncaught SyntaxError: x', url); }
   assert.equal(other.box(), undefined);
+  other.script('https://x/src/main.tsx'); assert.match(other.text()!, FAIL);
 });
 
 test('직접 고른 밝기를 먼저, 없으면 기기 밝기를 따르고 TV에서는 크게 보인다', () => {

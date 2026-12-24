@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 import {AWAKE_ROUTES,awakeRule,type AwakeRule} from '../src/application/awakeRoutes';
+import * as todayLesson from '../src/domain/todayLesson';
 
 const root=path.resolve(import.meta.dirname,'..'),read=(file:string)=>readFileSync(path.join(root,file),'utf8'),nodeRequire=createRequire(import.meta.url);
 
@@ -66,15 +67,16 @@ test('screen으로 정한 화면은 스스로 useWakeLock을 부르고, 스스�
 type Any=any; // 가짜 React라 모양을 정하지 않는다.
 /** request: 화면 켜 두기를 청할 때마다 부르는 함수. null이면 이 기능이 없는 브라우저. */
 function stage(request:(()=>Promise<void>)|null=async()=>{}){
- const env={path:'/',visible:true,wall:1_700_000_000_000,tick:5_000,asked:0,held:new Set<Any>(),released:0,listeners:new Map<string,Set<Any>>(),timers:new Map<number,Any>()};
+ const env={path:'/',visible:true,wall:1_700_000_000_000,tick:5_000,asked:0,held:new Set<Any>(),released:0,lazy:[] as Any[],listeners:new Map<string,Set<Any>>(),timers:new Map<number,Any>()};
  let active:Any,nextTimer=0;
  const same=(a:Any,b:Any)=>a&&b&&a.length===b.length&&a.every((v:Any,i:number)=>Object.is(v,b[i]));
  const hooks:Any={
-  useState(initial:Any){const a=active,i=a.cursor++;if(!(i in a.states))a.states[i]=initial;return[a.states[i],(v:Any)=>{if(!Object.is(v,a.states[i])){a.states[i]=v;a.dirty=true;}}];},
+  useState(initial:Any){const a=active,i=a.cursor++;if(!(i in a.states))a.states[i]=typeof initial==='function'?initial():initial;return[a.states[i],(v:Any)=>{if(!Object.is(v,a.states[i])){a.states[i]=v;a.dirty=true;}}];},
   useRef(initial:Any){const a=active,i=a.cursor++;return a.states[i]??(a.states[i]={current:initial});},
   useCallback(fn:Any,deps:Any){const a=active,i=a.cursor++,old=a.states[i];if(!old||!same(old.deps,deps))a.states[i]={deps,fn};return a.states[i].fn;},
   useEffect(fn:Any,deps:Any){const a=active,i=a.cursor++,old=a.effects[i];if(!old||!same(old.deps,deps))a.queue.push(()=>{old?.cleanup?.();a.effects[i]={deps,cleanup:fn()};});},
-  lazy:()=>'lazy',Suspense:'suspense',
+  useSyncExternalStore:(_:Any,get:Any)=>get(),
+  lazy:(get:Any)=>{env.lazy.push(get);return 'lazy';},Suspense:'suspense',
  };
  const document={get visibilityState(){return env.visible?'visible':'hidden';},
   addEventListener(type:string,fn:Any){env.listeners.set(type,(env.listeners.get(type)??new Set()).add(fn));},removeEventListener(type:string,fn:Any){env.listeners.get(type)?.delete(fn);}};
@@ -82,12 +84,16 @@ function stage(request:(()=>Promise<void>)|null=async()=>{}){
   if(!env.visible)throw new DOMException('hidden','NotAllowedError');
   const done=new Set<Any>(),lock:Any={released:false,addEventListener(_:string,fn:Any){done.add(fn);},async release(){if(lock.released)return;lock.released=true;env.held.delete(lock);env.released++;done.forEach(fn=>fn());}};
   env.held.add(lock);return lock;}}}:{};
+ const loaded=new Map<string,Any>(),saved=new Map<string,string>();
+ const sessionStorage={getItem:(k:string)=>saved.get(k)??null,setItem:(k:string,v:string)=>{saved.set(k,v);},removeItem:(k:string)=>{saved.delete(k);}};
  const load=(file:string):Any=>{
-  const exports:Any={};
+  if(loaded.has(file))return loaded.get(file);
+  const exports:Any={};loaded.set(file,exports);
   const require=(name:string):Any=>name==='react'?hooks:name==='react/jsx-runtime'?{jsx:(type:Any)=>type,jsxs:(type:Any)=>type}:name==='react-router-dom'?{useLocation:()=>({pathname:env.path})}
-   :name==='./awakeRoutes'?{awakeRule}:name.startsWith('./')?load(`src/application/${name.slice(2)}.ts`):nodeRequire(name);
+   :name==='./awakeRoutes'?{awakeRule}:name==='../domain/todayLesson'?todayLesson:name.startsWith('./')?load(`src/application/${name.slice(2)}.ts`):nodeRequire(name);
   const js=ts.transpileModule(read(file),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  vm.runInNewContext(js,{exports,require,document,navigator,performance:{now:()=>env.tick},Date:{now:()=>env.wall},setInterval:(fn:Any)=>{env.timers.set(++nextTimer,fn);return nextTimer;},clearInterval:(id:number)=>{env.timers.delete(id);}});
+  const clock={setInterval:(fn:Any)=>{env.timers.set(++nextTimer,fn);return nextTimer;},clearInterval:(id:number)=>{env.timers.delete(id);}};
+  vm.runInNewContext(js,{exports,require,document,navigator,sessionStorage,performance:{now:()=>env.tick},Date:{now:()=>env.wall},...clock,window:clock});
   return exports;
  };
  const settle=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
@@ -153,7 +159,28 @@ test('수업 화면끼리 옮기면 켜 둔 채로 이어지고, 목록으로 �
  await go('/today');assert.equal(gate.out,'suspense');assert.equal(s.env.held.size,0,'계획을 고르는 동안은 끈다');
  await go('/today/plan');assert.equal(gate.out,null);
  assert.match(app,/<FocusKeeper \/>\n\s*<KeepAwake \/>/);assert.equal(app.match(/<KeepAwake/g)?.length,1);
- assert.match(read('src/application/KeepAwake.tsx'),/useWakeLock\(!!run&&run\.finishedAt===undefined\)/);
+});
+
+test('오늘 수업을 마치지 않고 띄워 두면 한 시간 뒤나 날짜가 바뀐 뒤에는 놓고, 이어 하거나 단계를 넘기면 다시 켠다',async()=>{
+ const {DEFAULT_TODAY,advanceRun,buildTodayPlan,endRun,keepRun,leftOverReason,startRun}=todayLesson,MIN=60_000;
+ const open=async(from:number)=>{
+  const s=stage();s.load('src/application/KeepAwake.tsx');s.env.wall=from;
+  const {default:TodayAwake}=await s.env.lazy[0](),store=s.load('src/application/todayLessonStore.ts');
+  store.saveTodayRun(startRun(buildTodayPlan(DEFAULT_TODAY,7),from));
+  const gate=s.mount(TodayAwake);await s.settle();
+  return {s,run:()=>store.loadTodayRun(),
+   async save(run:unknown){store.saveTodayRun(run);await gate.set();return s.env.held.size;},
+   async wait(minutes:number){for(let i=0;i<minutes;i++){s.env.wall+=MIN;s.ticks();gate.draw();await s.settle();}return s.env.held.size;}};
+ };
+ const day=await open(new Date(2026,11,23,9,0).getTime());
+ assert.equal(await day.wait(59),1);assert.equal(leftOverReason(day.run(),{now:day.s.env.wall}),'over','계획보다 길어진 것만으로는 끄지 않는다');
+ assert.equal(await day.wait(3),0,'한 시간 넘게 아무 일도 없으면 놓는다');assert.equal(await day.wait(120),0);
+ assert.equal(await day.save(keepRun(day.run(),{now:day.s.env.wall,cls:'a'})),1,'이어 하기');assert.equal(await day.wait(62),0);
+ assert.equal(await day.save(advanceRun(day.run(),'done',day.s.env.wall)),1,'다음 단계');assert.equal(await day.wait(30),1);
+ assert.equal(await day.save({...day.run(),playedAt:day.s.env.wall}),1);assert.equal(await day.wait(59),1,'그사이 놀이를 했으면 그때부터 센다');
+ assert.equal(await day.save(endRun(day.run(),day.s.env.wall)),0,'마친 뒤');
+ const night=await open(new Date(2026,11,23,23,50).getTime());
+ assert.equal(await night.wait(9),1);assert.equal(await night.wait(2),0,'날짜가 바뀌면 놓는다');
 });
 
 test('필요한 때만 켜 두는 화면은 그때를 정확히 고른다',()=>{
@@ -169,11 +196,24 @@ test('기기가 잠든 동안 멈추는 시계를 쓰더라도 경기 시계는 
  const s=stage(),clock=s.mount(s.load('src/application/useRunningClock.ts').useRunningClock,true,0);
  const pass=(awake:number,asleep=0)=>{s.env.tick+=awake;s.env.wall+=awake+asleep;s.ticks();return clock.draw().out.ms;};
  assert.equal(pass(10_000),10_000);
- assert.equal(pass(100,60_000),70_100,'60초 잠들었다 깸');
+ await s.show(false);assert.equal(pass(100,60_000),70_100,'60초 잠들었다 깸');await s.show(true);assert.equal(clock.draw().out.ms,70_100);
  assert.equal(pass(5_000),75_100,'깬 뒤에도 이어서 센다');
  await clock.set(false,0);pass(9_000,9_000);assert.equal(clock.out.ms,75_100,'멈춘 동안은 세지 않는다');
  await clock.set(true,0);assert.equal(pass(1_000),76_100);
  // 인터넷 시각 맞추기로 벽시계가 조금 움직이거나 뒤로 가도 시계는 흔들리지 않는다.
  s.env.wall+=400;assert.equal(pass(100),76_200);s.env.wall-=3_600_000;assert.equal(pass(100),76_300);
  clock.out.reset();assert.equal(pass(100),100);await clock.close();assert.equal(s.env.timers.size,0);
+});
+
+test('화면이 보이는 동안 기기 시각을 앞으로 고쳐도 경기 시계는 뛰지 않는다',async()=>{
+ const s=stage(),clock=s.mount(s.load('src/application/useRunningClock.ts').useRunningClock,true,0);
+ const pass=(awake:number,asleep=0)=>{s.env.tick+=awake;s.env.wall+=awake+asleep;s.ticks();return clock.draw().out.ms;};
+ for(const jump of [5_000,20_000,5*60_000,3_600_000]){const before=clock.out.read();assert.equal(pass(1_000,jump),before+1_000,`${jump/1000}초 앞으로`);}
+ assert.equal(clock.out.read(),4_000,'도착 기록에 쓰는 값도 같다');
+ // 고친 뒤에 다른 화면을 보고 와도(깨어 있었음) 그 시간만, 잠들었으면 잠든 시간까지 센다.
+ await s.show(false);pass(3_000);await s.show(true);assert.equal(clock.draw().out.ms,7_000);
+ await s.show(false);pass(0,30_000);await s.show(true);assert.equal(clock.draw().out.ms,37_000);assert.equal(pass(1_000),38_000);
+ // 가려진 채로 되돌리거나 멈춰도 두 번 세지 않는다.
+ await s.show(false);pass(0,10_000);clock.out.reset();assert.equal(pass(1_000,5_000),6_000);
+ await clock.set(false,0);assert.equal(clock.out.ms,6_000);await s.show(true);await clock.set(true,0);assert.equal(pass(1_000,9_000),7_000);await clock.close();
 });
