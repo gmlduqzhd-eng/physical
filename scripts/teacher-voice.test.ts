@@ -14,11 +14,11 @@ const why=(fn:()=>unknown)=>{try{fn();}catch(e){return voiceProblem(e);}return '
 const store=new Map<string,string>();
 const storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v);},removeItem:(k:string)=>{store.delete(k);},key:(i:number)=>[...store.keys()][i]??null,get length(){return store.size;}};
 const rows=new Map<string,VoiceClip>();
-let opens=0,failPut:string|null=null;
+let opens=0,failPut:string|null=null,failClear=false,failDrop=false,persists=0;
 type Req={result?:unknown;onsuccess?:()=>void;onerror?:()=>void;onupgradeneeded?:()=>void};
 const fakeDb={close(){},objectStoreNames:{contains:()=>true},transaction(){
  const before=new Map(rows),tx:{objectStore:()=>unknown;oncomplete?:()=>void;onabort?:()=>void;error:unknown}={objectStore:()=>os,error:null};
- const os={getAll:()=>({result:[...rows.values()]}),delete:(id:string)=>{rows.delete(id);},clear:()=>{rows.clear();},put:(row:VoiceClip)=>{if(row.id===failPut)tx.error=Object.assign(new Error('full'),{name:'QuotaExceededError'});rows.set(row.id,row);}};
+ const os={getAll:()=>({result:[...rows.values()]}),delete:(id:string)=>{rows.delete(id);},clear:()=>{if(failClear)throw new Error('InvalidStateError');rows.clear();},put:(row:VoiceClip)=>{if(row.id===failPut)tx.error=Object.assign(new Error('full'),{name:'QuotaExceededError'});rows.set(row.id,row);}};
  setTimeout(()=>{if(tx.error){rows.clear();before.forEach((v,k)=>rows.set(k,v));tx.onabort?.();}else tx.oncomplete?.();},0);
  return tx;
 }};
@@ -29,8 +29,10 @@ class OfflineAudioContext{decodeAudioData(bytes:ArrayBuffer,ok:(b:unknown)=>void
 const events=new EventTarget();
 const win=Object.assign(globalThis as Record<string,unknown>,{localStorage:storage,sessionStorage:{...storage,getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0},OfflineAudioContext,
  addEventListener:events.addEventListener.bind(events),removeEventListener:events.removeEventListener.bind(events),dispatchEvent:events.dispatchEvent.bind(events),
- indexedDB:{open(){opens++;const r:Req={result:fakeDb};setTimeout(()=>r.onsuccess?.(),0);return r;}}});
+ indexedDB:{open(){opens++;const r:Req={result:fakeDb};setTimeout(()=>r.onsuccess?.(),0);return r;},
+  deleteDatabase(){const r:Req={};setTimeout(()=>{if(failDrop)r.onerror?.();else{rows.clear();r.onsuccess?.();}},0);return r;}}});
 win.window=globalThis;
+Object.defineProperty(navigator,'storage',{configurable:true,value:{persisted:async()=>false,persist:async()=>{persists++;return false;}}});
 
 /** 말처럼 커졌다 작아지는 소리(앞뒤는 조용함). */
 function speechLike(rate:number,{lead=0.8,talk=0.5,tail=1,level=0.1,noise=0.0005}={}){
@@ -154,6 +156,7 @@ test('store: nothing is read when nothing was recorded; recordings replace only 
  assert.equal(v.getTeacherVoice().storage,'ready');
  assert.deepEqual(await v.saveClips([clip('go'),clip('stop')]),[]);
  assert.deepEqual([...v.getTeacherVoice().ids],['go','stop']);
+ await new Promise(r=>setTimeout(r,5));assert.equal(persists,1,'the browser is asked once to keep the recordings');
  const flag=()=>v.parseVoiceFlag(store.get(v.TEACHER_VOICE_FLAG));
  assert.equal(flag()?.count,2);
  assert.doesNotMatch(store.get(v.TEACHER_VOICE_FLAG)!,/RIFF|UklG/,'only a small mark is kept outside the database');
@@ -196,4 +199,85 @@ test('store: nothing is read when nothing was recorded; recordings replace only 
  events.dispatchEvent(Object.assign(new Event('storage'),{key:v.TEACHER_VOICE_FLAG}));
  await v.removeClips(['one']);
  assert.deepEqual([...v.getTeacherVoice().ids],['rest']);
+});
+
+/** 새로 연 창처럼 저장소만 남기고 처음부터 다시 읽는다. */
+let visits=0;
+const freshVisit=async()=>await import(`../src/application/teacherVoice?visit=${++visits}`) as typeof import('../src/application/teacherVoice');
+
+test('device clear tells the truth: another way is tried, and what could not be deleted never comes back', async () => {
+ const v=await import('../src/application/teacherVoice');
+ const clear=()=>{store.clear();events.dispatchEvent(new Event('physical-device-cleared'));return v.teacherVoiceForgotten();};
+ await v.openTeacherVoice();await v.saveClips([clip('go')]);
+ failClear=true;
+ assert.equal(await clear(),true);assert.equal(rows.size,0,'the whole database goes when emptying it fails');
+ assert.equal(store.size,0,'no mark is left after a real delete');
+
+ failClear=false;await v.saveClips([clip('go'),clip('stop')]);failClear=failDrop=true;
+ assert.equal(await clear(),false,'the page must not say everything is gone');
+ assert.equal(v.getTeacherVoice().ids.size,0);assert.equal(rows.size,2);
+ assert.ok(store.has(v.TEACHER_VOICE_CLEARING));
+ assert.equal(await clear(),false,'pressing again without success is still not a success');
+
+ // 못 지우는 동안에는 녹음 화면을 열어도 옛 녹음이 나오지 않는다. 지울 수 있게 되면 먼저 지운다.
+ const stuck=await freshVisit();await stuck.openTeacherVoice();
+ assert.equal(stuck.getTeacherVoice().ids.size,0);assert.equal(stuck.getTeacherVoice().storage,'blocked');
+ failClear=failDrop=false;
+ const later=await freshVisit();await later.openTeacherVoice();
+ assert.equal(rows.size,0);assert.equal(later.getTeacherVoice().ids.size,0);assert.equal(store.has(v.TEACHER_VOICE_CLEARING),false);
+ assert.equal(await clear(),true);
+});
+
+test('a window that cannot keep anything has nothing to delete', async () => {
+ const idb=win.indexedDB;
+ try{win.indexedDB={open(){throw new Error('SecurityError');},deleteDatabase(){throw new Error('SecurityError');}};
+  const v=await freshVisit();store.clear();assert.equal(await v.forgetTeacherVoice(),true);assert.equal(store.size,0);
+ }finally{win.indexedDB=idb;}
+});
+
+test('other tabs drop what they hold when the device is cleared, even if no recording was left', async () => {
+ const v=await import('../src/application/teacherVoice');
+ await v.openTeacherVoice();await v.saveClips([clip('go')]);const undo=await v.removeClips(['go']);
+ assert.equal(undo.length,1);assert.equal(store.has(v.TEACHER_VOICE_FLAG),false);
+ const before=v.getTeacherVoice().wiped;
+ // 다른 탭: 지우는 중 표시를 남겼다가 없앤다. 알림이 올 때 저장소에는 이미 표시가 없다.
+ events.dispatchEvent(Object.assign(new Event('storage'),{key:v.TEACHER_VOICE_CLEARING,newValue:'1'}));
+ events.dispatchEvent(Object.assign(new Event('storage'),{key:v.TEACHER_VOICE_CLEARING,newValue:null}));
+ assert.equal(v.getTeacherVoice().wiped,before+1);
+ const page=read('src/presentation/components/TeacherVoiceRecorder.tsx'),at=page.indexOf('if(wipedBefore.current===wiped)return');
+ assert.ok(at>0);assert.match(page.slice(at,at+300),/taking\.current\?\.abort\.abort\(\).*\s*setJob\(null\);setNote\(null\);setIncoming\(null\)/);
+});
+
+test('when nothing is recorded any more the switch is on again, as the page promises', async () => {
+ const v=await import('../src/application/teacherVoice');
+ await v.saveClips([clip('go'),clip('stop')]);v.setTeacherVoiceOn(false);
+ await v.removeClips(['go']);assert.equal(v.getTeacherVoice().on,false,'one recording is left: the choice stays');
+ await v.removeClips();assert.equal(v.getTeacherVoice().on,true);
+ await v.saveClips([clip('ten')]);
+ assert.deepEqual([v.getTeacherVoice().on,v.parseVoiceFlag(store.get(v.TEACHER_VOICE_FLAG))?.on],[true,true]);
+ await v.removeClips();
+});
+
+test('recordings the browser threw away are reported until the teacher has seen it', async () => {
+ rows.clear();store.set('physical_teacher_voice_v1',JSON.stringify({on:true,count:7,rev:'old'}));
+ const first=await freshVisit();await first.openTeacherVoice();
+ assert.equal(first.getTeacherVoice().lost,7);assert.ok(store.has(first.TEACHER_VOICE_FLAG),'still known on the next visit');
+ const second=await freshVisit();await second.openTeacherVoice();assert.equal(second.getTeacherVoice().lost,7);
+ second.dismissLostVoice();assert.equal(second.getTeacherVoice().lost,0);assert.equal(store.has(second.TEACHER_VOICE_FLAG),false);
+ // 앱의 글이 바뀌어 못 쓰는 녹음은 브라우저가 지운 것이 아니다.
+ rows.set('go',{...clip('go'),text:'옛날 말'});store.set(second.TEACHER_VOICE_FLAG,JSON.stringify({on:true,count:1,rev:'old'}));
+ const third=await freshVisit();await third.openTeacherVoice();assert.equal(third.getTeacherVoice().lost,0);
+ rows.clear();store.clear();
+});
+
+test('in-game toggle: recordings can be turned off and heard on a device without a Korean voice', async () => {
+ const {TvVoiceToggle}=await import('../src/presentation/components/TvVoiceToggle');
+ const show=(status:string,recordings:boolean,on=true)=>renderHtml(React.createElement(TvVoiceToggle,{voice:{prefs:{on,rate:'normal',volume:'normal',talk:'less'},status,recordings,voiceName:null} as never}));
+ for(const status of ['no-korean','unsupported','no-voices']){
+  const html=await show(status,true),off=await show(status,true,false);
+  assert.doesNotMatch(html,/disabled/,status);assert.match(textOf(html),/선생님 목소리 켜짐/);assert.match(html,/aria-pressed="true"/);
+  assert.match(textOf(off),/선생님 목소리 꺼짐/);
+  const none=await show(status,false);assert.match(none,/disabled/);assert.match(textOf(none),/음성 안내 안 돼요/);
+ }
+ assert.match(textOf(await show('ok',true)),/음성 안내 켜짐/,'with a Korean voice nothing changes');
 });

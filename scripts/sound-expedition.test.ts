@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 import './render-for-test';
-import {isAvailableGame} from '../src/domain/gameLifecycle';
+import {getMergedGame,isAvailableGame} from '../src/domain/gameLifecycle';
 import {EXPEDITION_GAMES} from '../src/domain/expeditionGames';
 import {expeditionRehearsal} from '../src/domain/expeditionRevamps';
 import {PRACTICE_DONE_LINE,PREVIEW_LINE,SPOKEN_MAX,expeditionSay,politeVerb,spokenLine} from '../src/domain/expeditionSpeech';
@@ -14,6 +14,7 @@ import {CALM_QUESTS,questSay} from '../src/domain/expeditionQuestSpeech';
 import {FLAGSHIP_IDS,FLAGSHIP_SAY} from '../src/domain/flagship';
 import {MERGED_MOVEMENT_IDS,makeMergedMovementRound} from '../src/domain/mergedMovementVariants';
 import {QUEST_IDS,makeQuestRound} from '../src/domain/movementQuests';
+import {estimateSpeechMs} from '../src/domain/phonePlayBriefs';
 import {splitQuestCue} from '../src/domain/questCueView';
 import {SCREEN_FINISH_LINE,SCREEN_LESSONS,SCREEN_ROUND_MS,sharedScreenCue,sharedScreenIntro} from '../src/domain/sharedScreen';
 import {buildExpedition} from '../src/application/playResumeExpedition';
@@ -112,8 +113,8 @@ test('shared screen and flagship lines are natural, and 출동 is only said when
 /* ── 화면을 브라우저 없이 돌려, 소리와 말이 난 순서를 적는 작은 무대 ── */
 type Any=any; // 가짜 React라 모양을 정하지 않는다.
 /** speechMs: 한 번 말하는 데 걸리는 시간(붙잡아 두기 검사용). */
-function stage({voiceOn=true,speechMs=0}:{voiceOn?:boolean;speechMs?:number}={}){
- const env={now:1_000_000,log:[] as string[],at:[] as number[],timers:new Map<number,Any>(),classPaused:false,talkingUntil:0,on:voiceOn};let nextTimer=0,active:Any;
+function stage({voiceOn=true,speechMs=0,resume=null}:{voiceOn?:boolean;speechMs?:number;/** 이 탭에 남아 있던 하던 자리. */resume?:unknown}={}){
+ const env={now:1_000_000,log:[] as string[],at:[] as number[],timers:new Map<number,Any>(),classPaused:false,talkingUntil:0,on:voiceOn,/** 놀이 음악·말을 붙잡은 곳(화면이 넘긴 값 그대로). */ musicHeld:false,voicePaused:false};let nextTimer=0,active:Any;
  const push=(entry:string)=>{env.log.push(entry);env.at.push(env.now);};
  const same=(a:Any,b:Any)=>a&&b&&a.length===b.length&&a.every((v:Any,i:number)=>Object.is(v,b[i]));
  const hooks:Any={
@@ -129,7 +130,8 @@ function stage({voiceOn=true,speechMs=0}:{voiceOn?:boolean;speechMs?:number}={})
  const win:Any={addEventListener(){},removeEventListener(){},scrollTo(){},scrollBy(){},location:{search:''},setInterval:(f:Any,ms:number)=>timer(f,ms,true),clearInterval:clear,setTimeout:(f:Any,ms:number)=>timer(f,ms,false),clearTimeout:clear};
  class FakeDate extends Date{static now(){return env.now;}}
  const sounds=new Proxy({},{get:(_,name:string)=>name==='msUntilSignalEnds'?()=>0:(...args:Any[])=>{if(name.startsWith('sfx'))push([name,...args].join(':'));}});
- const say=(text:string)=>{if(!env.on)return false;push('말:'+text);env.talkingUntil=env.now+speechMs;return true;};
+ const pauses=(o?:{paused?:boolean})=>{env.voicePaused=!!o?.paused;};
+ const say=(text:string)=>{if(!env.on||env.voicePaused)return false;push('말:'+text);env.talkingUntil=env.now+speechMs;return true;};
  const stop=()=>{env.talkingUntil=0;},busy=()=>env.now<env.talkingUntil,fresh=()=>{},prefs=()=>({on:env.on,talk:'less',rate:'normal',volume:'normal'});
  const cache=new Map<string,Any>(),nothing=new Proxy(function(){},{get:(_,k)=>k==='then'?undefined:nothing,apply:()=>null}) as Any;
  function load(file:string):Any{
@@ -143,15 +145,15 @@ function stage({voiceOn=true,speechMs=0}:{voiceOn?:boolean;speechMs?:number}={})
    if(/\.css$/.test(name))return {};
    if(name.endsWith('/soundEffects'))return sounds;
    if(name.endsWith('/fxPrefs'))return {getFxPrefs:()=>({on:true,level:'normal'})};
-   if(name.endsWith('/useVoiceCoach'))return {useVoiceCoach:()=>({enabled:env.on,speak:say,stop,busy,fresh})};
-   if(name.endsWith('/useTvVoice'))return {useTvVoice:()=>({prefs:prefs(),status:'ok',say,stop,busy,fresh})};
+   if(name.endsWith('/useVoiceCoach'))return {useVoiceCoach:(o?:Any)=>{pauses(o);return {enabled:env.on,speak:say,stop,busy,fresh};}};
+   if(name.endsWith('/useTvVoice'))return {useTvVoice:(o?:Any)=>{pauses(o);return {prefs:prefs(),status:'ok',say,stop,busy,fresh};},useBgmHold:(on:boolean)=>{env.musicHeld=on;}};
    if(name.endsWith('/voicePrefs'))return {setVoiceOn:(on:boolean)=>{env.on=on;}};
    if(name.endsWith('/ActivityPauseContext'))return {useActivityPause:()=>env.classPaused};
    if(name.endsWith('/BackgroundMusicContext'))return {useBackgroundMusic:()=>({suppress(){}})};
    if(name.endsWith('/useModalDialog'))return {useModalDialog:()=>({current:null})};
    if(name.endsWith('/useGameTimeouts'))return {useGameTimeouts:()=>hooks.useCallback((f:Any,ms:number)=>win.setTimeout(f,ms),[])};
    if(name.endsWith('/useStepFocus'))return {canSpeak:()=>true,useStepFocus(){}};
-   if(/\/playResume(Quest)?$/.test(name))return {loadPlay:()=>null,clearPlayResume(){},savePlayResume(){},parseQuestResume:()=>null,parseExpressionResume:()=>null,isCount:()=>true,isPace:()=>true,isRecordOf:()=>true};
+   if(/\/playResume(Quest)?$/.test(name))return {loadPlay:()=>resume,clearPlayResume(){},savePlayResume(){},parseQuestResume:()=>null,parseExpressionResume:()=>null,isCount:()=>true,isPace:()=>true,isRecordOf:()=>true};
    if(name.endsWith('/stickyTop'))return {stickyTopBottom:()=>0};
    if(!name.startsWith('.'))return nodeRequire(name);
    const base=path.resolve(path.dirname(file),name.replace(/\.js$/,'')),target=[base+'.ts',base+'.tsx',base].find(existsSync)!;
@@ -210,6 +212,25 @@ test('expedition rhythm: the task is read before the start, then only beats with
 test('a voice that never reports its end cannot hold the start for more than eight seconds',()=>{
  const {s,a}=expedition('S12',{speechMs:1e9});s.press(a,'expedition-primary');s.advance(11_300);assert(s.take().includes('sfxGo'));
 });
+test('expedition: changing step in a rhythm game is one sound, the clap standing in for beat one',()=>{
+ for(const voiceOn of [false,true]){
+  const {s,a}=expedition('S18',{voiceOn});s.press(a,'expedition-primary');s.advance(60_000);oneAtATime(s);
+  const at=(what:string)=>s.env.at.filter((_,i)=>s.env.log[i]===what),beats=s.env.at.filter((_,i)=>s.env.log[i].startsWith('sfxBeat'));
+  if(voiceOn)assert.equal(at('sfxChange').length,0);
+  else{assert(at('sfxChange').length>0);for(const t of at('sfxChange'))assert(!beats.some(b=>Math.abs(b-t)<200),`손뼉 바로 옆에 북소리가 없다: ${s.env.log.join(' ')}`);}
+ }
+});
+test('pausing inside an activity also stops the music, and never blocks the closing line',()=>{
+ const e=expedition('S10');e.s.press(e.a,'expedition-primary');e.s.advance(4000);assert.equal(e.s.env.musicHeld,false);
+ e.s.press(e.a,/일시정지/);assert.equal(e.s.env.musicHeld,true);e.s.press(e.a,/계속하기/);assert.equal(e.s.env.musicHeld,false);
+ // 멈춘 채 '쉬어요'로 마지막 판을 마쳐도, 이어서 결과 화면이 하는 말은 막히지 않는다.
+ e.s.press(e.a,/일시정지/);assert.equal(e.s.env.voicePaused,false);
+ const q=quest('zigzag');q.s.press(q.a,'mq-primary');q.s.advance(5000);assert.equal(q.s.env.voicePaused,false);
+ q.s.press(q.a,/일시정지/);assert.equal(q.s.env.voicePaused,true);q.s.press(q.a,/작전 다시 고르기/);assert.equal(q.s.env.voicePaused,false);
+ const x=expressive('seed_sprout');assert.equal(x.s.env.musicHeld,true,'3-2-1을 세는 동안에는 음악도 쉰다');x.s.advance(4000);assert.equal(x.s.env.musicHeld,false);
+ x.s.press(x.a,/다음 단계/);x.s.press(x.a,/다음 단계/);x.s.press(x.a,/일시정지/);assert.equal(x.s.env.voicePaused,true);x.s.take();
+ x.s.press(x.a,/활동 마치고/);assert.deepEqual(x.s.take(),['sfxStop','말:'+VOICE_LINES.done]);
+});
 test('expedition: the easy movement replaces the line instead of being added to it',()=>{
  const {s,a}=expedition('S10');const easy=s.nodes(a.tree).some(n=>n.type==='button'&&/쉬운 동작/.test(s.text(n)));
  if(easy)s.press(a,/쉬운 동작/);else assert.fail('쉬운 동작 단추');
@@ -225,6 +246,24 @@ test('expression: one sound per moment, own words for small movement, and no sec
  s.press(a,/다음 단계/);s.take();s.press(a,/활동 마치고/);assert.deepEqual(s.take(),['sfxStop','말:'+VOICE_LINES.done]);
  const off=expressive('seed_sprout',{voiceOn:false});off.s.advance(3100);off.s.press(off.a,/다음 단계/);assert.deepEqual(off.s.take(),[...KNOCKS,'sfxGo','sfxChange']);
  assert.doesNotMatch(read(MINI+'common/ExpressionActivityLayout.tsx'),/sfxSuccess|sfxTap/,'기록 소리는 결과를 받는 화면이 한 번 낸다');
+});
+test('expression: exactly one count and one start whistle, however it is started',()=>{
+ const whistles=(log:string[])=>log.filter(x=>x==='sfxGo').length;
+ // 활동 페이지는 표현 활동 앞에서 따로 세지 않는다(세면 첫 호루라기에 잘못 출발한다).
+ const page=read('src/presentation/GamePlayPage.tsx');
+ assert.match(page,/countsInside = EXPRESSION_GAMES\.some\(game => game\.id === gameType\)/);assert.match(page,/setIsCountingDown\(!countsInside && /);
+ const wait=expressive('weather_dance');wait.s.advance(5000);assert.deepEqual(wait.s.take().slice(0,4),[...KNOCKS,'sfxGo']);
+ const skip=expressive('weather_dance');skip.s.advance(500);skip.s.press(skip.a,/건너뛰기/);
+ assert.deepEqual(skip.s.take(),['sfxCountdown','sfxGo','말:이슬비가 와요. 발끝과 손가락으로 톡톡!']);skip.s.advance(4000);assert.deepEqual(skip.s.take(),[]);
+ const resumed=expressive('weather_dance',{resume:{step:2,seconds:[20,20,0,0],total:40,group:1,small:false,pace:1,video:false}});resumed.s.advance(3000);assert.deepEqual(resumed.s.take(),[],'이어 할지 고르기 전에는 조용하다');
+ resumed.a.dirty=true;const card=resumed.s.nodes(resumed.a.tree).find(n=>n.props?.onResume);assert(card);card.props.onResume();resumed.a.flush();resumed.s.advance(3100);
+ assert.deepEqual(resumed.s.take(),[...KNOCKS,'sfxGo','말:번쩍, 쾅! 그대로 멈춰요.']);
+ // 하는 중에 멈췄다가 이어 해도 호루라기는 다시 나지 않는다.
+ resumed.s.press(resumed.a,/일시정지/);resumed.s.press(resumed.a,/계속 진행/);assert.equal(whistles(resumed.s.take()),0);
+ // 건너뛴 뒤 다시 하면 셋부터 모두 두드린다.
+ for(let i=0;i<3;i++)skip.s.press(skip.a,/다음 단계/);skip.s.press(skip.a,/활동 마치고/);
+ skip.s.press(skip.a,/쉬었음으로 기록하기/);skip.s.take();
+ skip.s.press(skip.a,/다시 하기/);skip.s.advance(3100);assert.deepEqual(skip.s.take().slice(0,4),[...KNOCKS,'sfxGo']);
 });
 test('expression beat player waits for the instruction and never blows a whistle',()=>{
  const s=stage(),{ExpressionSoundPlayer}=s.load(MINI+'expression/ExpressionSoundPlayer.tsx');let talking=true;const busy=()=>talking;
@@ -246,6 +285,50 @@ test('movement quest: turning the reading on uses the shared voice (also switchi
  assert.equal(start[3],'sfxGo');assert.match(start[4],/^말:(초록|노랑|빨강)! /);oneAtATime(s);
  s.advance(120_000);const log=s.take();assert.deepEqual(log.slice(-2),['sfxStop','말:'+VOICE_LINES.done]);
  for(let i=1;i<log.length;i++)assert(!(log[i].startsWith('말:')&&log[i]===log[i-1]),'같은 말을 잇달아 읽지 않는다');
+});
+test('movement quest: when the time is up only the end signal comes, no extra cue',()=>{
+ for(const [id,opts] of [['red_green',{}],['memory',{}],['dribble-rhythm',{}],['red_green',{read:true}],['red_green',{read:true,practice:true}]] as [string,{read?:boolean;practice?:boolean}][]){
+  const {s,a}=quest(id);if(opts.read)s.check(a,'동작 읽어 주기');
+  if(opts.practice){s.press(a,/작전 고르고 시작/);s.press(a,/짧게 연습하기/);}else s.press(a,'mq-primary');
+  s.advance(200_000);const end=s.env.log.lastIndexOf('sfxStop'),at=s.env.at[end];
+  assert(end>0,id);assert.equal(s.env.log.filter(x=>x==='sfxStop').length,1);
+  assert.deepEqual(s.env.log.filter((_,i)=>i!==end&&Math.abs(s.env.at[i]-at)<1000),opts.read&&!opts.practice?['말:'+VOICE_LINES.done]:[],`${id}: ${s.env.log.slice(-5).join(' ')}`);
+ }
+});
+test('calm quests never whistle or clap: one soft sound, or only the voice',()=>{
+ for(const id of CALM_QUESTS)for(const variantId of [undefined,...MERGED_MOVEMENT_IDS.filter(v=>getMergedGame(v)?.target===id)]){
+  const run=(on:boolean)=>{const s=stage(),a=s.mount(s.load(MINI+'common/MovementQuest.tsx').MovementQuest,{gameId:id,variantId,solo:true});if(on)s.check(a,'동작 읽어 주기');
+   const direct=s.nodes(a.tree).some(n=>n.type==='button'&&/작전 고르고 시작/.test(s.text(n)));s.press(a,'mq-primary');if(!direct){s.nodes(a.tree).filter(n=>n.type==='button'&&n.props['aria-pressed']===false).at(-1)?.props.onClick();a.dirty=true;a.flush();s.press(a,'mq-primary');}
+   s.advance(200_000);oneAtATime(s);return s.take();};
+  const quiet=run(false),spoken=run(true);
+  assert.deepEqual(quiet.slice(0,4),[...KNOCKS,'sfxPop'],id);assert(quiet.length>5&&quiet.slice(3).every(x=>x==='sfxPop'),`${id}: ${quiet.join(' ')}`);
+  assert(spoken.slice(3).every(x=>x.startsWith('말:')||x==='sfxPop'),`${id}: ${spoken.join(' ')}`);assert.equal(spoken.at(-1),'말:'+VOICE_LINES.done);
+ }
+});
+test('quest lines fit their signal, so the next signal does not cut the part that matters',()=>{
+ for(const id of QUEST_IDS.filter(x=>isAvailableGame(x)))for(const seated of [false,true])for(let round=0;round<3;round++){
+  const s={seated,practice:true,players:3,seed:1,gentle:true};
+  for(const choice of [undefined,...makeQuestRound(id,round,s).choices.map(c=>c.id)]){const p=makeQuestRound(id,round,s,choice);
+   p.cues.forEach((cue,i)=>{const line=questSay(id,splitQuestCue(cue).main,{seated,first:i===0});assert(estimateSpeechMs(line)<=p.cueMs+100,`${id}: ${line} ${estimateSpeechMs(line)} > ${p.cueMs}`);});}
+ }
+ const one=(cue:string,first=false)=>questSay('one_leg',cue,{first});
+ assert.equal(one('오른쪽 발로 지지 · 다른 발은 발끝 대기 · 팔 옆으로',true),'오른발로 서요. 팔은 옆으로, 왼발은 발끝만 대요.');
+ assert.equal(one('왼쪽 발로 지지 · 다른 발은 발끝 대기 · 팔 앞으로'),'왼발로 서요. 팔은 앞으로!');
+ assert.match(questSay('pulse-detective','손목 안쪽에 두 손가락을 가볍게 대보기 · 목 누르지 않기'),/^목은 누르지 말고/,'안전한 말을 먼저 한다');
+ assert.match(questSay('squat','중간 선반으로 물건 옮기기'),/^물건을 /);
+});
+test('lines name what to move and where: ball, balloon, marker, arm, chant and dance',()=>{
+ const step=(instruction:string)=>({title:'',instruction});
+ for(const easy of [false,true]){
+  for(const where of ['왼쪽','가운데','오른쪽'])assert.match(expeditionSay('S32',step(where),easy),/공을/);
+  for(const n of [1,2,3])assert.match(expeditionSay('S35',step(`${n}번`),easy),/풍선을 띄워요!$/);
+ }
+ assert.equal(expeditionSay('S03',step('거꾸로! 오른쪽'),true),'거꾸로! 팔을 오른쪽으로!');
+ for(const rule of ['글자의 뜻','글자의 색'])assert.match(expeditionSay('T06',step(`이번 규칙: ${rule}.`)),/그 색 표식에 한 사람씩/);
+ const own=(id:string,i:number,small=false)=>expressionSay(id,i,EXPRESSION_GAMES.find(g=>g.id===id)!.steps[i],small);
+ for(const small of [false,true]){assert.match(own('world_folk_dance',1,small),/마임 마임이에요/);assert.match(own('cheerleading_team',1,small),/구호를 외쳐요/);assert.match(own('exp-tablet-12',1,small),/내 번호의 새 일/);assert.match(own('exp-tablet-17',0,small),/^이름 글자마다/);}
+ assert.match(EXPRESSION_GAMES.find(g=>g.id==='world_folk_dance')!.steps[1].title,/마임 마임/);
+ assert.doesNotMatch(FLAGSHIP_SAY['expedition-rescue'],/각도|겨누어/);
 });
 test('movement quest: the rhythm quest plays beats only',()=>{
  const {s,a}=quest('dribble-rhythm');s.press(a,'mq-primary');s.advance(3100);assert.equal(s.take().at(-1),'sfxGo');

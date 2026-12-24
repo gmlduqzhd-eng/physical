@@ -1,4 +1,4 @@
-import {TEAM_NAMES,seededRandom,type FunCommand,type FunState} from '../funLoop.js';
+import {TEAM_NAMES,reverseIn,seededRandom,type FunCommand,type FunState} from '../funLoop.js';
 import {defineSignatureGame} from './define.js';
 import type {SignatureCue,SignatureCueContext} from './types.js';
 
@@ -122,14 +122,20 @@ export function stageShowCue(ctx:SignatureCueContext):SignatureCue{
  if(slot.kind==='prep'){
   const sec=slot.cuesLeft*ctx.state.timing.cueSeconds;
   return {text:ctx.index===0?'장면 카드 뽑기!':`모둠별 준비 · ${sec}초`,sub:ctx.index===0?'모둠마다 다른 장면 카드를 받아요. 시작 → 가운데 → 끝 3장면을 함께 정해요':'말 대신 몸과 표정으로! 시작 자세와 끝 자세를 꼭 정해요',icon:'🎴',tone:'calm',pose:'armsSide',scorable:false,
+   // 준비하는 동안에는 '거꾸로!'가 뜻이 없다: 발표가 시작될 때까지 미룬다.
+   blockEvents:['reverse'],
    // 의논하는 동안에는 조용히 한다: 시작할 때 한 번, 끝나 갈 때 한 번만 말하고 남은 초는 읽지 않는다.
    ...(slot.cuesLeft<=PREP_SOON_CUES?{say:'곧 발표해요. 시작 자세를 잡아 볼까요?',sayKey:'prep-soon'}:{say:`장면 카드를 받았어요! ${PREP_CUES*ctx.state.timing.cueSeconds}초 동안 함께 준비해요.`,sayKey:'prep',rule:true})};
  }
  if(slot.kind==='done')return {text:'모든 모둠 발표 끝!',sub:'마지막 인사로 넘어가요',icon:'🎬',tone:'calm',pose:'armsUp',scorable:false,say:''};
  const sc=scenes[slot.group];
- const reverse=ctx.reversed?' · 🔄 거꾸로! 끝 장면부터 거꾸로 보여 줘요':'';
+ // '거꾸로!'는 한 모둠의 무대가 끝날 때까지 이어진다(도중에 순서가 되돌아가지 않게).
+ const flipped=reverseIn(ctx.state,ctx,i=>{const x=stageSlot(i,ctx.teams);return x.kind==='perform'?x.group:x.kind==='prep'?-1:ctx.teams;});
+ const reverse=flipped?' · 🔄 거꾸로! 끝 장면부터 거꾸로 보여 줘요':'';
  return {text:`${teamName(ctx.teams,slot.group)} 무대!`,sub:`${sc.emoji} ${sc.title} · 관객은 👏 😮 😂 버튼으로 응원해요${reverse}`,icon:sc.emoji,tone:'go',pose:'wave',move:sc.title,
-  say:ctx.reversed?'이번엔 끝 장면부터 보여 줘요!':`${teamName(ctx.teams,slot.group)} 무대예요! 박수로 맞이해요.`,sayKey:`stage${slot.group}${ctx.reversed?':rev':''}`,listen:true};
+  say:flipped==='mid'?'이번엔 끝 장면부터 보여 줘요!':`${teamName(ctx.teams,slot.group)} 무대예요! ${flipped?'끝 장면부터 보여 줘요.':'박수로 맞이해요.'}`,sayKey:`stage${slot.group}${flipped==='mid'?':rev':''}`,listen:true,
+  // 무대가 5초도 남지 않았으면 순서를 뒤집지 않는다.
+  ...(slot.cuesLeft===1?{blockEvents:['reverse'] as const}:{})};
 }
 
 export const stageShow=defineSignatureGame({

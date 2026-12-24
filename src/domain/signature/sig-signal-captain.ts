@@ -5,12 +5,12 @@ import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
  * 신호 대장: 큰 신호에 맞게 움직이고, 라운드마다 규칙 카드가 바뀐다.
  * 출동(001)·새와 나무(011)·신호등(red_green)·숫자 모둠(101)을 한 게임의 규칙 카드로 합쳤다.
  */
-export interface RuleCard {id:string;title:string;icon:string;rule:string;seatedRule:string;/** 카드가 바뀔 때 말해 줄 규칙(신호 하나 동안 다 읽히게 짧게). */say:string;seatedSay?:string}
+export interface RuleCard {id:string;title:string;icon:string;rule:string;seatedRule:string;/** 카드가 바뀔 때 말해 줄 규칙(짧게: 다 읽을 때까지 다음 신호가 기다린다). */say:string;seatedSay?:string}
 export const SIGNAL_CARDS:readonly RuleCard[]=[
- {id:'dispatch',title:'출동 카드',icon:'🚨',rule:'“출동!”이 붙은 말만 따라 해요. 없으면 그대로 멈춰요.',seatedRule:'“출동!”이 붙은 말만 앉은 채로 따라 해요.',say:'출동이 붙은 말만 따라 해요!'},
+ {id:'dispatch',title:'출동 카드',icon:'🚨',rule:'“출동!”이 붙은 말만 따라 해요. 없으면 그대로 멈춰요.',seatedRule:'“출동!”이 붙은 말만 앉은 채로 따라 해요.',say:'출동이 붙으면 따라 하고, 없으면 멈춰요!'},
  {id:'bird-tree',title:'새·나무 카드',icon:'🐦',rule:'새 = 두 팔 벌려 날기 · 나무 = 두 손 모아 위로',seatedRule:'새 = 앉아서 두 팔 벌리기 · 나무 = 두 손 모아 위로',say:'새는 날고, 나무는 두 손을 위로!',seatedSay:'새는 두 팔 벌리고, 나무는 두 손을 위로!'},
- {id:'traffic',title:'신호등 카드',icon:'🚦',rule:'초록 = 제자리 걷기 · 노랑 = 천천히 · 빨강 = 멈춤',seatedRule:'초록 = 앉아서 발 구르기 · 노랑 = 천천히 · 빨강 = 멈춤',say:'초록은 걷고, 노랑은 천천히, 빨강은 멈춰요!',seatedSay:'초록은 발 구르고, 노랑은 천천히, 빨강은 멈춰요!'},
- {id:'number',title:'숫자 카드',icon:'🔢',rule:'숫자만큼 걸어가 모여서 손을 잡아요.',seatedRule:'숫자만큼 손가락을 펴서 높이 들어요.',say:'숫자만큼 걸어가서 모여요!',seatedSay:'숫자만큼 손가락을 들어요!'},
+ {id:'traffic',title:'신호등 카드',icon:'🚦',rule:'초록 = 제자리 걷기 · 노랑 = 천천히 · 빨강 = 멈춤',seatedRule:'초록 = 앉아서 발 구르기 · 노랑 = 천천히 · 빨강 = 멈춤',say:'초록은 걷고, 노랑은 천천히, 빨강은 멈춰요!',seatedSay:'초록은 발을 구르고, 노랑은 천천히, 빨강은 멈춰요!'},
+ {id:'number',title:'숫자 카드',icon:'🔢',rule:'숫자만큼 걸어가 모여서 손을 잡아요.',seatedRule:'숫자만큼 손가락을 펴서 높이 들어요.',say:'부르는 수만큼 모둠을 만들어요. 걸어서 모여요!',seatedSay:'숫자만큼 손가락을 들어요!'},
  {id:'opposite',title:'거꾸로 카드',icon:'🔄',rule:'말과 반대로 움직여요. “위!”면 팔을 아래로!',seatedRule:'말과 반대로 움직여요. “위!”면 팔을 아래로!',say:'이번엔 말과 반대로 움직여요!'},
 ];
 /** say는 화면의 짧은 동작 이름, call은 소리로 부르는 말(이름과 같으면 비워 둔다). */
@@ -69,7 +69,7 @@ export function signalCaptainCue(ctx:SignatureCueContext):SignatureCue{
   case 'number':{
    const n=r([2,3,4,2,3]) as number;
    // 걸어가 모이고 손을 잡을 시간을 준다(8초).
-   cue={text:`${n}!`,sub:ctx.seated?`손가락 ${n}개를 높이 들어요`:`${n}명이 걸어가 모여 손을 잡아요`,icon:'👥',move:`${n}명 모이기`,pose:'wave',seconds:NUMBER_CUE_SECONDS,say:ctx.seated?`손가락 ${nativeNum(n)} 개!`:`${nativeNum(n)} 명 모여요!`};
+   cue={text:`${n}!`,sub:ctx.seated?`손가락 ${n}개를 높이 들어요`:`${n}명이 걸어가 모여 손을 잡아요`,icon:'👥',move:`${n}명 모이기`,pose:'wave',seconds:NUMBER_CUE_SECONDS,say:ctx.seated?`손가락 ${nativeNum(n)} 개!`:`${nativeNum(n)} 명씩 모여요!`};
    break;
   }
   default:{
@@ -104,6 +104,7 @@ export const signalCaptain=defineSignatureGame({
  cue:signalCaptainCue,
  // 마지막 승부는 '거꾸로 카드'라 깜짝 '거꾸로!'는 아무것도 바꾸지 못한다 → 빼고, 본게임에서만 쓴다.
  surprises:{play:['golden','reverse','freeze','speed'],climax:['golden','speed']},
+ eventSay:{reverse:'이제 반대로 움직여요!'},
  domain:'운동',subCategory:'반응·민첩 대표 게임',
  achievement:{code:'[4체01-03]',title:'신호에 반응하는 기본 움직임',desc:'신호에 맞춰 이동·비이동 움직임을 바꾸며 반응한다.'},
  spaces:['교실','체육관','다목적실','운동장'],minutes:5,players:{min:4,max:30},intensity:'보통',

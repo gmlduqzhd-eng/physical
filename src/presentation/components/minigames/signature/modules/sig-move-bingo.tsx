@@ -107,7 +107,7 @@ function useBingoSpoken({state}:SignatureModuleProps){
  const phase=state.phase,rec=useBoard(state.seed,phase,boardSizeFor(state.teams));
  if(phase!=='play'&&phase!=='climax')return null;
  const flipped=state.event?.kind==='reverse';
- return {say:bingoTurnSay(teamName(turnTeam(rec.turns,state.teams)),phase==='climax',flipped),sayKey:`turn:${turnIdOf(phase,rec)}${flipped?':rev':''}`,listen:true};
+ return {say:bingoTurnSay(teamName(turnTeam(rec.turns,state.teams)),phase==='climax',flipped),sayKey:`turn:${turnIdOf(phase,rec)}${flipped?':rev':''}`,listen:true,rule:flipped};
 }
 const lineCells=(owners:readonly (number|null)[])=>new Set(linesForCells(owners.length).filter(l=>owners[l[0]]!==null&&l.every(i=>owners[i]===owners[l[0]])).flat());
 

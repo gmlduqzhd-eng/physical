@@ -228,3 +228,9 @@ test('station numbers stay labels and counts with 까지 become words', () => {
  assert.equal(speechText('정답은, 3번까지!'),'정답은, 세 번까지!');
  assert.equal(speechText('1번부터 3번까지 와요.'),'1번부터 3번까지 와요.');
 });
+
+test('a cue read after a whistle or by the fallback voice also counts as heard', () => {
+ let until=0;const claps:number[]=[];const w=world({signalLeft:()=>Math.max(0,until-w.now()),cueSound:()=>{claps.push(1);}});until=w.now()+550;
+ w.a.say('팔 위로!',{cue:true});w.run(9000);w.a.say('팔 위로!',{cue:true});
+ assert.deepEqual(w.texts(),['팔 위로!']);assert.equal(claps.length,1);
+});

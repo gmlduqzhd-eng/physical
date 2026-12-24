@@ -138,6 +138,18 @@ const stored = page => page.evaluate(() => new Promise((done, fail) => {
     await page.click('button:has-text("기기 정보 지우기")'); await page.waitForTimeout(500);
     const left = await stored(page); assert.deepEqual(left, [], 'device clear removes the recordings');
     pass('device clear removes the recordings');
+    assert.match(await page.textContent('p[role="status"]'), /지웠어요/);
+
+    // 다른 탭이 들고 있던 녹음(되돌리기·가져오려던 파일)도 기기 정보를 지우면 사라진다: 하나뿐인 녹음을 지운 직후여도
+    await other.goto(`${base}/checks?tab=sound`, { waitUntil: 'networkidle' }); await count(other, 0);
+    await other.setInputFiles(input, file); await count(other, 2);
+    await other.click(`${row('go')} [data-voice-delete]`); await count(other, 1); await other.click(`${row('stop')} [data-voice-delete]`); await count(other, 0);
+    await other.waitForSelector('[data-voice-undo]');
+    await page.click('button:has-text("기기 정보 지우기")'); await page.waitForFunction(() => /지웠어요/.test(document.querySelector('p[role="status"]').textContent));
+    await other.waitForSelector('[data-voice-undo]', { state: 'detached' }); assert.deepEqual(await stored(other), []);
+    await other.setInputFiles(input, file); await count(other, 2); await other.setInputFiles(input, file); await other.waitForSelector('[data-voice-import-ok]');
+    await page.click('button:has-text("기기 정보 지우기")'); await count(other, 0); assert.equal(await other.locator('[data-voice-import-ok]').count(), 0);
+    pass('another tab gives up the recordings it still held after a device clear');
     assert.deepEqual(errors, [], 'page errors'); assert.deepEqual(sent, [], 'nothing was uploaded');
     await context.close();
 
@@ -152,6 +164,61 @@ const stored = page => page.evaluate(() => new Promise((done, fail) => {
       assert.deepEqual(small.errors, []); await small.context.close();
     }
     pass('360, 768 and 1920 wide: no overflow, 44px buttons');
+
+    // 키보드: 누른 단추가 사라져도 초점은 가까운 단추에 남는다
+    const keys = await open(browser), focused = selector => keys.page.waitForFunction(s => document.activeElement === document.querySelector(s), selector, { timeout: 5000 });
+    const press = async selector => { await keys.page.focus(selector); await keys.page.keyboard.press('Enter'); };
+    const voiceInput = '[data-teacher-voice] input[type=file]', saveButton = '[data-voice-export]';
+    await keys.page.setInputFiles(voiceInput, path.join(temp, 'voice.json')); await count(keys.page, 2);
+    await Promise.all([keys.page.waitForEvent('download'), press(saveButton)]); await keys.page.waitForFunction(() => /파일로 저장했어요/.test(document.querySelector('[data-voice-note]')?.textContent ?? '')); await focused(saveButton);
+    await press(`${row('go')} [data-voice-delete]`); await count(keys.page, 1); await focused(`${row('go')} [data-voice-record]`);
+    await press('[data-voice-undo]'); await count(keys.page, 2); await focused(`${row('go')} [data-voice-record]`);
+    await keys.page.setInputFiles(voiceInput, path.join(temp, 'voice.json')); await focused('[data-voice-import-ok]'); await keys.page.keyboard.press('Enter'); await focused('[data-voice-import]');
+    await press('[data-voice-clear]'); await keys.page.waitForSelector('[data-voice-clear-ok]'); await keys.page.keyboard.press('Enter'); await focused('[data-voice-clear]');
+    await press('[data-voice-clear]'); await press('[data-voice-clear-ok]'); await count(keys.page, 0); await focused('[data-voice-import]');
+    // 꺼 둔 채 모두 지워도, 다시 넣으면 켜져 있다
+    await keys.page.setInputFiles(voiceInput, path.join(temp, 'voice.json')); await count(keys.page, 2); await keys.page.click('.teacher-voice-switch'); assert.match(await keys.page.textContent('.teacher-voice-switch'), /꺼짐/);
+    await press('[data-voice-clear]'); await press('[data-voice-clear-ok]'); await count(keys.page, 0); await keys.page.setInputFiles(voiceInput, path.join(temp, 'voice.json')); await count(keys.page, 2);
+    assert.match(await keys.page.textContent('.teacher-voice-switch'), /켜짐/);
+    // 브라우저가 저장 자리를 비웠으면 알려 준다
+    await keys.page.evaluate(() => new Promise((done, fail) => { const r = indexedDB.open('physical-teacher-voice', 1); r.onsuccess = () => { const tx = r.result.transaction('clips', 'readwrite'); tx.objectStore('clips').clear(); tx.oncomplete = () => { r.result.close(); done(); }; tx.onabort = fail; }; }));
+    await keys.page.reload({ waitUntil: 'networkidle' }); await keys.page.waitForSelector('[data-voice-lost]'); assert.match(await keys.page.textContent('[data-voice-lost]'), /녹음 2개가 사라졌어요/);
+    if (shots) await keys.page.screenshot({ path: path.join(shots, 'teacher-voice-lost.png') });
+    await press('[data-voice-lost] button'); await keys.page.waitForSelector('[data-voice-lost]', { state: 'detached' }); await focused('[data-voice-import]');
+    assert.deepEqual(keys.errors, []); await keys.context.close();
+    pass('keyboard focus stays, the switch comes back on, and lost recordings are reported');
+
+    // 녹음을 지우지 못하면 지웠다고 하지 않고, 다음에 열 때 먼저 지운다
+    const stuck = await open(browser);
+    await stuck.page.setInputFiles(voiceInput, path.join(temp, 'voice.json')); await count(stuck.page, 2);
+    await stuck.page.goto(`${base}/privacy`, { waitUntil: 'networkidle' });
+    await stuck.page.evaluate(() => {
+      const make = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (names, mode) { if (mode === 'readwrite') throw new DOMException('x', 'UnknownError'); return make.call(this, names, mode); };
+      IDBFactory.prototype.deleteDatabase = () => { throw new DOMException('x', 'UnknownError'); };
+    });
+    for (let n = 0; n < 2; n++) { await stuck.page.click('button:has-text("기기 정보 지우기")'); await stuck.page.waitForFunction(() => /녹음은 아직 지우지 못했어요/.test(document.querySelector('p[role="status"]').textContent)); }
+    assert.equal((await stored(stuck.page)).length, 2);
+    if (shots) await stuck.page.screenshot({ path: path.join(shots, 'privacy-stuck.png'), fullPage: true });
+    await stuck.page.goto(`${base}/checks?tab=sound`, { waitUntil: 'networkidle' }); await count(stuck.page, 0);
+    await stuck.page.waitForFunction(() => localStorage.getItem('physical_teacher_voice_clearing_v1') === null); assert.deepEqual(await stored(stuck.page), []);
+    assert.deepEqual(stuck.errors, []); await stuck.context.close();
+    pass('a failed delete is told, and the recordings are gone at the next visit');
+
+    // 한국어 목소리가 없는 기기: 놀이 화면에서 선생님 녹음을 듣고 끌 수 있다
+    const foreign = await open(browser, undefined, "speechSynthesis.getVoices=()=>[{lang:'en-US',name:'English',voiceURI:'en',localService:true,default:true}];");
+    await foreign.page.setInputFiles(voiceInput, path.join(temp, 'voice.json')); await count(foreign.page, 2);
+    assert.match(await foreign.page.textContent('.sound-check-voice-name'), /선생님이 녹음한 말만 나와요/);
+    await foreign.page.goto(`${base}/play/sig-signal-captain`, { waitUntil: 'networkidle' });
+    const toggle = foreign.page.locator('.tv-voice-toggle').first();
+    if (!await toggle.count()) { await foreign.page.locator('button:has-text("시작")').first().click(); }
+    await toggle.waitFor(); await foreign.page.waitForFunction(() => /선생님 목소리 켜짐/.test(document.querySelector('.tv-voice-toggle').textContent));
+    await foreign.page.locator('.tv-voice-more').first().click(); await foreign.page.evaluate(() => { window.__starts = []; });
+    await foreign.page.click('.tv-voice-test'); await foreign.page.waitForTimeout(400); assert.ok((await foreign.page.evaluate(() => window.__starts)).length > 0, 'the recording is heard');
+    if (shots) await foreign.page.screenshot({ path: path.join(shots, 'toggle-only-teacher.png') });
+    await toggle.click(); assert.match(await toggle.textContent(), /선생님 목소리 꺼짐/); assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    assert.deepEqual(foreign.errors, []); await foreign.context.close();
+    pass('recordings can be heard and turned off where there is no Korean voice');
 
     // 그만두기: 화면을 떠나면 마이크를 끄고 저장하지 않는다
     const leave = await open(browser);

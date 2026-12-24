@@ -179,12 +179,17 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  useState(()=>{onSeed(seed);if(restore?.module!=null)mod.restore?.(seed,restore.module);return true;});
  // 필살기가 없는 놀이는 필살기 명령(키보드 S·리모컨)을 받지 않는다. 나머지는 게임 문지기.
  // 신호에 맞지 않는 깜짝 이벤트(예: 숫자 카드의 '거꾸로!')는 버튼·키보드·리모컨으로 눌러도 받지 않고, 예약된 것은 미룬다.
- const allowsEvent=(s:FunState,kind:SurpriseKind)=>!isCuePhase(s.phase)||!(cueOf(game,s,seated).blockEvents??[]).includes(kind);
+ // 목표를 이뤄 축하하는 동안(보스를 모두 물리침)에도 받지 않는다.
+ const allowsEvent=(s:FunState,kind:SurpriseKind)=>!isCuePhase(s.phase)||!game.isComplete?.(s)&&!(cueOf(game,s,seated).blockEvents??[]).includes(kind);
  const gate:FunCommandGate=(s,cmd)=>cmd.type==='special'&&!mod.special?null:cmd.type==='event'&&!allowsEvent(s,cmd.event)?null:game.commandGate?game.commandGate(s,cmd):cmd;
  // 신호마다 길이가 다를 수 있다(예: '10초 달리기'는 12초, 숫자 카드는 8초).
  const cueSeconds=(s:FunState)=>isCuePhase(s.phase)?cueOf(game,s,seated).seconds:undefined;
+ // 단계가 거의 끝나도 꼭 나와야 하는 신호('눈 떠요!').
+ const mustShow=(next:FunState)=>isCuePhase(next.phase)&&!!cueOf(game,next,seated).mustHear;
  const cueNameRef=useRef('');
- const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,surprises:game.surprises,initialState:restore?.state,
+ // 안내기의 말하는 순서(director)는 아래에서 만든다. 엔진은 틱마다 '지금 말하는 중인지'만 묻는다.
+ const talking=useRef<()=>boolean>(()=>false);
+ const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,mustShow,speaking:()=>talking.current(),surprises:game.surprises,initialState:restore?.state,
   voiceCounts:canSpeak,milestone:s=>mod.milestone?.(s)??game.milestone?.(s)??0,comboSound:!!mod.special,cueName:()=>cueNameRef.current});
  const {state,dispatch}=engine;
  const [recorded,setRecorded]=useState(restore?.recorded??false);
@@ -252,7 +257,7 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  const useOverride=mod.useSignalCue??noSignalOverride;
  const override=useOverride(props);
  const shown:SignatureCue=override??cue;
- // 큰 글씨는 그대로 두고 말만 바꾸는 놀이(빙고의 '청팀, 어디 할까요?'). 얼음 동안과 고른 칸이 있을 때는 그쪽이 먼저다.
+ // 큰 글씨는 그대로 두고 말만 바꾸는 놀이(빙고의 '청팀, 어느 칸을 고를까요?'). 얼음 동안과 고른 칸이 있을 때는 그쪽이 먼저다.
  const useSpoken=mod.useSpoken??noSpoken;
  const spokenRaw=useSpoken(props);
  const voiced:SignatureCue=override||frozen(state)||!spokenRaw?shown:{...shown,...spokenRaw};
@@ -296,13 +301,14 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  const freshVoice=voice.fresh;
  useEffect(()=>{freshVoice();},[freshVoice]);
  const [director]=useState(()=>createSpeechDirector({say:voice.say,busy:voice.busy,ready:canSpeak,change:sfxChange}));
+ useEffect(()=>{talking.current=director.busy;return ()=>{talking.current=()=>false;};},[director]);
  // 바뀐 것만 골라 말하는 일은 director가 한다(같은 상태로 여러 번 불러도 한 번만 말한다). 엔진의 소리가 먼저 난 뒤에 돈다.
  useEffect(()=>{director.update({
   phase:state.phase,paused:state.paused,frozen:frozen(state),
-  cue:cueKey?{key:cueKey,say:voiced.say??voiced.text,once:voiced.sayKey!==undefined,listen:!!voiced.listen,rule:!!voiced.rule}:null,
+  cue:cueKey?{key:cueKey,say:voiced.say??voiced.text,once:voiced.sayKey!==undefined,listen:!!voiced.listen,rule:!!voiced.rule,mustHear:!!voiced.mustHear}:null,
   // 마지막 승부는 신나게, 연습 판은 차분하게 읽는다.
   tone:state.phase==='climax'?'excited':state.phase==='tutorial'||practiceOnly?'calm':state.phase==='result'?'excited':'normal',
-  event:state.event?{seq:state.event.seq,kind:state.event.kind,line:surpriseSpeech(state.event.kind)}:null,
+  event:state.event?{seq:state.event.seq,kind:state.event.kind,line:surpriseSpeech(state.event.kind),rule:game.eventSay?.[state.event.kind]}:null,
   count:engine.finalCountdown?countdownSpeech(engine.secondsLeft):null,finalLeft:engine.finalCountdown?engine.secondsLeft:null,
   scores:state.scores,cueLeftMs:engine.cueMs-state.cueMs,praise:mod.praise!==false,complete:engine.completeNow,
   result:state.phase==='result'?resultSayOf(game,state):'',
@@ -331,8 +337,8 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
 
  const left=engine.secondsLeft;
  const scoring=state.phase!=='demo';
- // 버튼으로 일으킬 깜짝 이벤트는 이 게임이 쓰는 목록에서 고른다.
- const allowedEvents=surprisesNow(state);
+ // 버튼으로 일으킬 깜짝 이벤트는 이 게임이 쓰는 목록 가운데 지금 신호에 맞는 것에서 고른다(눌러도 아무 일이 없는 버튼이 되지 않게).
+ const allowedEvents=surprisesNow(state).filter(k=>allowsEvent(state,k));
  const surpriseKind=allowedEvents[Math.floor(seededRandom(state.seed+state.eventSeq*17)()*allowedEvents.length)]??'golden';
  const buttons:TeacherButton[]=[
   // 본게임 중 '마지막 승부로'는 일찍 끝내는 버튼이라 눈에 띄는 노란색으로 두지 않는다(시간이 되면 저절로 넘어간다).

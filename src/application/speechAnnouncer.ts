@@ -219,6 +219,8 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
  /** 멈춤에 끊긴 말은 다시 시작하자마자 같은 말이라도 다시 읽는다. */ let cutCue=false;
  let cueNow:{text:string;enough:number}|null=null;
  const settleCue=(done:boolean)=>{const c=cueNow;cueNow=null;if(c&&(done||now()>=c.enough))heardCues.add(c.text);};
+ /** 같은 말을 늦게(신호 소리 뒤)·다시(기기 목소리로) 읽을 때: 준비하느라 앞 소리를 끊어도 이 신호의 기록은 남긴다. */
+ const keepCue=(read:()=>void)=>{const c=cueNow;cueNow=null;read();cueNow=c;};
  let next:{text:string;opts:SayOptions}|null=null;
  const setSpeaking=(on:boolean)=>{if(on===speakingNow)return;speakingNow=on;try{env.onSpeaking?.(on);}catch{/* 무시 */}};
  const busy=()=>leadTimer!==null||waiting!==null||now()<busyUntil;
@@ -266,7 +268,7 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
    const readLocally=()=>{
     remoteFailed();
     const local=korean() as VoiceLike|null;
-    if(local&&local!==voice&&!paused)speakNow(text,tone);else finished();
+    if(local&&local!==voice&&!paused)keepCue(()=>speakNow(text,tone));else finished();
    };
    u.onerror=(event?:{error?:string})=>{
     // 끊긴 말(새 말이 왔거나 멈춤)은 이미 current가 아니다.
@@ -333,7 +335,7 @@ export function createAnnouncer(env:AnnouncerEnv):Announcer{
     // 읽던 앞말은 신호 소리가 나는 순간 끊는다(호루라기와 말이 겹치지 않게).
     cancel();
     lead=signal>0?signal+SIGNAL_GAP_MS:EARCON_LEAD_MS;
-    leadTimer=later(()=>{leadTimer=null;speakNow(spoken,opts.tone,text);},lead);
+    leadTimer=later(()=>{leadTimer=null;keepCue(()=>speakNow(spoken,opts.tone,text));},lead);
    }else if(!speakNow(spoken,opts.tone,text))return false;
    // 지키는 시간은 말이 실제로 시작하는 때부터 센다(긴 신호 소리를 기다리는 동안 지워지지 않게).
    lastText=text;lastAt=t;if(opts.priority)priorityAt=t+lead;

@@ -7,7 +7,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {LOW_PLAYS,LOW_PLAY_BY_ID,isFreezeStep} from '../src/domain/lowPlays';
+import {LOW_PLAYS,LOW_PLAY_BY_ID,LOW_WATCH_SECONDS,isFreezeStep,lowWatchSeconds} from '../src/domain/lowPlays';
 import {SPOKEN_KEYS,seatedText,spokenStep} from '../src/domain/lowWords';
 import {SOLO_COOLDOWN,SOLO_WARMUP,moveSpeech} from '../src/domain/soloCourse';
 import {VOICE_LINES} from '../src/application/voiceLines';
@@ -18,7 +18,7 @@ const nodeRequire=createRequire(import.meta.url);
 
 /** 화면 하나를 가짜 시계·가짜 소리로 돌린다. log에는 소리(이름)와 말('말:…')이 난 차례대로 쌓인다. */
 function stage(file:string,name:string,props:Record<string,unknown>,{voiceOn=true,msPerChar=100}:{voiceOn?:boolean;msPerChar?:number}={}){
- let now=1_000_000,id=0,busyUntil=0;
+ let now=1_000_000,id=0,busyUntil=0,musicHeld=false;
  const log:{at:number;what:string}[]=[];
  const add=(what:string)=>log.push({at:now,what});
  const timers=new Map<number,{fn:()=>void;ms:number;at:number;repeat:boolean}>();
@@ -54,7 +54,7 @@ function stage(file:string,name:string,props:Record<string,unknown>,{voiceOn=tru
    if(n==='react-router-dom')return {Link:'a',useSearchParams:()=>[new URLSearchParams()],useNavigate:()=>stub};
    if(n==='lucide-react')return new Proxy({},{get:()=>stub});
    if(n.endsWith('.css'))return {};
-   if(n.endsWith('/useTvVoice'))return {useTvVoice:()=>voice};
+   if(n.endsWith('/useTvVoice'))return {useTvVoice:()=>voice,useBgmHold:(on:boolean)=>{musicHeld=on;}};
    if(n.endsWith('/soundEffects'))return new Proxy({},{get:(_,k)=>()=>{if(String(k).startsWith('sfx'))add(String(k));}});
    if(n.endsWith('/ActivityPauseContext'))return {useActivityPause:()=>false};
    if(n.endsWith('/useModalDialog'))return {useModalDialog:()=>({current:null})};
@@ -84,7 +84,7 @@ function stage(file:string,name:string,props:Record<string,unknown>,{voiceOn=tru
   /** 앞서 적은 것은 지우고, 다음에 난 것만 돌려준다. */ take:()=>log.splice(0).map(l=>l.what),
   run(ms:number){const end=now+ms;for(;;){const due=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])[0];if(!due)break;now=due[1].at;if(due[1].repeat)due[1].at+=due[1].ms;else timers.delete(due[0]);due[1].fn();flush();}now=end;},
   click(pick:string|RegExp){const b=walk(root).find(n=>n.type==='button'&&(typeof pick==='string'?pick in n.props:pick.test(text(n))));assert(b,`단추 ${pick}`);assert(!b.props.disabled,`${pick} 꺼짐`);(b.props.onClick as Fn)();flush();},
-  flush,text:()=>text(root),nodes:()=>walk(root),
+  flush,musicHeld:()=>musicHeld,text:()=>text(root),nodes:()=>walk(root),
  };
 }
 const lowPlay=(id:string,opts?:Parameters<typeof stage>[3])=>stage('src/presentation/components/low/LowPlay.tsx','LowPlay',{play:LOW_PLAY_BY_ID.get(id),enqueueAction:()=>{}},opts);
@@ -119,6 +119,26 @@ test('저학년 말: 선생님이 말하듯 한 번에 잇는다',()=>{
  // 따로 쓴 말은 모두 지금 놀이에 있는 단계여야 한다(놀이 글을 고치면 여기서 걸린다).
  const live=new Set(LOW_PLAYS.flatMap(p=>p.steps.flatMap(s=>[`${s.cue}|${s.say}`,`${seatedText(s.cue)}|${seatedText(s.say)}`])));
  for(const k of SPOKEN_KEYS)assert(live.has(k),`쓰지 않는 말: ${k}`);
+});
+
+test('저학년 말: 무엇을 하는지 빠뜨리지 않고, 뜻이 어긋나는 말을 쓰지 않는다',()=>{
+ const line=(id:string,cue:string,seated=false)=>{const s=LOW_PLAY_BY_ID.get(id)!.steps.find(x=>x.cue===cue)!;assert(s,`${id} ${cue}`);return seated?spokenStep(seatedText(s.cue),seatedText(s.say)):spokenStep(s.cue,s.say);};
+ const all=LOW_PLAYS.flatMap(p=>p.steps.flatMap(s=>[spokenStep(s.cue,s.say),spokenStep(seatedText(s.cue),seatedText(s.say)),seatedText(s.cue),seatedText(s.say)]));
+ for(const l of all){
+  assert.doesNotMatch(l,/붕붕해요|살랑살랑해요|네모를 해요|손끝을 .*만나요|머리만큼/,l);
+  // '발을 굴러요'(쿵쿵)와 '조용히'는 함께 쓰지 않는다.
+  if(/살금살금|조용히|소리 없이/.test(l))assert.doesNotMatch(l,/굴러요/,l);
+ }
+ // 따옴표는 읽히지 않으므로 '글자'라고 말해 준다.
+ for(const l of all.filter(x=>/^[^.]+\. .*‘[이아어우]’/.test(x)))assert.match(l,/글자 ‘/,l);
+ assert.equal(line('low-learn-letter','곧게 서요',true),'곧게 앉아 글자 ‘이’를 만들어요.');
+ assert.equal(line('low-ball-basket','함께 주워요',true),'모두 멈춰요. 떨어진 것을 함께 봐요.');
+ assert.match(line('low-learn-clock','아홉 시'),/한 팔은 위, 반대쪽 팔은 옆으로!/);
+ assert.match(line('low-learn-side','양쪽으로 흔들'),/^몸을 /);
+ assert.doesNotMatch(line('low-street-gate','줄지어 지나가요',true)+line('low-season-sports','그물 지나기',true),/지나가/);
+ for(const p of LOW_PLAYS)for(const s of p.steps)if(lowWatchSeconds(s)){const said=spokenStep(seatedText(s.cue),seatedText(s.say));if(said.replace(/[^\p{L}\p{N}]/gu,'').length>18)assert.equal(lowWatchSeconds(s,said),LOW_WATCH_SECONDS+1,said);}
+ // 화면도 앉아서 읽는 말의 길이로 기다린다.
+ assert.match(readFileSync(resolve(import.meta.dirname,'../src/presentation/components/low/LowPlay.tsx'),'utf8'),/lowWatchSeconds\(step,spoken\)/);
 });
 
 // ── 1~2학년 놀이 화면 ──────────────────────────────
@@ -162,10 +182,10 @@ test('저학년 놀이: 반 넘게 했을 때만 칭찬하고, 질문은 앞말�
  const last=lowPlay(play.id);last.click('data-low-start');for(let i=0;i<play.steps.length*2;i++)last.click('data-low-next');
  assert.equal(last.take().at(-1),'말:여기까지 해요.');assert(!last.log.some(l=>l.what==='sfxCheer'||l.what==='sfxFanfare'));
 });
-test('저학년 놀이: 마음 가라앉히기는 처음부터 끝까지 축하 소리와 호루라기가 없다',()=>{
+test('저학년 놀이: 마음 가라앉히기는 처음부터 끝까지 축하 소리·호루라기·손뼉이 없다',()=>{
  for(const p of LOW_PLAYS.filter(x=>x.calm)){
   const w=lowPlay(p.id);w.click('data-low-start');w.run(300_000);const all=w.take();
-  assert.deepEqual([...new Set(all.filter(x=>x.startsWith('sfx')))].sort(),['sfxChange','sfxTap'],p.id);
+  assert.deepEqual([...new Set(all.filter(x=>x.startsWith('sfx')))].sort(),['sfxPop','sfxTap'],p.id);
   assert.deepEqual(all.slice(-2),[`말:${VOICE_LINES.great}`,`말:${p.question}`],p.id);
  }
 });
@@ -213,7 +233,8 @@ test('쉬는 도구의 끝은 부드러운 소리, 몸으로 하는 도구의 �
  cool.click(/맥박 느끼기/);cool.click(/15초 측정 시작/);cool.run(16_000);assert.deepEqual(cool.take(),['sfxTap','sfxPop']);
  const stretch=(did:boolean)=>{
   const w=stage('src/presentation/components/minigames/StretchTimer.tsx','StretchTimer',{groupId:'g',enqueueAction(){}});
-  w.click(/스트레칭 시작/);w.run(8_000);assert.deepEqual(w.take(),['sfxTap','sfxPop']);
+  w.click(/스트레칭 시작/);w.run(1_000);w.click(/잠깐 쉬기/);assert.equal(w.musicHeld(),true,'쉬는 동안 놀이 음악도 쉰다');w.click(/이어서 하기/);assert.equal(w.musicHeld(),false);
+  w.run(8_000);assert.deepEqual(w.take(),['sfxTap','sfxPop']);
   for(let i=0;i<3;i++){
    if(i){w.click(/스트레칭 시작/);w.click(/수행 확인/);}
    if(did){const box=w.nodes().filter(n=>n.type==='input').at(-1)!;(box.props.onChange as Fn)({target:{checked:true}} as never);w.flush();}

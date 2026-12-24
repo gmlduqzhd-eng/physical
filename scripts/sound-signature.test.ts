@@ -2,20 +2,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createFunState,cueIntervalMs,frozen,isFinalCountdown,reduceGated,secondsLeft,type FunCommand,type FunState} from '../src/domain/funLoop';
+import {CUE_WAIT_MAX_MS,LAST_NEW_CUE_MS,SURPRISE_ROOM_MS,createFunState,cueIntervalMs,frozen,isFinalCountdown,phaseSeconds,reduceGated,scheduleSurprises,secondsLeft,seededRandom,surprisesNow,type FunCommand,type FunHooks,type FunState,type SurpriseKind} from '../src/domain/funLoop';
 import {READY_SIGNATURE_GAMES,type SignatureCue,type SignatureGameDef} from '../src/domain/signatureGames';
-import {countdownSpeech,speechText,surpriseSpeech,type SayOptions} from '../src/application/speechAnnouncer';
+import {DEFAULT_SPEECH_PREFS,countdownSpeech,createAnnouncer,speechText,surpriseSpeech,type SayOptions} from '../src/application/speechAnnouncer';
 import {VOICE_LINES,voiceLineId} from '../src/application/voiceLines';
 import {playFunSounds,type FunSoundCheck} from '../src/presentation/components/fun/useFunEngine';
 import {cueOf} from '../src/presentation/components/minigames/signature/signatureCue';
 import {createSpeechDirector,cueSpeechKey,resultSayOf,voiceReady,type SpeechSnapshot} from '../src/presentation/components/minigames/signature/signatureSpeech';
+import {memoryDoSay,memoryStage,turnReversed} from '../src/domain/signature/sig-memory-relay';
 import {bossesFor} from '../src/domain/signature/sig-boss-raid';
 import {bingoTurnSay,buildMoveBoard} from '../src/domain/signature/sig-move-bingo';
 
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const game=(id:string)=>READY_SIGNATURE_GAMES.find(g=>g.id===id)!;
 const start=(g:SignatureGameDef,teams=2,seed=7)=>createFunState({teams,timing:g.timing,seed,surprises:g.surprises});
-const cmd=(s:FunState,c:FunCommand,g?:SignatureGameDef)=>reduceGated(s,c,g?.commandGate,{cueSeconds:x=>x.phase==='demo'||x.phase==='result'||!g?undefined:cueOf(g,x,false).seconds});
+const inCue=(s:FunState)=>s.phase==='tutorial'||s.phase==='play'||s.phase==='climax';
+// 화면(SignaturePlay)이 엔진에 건네는 것과 같은 규칙.
+const allows=(g:SignatureGameDef,s:FunState,k:SurpriseKind)=>!inCue(s)||!g.isComplete?.(s)&&!(cueOf(g,s,false).blockEvents??[]).includes(k);
+const hooksOf=(g:SignatureGameDef):FunHooks=>({cueSeconds:x=>inCue(x)?cueOf(g,x,false).seconds:undefined,allowsEvent:(x,k)=>allows(g,x,k),mustShow:x=>inCue(x)&&!!cueOf(g,x,false).mustHear});
+const cmd=(s:FunState,c:FunCommand,g?:SignatureGameDef)=>reduceGated(s,c,g?.commandGate,g?hooksOf(g):undefined);
 
 // ── 엔진 소리 ──
 const NO:FunSoundCheck={voiceCounts:false,milestoneUp:false,completed:false,comboSound:false,cueChanged:false};
@@ -86,7 +91,7 @@ test('every cue of the six games has a natural spoken line, standing and seated'
 test('meaning reaches the ear: number card, boss counts, trap signals and seated moves',()=>{
  const said=(id:string,seated=false)=>new Set(cuesOf(game(id),seated).map(x=>x.cue.say));
  const captain=said('sig-signal-captain');
- for(const line of ['두 명 모여요!','세 명 모여요!','네 명 모여요!','출동! 팔 위로!','팔 위로!','새!','초록!','위!'])assert.ok(captain.has(line),line);
+ for(const line of ['두 명씩 모여요!','세 명씩 모여요!','네 명씩 모여요!','출동! 팔 위로!','팔 위로!','새!','초록!','위!'])assert.ok(captain.has(line),line);
  assert.ok(said('sig-signal-captain',true).has('손가락 네 개!'));
  assert.ok(said('sig-boss-raid').has('팔 벌려 높이 뛰기, 다섯 번!'));
  assert.ok(![...said('sig-boss-raid',true)].some(l=>/높이 뛰기|굽혔다|달려요/.test(l!)),'seated lines never ask for jumping');
@@ -99,7 +104,8 @@ test('meaning reaches the ear: number card, boss counts, trap signals and seated
 test('signals pupils must hear are read every time; the closed-eyes partner always hears "open your eyes"',()=>{
  for(const id of ['sig-signal-captain','sig-memory-relay'])for(const {where,cue} of cuesOf(game(id),false))if(cue.say&&cue.sayKey!=='together')assert.ok(cue.listen,`${where}: ${cue.say}`);
  for(const {cue} of cuesOf(game('sig-mirror-pair'),false))if(/눈 떠요|눈 감아요/.test(cue.say??''))assert.ok(cue.listen,cue.say);
- assert.ok(!cuesOf(game('sig-boss-raid'),false).some(x=>x.cue.listen),'boss moves repeat: read once, then a clap');
+ // 보스 공격은 되풀이라 처음만 읽지만, 쉬는 신호는 늘 읽는다: 손뼉만 나면 '또 뛰기'와 구별할 수 없다.
+ for(const seated of [false,true])for(const {where,cue} of cuesOf(game('sig-boss-raid'),seated))assert.equal(!!cue.listen,cue.tone==='rest',`${where}: ${cue.say}`);
 });
 
 // ── 말하는 순서(진짜 엔진 상태 + 가짜 안내기) ──
@@ -109,14 +115,14 @@ function play(g:SignatureGameDef,o:{teams?:number;seed?:number;voice?:boolean;ac
  let busyUntil=0;const on=o.voice!==false,left=()=>isFinalCountdown(s)?secondsLeft(s):null;
  const d=createSpeechDirector({now:()=>t,ready:()=>on,busy:()=>t<busyUntil,change:()=>{claps.push({t,left:left()});},say:(text,opts={})=>{if(!on)return false;said.push({t,left:left(),phase:s.phase,text,opts});busyUntil=(opts.after?Math.max(t,busyUntil):t)+text.length*130;return true;}});
  const show=()=>{
-  const inCue=s.phase==='tutorial'||s.phase==='play'||s.phase==='climax',cue=inCue?cueOf(g,s,false):null,final=isFinalCountdown(s);
-  const snap:SpeechSnapshot={phase:s.phase,paused:s.paused,frozen:frozen(s),cue:cue&&{key:cueSpeechKey(s.phase,s.cueIndex,cue),say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule},
-   tone:'normal',event:s.event?{seq:s.event.seq,kind:s.event.kind,line:surpriseSpeech(s.event.kind)}:null,count:final?countdownSpeech(secondsLeft(s)):null,finalLeft:final?secondsLeft(s):null,
+  const cue=inCue(s)?cueOf(g,s,false):null,final=isFinalCountdown(s);
+  const snap:SpeechSnapshot={phase:s.phase,paused:s.paused,frozen:frozen(s),cue:cue&&{key:cueSpeechKey(s.phase,s.cueIndex,cue),say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule,mustHear:!!cue.mustHear},
+   tone:'normal',event:s.event?{seq:s.event.seq,kind:s.event.kind,line:surpriseSpeech(s.event.kind),rule:g.eventSay?.[s.event.kind]}:null,count:final?countdownSpeech(secondsLeft(s)):null,finalLeft:final?secondsLeft(s):null,
    scores:s.scores,cueLeftMs:cueIntervalMs(s,s.cueLenSec||undefined)-s.cueMs,praise:g.id!=='sig-stage-show',complete:!!g.isComplete?.(s),result:s.phase==='result'?resultSayOf(g,s):''};
   d.update(snap);d.update(snap);
  };
  show();
- for(let i=0;i<2000&&s.phase!=='result';i++){t+=250;s=cmd(s,{type:'tick',ms:250},g);const c=o.act?.(s,t);if(c)s=cmd(s,c,g);show();}
+ for(let i=0;i<2000&&s.phase!=='result';i++){t+=250;s=cmd(s,{type:'tick',ms:250,speaking:d.busy()},g);const c=o.act?.(s,t);if(c)s=cmd(s,c,g);show();}
  return {said,claps,state:s};
 }
 const noSurprise=(s:FunState):FunState=>({...s,surprises:[]});
@@ -132,19 +138,19 @@ test('phase names are whole recordable lines and the first cue follows without c
   assert.equal(said.filter(x=>/본게임!|마지막 승부!/.test(x.text)).length,2,`${g.id}: a phase name is never glued to a cue or said twice`);
  }
 });
-test('the last five seconds: only the numbers are read, a changed cue is a clap',()=>{
+test('the last five seconds: only the numbers are read and no new signal starts',()=>{
  for(const g of READY_SIGNATURE_GAMES){
   const {said}=play(g,{patch:noSurprise});
   assert.deepEqual(said.filter(x=>x.left!==null&&x.opts.noEarcon).map(x=>x.text),[VOICE_LINES.ten,VOICE_LINES.five,VOICE_LINES.four,VOICE_LINES.three,VOICE_LINES.two,VOICE_LINES.one],g.id);
   assert.deepEqual(said.filter(x=>x.left!==null&&x.left<=5&&!x.opts.noEarcon),[],g.id);
  }
  const captain=play(game('sig-signal-captain'),{patch:noSurprise});
- assert.ok(captain.claps.some(c=>c.left!==null&&c.left<=5),'the change itself stays audible');
+ assert.deepEqual(captain.claps.filter(c=>c.left!==null&&c.left<=5),[],'the current signal lasts to the end: nothing changes under the count');
 });
 test('bingo and the stage talk once per turn and never count the preparation time',()=>{
  const bingo=play(game('sig-move-bingo'),{patch:noSurprise}).said.filter(x=>x.phase==='play');
  assert.equal(bingo.length,2,'150 seconds without a pick: the phase name and one prompt');
- assert.equal(bingoTurnSay('청팀',false),'청팀, 어디 할까요?');
+ assert.equal(bingoTurnSay('청팀',false),'청팀, 어느 칸을 고를까요?');
  const stage=play(game('sig-stage-show'),{teams:3,patch:noSurprise}).said.filter(x=>x.phase==='play').map(x=>x.text);
  assert.deepEqual(stage.slice(0,6),[VOICE_LINES.main,'장면 카드를 받았어요! 45초 동안 함께 준비해요.','곧 발표해요. 시작 자세를 잡아 볼까요?','청팀 무대예요! 박수로 맞이해요.','홍팀 무대예요! 박수로 맞이해요.','황팀 무대예요! 박수로 맞이해요.']);
 });
@@ -174,12 +180,12 @@ test('praise is earned, rare, and never on top of a signal',()=>{
  assert.equal(play(g,{patch:noSurprise}).said.filter(x=>x.text===VOICE_LINES.good).length,0,'no points, no praise');
 });
 test('a restored game does not announce the phase again; a line cut by a pause is said again',()=>{
- const said:string[]=[];let t=0;
- const d=createSpeechDirector({now:()=>t,ready:()=>true,busy:()=>false,change:()=>{},say:x=>{said.push(x);return true;}});
+ const said:string[]=[];let t=0,busy=false;
+ const d=createSpeechDirector({now:()=>t,ready:()=>true,busy:()=>busy,change:()=>{},say:x=>{said.push(x);busy=true;return true;}});
  const snap=(paused:boolean):SpeechSnapshot=>({phase:'play',paused,frozen:false,cue:{key:'play:stage0',say:'청팀 무대예요!',once:true,listen:true,rule:false},tone:'normal',event:null,count:null,finalLeft:null,scores:[0,0],cueLeftMs:5000,praise:false,complete:false,result:''});
  d.update(snap(true));d.update(snap(false));assert.deepEqual(said,['청팀 무대예요!']);
- t=1000;d.update(snap(true));d.update(snap(false));assert.equal(said.length,2,'cut after one second');
- t=9000;d.update(snap(true));d.update(snap(false));assert.equal(said.length,2,'fully heard: not repeated');
+ t=1000;d.update(snap(true));busy=false;d.update(snap(false));assert.equal(said.length,2,'cut while it was still being read');
+ t=9000;busy=false;d.update(snap(false));d.update(snap(true));d.update(snap(false));assert.equal(said.length,2,'fully heard: not repeated');
 });
 
 // ── 결과 ──
@@ -203,4 +209,162 @@ test('the arena wires the shared voice: fresh run, soft ticks while counting, cl
  assert.match(src,/voiceCounts:canSpeak/);assert.match(src,/change:sfxChange/);assert.match(src,/freshVoice\(\)/);
  assert.doesNotMatch(src,/\$\{PHASE_LABEL\[state\.phase\]\}! /,'the phase label is not glued to a cue');
  assert.ok(src.indexOf('useFunEngine({')<src.indexOf('director.update('),'the sound effect runs before the speech effect');
+});
+
+// ── 진짜 안내기 + 진짜 진행 + 진짜 말하는 순서(가짜 시계와 가짜 목소리) ──
+type Spoken={t:number;text:string;frac:number};
+type Shown={t:number;end:number;say:string;listen:boolean;again:boolean;phase:string;left:number};
+/** 화면과 같은 순서로 한 판을 돌린다. frac = 그 말이 얼마나 나왔는지(1이면 끝까지). */
+function live(g:SignatureGameDef,o:{seed?:number;rate?:'normal'|'slow';press?:boolean;teams?:number;patch?:(s:FunState)=>FunState;act?:(s:FunState,t:number)=>FunCommand|null;memory?:boolean}={}){
+ let t=0,id=0,sig=0;const timers:{at:number;id:number;fn:()=>void}[]=[],spoken:Spoken[]=[],shown:Shown[]=[],events:{t:number;kind:SurpriseKind;left:number;phase:string}[]=[];
+ const later=(fn:()=>void,ms:number)=>{timers.push({at:t+ms,fn,id:++id});return id;},clear=(x:unknown)=>{const i=timers.findIndex(z=>z.id===x);if(i>=0)timers.splice(i,1);};
+ let cur:{t0:number;dur:number;rec:Spoken;end:number}|null=null;
+ const synth={get speaking(){return !!cur;},get pending(){return false;},getVoices:()=>[{lang:'ko-KR',name:'K',localService:true}],
+  cancel(){if(cur){clear(cur.end);cur.rec.frac=Math.max(0,(t-cur.t0)/cur.dur);cur=null;}},
+  speak(u:{text:string;rate:number;onstart?:(e:unknown)=>void;onend?:(e:unknown)=>void}){const rec:Spoken={t,text:u.text,frac:0},x={t0:t+50,dur:u.text.length*150/u.rate,rec,end:0};spoken.push(rec);cur=x;later(()=>{if(cur===x)u.onstart?.({});},50);x.end=later(()=>{if(cur===x){cur=null;rec.frac=1;u.onend?.({});}},x.dur+50);}};
+ const a=createAnnouncer({synth,utterance:(text:string)=>({text}),now:()=>t,later,clearLater:clear,random:()=>0,signalLeft:()=>Math.max(0,sig-t),cueSound:()=>true,earcon:()=>{},prefs:{...DEFAULT_SPEECH_PREFS,on:true,rate:o.rate??'normal'}} as unknown as Parameters<typeof createAnnouncer>[0]);
+ const d=createSpeechDirector({now:()=>t,ready:()=>true,busy:()=>a.busy(),change:()=>{},say:(x,opt)=>a.say(x,opt)});
+ const rnd=seededRandom((o.seed??7)*977+5),heard=new Set<string>();
+ let s=start(g,o.teams??g.teamsDefault,o.seed??7),phase=s.phase,seq=0,open:(Shown&{key:string})|null=null,nextPress=20_000,after=0;if(o.patch)s=o.patch(s);
+ const show=()=>{
+  let cue:SignatureCue|null=inCue(s)?cueOf(g,s,false):null;
+  if(cue&&o.memory&&!frozen(s)&&memoryStage(s)==='perform')cue={...cue,say:memoryDoSay(turnReversed(s)?'reverse':'normal'),sayKey:`do${s.cueIndex}`,listen:false};
+  if(s.phase!==phase){phase=s.phase;sig=Math.max(sig,t+(phase==='result'?2800:550));}
+  if(s.event&&s.event.seq!==seq){seq=s.event.seq;sig=Math.max(sig,t+(s.event.kind==='freeze'?200:600));events.push({t,kind:s.event.kind,left:secondsLeft(s),phase:s.phase});}
+  const key=cue?cueSpeechKey(s.phase,s.cueIndex,cue):'';
+  if(open?.key!==key){if(open)open.end=t;open=cue?{key,t,end:Infinity,say:cue.say??cue.text,listen:!!cue.listen&&!g.isComplete?.(s),again:cue.sayKey!==undefined&&heard.has(key),phase:s.phase,left:secondsLeft(s)}:null;if(open){shown.push(open);heard.add(key);}}
+  const final=isFinalCountdown(s);
+  // 멈춤은 useVoiceCoach가 안내기도 함께 멈춘다.
+  a.setPaused(s.paused);
+  d.update({phase:s.phase,paused:s.paused,frozen:frozen(s),cue:cue&&{key,say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule,mustHear:!!cue.mustHear},tone:'normal',
+   event:s.event?{seq:s.event.seq,kind:s.event.kind,line:surpriseSpeech(s.event.kind),rule:g.eventSay?.[s.event.kind]}:null,count:final?countdownSpeech(secondsLeft(s)):null,finalLeft:final?secondsLeft(s):null,
+   scores:s.scores,cueLeftMs:cueIntervalMs(s,s.cueLenSec||undefined)-s.cueMs,praise:g.id!=='sig-stage-show',complete:!!g.isComplete?.(s),result:s.phase==='result'?resultSayOf(g,s):''});
+ };
+ show();
+ for(let i=0;i<2400&&after<40;i++){
+  const to=t+250;for(;;){timers.sort((x,y)=>x.at-y.at||x.id-y.id);if(!timers.length||timers[0].at>to)break;const x=timers.shift()!;t=x.at;x.fn();}t=to;
+  if(s.phase==='result')after++;
+  else{
+   s=cmd(s,{type:'tick',ms:250,speaking:d.busy()},g);
+   const c=o.act?.(s,t);if(c)s=cmd(s,c,g);
+   if(o.press&&inCue(s)&&t>nextPress&&!s.event){const kinds=surprisesNow(s).filter(k=>allows(g,s,k));if(kinds.length)s=cmd(s,{type:'event',event:kinds[Math.floor(rnd()*kinds.length)]},g);nextPress=t+15_000+rnd()*20_000;}
+  }
+  show();
+ }
+ return {spoken,shown,events,state:s,said:(text:string)=>spoken.filter(x=>x.text===speechText(text))};
+}
+/** 한 판에서 잘린 깜짝 말, 읽지 못했거나 뒤늦게 읽은 신호. */
+function faults(r:ReturnType<typeof live>){
+ const bad:string[]=[],used=new Set<Spoken>();
+ for(const e of r.events){
+  if(e.phase==='climax'&&e.left<=8)continue;
+  const line=speechText(surpriseSpeech(e.kind)),x=r.spoken.find(y=>y.text===line&&y.t>=e.t&&y.t<e.t+6000);
+  if(!x)bad.push(`${e.t}: '${line}' not said`);else if(x.frac<.97)bad.push(`${e.t}: '${line}' cut at ${Math.round(x.frac*100)}%`);
+ }
+ for(const c of r.shown){
+  // 규칙이 바로 바뀌어 1.5초도 보이지 않은 신호는 새 안내가 대신한다.
+  if(!c.listen||c.again||c.end-c.t<1500)continue;
+  // '얼음'에 끊긴 안내는 얼음이 풀린 뒤 처음부터 다시 읽는다: 다시 보인 쪽으로 센다.
+  if(r.shown.some(y=>y!==c&&y.say===c.say&&y.t>=c.end&&y.t<=c.end+3500&&r.events.some(e=>e.kind==='freeze'&&e.t===c.end)))continue;
+  const x=r.spoken.find(y=>!used.has(y)&&y.text===speechText(c.say)&&y.t>=c.t&&y.t<c.t+6000);
+  if(!x){bad.push(`${c.t}: '${c.say}' never read`);continue;}
+  used.add(x);if(x.t>=c.end)bad.push(`${c.t}: '${c.say}' read after it was gone`);
+ }
+ return bad;
+}
+test('six games with the real announcer: no surprise line is cut, no signal is lost or read too late',()=>{
+ for(const g of READY_SIGNATURE_GAMES)for(const rate of ['normal','slow'] as const){
+  let events=0;
+  for(const seed of [1,2,3,4,5,6,7,8]){const r=live(g,{seed,rate,memory:g.id==='sig-memory-relay'});events+=r.events.length;assert.deepEqual(faults(r),[],`${g.id} ${rate} seed ${seed}`);}
+  assert.ok(events>0,`${g.id}: surprises happened`);
+ }
+});
+test('the teacher presses surprises at any moment: the line is still said to the end',()=>{
+ for(const g of READY_SIGNATURE_GAMES)for(const seed of [1,2,3,4])
+  assert.deepEqual(faults(live(g,{seed,press:true,memory:g.id==='sig-memory-relay'})).filter(x=>/cut|not said|gone/.test(x)),[],`${g.id} seed ${seed}`);
+});
+test('signal captain, a "speed" pressed three seconds into a signal: the line is whole and the next signal is the one on the screen',()=>{
+ const g=game('sig-signal-captain');
+ for(const seed of [1,2,3,4,5,6]){
+  let at=0;const r=live(g,{seed,patch:noSurprise,act:(s,t)=>{if(!at&&s.phase==='play'&&s.phaseMs>20_000&&s.cueMs>=2750&&s.cueMs<3250&&allows(g,s,'speed')){at=t;return {type:'event',event:'speed'};}return null;}});
+  assert.ok(at);assert.equal(r.said(VOICE_LINES.speed)[0]?.frac,1);assert.deepEqual(faults(r),[],`seed ${seed}`);
+ }
+});
+test('boss raid: every rest is read, so nobody jumps through it',()=>{
+ const r=live(game('sig-boss-raid'),{patch:noSurprise}),rests=r.shown.filter(x=>x.listen);
+ assert.ok(rests.length>=8);for(const x of rests)assert.ok(r.spoken.some(y=>y.text===speechText(x.say)&&y.t>=x.t&&y.t<x.end),`${x.t}: ${x.say}`);
+});
+test('a line cut by a pause or by "freeze" is read again in full',()=>{
+ // 단계 시작 3초 뒤: '이제 본게임!' 뒤에 줄 서 있던 안내가 막 나오는 중이다.
+ for(const [id,line] of [['sig-memory-relay','청팀 차례! 세 개 외워 봐요.'],['sig-stage-show','장면 카드를 받았어요! 45초 동안 함께 준비해요.']] as const)for(const how of ['pause','freeze'] as const){
+  let step=0,back=0;
+  const r=live(game(id),{patch:noSurprise,act:(s,t)=>{if(s.phase!=='play')return null;
+   if(step===0&&s.phaseMs>=3000){step=1;back=t+3000;return how==='pause'?{type:'pause'}:{type:'event',event:'freeze'};}
+   if(step===1&&t>=back){step=2;return how==='pause'?{type:'resume'}:null;}return null;}});
+  const heard=r.said(line).filter(x=>x.t<back+5000);
+  assert.ok(heard[0].frac<1,`${id} ${how}: the test really cuts the line`);assert.equal(heard.at(-1)!.frac,1,`${id} ${how}`);
+ }
+ // 되풀이 신호도 끝까지 듣지 못했으면 다시 읽는다(손뼉으로 넘기지 않는다).
+ let cut=0,line='';
+ const boss=live(game('sig-boss-raid'),{patch:noSurprise,act:(s,t)=>{if(!cut&&s.phase==='play'&&s.cueIndex===2&&s.cueMs>=750){cut=t;line=cueOf(game('sig-boss-raid'),s,false).say!;return {type:'pause'};}return cut&&s.paused&&t>=cut+3000?{type:'resume'}:null;}});
+ const again=boss.said(line).filter(x=>x.t>=cut);assert.ok(cut&&again.length&&again[0].frac===1&&again[0].t<cut+4500,line);
+});
+test('mirror pair: the closed-eyes partner hears "open your eyes" before the last count',()=>{
+ for(const rate of ['normal','slow'] as const)for(const seed of [1,2,3,4,5]){
+  const r=live(game('sig-mirror-pair'),{seed,rate}),find=r.spoken.filter(x=>/눈 떠요! 두 군데를 찾아봐요/.test(x.text)),five=r.said(VOICE_LINES.five)[0];
+  assert.equal(find.length,2,`${rate} ${seed}`);assert.ok(find.every(x=>x.frac===1));if(five)assert.ok(find[1].t<five.t);
+ }
+});
+test('memory relay: a "reverse" that crosses a turn change calls the new team and is not taken back half way',()=>{
+ const g=game('sig-memory-relay');let hit=-1;
+ const lines:string[]=[];let s=cmd(cmd(noSurprise(start(g)),{type:'next'},g),{type:'next'},g),last='';
+ for(let i=0;i<400&&s.phase==='play';i++){
+  s=cmd(s,{type:'tick',ms:250},g);
+  if(hit<0&&s.cueIndex===1&&memoryStage(s)==='show'){hit=s.cueIndex;s=cmd(s,{type:'event',event:'reverse'},g);
+   // 이벤트가 차례 끝까지 남도록 차례의 끝으로 옮긴다.
+   s={...s,cueMs:cueIntervalMs(s,s.cueLenSec||undefined)-1000};}
+  const c=cueOf(g,s,false),k=`${s.cueIndex}:${c.say}`;if(k!==last){last=k;lines.push(k);}
+ }
+ assert.equal(hit,1);assert.ok(lines.includes('1:이번엔 끝에서부터 해요.'),lines.join());
+ const next=lines.filter(x=>x.startsWith('2:'));assert.deepEqual(next,['2:청팀 차례! 이번엔 끝에서부터 해요.'],'one line for the whole turn, with the team name');
+ assert.doesNotMatch(lines.find(x=>x.startsWith('3:'))!,/끝에서부터/,'the turn after that is normal again');
+});
+test('the stage: a "reverse" stays with the group it hit and never lands on the preparation time',()=>{
+ const g=game('sig-stage-show');let s=cmd(cmd(noSurprise(start(g)),{type:'next'},g),{type:'next'},g);
+ assert.equal(allows(g,s,'reverse'),false,'nothing to reverse while preparing');
+ while(!allows(g,s,'reverse'))s=cmd(s,{type:'tick',ms:250},g);
+ const group=cueOf(g,s,false).text;s=cmd(s,{type:'event',event:'reverse'},g);const says=new Set<string>();
+ while(cueOf(g,s,false).text===group){says.add(cueOf(g,s,false).say!);s=cmd(s,{type:'tick',ms:250},g);}
+ assert.deepEqual([...says],['이번엔 끝 장면부터 보여 줘요!'],'the order does not flip back when the event ends');
+ assert.match(cueOf(g,s,false).say!,/박수로 맞이해요/);
+});
+
+// ── 엔진: 말을 기다리는 시계 ──
+test('the next signal waits for speech, but never longer than the cap',()=>{
+ const g=game('sig-signal-captain');
+ const flip=(speaking:boolean)=>{let s=cmd(cmd(noSurprise(start(g)),{type:'next'},g),{type:'next'},g),ms=0;while(s.cueIndex===0){s=cmd(s,{type:'tick',ms:250,speaking},g);ms+=250;}return ms;};
+ assert.equal(flip(true)-flip(false),CUE_WAIT_MAX_MS,'a device that never reports the end of speech still moves on');
+});
+test('surprises keep clear of the end of a phase, and no ordinary signal starts just before it',()=>{
+ for(let seed=1;seed<=300;seed++)for(const [phase,sec] of [['play',130],['climax',40]] as const)for(const e of scheduleSurprises(seed,sec,phase))assert.ok(e.atMs<=sec*1000-SURPRISE_ROOM_MS[phase],`${phase} ${e.atMs}`);
+ const g=game('sig-signal-captain');
+ for(const seed of [1,2,3]){
+  let s=cmd(noSurprise(start(g,2,seed)),{type:'next'},g);
+  while(s.phase!=='result'){const p=s;s=cmd(s,{type:'tick',ms:250},g);if(s.phase===p.phase&&s.cueIndex!==p.cueIndex)assert.ok(phaseSeconds(s)*1000-s.phaseMs>=LAST_NEW_CUE_MS[s.phase as 'play'],`${s.phase} ${s.phaseMs}`);}
+ }
+});
+test('wording: groups, both halves of a rule, one short name for each surprise',()=>{
+ assert.equal(VOICE_LINES.reverse,'거꾸로!');assert.equal(VOICE_LINES.speed,'빨리빨리!');
+ assert.deepEqual(READY_SIGNATURE_GAMES.filter(g=>g.eventSay).map(g=>g.id),['sig-signal-captain'],'the other games say their own reversed rule');
+ const captain=live(game('sig-signal-captain'),{patch:noSurprise,act:(()=>{let done=false;return (s:FunState)=>{if(done||s.phase!=='play'||s.phaseMs<20_000||!allows(game('sig-signal-captain'),s,'reverse'))return null;done=true;return {type:'event',event:'reverse'} as const;};})()});
+ const i=captain.spoken.findIndex(x=>x.text==='거꾸로!');assert.equal(captain.spoken[i+1]?.text,'이제 반대로 움직여요!');
+ const lines=new Set([...cuesOf(game('sig-signal-captain'),false),...cuesOf(game('sig-signal-captain'),true)].map(x=>x.cue.say));
+ for(const x of ['출동이 붙으면 따라 하고, 없으면 멈춰요!','부르는 수만큼 모둠을 만들어요. 걸어서 모여요!'])assert.ok(lines.has(x),x);
+ assert.ok(![...lines].some(x=>/^(두|세|네) 명 모여요|숫자만큼 걸어가서/.test(x??'')));
+ for(const c of [...buildMoveBoard(3,0,3),...buildMoveBoard(3,0,4)])if(c.kind==='move')assert.doesNotMatch(c.seatedSay??'',/기울였다 와요/);
+});
+test('the arena asks the director whether it is speaking, and the surprise button only offers what fits the signal',()=>{
+ const src=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
+ assert.match(src,/speaking:\(\)=>talking\.current\(\)/);assert.match(src,/talking\.current=director\.busy/);assert.match(src,/surprisesNow\(state\)\.filter\(k=>allowsEvent\(state,k\)\)/);
+ assert.match(read('src/presentation/components/fun/useFunEngine.ts'),/type:'tick',ms:now-last,speaking:optsRef\.current\.speaking\?\.\(\)\?\?false/);
 });

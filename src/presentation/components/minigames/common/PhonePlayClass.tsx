@@ -2,7 +2,7 @@ import {MoveFigures} from '../../MoveFigure';
 import {moveHint} from '../../../../domain/moveFigures';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
-import {sfxChange,sfxCountdown,sfxGo,sfxStop,unlockAudio} from '../../../../application/soundEffects';
+import {fxAudible,sfxChange,sfxCountdown,sfxGo,sfxStop,unlockAudio} from '../../../../application/soundEffects';
 import {useWakeLock} from '../../../../application/useWakeLock';
 import {VOICE_LINES} from '../../../../application/voiceLines';
 import {useFitSignal} from './useFitSignal';
@@ -26,8 +26,6 @@ type Phase='rules'|'countdown'|'brief'|'active'|'record'|'done';
 export {QUICK_BRIEF_MS};
 /** 규칙·과제 안내를 아직 읽는 중이면 다음 단계를 이만큼까지만 더 기다린다(끝 알림이 안 오는 기기에서 멈춰 서지 않게). */
 export const VOICE_HOLD_MS=8000;
-/** 선생님이 참여를 기록한 뒤 건네는 말. 칭찬은 모두 함께 했을 때만 한다. */
-const CLOSING:Readonly<Record<ClassOutcome,string>>={all:VOICE_LINES.great,some:'수고했어요! 다음에 또 같이 해요.',rest:'오늘은 여기까지 해요. 다음에 같이 해 봐요.'};
 interface Props {play:Play;taskSeconds:number;seated:boolean;level:string;sound:boolean;pace:number;onLeave:()=>void;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void;
  /** 시작 화면에서 역할 정하기를 이미 안내했으면 true: 규칙 카드에서 '준비됐어요'를 기다리지 않고 저절로 넘어간다. */ rolesReady?:boolean;/** 새로고침하기 전에 하던 과제부터 이어 한다. */ resume?:PhoneClassResume}
 
@@ -151,7 +149,8 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  },[phase,quiet,duration,waiting,voiceOn,busy]);
  // Phase changes: rules → countdown → (brief → active) × 3 → record.
  useEffect(()=>{
-  if(quiet||waiting||elapsed<duration)return;
+  // 기록 화면은 시간이 없는 단계다(길이 0). 여기서 돌아가지 않으면 방금 시작한 마무리 말을 아래에서 끊는다.
+  if(phase==='record'||phase==='done'||quiet||waiting||elapsed<duration)return;
   // 아직 읽는 중에 넘어왔으면('바로 시작'을 눌렀거나 8초를 다 기다림) 말을 끊는다. 앉은 방법을 읽다 끊었으면 시작할 때 다시 읽는다.
   if(phase!=='active'&&busy()){if(phase==='brief')heard.current.delete(seatedLine);stopVoice();}
   if(phase==='rules'){setElapsed(0);setPhase('countdown');}
@@ -181,16 +180,15 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   if(!started&&last?.index===cueIndex)return;
   turn.current={index:cueIndex,cue,running:true};
   if(started&&sound)sfxGo();
-  const moment=phoneCueMoment({play:p,cue,seated,previous:last?.cue,started,resumed:started&&!!last,voiceOn,sound,all:readAll,heard:text=>heard.current.has(text)});
+  const moment=phoneCueMoment({play:p,cue,seated,previous:last?.cue,started,resumed:started&&!!last,voiceOn,sound:sound&&fxAudible(),all:readAll,heard:text=>heard.current.has(text)});
   if(moment.say){if(say(moment.say,moment.cue?{cue:true}:{}))heard.current.add(moment.say);}
   else if(moment.clap)sfxChange();
  },[phase,quiet,over,cueIndex,cue,sound,say,p,seated,voiceOn,readAll]);
 
  const record=(outcome:ClassOutcome)=>{
+  // '수고했어요!'는 기록을 받는 화면(GamePlayPage)이 말한다. 여기서는 읽던 말만 멈춰, 마무리 말이 한 번만 들린다.
   if(submitted.current||phase!=='record')return;submitted.current=true;setPhase('done');stopVoice();
   enqueueAction({payload:classOutcomeResult(p,outcome,{taskSeconds,seated,level,movedMs:moved.current})});
-  // 기록을 맡은 화면이 마무리 말을 시작했으면 겹치지 않는다.
-  if(!busy())say(CLOSING[outcome]);
  };
  const title=useRef<HTMLHeadingElement>(null);
  useStepFocus(title,`${phase}|${round}`);

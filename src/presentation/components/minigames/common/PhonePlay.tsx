@@ -5,7 +5,7 @@ import {useActivityPause} from '../../../../application/ActivityPauseContext';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {phonePlayerRange,phoneRecordValid,phoneSafety,phoneSequence,phoneSetup,phoneTarget,type PhonePlay as Play,type PhoneRecord} from '../../../../domain/phonePlayCatalog';
 import type {GameResultDetails} from '../../../../domain/gameResultDetails';
-import {sfxChange,sfxCountdown,sfxGo,sfxStop,unlockAudio} from '../../../../application/soundEffects';
+import {fxAudible,sfxChange,sfxCountdown,sfxGo,sfxStop,unlockAudio} from '../../../../application/soundEffects';
 import './PhonePlay.css';
 import {ActivityProgress} from './ActivityProgress';
 import {phoneTeamMotion,phoneRoles,phoneRoundCues,phoneStrategies,phoneNextHint,type PhoneStrategy} from '../../../../domain/phonePlayProgression';
@@ -21,6 +21,7 @@ import {clearPlayResume,loadPlay,savePlayResume} from '../../../../application/p
 import {parsePhoneResume,type PhoneClassResume} from '../../../../application/playResumePhone';
 import {canSpeak,useStepFocus} from '../../../../application/useStepFocus';
 import {useTvVoice} from '../../../../application/useTvVoice';
+import {VOICE_LINES} from '../../../../application/voiceLines';
 import {setVoiceOn} from '../../../../application/voicePrefs';
 import {phoneCueMoment} from '../../../../domain/phonePlaySpeech';
 import {PlayResumeCard} from '../../PlayResumeCard';
@@ -68,7 +69,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  const run=phase==='countdown'||phase==='active';
  // 말은 모든 화면이 함께 쓰는 안내기로 읽는다(목소리·빠르기·크기가 같다). 이 화면에서는 켠 사람만 듣는다(처음에는 꺼짐).
  // 반 전체 진행은 그 화면이 멈춤을 알리고, 기록 화면에서는 마무리 말이 막히지 않게 멈춤을 알리지 않는다.
- const tv=useTvVoice({paused:!classRun&&run&&paused}),{say,stop:stopVoice}=tv;
+ const tv=useTvVoice({paused:!classRun&&run&&paused}),{say,stop:stopVoice,fresh}=tv;
  const canRead=tv.status==='ok'||tv.status==='unknown',speaking=voice&&tv.prefs.on&&canRead;
  // '오늘 수업' 막대가 활동 중인지 알 수 있게 알린다(활동 중에 다음 단계로 가려 하면 한 번 묻는다). 반 전체 진행은 그 화면이 알린다.
  // 시작 전(첫 화면·방법 고르기)과 연습 뒤 확인 화면에서는 묻지 않는다. 기록 화면은 '아직 기록 전'으로 알리고, 확인 창이 떠 있는 동안에는 시간을 멈춘다.
@@ -120,9 +121,14 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  useEffect(()=>{
   if(paused||classroomPaused||elapsed<duration)return;
   if(phase==='countdown'){setElapsed(0);setPhase('active');}
-  else if(phase==='active'){stopVoice();if(sound)sfxStop();setPhase('record');}
- },[phase,elapsed,duration,paused,classroomPaused,sound,stopVoice]);
- // 소리: 시작 전 3·2·1에 똑·똑·똑 → 신호가 바뀌면 손뼉(읽어 주기를 켰으면 말) → 시간이 다 되면 긴 호루라기.
+  else if(phase==='active'){
+   stopVoice();if(sound)sfxStop();
+   // 호루라기를 낼 수 없으면 말로 끝을 알린다.
+   if(speaking&&!(sound&&fxAudible()))say(VOICE_LINES.stop,{priority:true});
+   setPhase('record');
+  }
+ },[phase,elapsed,duration,paused,classroomPaused,sound,speaking,say,stopVoice]);
+ // 소리: 시작 전 3·2·1에 똑·똑·똑 → 시작 호루라기 → 신호가 바뀌면 손뼉(읽어 주기를 켰으면 말) → 시간이 다 되면 긴 호루라기.
  const countLeft=phase==='countdown'?Math.max(1,Math.ceil((duration-elapsed)/1000)):0,knock=useRef(0);
  useEffect(()=>{
   if(phase!=='countdown'){knock.current=0;return;}
@@ -140,11 +146,11 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   const last=turn.current;
   if(paused||classroomPaused||document.hidden){if(last)last.running=false;return;}
   if(last?.running&&last.index===cueIndex)return;
-  const resumed=!!last&&!last.running;
+  const started=!last?.running,resumed=!!last&&started;
   turn.current={index:cueIndex,cue:bigCue,running:true};
-  // 처음 시작은 똑·똑·똑이 알려 준다. 쉬었다가 이어 할 때는 세지 않으므로 짧은 호루라기로 알린다.
-  if(resumed&&sound)sfxGo();
-  const moment=phoneCueMoment({play:p,cue:bigCue,seated,previous:last?.cue,started:resumed,resumed,voiceOn:speaking&&readable,sound,all:readAll,heard:text=>heard.current.has(text)});
+  // 시작과 이어 하기는 짧은 호루라기로 알린다. 손뼉은 '동작 바꾸기'라서 시작에는 쓰지 않는다.
+  if(started&&sound)sfxGo();
+  const moment=phoneCueMoment({play:p,cue:bigCue,seated,previous:last?.cue,started,resumed,voiceOn:speaking&&readable,sound:sound&&fxAudible(),all:readAll,heard:text=>heard.current.has(text)});
   if(moment.say){if(say(moment.say,moment.cue?{cue:true}:{}))heard.current.add(moment.say);}
   else if(moment.clap)sfxChange();
  },[phase,paused,classroomPaused,over,cueIndex,bigCue,p,seated,speaking,readable,sound,readAll,say]);
@@ -153,8 +159,12 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  // 낭독기에는 신호가 바뀔 때 한 번만 알린다. 앱이 신호를 읽어 주는 동안에는 겹쳐 알리지 않는다.
  const announce=phase!=='active'||paused||(speaking&&readable&&canSpeak())?'':bigCue;
  const resetRecord=()=>{setMoved(false);setChecked(false);setParticipants([]);setAnswer([]);setCount('');setQuick(false);setAfter('');setComparison('');setIndividual([]);setRawCount('');};
+ const practised=useRef(false);
  const start=(isPractice:boolean)=>{
-  if(transition.current||!decisionReady)return;transition.current=true;unlockAudio();resetRecord();setPractice(isPractice);setElapsed(0);setPaused(false);setPhase('countdown');queueMicrotask(()=>{transition.current=false;});
+  if(transition.current||!decisionReady)return;transition.current=true;
+  // 연습 때 읽은 신호는 진짜 과제에서 처음부터 다시 읽는다.
+  if(practised.current){fresh();heard.current.clear();}practised.current=isPractice;
+  unlockAudio();resetRecord();setPractice(isPractice);setElapsed(0);setPaused(false);setPhase('countdown');queueMicrotask(()=>{transition.current=false;});
  };
  const save=(outcome:PhoneRecord['outcome'])=>{
   const quiet=outcome==='rest'||outcome==='observe';

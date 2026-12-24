@@ -9,6 +9,7 @@ import {SOLO_ROLE,createExpeditionRound,expeditionRuleCard,checkExpeditionAnswer
 import {isRevampedExpedition,expeditionRehearsal} from '../../../../domain/expeditionRevamps';
 import type {GameResultDetails} from '../../../../domain/gameResultDetails';
 import {useVoiceCoach} from '../../../../application/useVoiceCoach';
+import {useBgmHold} from '../../../../application/useTvVoice';
 import {VOICE_LINES} from '../../../../application/voiceLines';
 import {sfxBeat,sfxChange,sfxCountdown,sfxGo,sfxStop} from '../../../../application/soundEffects';
 import {PRACTICE_DONE_LINE,PREVIEW_LINE,expeditionSay} from '../../../../domain/expeditionSpeech';
@@ -58,6 +59,8 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
   const saving=useRef(false);
   const remaining=useRef(0),elapsed=useRef(0),last=useRef(0),completed=useRef(false);
   const {speak,stop,enabled,busy}=useVoiceCoach();
+  // 말은 아래에서 스스로 멈춘다. 여기서는 놀이 음악만 멈춘다(멈춘 채 '쉬어요'로 마쳐도 마무리 말은 나와야 한다).
+  useBgmHold(phase==='countdown'||(paused&&(phase==='active'||phase==='preview')));
   // 소리를 낸 순간(연습·라운드·단계)과 마지막으로 읽은 말: 멈췄다가 이어 하면 호루라기 없이 할 일만 다시 읽고, 같은 말은 되풀이하지 않는다.
   const moment=useRef(''),line=useRef(''),silent=useRef(false);
   // 안내를 다 읽을 때까지 시계를 붙잡아 두는 끝 시각(0이면 붙잡지 않음), 마지막으로 소리 낸 박자와 초읽기.
@@ -129,7 +132,7 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
     }else if(phase==='active'&&current){
       const say=expeditionSay(game.spec,current,alternative),first=step===0;
       if(first&&!again)sfxGo();
-      if(current.beats||plan.timing){if(!first&&!again){if(speak(say,true))holding();else sfxChange();}}
+      if(current.beats||plan.timing){if(!first&&!again){if(speak(say,true))holding();else{sfxChange();beatAt.current=0;}}}// 손뼉이 새 단계의 첫 박자를 대신한다
       else if((first||again||say!==line.current)&&speak(say,true)){/* 읽었으면 다른 소리는 내지 않는다 */}
       else if(!first&&!again)sfxChange();
       line.current=say;

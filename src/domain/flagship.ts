@@ -20,7 +20,7 @@ export const FLAGSHIP_SAY:Readonly<Record<FlagshipId,string>>={
  'expedition-map':'모둠마다 받은 힌트를 모아 길을 골라요. QR을 비출 때는 멈춰요.',
  'expedition-ship':'방향을 나누어 맡고 몸짓으로 알려 줘요. 정거장 앞에서는 천천히 멈춰요.',
  'expedition-loop':'불빛에 맞춰 작게 움직이고, 한 사람은 박자를 눌러요. 다음에는 역할을 바꿔요.',
- 'expedition-rescue':'편한 팔 각도로 캡슐을 겨누어요. 진짜 물건은 던지지 않아요.',
+ 'expedition-rescue':'팔을 편하게 들고 캡슐을 겨눠요. 진짜 물건은 던지지 않아요.',
  'expedition-shadow':'손목이 갈 길을 먼저 보고 천천히 따라가요. 불편하면 작게 하거나 터치로 해요.',
  'expedition-boss':'지금 문의 미션을 모둠이 함께 해요. 막히면 힌트를 나누고 역할을 바꿔요.',
 };

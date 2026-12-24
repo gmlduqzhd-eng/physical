@@ -12,7 +12,7 @@ import './SoundCheckPage.css';
 const SOUNDS:ReadonlyArray<{id:string;label:string;use:string;play:(left:number)=>void;every?:readonly number[]}>=[
  {id:'ready',label:'준비',use:'나무 소리 똑, 똑, 똑. 시작하기 전 셋을 세요.',play:sfxCountdown,every:[3,2,1]},
  {id:'go',label:'시작',use:'짧은 호루라기. 이 소리가 나면 움직여요.',play:sfxGo},
- {id:'stop',label:'끝',use:'긴 호루라기. 이 소리가 나면 멈춰요.',play:sfxStop},
+ {id:'stop',label:'끝',use:'긴 호루라기. 잠깐 멈출 때도, 다 끝났을 때도 이 소리가 나면 멈춰요.',play:sfxStop},
  {id:'change',label:'동작 바꾸기',use:'손뼉 한 번. 다음 동작이나 다음 차례로 넘어가요.',play:sfxChange},
  {id:'coin',label:'점수',use:'맑은 두 음. 점수를 얻었을 때 나요.',play:sfxCoin},
  {id:'success',label:'성공',use:'올라가는 네 음. 해냈을 때 나요.',play:sfxSuccess},
@@ -21,7 +21,7 @@ const SOUNDS:ReadonlyArray<{id:string;label:string;use:string;play:(left:number)
  {id:'cheer',label:'축하',use:'여럿이 치는 손뼉. 다 함께 축하해요.',play:sfxCheer},
  {id:'gather',label:'모이기',use:'징 소리. 활동이 모두 끝나 선생님 앞에 모여요.',play:sfxGather},
  {id:'golden',label:'깜짝 이벤트 · 황금 신호',use:'반짝이는 쇠 소리. 점수가 두 배예요.',play:()=>sfxSurprise('golden')},
- {id:'reverse',label:'깜짝 이벤트 · 거꾸로',use:'오르내리는 피리 소리. 반대로 움직여요.',play:()=>sfxSurprise('reverse')},
+ {id:'reverse',label:'깜짝 이벤트 · 거꾸로',use:'오르내리는 피리 소리. 거꾸로 해요.',play:()=>sfxSurprise('reverse')},
  {id:'freeze',label:'깜짝 이벤트 · 얼음',use:'딱 한 번 치는 소리. 그대로 멈춰요.',play:()=>sfxSurprise('freeze')},
  {id:'speed',label:'깜짝 이벤트 · 빨리빨리',use:'차르르 흔드는 소리. 신호가 빨라져요.',play:()=>sfxSurprise('speed')},
  {id:'last',label:'마지막 초읽기',use:'나무 소리가 1초마다 나고, 마지막 셋은 더 크고 높아져요.',play:left=>sfxTimerTick(left),every:[5,4,3,2,1]},
@@ -62,7 +62,7 @@ export function SoundCheckPage(){
   </section>
   <section aria-labelledby="sound-check-voice">
    <h2 id="sound-check-voice">음성 안내</h2>
-   <p className="sound-check-voice-name">목소리: {blocked?'이 기기는 음성 안내가 안 돼요':voice.voiceName??'이 기기의 기본 목소리'}</p>
+   <p className="sound-check-voice-name">목소리: {blocked?voice.recordings?'이 기기에서는 선생님이 녹음한 말만 나와요':'이 기기는 음성 안내가 안 돼요':voice.voiceName??'이 기기의 기본 목소리'}</p>
    <p className="sound-check-note">목소리는 이 기기와 브라우저에 들어 있는 것 가운데 골라요. 윈도우에서는 엣지에 더 자연스러운 한국어 목소리가 들어 있는 경우가 많아요. 딱딱하게 들리면 엣지 브라우저에서 들어 보세요.</p>
    <ul className="sound-check-list">
     {SAMPLES.map(s=><li key={s.tone}>

@@ -139,14 +139,19 @@ test('말을 껐으면 손뼉 하나, 소리도 껐으면 조용하다. 호루�
  assert.deepEqual(phoneCueMoment({...m,sound:false}),{});
  assert.deepEqual(phoneCueMoment({...m,started:true}),{});
  assert.deepEqual(phoneCueMoment({...m,voiceOn:true,started:true,heard:()=>true}),{});
- assert.deepEqual(phoneCueMoment({...m,voiceOn:true,sound:false,heard:()=>true}),{});
+});
+test('손뼉을 낼 수 없으면(소리 끔·효과음 끔) 이미 읽은 신호도 다시 읽는다',()=>{
+ const play=byId('053'),m={...base,play,cue:'양팔 벌리기',previous:'제자리 두 걸음',sound:false,heard:()=>true};
+ for(const started of [false,true])assert.deepEqual(phoneCueMoment({...m,started}),{say:'양팔을 벌려요.'},'손뼉으로 대신하는 cue로 넘기지 않아요');
+ // 앉은 방법은 방금 과제 안내에서 읽었으므로 되풀이하지 않고 시작만 알린다.
+ assert.deepEqual(phoneCueMoment({...m,cue:play.seated,previous:undefined,seated:true,started:true}),{say:VOICE_LINES.go});
 });
 
 // === 화면을 실제로 돌려 소리 순서를 적는다 ===
 const nodeRequire=createRequire(import.meta.url);
 type Any=any;
-interface WorldOptions {voice?:boolean;talk?:'less'|'all';/** 말 한 마디 길이(ms). */ speak?:(text:string)=>number}
-function world({voice=true,talk='less',speak=text=>text.length*120}:WorldOptions={}){
+interface WorldOptions {voice?:boolean;talk?:'less'|'all';/** 말 한 마디 길이(ms). */ speak?:(text:string)=>number;/** 효과음 설정(끄면 호루라기·손뼉이 나지 않는다). */ fx?:boolean;/** 진짜 안내기(useTvVoice·speechAnnouncer)를 가짜 speechSynthesis에 이어 쓴다: '말 …'은 정말로 소리가 난 때, '다 읽음 …'은 끝까지 읽은 때다. */ real?:boolean}
+function world({voice=true,talk='less',speak=text=>text.length*120,fx=true,real=false}:WorldOptions={}){
  const log:string[]=[],env={now:0,paused:false,hidden:false},timers=new Map<number,Any>(),listeners=new Map<string,Set<Any>>();
  const prefs={on:voice,rate:'normal',volume:'normal',talk},heard=new Set<string>();let voicePaused=false,busyUntil=-1,nextId=0,active:Any;
  const at=(entry:string)=>log.push(`${(env.now/1000).toFixed(1)} ${entry}`);
@@ -162,19 +167,28 @@ function world({voice=true,talk='less',speak=text=>text.length*120}:WorldOptions
  const stop=()=>{busyUntil=-1;},busy=()=>env.now<busyUntil,fresh=()=>heard.clear();
  const say=(text:string,opts:Any={})=>{if(!prefs.on||voicePaused)return false;if(opts.cue&&prefs.talk!=='all'&&heard.has(text)){at('손뼉');return false;}if(opts.cue)heard.add(text);at(`말 ${text}`);busyUntil=env.now+speak(text);return true;};
  const useTvVoice=({paused=false}:{paused?:boolean}={})=>{const stopped=paused||env.paused;hooks.useEffect(()=>{voicePaused=stopped;if(stopped)stop();},[stopped]);return {prefs,status:'ok',say,stop,busy,fresh};};
- const NAMES:Record<string,string>={sfxCountdown:'똑',sfxGo:'시작',sfxStop:'끝',sfxChange:'손뼉',sfxTap:'버튼',sfxPop:'팝',sfxWhistle:'호루라기'};
- const effects=new Proxy({},{get:(_t,key:string)=>()=>{if(NAMES[key])at(NAMES[key]);}});
+ const NAMES:Record<string,string>={sfxCountdown:'똑',sfxGo:'시작',sfxStop:'끝',sfxChange:'손뼉',sfxTap:'버튼',sfxPop:'팝',sfxWhistle:'호루라기',sfxSuccess:'성공'};
+ // 말이 기다려야 하는 신호 소리의 길이(soundEffects.ts와 같다).
+ const HOLD:Record<string,number>={sfxGo:550,sfxStop:1150,sfxSuccess:750};let signalUntil=-1;
+ const effects:Any=new Proxy({},{get:(_t,key:string)=>key==='fxAudible'?()=>fx:key==='msUntilSignalEnds'?()=>Math.max(0,signalUntil-env.now):()=>{if(!NAMES[key]||!fx)return;at(NAMES[key]);if(HOLD[key])signalUntil=env.now+HOLD[key];}});
  const timer=(fn:Any,ms:number,repeat:boolean)=>{const id=++nextId;timers.set(id,{fn,ms:Math.max(1,ms),at:env.now+Math.max(1,ms),repeat});return id;};
  const events={addEventListener:(n:string,fn:Any)=>{const set=listeners.get(n)??new Set();set.add(fn);listeners.set(n,set);},removeEventListener:(n:string,fn:Any)=>listeners.get(n)?.delete(fn)};
  const win:Any={...events,scrollTo(){},setInterval:(f:Any,ms:number)=>timer(f,ms,true),clearInterval:(id:number)=>timers.delete(id),setTimeout:(f:Any,ms:number)=>timer(f,ms,false),clearTimeout:(id:number)=>timers.delete(id),speechSynthesis:{cancel(){},speak:(u:Any)=>at(`옛말 ${u.text}`)}};
+ if(real){
+  let playing:Any=null;const quiet=()=>{if(playing){timers.delete(playing.from);timers.delete(playing.to);playing=null;}};
+  win.SpeechSynthesisUtterance=function(this:Any,t:string){this.text=t;};
+  win.speechSynthesis={get speaking(){return !!playing;},pending:false,getVoices:()=>[{lang:'ko-KR',name:'Yuna',localService:true}],addEventListener(){},cancel:quiet,
+   speak(u:Any){quiet();playing={from:timer(()=>{at(`말 ${u.text}`);u.onstart?.();},30,false),to:timer(()=>{playing=null;at(`다 읽음 ${u.text}`);u.onend?.();},30+speak(u.text),false)};}};
+ }
+ class Clock extends Date{static now(){return 1e12+env.now;}}
  const cache=new Map<string,Any>();
  function load(file:string):Any{file=path.resolve(file);if(cache.has(file))return cache.get(file);const exports={};cache.set(file,exports);
-  const context={exports,console,Date,Math,Set,Map,performance:{now:()=>env.now},navigator:{onLine:true},document:{...events,get hidden(){return env.hidden;}},window:win,queueMicrotask:(f:Any)=>f(),SpeechSynthesisUtterance:function(this:Any,t:string){this.text=t;},...win,
+  const context={exports,console,Date:Clock,Math,Set,Map,performance:{now:()=>env.now},navigator:{onLine:true},document:{...events,get hidden(){return env.hidden;}},window:win,queueMicrotask:(f:Any)=>f(),SpeechSynthesisUtterance:function(this:Any,t:string){this.text=t;},...win,
    require(name:string):Any{
     if(name==='react')return hooks;if(name==='react/jsx-runtime')return {jsx:(type:Any,props:Any,key:Any)=>({type,props,key}),jsxs:(type:Any,props:Any,key:Any)=>({type,props,key}),Fragment:'fragment'};
     if(name.endsWith('ActivityPauseContext'))return {useActivityPause:()=>env.paused};
-    if(name.endsWith('/useTvVoice'))return {useTvVoice};
-    if(name.endsWith('/voicePrefs'))return {setVoiceOn:(on:boolean)=>{prefs.on=on;}};
+    if(!real&&name.endsWith('/useTvVoice'))return {useTvVoice};
+    if(!real&&name.endsWith('/voicePrefs'))return {setVoiceOn:(on:boolean)=>{prefs.on=on;}};
     if(name.endsWith('/soundEffects'))return effects;
     if(name.endsWith('/useWakeLock'))return {useWakeLock(){}};
     if(name.endsWith('/useStepFocus'))return {useStepFocus(){},canSpeak:()=>true};
@@ -192,7 +206,7 @@ function world({voice=true,talk='less',speak=text=>text.length*120}:WorldOptions
  const flush=()=>{let limit=0;while(a.dirty){if(++limit>40)throw Error('render loop');active=a;a.cursor=0;a.queue=[];a.dirty=false;a.root=a.fn(a.props);for(const e of a.queue)e();}return a.root;};
  const nodes=(root:Any):Any[]=>root==null||typeof root!=='object'?[]:Array.isArray(root)?root.flatMap(nodes):[root,...nodes(root.props?.children)];
  const text=(root:Any):string=>root==null||typeof root==='boolean'?'':Array.isArray(root)?root.map(text).join(''):typeof root==='object'?text(root.props?.children):String(root);
- return {log,env,prefs,load,nodes,text,say,
+ return {log,env,prefs,load,effects,nodes,text,say,
   get voicePaused(){return voicePaused;},
   mount(fn:Any,props:Any){a={fn,props,states:[],memo:[],effects:[],queue:[],cursor:0,dirty:true,root:null};flush();},
   render:flush,
@@ -223,15 +237,44 @@ test('반 전체: 규칙 한 문장 → 똑·똑·똑 → 첫 번째! → 시작
  oneSoundAtATime(w.log);
  const knocks=w.log.filter(x=>x.endsWith('똑')).map(x=>Number(x.split(' ')[0]));
  assert.ok(Math.abs(knocks[1]-knocks[0]-1)<.25&&Math.abs(knocks[2]-knocks[1]-1)<.25,String(knocks));
- w.click('모두 함께 했어요');assert.equal(sent.length,1);assert.equal(w.sounds().at(-1),`말 ${VOICE_LINES.great}`);
+ // 마무리 말은 기록을 받는 화면(GamePlayPage)이 한다. 이 화면이 따로 말하면 두 번 들린다.
+ const before=w.log.length;w.click('모두 함께 했어요');assert.equal(sent.length,1);assert.equal(w.log.length,before);
 });
-test('반 전체: 쉬었다고 기록하면 칭찬 대신 따뜻한 인사, 기록 화면이 먼저 말하면 겹치지 않는다',()=>{
- const one=klass('047');one.w.advance(150_000);const before=one.w.log.length;one.w.click('쉬거나 지켜봤어요');
- assert.equal(one.w.log.length,before+1);
- assert.doesNotMatch(one.w.sounds().at(-1)!,/잘했|참 /);assert.match(one.w.sounds().at(-1)!,/^말 /);
- // 기록을 받은 화면이 같은 안내기로 먼저 말을 시작한 경우.
- const page:Any=klass('047',{},{enqueueAction:()=>page.w.say(VOICE_LINES.done)});page.w.advance(150_000);
- page.w.click('모두 함께 했어요');assert.equal(page.w.sounds().at(-1),`말 ${VOICE_LINES.done}`);
+/** GamePlayPage.commitResult가 하는 대로: 성공 소리 먼저, 이어서 '수고했어요!'. 진짜 안내기를 함께 쓴다. */
+function withPage(id:string,options:WorldOptions={},props:Any={}){
+ const run:Any=klass(id,{real:true,...options},{enqueueAction(){const fx=run.w.effects;if(fx.msUntilSignalEnds()<=0)fx.sfxSuccess();run.w.load('src/application/useTvVoice.ts').tvAnnouncer().say(VOICE_LINES.thanks,{long:true,priority:true});},...props});
+ return run.w;
+}
+test('진짜 안내기: 세 과제가 끝나면 "멈추고 선생님을 봐요", 기록하면 "수고했어요!"가 끝까지, 한 번씩만 들린다',()=>{
+ const page=readFileSync('src/presentation/GamePlayPage.tsx','utf8');
+ assert.match(page,/speak\([^\n]*VOICE_LINES\.thanks, true\)/,'마무리 말은 GamePlayPage가 해요');
+ for(const [id,outcome] of [['047','모두 함께 했어요'],['104','일부만 했어요'],['006','쉬거나 지켜봤어요']]){
+  const w=withPage(id);let limit=0;while(w.sounds().filter((x:string)=>x==='끝').length<3&&limit++<400)w.advance(500);
+  w.advance(6000);let s=w.sounds();
+  assert.deepEqual(s.slice(s.lastIndexOf('끝')),['끝',`말 ${VOICE_LINES.look}`,`다 읽음 ${VOICE_LINES.look}`],id);
+  const n=w.log.length;w.click(outcome);w.advance(6000);s=w.sounds().slice(n);
+  assert.deepEqual(s,['성공',`말 ${VOICE_LINES.thanks}`,`다 읽음 ${VOICE_LINES.thanks}`],id);
+ }
+});
+test('진짜 안내기: "멈추고 선생님을 봐요"를 읽는 중에 기록해도 마무리 말이 이어진다',()=>{
+ const w=withPage('047');let limit=0;while(!w.sounds().includes(`말 ${VOICE_LINES.look}`)&&limit++<2000)w.advance(100);
+ const n=w.log.length;w.click('모두 함께 했어요');w.advance(6000);assert.deepEqual(w.sounds().slice(n),['성공',`말 ${VOICE_LINES.thanks}`,`다 읽음 ${VOICE_LINES.thanks}`]);
+});
+test('진짜 안내기: 효과음이나 이 놀이의 소리를 꺼도 신호가 바뀔 때마다 말로 알린다',()=>{
+ for(const [options,props] of [[{fx:false},{}],[{},{sound:false}]] as const){
+  const {w}=klass('065',{real:true,...options},{taskSeconds:45,...props});w.advance(200_000);
+  assert.ok(!w.sounds().some(x=>['손뼉','시작','끝'].includes(x)));
+  const last=w.log.findIndex(x=>x.endsWith(`말 ${VOICE_LINES.look}`));assert.ok(last>0);
+  // 규칙과 카운트다운(10초)은 빼고, 첫 과제 안내부터 본다.
+  const said=w.log.slice(w.log.findIndex(x=>x.includes('첫 번째!')),last+1).filter(x=>x.includes(' 말 ')).map(x=>Number(x.split(' ')[0]));
+  said.forEach((t,i)=>{if(i)assert.ok(t-said[i-1]<7.5,`${said[i-1]}초부터 ${t}초까지 아무 말이 없어요`);});
+ }
+ // 효과음이 켜져 있으면 예전처럼 처음만 읽고 손뼉으로 넘긴다.
+ const {w}=klass('065',{real:true},{taskSeconds:45});w.advance(200_000);assert.ok(w.sounds().includes('손뼉'));
+});
+test('진짜 안내기: 효과음을 끄고 앉아서 할 때는 앉은 방법을 되풀이하지 않고 "시작!"이라고 한다',()=>{
+ const {w}=klass('103',{real:true,fx:false},{seated:true});w.advance(150_000);const s=w.sounds().filter(x=>x.startsWith('말 '));
+ assert.equal(s.filter(x=>x.includes(phoneSeatedSpeech(byId('103')))).length,1);assert.equal(s.filter(x=>x===`말 ${VOICE_LINES.go}`).length,3);
 });
 test('반 전체: 읽는 중에는 카운트다운을 시작하지 않되 8초까지만 기다린다. 말을 껐으면 기다리지 않는다',()=>{
  const first=(options:WorldOptions)=>{const {w}=klass('047',options);w.advance(40_000);return Number(w.log.find(x=>x.endsWith('똑'))!.split(' ')[0]);};
@@ -272,10 +315,10 @@ function device(id:string,options:WorldOptions={}){
  const w=world(options),play=w.load('src/domain/phonePlayCatalog.ts').PHONE_PLAY_BY_ID.get(`phone-play-${id}`);
  w.mount(w.load(DEVICE).PhonePlay,{play,solo:true,groupId:'t',onExit(){},enqueueAction(){}});return w;
 }
-test('폰: 처음에는 말하지 않고 똑·똑·똑 → 바뀔 때 손뼉 → 끝 호루라기. 단추 소리를 신호로 쓰지 않는다',()=>{
+test('폰: 처음에는 말하지 않고 똑·똑·똑 → 시작 호루라기 → 바뀔 때 손뼉 → 끝 호루라기. 단추 소리를 신호로 쓰지 않는다',()=>{
  const w=device('047');w.click('놀이 방법 익히기');w.click('폰 내려놓고 활동 시작');w.advance(120_000);const s=w.sounds();
- assert.deepEqual(s.slice(0,3),['똑','똑','똑']);assert.equal(s.at(-1),'끝');assert.equal(s.filter(x=>x==='끝').length,1);
- assert.ok(s.slice(3,-1).length>=2&&s.slice(3,-1).every(x=>x==='손뼉'),s.join());assert.ok(!s.includes('버튼'));oneSoundAtATime(w.log);
+ assert.deepEqual(s.slice(0,4),['똑','똑','똑','시작']);assert.equal(s.filter(x=>x==='시작').length,1);assert.equal(s.at(-1),'끝');assert.equal(s.filter(x=>x==='끝').length,1);
+ assert.ok(s.slice(4,-1).length>=2&&s.slice(4,-1).every(x=>x==='손뼉'),s.join());assert.ok(!s.includes('버튼'));oneSoundAtATime(w.log);
 });
 test('폰: 읽어 주기를 켜면 꺼 둔 공용 음성도 켜지고, 공용 안내기로 자연스럽게 읽는다',()=>{
  const w=device('047',{voice:false});w.input('신호 읽어 주기',true);assert.equal(w.prefs.on,true);
@@ -284,11 +327,54 @@ test('폰: 읽어 주기를 켜면 꺼 둔 공용 음성도 켜지고, 공용 �
 });
 test('폰: 앉아서 할 때는 앉은 방법을 한 번만 읽는다("앉은 대안으로 해요"를 붙이지 않는다)',()=>{
  for(const id of ['047','015']){const w=device(id);w.input('신호 읽어 주기',true);w.input('앉아서 참여하기',true);w.click('놀이 방법 익히기');w.click('폰 내려놓고 활동 시작');w.advance(120_000);
-  assert.deepEqual(w.sounds(),['똑','똑','똑',`말 ${phoneSeatedSpeech(byId(id))}`,'끝']);}
+  assert.deepEqual(w.sounds(),['똑','똑','똑','시작',`말 ${phoneSeatedSpeech(byId(id))}`,'끝']);}
 });
 test('폰: 쉬었다 이어 하면 짧은 호루라기로 알린다. 화면이 음성 기능을 직접 부르지 않는다',()=>{
  const w=device('047');w.click('놀이 방법 익히기');w.click('폰 내려놓고 활동 시작');w.advance(6000);w.click('잠깐 쉬기');const n=w.log.length;w.advance(8000);assert.equal(w.log.length,n);w.click('이어서 하기');
  assert.deepEqual(w.sounds().slice(n),['시작']);
  for(const f of [CLASS,DEVICE])assert.doesNotMatch(readFileSync(f,'utf8'),/speechSynthesis|SpeechSynthesisUtterance|AudioContext/);
  assert.doesNotMatch(readFileSync(DEVICE,'utf8'),/setVoice\('speech/);
+});
+test('폰: 연습에서 읽은 신호는 진짜 과제에서 처음부터 다시 읽는다',()=>{
+ const w=device('053',{real:true});w.input('신호 읽어 주기',true);w.click('놀이 방법 익히기');
+ w.click('짧게 연습하기');w.advance(20_000);const practice=w.sounds().filter(x=>x.startsWith('말 '));assert.ok(practice.length>=1);
+ w.click('연습 마치고 현재 과제로');const n=w.log.length;w.click('폰 내려놓고 활동 시작');w.advance(120_000);const real=w.sounds().slice(n);
+ for(const line of practice)assert.ok(real.includes(line),`${line}: ${real.join()}`);
+ assert.deepEqual(real.slice(0,5),['똑','똑','똑','시작',practice[0]]);
+});
+
+// === 어색했던 말 ===
+test('폰: 효과음을 껐으면 끝도 말로 알리고, 켜져 있으면 호루라기만 낸다',()=>{
+ const run=(fx:boolean)=>{const w=device('047',{fx});w.input('신호 읽어 주기',true);w.click('놀이 방법 익히기');w.click('폰 내려놓고 활동 시작');w.advance(120_000);return w.sounds();};
+ const mute=run(false),loud=run(true);
+ assert.equal(mute.filter(x=>x===`말 ${VOICE_LINES.stop}`).length,1,mute.join());assert.ok(!loud.includes(`말 ${VOICE_LINES.stop}`));assert.ok(loud.includes('끝'));
+});
+
+test('듣고 바로 알아들을 수 있게 고친 말',()=>{
+ const cue=(n:string,text:string)=>phoneCueSpeech(byId(n),text),brief=(n:string,round:number,seated=false)=>briefs(byId(n),seated)[3+round];
+ // 지금 할 말로: '…하면'은 규칙에서만.
+ for(const c of ['손 낮추기: 천천히','손 모으기: 멈춤','손 펴기: 다시'])assert.doesNotMatch(cue('069',c),/면/);
+ assert.match(cue('069','손 모으기: 멈춤'),/멈춰요!$/);assert.equal(brief('069',0),'첫 번째! 신호를 보고 천천히 걸어요.');
+ // '숫자만큼 걸어요'처럼 걸음 수로 들리지 않게.
+ assert.match(phoneRuleSpeech(byId('101')),/숫자만큼 친구와 모여요\. 뛰지 말고 걸어요\.$/);
+ assert.match(phoneRuleSpeech(byId('102')),/두 시라고 하면 두 걸음 가요\. 밥 먹을 시간이면 얼음!$/);
+ assert.match(phoneRuleSpeech(byId('001')),/^출동할 때만 움직이기!/);
+ // 쉬는 친구에게 계속 움직이라고 하지 않는다.
+ assert.match(brief('089',0),/친구가 쉬면, 나머지는 작게 하며 기다려요\.$/);
+ // '발견'은 발로 하는 말이 아니다: 앉아서도 장면 이름을 읽는다.
+ assert.match(brief('029',1,true),/작은 문을 발견하는 장면/);assert.match(brief('016',2,true),/편한 크기로/);
+ for(const round of [1,2])assert.match(brief('006',round,true),/비밀이에요\. 기억해서 해 봐요\.$/);
+ assert.match(brief('081',0),/^첫 번째! 발은 제자리에 두고, 친구와 닿지 않아요\./);
+ assert.match(phoneSeatedSpeech(byId('045')),/친구와 닿지 않게/);assert.match(phoneSeatedSpeech(byId('103')),/^앉아서 해요\. 술래가/);
+ assert.equal(cue('016','오른발 끝으로 앞 → 옆'),'오른발 끝으로 앞에서 옆으로 이어 그려요.');
+ assert.doesNotMatch(briefs(byId('015'),false).join(' '),/[른왼]발 살짝/);assert.doesNotMatch(briefs(byId('053'),false).join(' '),/(로|서) 세요/);
+});
+test('네 번째 박자 채우기: 첫 과제는 화면·안내·신호가 모두 "멈춰요"라고 한다',()=>{
+ const p=byId('033');
+ for(const level of LEVELS)for(const round of ROUNDS){
+  const v=classRoundView(p,round,level,false),device=deviceMemorySignals(p,round,level).cues.at(-1)!,said=phoneBriefSpeech(p,round,{order:v.reveal});
+  assert.equal(device,v.cues.at(-1));natural('033',said);
+  if(round===0){assert.equal(device,'네 번째: 멈춤');assert.match(said,/네 번째는 멈춰요\.$/);assert.equal(phoneCueSpeech(p,device),'네 번째는 멈춰요.');}
+  else{assert.match(said,/내가 고른 몸짓이에요\.$/);assert.doesNotMatch(v.rules.at(-1)!,/멈춤/);}
+ }
 });

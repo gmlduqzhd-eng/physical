@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import type {TvVoice} from '../../application/useTvVoice';
 import {setFxPrefs,useFxPrefs} from '../../application/fxPrefs';
 import {sfxCoin,unlockAudio} from '../../application/soundEffects';
+import {useTeacherVoice} from '../../application/teacherVoice';
+import {VOICE_LINE_GROUPS,VOICE_LINES} from '../../application/voiceLines';
 import './TvVoiceToggle.css';
 
 /** 글꼴에 따라 ⚙가 ☼처럼 보이는 일이 있어, 톱니바퀴를 그림으로 그린다. */
@@ -14,6 +16,7 @@ function GearIcon(){
 /**
  * TV 화면의 🔊/🔇 음성 안내 단추. 누르면 켜기·끄기가 바뀌고, 옆의 설정(톱니바퀴)으로 속도·크기·목소리 확인을 고른다.
  * 이 기기가 음성 안내를 못 하면 그렇게 알려 주고, 게임은 소리 없이 그대로 진행한다.
+ * 그런 기기에서도 선생님이 녹음한 말은 나오므로, 녹음을 쓰는 중이면 켜기·끄기와 크기를 그대로 쓸 수 있다.
  * 설정 판은 Esc·바깥 누르기로 닫히고, 닫히면 초점이 톱니바퀴 단추로 돌아간다(게임 단축키는 판이 열려 있어도 그대로 동작).
  */
 export function TvVoiceToggle({voice,className}:{voice:TvVoice;className?:string}){
@@ -22,8 +25,11 @@ export function TvVoiceToggle({voice,className}:{voice:TvVoice;className?:string
  const {prefs,status}=voice,fx=useFxPrefs();
  // 목소리 목록이 비어 있는 기기(no-voices)는 켜고 끄기는 막되 '목소리 확인'은 남긴다: 소리가 나면 그때부터 쓸 수 있다.
  const noVoices=status==='no-voices';
- const unsupported=status==='unsupported'||status==='no-korean'||noVoices;
- const on=prefs.on&&!unsupported;
+ const noMachine=status==='unsupported'||status==='no-korean'||noVoices,{ids}=useTeacherVoice();
+ /** 기계 목소리는 없고 선생님 녹음만 나온다. */
+ const onlyTeacher=noMachine&&voice.recordings,unsupported=noMachine&&!onlyTeacher;
+ const on=prefs.on&&!unsupported,name=onlyTeacher?'선생님 목소리':'음성 안내';
+ const hearTeacher=()=>{const id=VOICE_LINE_GROUPS.flatMap(g=>g.ids).find(line=>ids.has(line));if(!id)return;unlockAudio();voice.say(VOICE_LINES[id],{priority:true,force:true});};
  useEffect(()=>{
   if(!open)return;
   const close=(refocus:boolean)=>{setOpen(false);if(refocus)moreRef.current?.focus();};
@@ -33,24 +39,30 @@ export function TvVoiceToggle({voice,className}:{voice:TvVoice;className?:string
   window.addEventListener('keydown',onKey,true);window.addEventListener('pointerdown',onDown,true);
   return ()=>{window.removeEventListener('keydown',onKey,true);window.removeEventListener('pointerdown',onDown,true);};
  },[open]);
+ const volume=<fieldset><legend>크기</legend>
+  {(['normal','soft'] as const).map(v=><label key={v}><input type="radio" name="tv-voice-volume" checked={prefs.volume===v} onChange={()=>voice.setPrefs({...prefs,volume:v})}/>{v==='normal'?'보통':'작게'}</label>)}
+ </fieldset>;
  return <div ref={rootRef} className={`tv-voice${className?` ${className}`:''}`} data-open={open||undefined}>
   <button type="button" className="tv-voice-toggle" aria-pressed={on} disabled={unsupported}
-   title={unsupported?'이 기기는 음성 안내가 안 돼요':on?'음성 안내 끄기':'음성 안내 켜기'}
+   title={unsupported?'이 기기는 음성 안내가 안 돼요':`${name} ${on?'끄기':'켜기'}`}
    onClick={()=>voice.setPrefs({...prefs,on:!prefs.on})}>
-   <span aria-hidden="true">{on?'🔊':'🔇'}</span> <span className="tv-voice-label">음성 안내 {unsupported?'안 돼요':on?'켜짐':'꺼짐'}</span>
+   <span aria-hidden="true">{on?'🔊':'🔇'}</span> <span className="tv-voice-label">{name} {unsupported?'안 돼요':on?'켜짐':'꺼짐'}</span>
   </button>
   <button ref={moreRef} type="button" className="tv-voice-more" aria-expanded={open} aria-label="음성 안내 설정" onClick={()=>setOpen(o=>!o)}><GearIcon/><span className="tv-voice-more-text" aria-hidden="true">설정</span></button>
   {open&&<div className="tv-voice-panel" role="group" aria-label="음성 안내 설정">
+   {onlyTeacher&&<>
+    <p className="tv-voice-note" role="note" data-only-teacher>이 기기에서는 선생님이 녹음한 말만 나와요. 다른 신호는 화면으로 알려 줘요.</p>
+    {volume}
+    <button type="button" className="tv-voice-test" disabled={!on} onClick={hearTeacher}>🔈 녹음한 말 듣기</button>
+   </>}
    {noVoices?<>
-    <p className="tv-voice-note" role="note">이 기기에서 목소리를 찾지 못했어요. 아래 단추를 눌러 소리가 나면 음성 안내를 쓸 수 있어요.</p>
+    <p className="tv-voice-note" role="note">{onlyTeacher?'아래 단추를 눌러 소리가 나면 다른 신호도 읽어 줄 수 있어요.':'이 기기에서 목소리를 찾지 못했어요. 아래 단추를 눌러 소리가 나면 음성 안내를 쓸 수 있어요.'}</p>
     <button type="button" className="tv-voice-test" onClick={()=>voice.test()}>🔈 목소리 확인</button>
-   </>:unsupported?<p className="tv-voice-note" role="note">이 기기는 음성 안내가 안 돼요. 화면 신호만으로 그대로 진행돼요.</p>:<>
+   </>:onlyTeacher?null:unsupported?<p className="tv-voice-note" role="note">이 기기는 음성 안내가 안 돼요. 화면 신호만으로 그대로 진행돼요.</p>:<>
     <fieldset><legend>빠르기</legend>
      {(['normal','slow'] as const).map(r=><label key={r}><input type="radio" name="tv-voice-rate" checked={prefs.rate===r} onChange={()=>voice.setPrefs({...prefs,rate:r})}/>{r==='normal'?'보통':'느리게'}</label>)}
     </fieldset>
-    <fieldset><legend>크기</legend>
-     {(['normal','soft'] as const).map(v=><label key={v}><input type="radio" name="tv-voice-volume" checked={prefs.volume===v} onChange={()=>voice.setPrefs({...prefs,volume:v})}/>{v==='normal'?'보통':'작게'}</label>)}
-    </fieldset>
+    {volume}
     <fieldset><legend>같은 신호</legend>
      {(['less','all'] as const).map(v=><label key={v}><input type="radio" name="tv-voice-talk" checked={prefs.talk===v} onChange={()=>voice.setPrefs({...prefs,talk:v})}/>{v==='less'?'처음만 읽기':'모두 읽기'}</label>)}
     </fieldset>

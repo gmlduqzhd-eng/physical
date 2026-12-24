@@ -27,7 +27,7 @@ export const weakCueSeconds=(boss:Pick<Boss,'weak'>,timing:Pick<FunTiming,'cueSe
 /**
  * 기대 피해를 신호 하나하나 따라가며 센다(신호 길이가 보스마다 다르므로: 드래곤의 '10초 달리기'는 12초).
  * 팀마다 공격 신호 하나에 EXPECTED_HIT_RATE만큼 공격하고, 콤보가 차면 필살기를 쓴다고 본다(본게임).
- * 세 번째 신호마다 쉬는 신호. 남은 시간이 4초보다 짧은 신호는 세지 않는다.
+ * 세 번째 신호마다 쉬는 신호. 남은 시간이 4초보다 짧은 신호는 세지 않는다(엔진도 단계 끝에는 새 신호를 내지 않는다).
  * play = 본게임 피해(필살기 포함), total = 마지막 승부(2배)까지 더한 피해.
  */
 export function expectedDamage(teams:number,timing:FunTiming,bosses:readonly Pick<Boss,'hp'|'weak'>[]=BOSSES):{play:number;total:number}{
@@ -59,13 +59,13 @@ const splitHp=(target:number):Boss[]=>{
 };
 /**
  * 팀 수·시간에 맞춘 보스 HP. 본게임 기대 피해의 1.3배(마지막 승부가 거의 늘 나오게),
- * 마지막 승부까지 더한 기대 피해의 1.02배를 넘지 않게 잡고, 보스 셋에 10:14:18로 나눈다.
+ * 마지막 승부까지 더한 기대 피해의 0.97배를 넘지 않게 잡고, 보스 셋에 10:14:18로 나눈다.
  * 기대 피해에는 깜짝 '황금 신호(2배)'를 넣지 않았으므로, 실제 판(엔진·황금 신호 포함)으로 무작위 시뮬레이션하면
- * 팀마다 신호당 70% 성공일 때 1~4팀 모두 이기는 판 83~94%, 마지막 승부까지 가는 판 98~100%다(scripts/sig-round4·round5 테스트).
+ * 팀마다 신호당 70% 성공일 때 1~4팀 모두 이기는 판 83~94%, 마지막 승부까지 가는 판 99~100%다(scripts/sig-round4·round5 테스트).
  * 드래곤 신호가 길어 피해 속도가 보스마다 다르므로, HP를 정하고 다시 세기를 몇 번 되풀이해 맞춘다.
  */
 export function bossesFor(teams:number,timing:FunTiming):Boss[]{
- const pick=(bosses:readonly Boss[])=>{const {play,total}=expectedDamage(teams,timing,bosses);return Math.max(BOSSES.length*2,Math.min(Math.floor(total*1.02),Math.ceil(play*1.3)));};
+ const pick=(bosses:readonly Boss[])=>{const {play,total}=expectedDamage(teams,timing,bosses);return Math.max(BOSSES.length*2,Math.min(Math.floor(total*0.97),Math.ceil(play*1.3)));};
  let target=pick(BOSSES);
  for(let k=0;k<8;k++){const next=pick(splitHp(target));if(next===target)break;target=next;}
  return splitHp(target);
@@ -101,10 +101,10 @@ export function bossRaidCue(ctx:SignatureCueContext):SignatureCue{
   const weak=ctx.seated?BOSSES[0].weakSeated:BOSSES[0].weak;
   return ctx.index%2===0
    ?{text:`지금 ${weak}!`,sub:'🎯 허수아비로 연습해요. 해낸 팀은 공격 버튼을 눌러요(연습 점수는 본게임에서 0부터)',icon:'🎯',move:weak,pose:BOSSES[0].pose,say:ctx.seated?BOSSES[0].saySeated:BOSSES[0].say}
-   :{text:'숨 고르기',sub:'연습 판이에요. 다음 신호를 기다려요',icon:'🌬️',tone:'rest',pose:'stand',scorable:false,say:'숨을 고르고 다음 신호를 기다려요.'};
+   :{text:'숨 고르기',sub:'연습 판이에요. 다음 신호를 기다려요',icon:'🌬️',tone:'rest',pose:'stand',scorable:false,say:'숨을 고르고 다음 신호를 기다려요.',listen:true};
  }
- // 세 번째 신호마다 쉬는 신호: 계속 뛰지 않게.
- if(ctx.index%3===2){const r=pickCue(REST,ctx);return {text:r.text,sub:r.sub,say:r.say,icon:'🛡️',tone:'rest',pose:'armsFront',scorable:false};}
+ // 세 번째 신호마다 쉬는 신호: 계속 뛰지 않게. 쉬는 신호는 늘 읽는다(손뼉만 나면 '또 뛰기'로 듣는다).
+ if(ctx.index%3===2){const r=pickCue(REST,ctx);return {text:r.text,sub:r.sub,say:r.say,icon:'🛡️',tone:'rest',pose:'armsFront',scorable:false,listen:true};}
  const weak=ctx.seated?boss.weakSeated:boss.weak;
  const climax=ctx.phase==='climax';
  // 신호 도중에 보스를 쓰러뜨렸으면 동작은 그대로 두고(마저 하게), 안내 줄과 아이콘은 지금 보스로 바꾼다

@@ -40,7 +40,7 @@ test('남은 시간은 크게, 줄어드는 막대와 함께 보인다', () => {
 
 test('표현 활동은 단계가 바뀌면 동작을 읽어 주고, 그릴 수 있는 동작은 그림을 붙인다', () => {
   const layout = read('src/presentation/components/minigames/common/ExpressionActivityLayout.tsx');
-  assert.match(layout, /useVoiceCoach\(\)/);
+  assert.match(layout, /useVoiceCoach\(/);
   assert.match(layout, /!withVideo&&speak\(sayLine,true\)/, '영상과 함께 할 때는 음악과 겹치지 않게 읽지 않는다');
   assert.match(layout, /changed&&!first\)sfxChange\(\)/, '읽지 않을 때는 단계가 바뀌면 손뼉 한 번');
   assert.match(layout, /!showPoses&&!game\.joinChart&&!smallMovement&&<ActivityMoveFigure text=\{bigCue\}/, '그림 카드가 없을 때만 막대 사람');

@@ -18,7 +18,7 @@ export const BINGO_MOVES:readonly BingoMove[]=[
  {label:'한 발로 5초 서기',seated:'한 발 들고 5초',pose:'oneLeg',say:'한 발로 5초 동안 서 봐요!',seatedSay:'한 발을 들고 5초 버텨요!'},
  {label:'제자리 달리기 10초',seated:'앉아서 팔 빠르게 흔들기 10초',pose:'run',say:'제자리에서 10초 동안 달려요!',seatedSay:'앉아서 팔을 빠르게 흔들어요, 10초!'},
  {label:'손뼉 치며 한 바퀴 돌기',seated:'머리 위로 손뼉 5번',pose:'clap',say:'손뼉 치며 한 바퀴 돌아요!',seatedSay:'머리 위로 손뼉 쳐요, 다섯 번!'},
- {label:'옆으로 두 걸음 갔다 오기',seated:'몸을 옆으로 기울였다 오기 4번',pose:'stepRight',say:'옆으로 두 걸음 갔다 와요!',seatedSay:'몸을 옆으로 기울였다 와요, 네 번!'},
+ {label:'옆으로 두 걸음 갔다 오기',seated:'몸을 옆으로 기울였다 세우기 4번',pose:'stepRight',say:'옆으로 두 걸음 갔다 와요!',seatedSay:'몸을 옆으로 기울였다 세워요, 네 번!'},
  {label:'허공 펀치 10번',seated:'허공 펀치 10번',pose:'punch',say:'허공에 펀치, 열 번!'},
  {label:'얼음 자세 5초',seated:'얼음 자세 5초',pose:'freeze',say:'얼음처럼 5초 멈춰요!'},
  {label:'팔 크게 원 그리기 5번',seated:'팔 크게 원 그리기 5번',pose:'armsSide',say:'팔로 크게 원을 그려요, 다섯 번!'},
@@ -137,12 +137,12 @@ export function moveBingoCue(ctx:SignatureCueContext):SignatureCue{
   sub:`해내면 그 칸은 우리 팀 것 · 세 칸 이으면 빙고 +${BINGO_BONUS}${ctx.reversed?' · 🔄 거꾸로! 이번에는 상대 팀이 칸을 골라 줘요':''}`,
   icon:climax?'🏁':'🎯',tone:climax?'gold':undefined,move:'칸 차지하기',pose:'point',scorable:false,
   // 차례인 팀 이름은 화면 부품이 안다: 보통은 bingoTurnSay()가 이 말을 대신한다.
-  say:climax?'빙고를 노려 봐요!':'어느 칸을 할까요?',sayKey:'pick',
+  say:climax?'빙고를 노려 봐요!':'어느 칸을 고를까요?',sayKey:'pick',
  };
 }
 
 /** 차례가 바뀔 때 한 번 하는 말. 깜짝 '거꾸로!' 동안에는 상대 팀이 칸을 골라 준다. */
-export const bingoTurnSay=(team:string,climax:boolean,reversed=false)=>reversed?`이번엔 상대 팀이 ${team} 칸을 골라 줘요!`:climax?`${team}, 빙고를 노려 봐요!`:`${team}, 어디 할까요?`;
+export const bingoTurnSay=(team:string,climax:boolean,reversed=false)=>reversed?`이번엔 상대 팀이 ${team} 칸을 골라 줘요!`:climax?`${team}, 빙고를 노려 봐요!`:`${team}, 어느 칸을 고를까요?`;
 
 export const moveBingo=defineSignatureGame({
  id:'sig-move-bingo',ready:true,

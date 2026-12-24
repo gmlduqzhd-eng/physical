@@ -41,7 +41,7 @@ test('음성 안내 켜기·끄기는 하나: 예전 음성 코칭 설정을 한
   assert.equal(loadVoicePrefs(store({ [SPEECH_PREFS_KEY]: JSON.stringify({ on: false, rate: 'normal', volume: 'soft' }) })).volume, 'soft');
   // 두 음성 훅이 같은 설정을 쓴다.
   const coach = read('src/application/useVoiceCoach.ts');
-  assert.match(coach, /useTvVoice\(\)/);assert.match(coach, /setVoiceOn\(/);assert.doesNotMatch(coach, /voice_coach_enabled/);
+  assert.match(coach, /useTvVoice\(\{paused\}\)/);assert.match(coach, /setVoiceOn\(/);assert.doesNotMatch(coach, /voice_coach_enabled/);
   const tv = read('src/application/useTvVoice.ts');
   assert.match(tv, /setVoicePrefs\(next\)/);assert.match(tv, /subscribeVoicePrefs\(/);
   assert.match(read('src/presentation/SoundCheckPage.tsx'), /<VoiceGuideButton\/>/);

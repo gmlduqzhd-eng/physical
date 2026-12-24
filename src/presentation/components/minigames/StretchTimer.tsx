@@ -2,6 +2,7 @@ import {stretchCompletion} from '../../../domain/fourthGameRules';
 import {useActivityPause} from '../../../application/ActivityPauseContext';
 import { useState, useEffect, useRef } from 'react';
 import { sfxPop, sfxSuccess, sfxTap } from '../../../application/soundEffects';
+import {useBgmHold} from '../../../application/useTvVoice';
 import {useStepFocus} from '../../../application/useStepFocus';
 import './common/MovementQuest.css';
 import '../PlayResumeCard.css';
@@ -126,6 +127,7 @@ export const StretchTimer = ({ groupId, enqueueAction }: Props) => {
   const [phase,setPhase]=useState<'ready'|'active'|'confirm'>('ready'),[paused,setPaused]=useState(false),[confirmed,setConfirmed]=useState(false);
   const [records,setRecords]=useState<{performed:boolean;duration:number;seated:boolean}[]>([]);const finishedRef=useRef(false),titleRef=useRef<HTMLHeadingElement>(null);const current=POSES[poseIdx];
   useStepFocus(titleRef,`${phase}|${poseIdx}`);
+  useBgmHold(paused&&phase==='active');
   useEffect(()=>{const hide=()=>{if(document.hidden)setPaused(true);};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
   useEffect(()=>{if(phase!=='active'||paused||classroomPaused)return;const timer=setInterval(()=>{if(!document.hidden)setTimeLeft(t=>Math.max(0,t-1));},1000);return()=>clearInterval(timer);},[phase,paused,classroomPaused]);
   // 스트레칭은 차분하게: 안내 시간이 끝나면 호루라기나 점수 소리 대신 부드러운 소리 하나만 낸다.

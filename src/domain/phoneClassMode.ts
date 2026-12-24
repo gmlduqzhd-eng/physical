@@ -93,7 +93,8 @@ function memoryView(play:PhonePlay,round:number,easy:boolean,hard:boolean,rule:s
   return {reveal:base,sequence:hide(base),cues:[...base.map((c,i)=>hard?`${i+1}번째 동작!`:c),...back.map((c,i)=>hard?`거꾸로 ${base.length-i}번째!`:`거꾸로: ${c}`)],steps,rules:steps.map((_,i)=>i<base.length?'먼저 순서대로 해요':'이제 끝에서부터 거꾸로!')};
  }
  if(play.id==='phone-play-028')return {reveal:base,sequence:hide(base),cues:base.map((c,i)=>hard?`${i+1}번째 동작!`:c),steps:base.map((_,i)=>i),rules:base.map(c=>swapSide(c)===c?'양손은 그대로 해요':`거울처럼 반대 손: ${swapSide(c)}`)};
- if(play.id==='phone-play-033'){const sequence=[...base,'네 번째: 내가 고른 작은 몸짓'];return {reveal:sequence,sequence:hide(sequence),cues:sequence.map((c,i)=>hard&&i<3?`${i+1}번째 동작!`:c),steps:sequence.map((_,i)=>i),rules:sequence.map((_,i)=>i===3?'멈춤이나 작은 손짓을 넣어요':rule)};}
+ // 첫 과제의 네 번째 박자는 멈춤으로 정해져 있다(고를 수 있는 답도 멈춤 하나뿐이다).
+ if(play.id==='phone-play-033'){const rest=round===0,sequence=[...base,rest?'네 번째: 멈춤':'네 번째: 내가 고른 작은 몸짓'];return {reveal:sequence,sequence:hide(sequence),cues:sequence.map((c,i)=>hard&&i<3?`${i+1}번째 동작!`:c),steps:sequence.map((_,i)=>i),rules:sequence.map((_,i)=>i===3?(rest?'네 번째 박자에는 멈춰요':'내가 고른 작은 손짓을 넣어요'):rule)};}
  return {reveal:base,sequence:hide(base),cues:base.map((c,i)=>hard?`${i+1}번째 동작!`:c),steps:base.map((_,i)=>i),rules:base.map(c=>play.meanings?.[c]?`뜻: ${play.meanings[c]}`:rule)};
 }
 /**

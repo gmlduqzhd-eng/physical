@@ -1,3 +1,4 @@
+import {reverseIn} from '../funLoop.js';
 import {defineSignatureGame,pickCue} from './define.js';
 import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
 
@@ -33,10 +34,16 @@ const STEP_ORDER:readonly MirrorStep[]=['lead','keep','close','change','find'];
 export const CLOSE_SECONDS=3,CHANGE_SECONDS=4;
 /** 나머지 신호(따라 하기·계속·찾기)의 길이(초). */
 export const MIRROR_CUE_SECONDS=5;
-/** 한 라운드 길이(초): 5 + 5 + 3 + 4 + 5 = 22초. 본게임·마지막 승부는 이 길이의 배수라 라운드가 중간에 잘리지 않는다. */
+/** 한 라운드 길이(초): 5 + 5 + 3 + 4 + 5 = 22초. 본게임·마지막 승부는 이 길이의 배수에 여유(END_ROOM)를 더해 라운드가 중간에 잘리지 않는다. */
 export const ROUND_SECONDS=MIRROR_CUE_SECONDS*3+CLOSE_SECONDS+CHANGE_SECONDS;
+/**
+ * 단계 끝에 두는 여유(초). 말을 다 듣고 넘기느라 신호가 조금 밀려도 마지막 '찾기'가 잘리지 않고,
+ * 마지막 승부의 '눈 떠요!'가 '10초 남았어요'와 수 세기보다 먼저 나온다(눈 감은 짝은 화면을 볼 수 없다).
+ */
+export const END_ROOM={play:6,climax:8} as const;
+const PLAY_ROUNDS=5,CLIMAX_ROUNDS=2;
 /** 연습 판은 1.6배 느리게 보여 주므로 한 라운드 = 22 × 1.6 = 35.2초 → 36초. */
-export const MIRROR_TIMING={demo:12,tutorial:Math.ceil(ROUND_SECONDS*1.6),play:ROUND_SECONDS*5,climax:ROUND_SECONDS*2,cueSeconds:MIRROR_CUE_SECONDS};
+export const MIRROR_TIMING={demo:12,tutorial:Math.ceil(ROUND_SECONDS*1.6),play:ROUND_SECONDS*PLAY_ROUNDS+END_ROOM.play,climax:ROUND_SECONDS*CLIMAX_ROUNDS+END_ROOM.climax,cueSeconds:MIRROR_CUE_SECONDS};
 export type Leader='1번'|'2번';
 /** 라운드 번호(본게임과 마지막 승부를 이어서 센다: 마지막 승부도 리더가 계속 번갈아 바뀐다). */
 export function mirrorRound(ctx:Pick<SignatureCueContext,'phase'|'index'|'state'>):number{
@@ -72,25 +79,29 @@ export function mirrorPairCue(ctx:SignatureCueContext):SignatureCue{
    {text:'지금 짝과 마주 봐요',sub:'한 사람은 1번, 한 사람은 2번이에요. 팔을 뻗어도 닿지 않게 떨어져요',icon:'👫',tone:'calm',pose:'stand',scorable:false,say:'짝과 마주 봐요. 1번과 2번을 정해요.'},
    {text:'지금 1번이 천천히 팔 올리기!',sub:'2번은 거울처럼 똑같이 따라 해요. 1번이 오른팔이면 2번은 왼팔!',icon:'🪞',pose:'armsUp',move:'팔 올리기',say:'1번이 천천히 팔을 올려요. 2번은 거울처럼 따라 해요.'},
    {text:'지금 2번 눈 감기!',sub:'2번은 눈을 감거나 뒤돌아요(3초). 1번은 그대로 멈춰요',icon:'🙈',tone:'calm',pose:'stand',scorable:false,seconds:CLOSE_SECONDS,say:'2번, 눈 감아요.',listen:true},
-   {text:'지금 1번이 하나 바꾸기!',sub:'2번이 눈 감은 동안 1번이 손 모양 하나만 몰래 바꿔요',icon:'🔀',tone:'gold',pose:'wave',move:'하나 바꾸기',seconds:CHANGE_SECONDS,say:'1번, 몰래 하나만 바꿔요.',listen:true},
-   {text:'2번 눈 뜨고 찾기! 찾으면 손 번쩍!',sub:'선생님이 찾은 짝 수만큼 점수를 눌러요(연습이라 본게임에서 0부터)',icon:'🙋',tone:'go',pose:'armsUp',move:'바뀐 곳 찾기',say:'2번, 눈 떠요! 찾았으면 손 번쩍!',listen:true},
+   {text:'지금 1번이 하나 바꾸기!',sub:'2번이 눈 감은 동안 1번이 손 모양 하나만 몰래 바꿔요',icon:'🔀',tone:'gold',pose:'wave',move:'하나 바꾸기',seconds:CHANGE_SECONDS,say:'1번, 몰래 하나만 바꿔요.',listen:true,mustHear:true},
+   {text:'2번 눈 뜨고 찾기! 찾으면 손 번쩍!',sub:'선생님이 찾은 짝 수만큼 점수를 눌러요(연습이라 본게임에서 0부터)',icon:'🙋',tone:'go',pose:'armsUp',move:'바뀐 곳 찾기',say:'2번, 눈 떠요! 찾았으면 손 번쩍!',listen:true,mustHear:true},
   ];
-  return steps[Math.max(0,ctx.index)%steps.length];
+  // 연습 판은 1번·2번 역할을 정해 두고 배운다: '거꾸로!'로 뒤집지 않는다.
+  return {...steps[Math.max(0,ctx.index)%steps.length],blockEvents:['reverse']};
  }
  const round=mirrorRound(ctx),leader0=leaderFor(round);
- // 깜짝 '거꾸로!': 따라 하던 사람이 리더가 된다.
- const leader=ctx.reversed?followerOf(leader0):leader0,follower=followerOf(leader);
+ // 깜짝 '거꾸로!': 따라 하던 사람이 리더가 된다. 라운드 첫 신호에서만 걸리고 그 라운드 끝까지 간다(눈을 감은 뒤에 역할이 뒤바뀌지 않게).
+ const flipped=reverseIn(ctx.state,ctx,i=>Math.floor(i/STEPS_PER_ROUND))!==null;
+ const leader=flipped?followerOf(leader0):leader0,follower=followerOf(leader);
+ const step=mirrorStep(ctx.index),block=step==='lead'?{}:{blockEvents:['reverse'] as const};
+ const lastFind=ctx.phase==='climax'&&ctx.index===CLIMAX_ROUNDS*STEPS_PER_ROUND-1?END_ROOM.climax:ctx.phase==='play'&&ctx.index===PLAY_ROUNDS*STEPS_PER_ROUND-1?END_ROOM.play:0;
  const plan=roundPlan(ctx),climax=ctx.phase==='climax';
- const swapNote=ctx.reversed?' · 🔄 거꾸로! 이번엔 리더가 바뀌었어요':'';
+ const swapNote=flipped?' · 🔄 거꾸로! 이번엔 리더가 바뀌었어요':'';
  // 눈 감은 짝은 화면을 볼 수 없다: 눈 감기·바꾸기·눈 뜨기는 늘 읽는다.
- switch(mirrorStep(ctx.index)){
+ switch(step){
   case 'lead':return {text:`${leader} 리더: ${plan.moveName}!`,sub:`${follower}은 거울처럼 똑같이 따라 해요${climax?' · 마지막 승부: 두 군데 바꾸기!':''}${swapNote}`,icon:'🪞',pose:plan.pose,move:plan.moveName,say:`${leader}이 리더! ${plan.say}`};
-  case 'keep':return {text:'거울처럼 똑같이~',sub:`${leader}은 천천히! ${follower}이 따라올 수 있게 움직여요${swapNote}`,icon:'🪞',tone:'calm',pose:plan.pose,move:plan.moveName,say:'거울처럼 천천히 따라 해요.'};
-  case 'close':return {text:`${follower} 눈 감기!`,sub:`${follower}은 눈을 감거나 뒤돌아요(3초). ${leader}은 그대로 멈춰요`,icon:'🙈',tone:'calm',pose:'stand',scorable:false,seconds:CLOSE_SECONDS,say:`${follower}, 눈 감아요.`,listen:true};
+  case 'keep':return {text:'거울처럼 똑같이~',sub:`${leader}은 천천히! ${follower}이 따라올 수 있게 움직여요${swapNote}`,icon:'🪞',tone:'calm',pose:plan.pose,move:plan.moveName,say:'거울처럼 천천히 따라 해요.',...block};
+  case 'close':return {text:`${follower} 눈 감기!`,sub:`${follower}은 눈을 감거나 뒤돌아요(3초). ${leader}은 그대로 멈춰요`,icon:'🙈',tone:'calm',pose:'stand',scorable:false,seconds:CLOSE_SECONDS,say:`${follower}, 눈 감아요.`,listen:true,...block};
   case 'change':return climax
-   ?{text:'두 군데 몰래 바꾸기!',sub:`${follower}이 눈 감은 동안 ${leader}이 두 곳을 바꿔요 (예: ${plan.parts.join(' · ')})`,icon:'🔀',tone:'gold',pose:plan.pose,move:`${plan.moveName} · 두 군데 바꾸기`,seconds:CHANGE_SECONDS,say:`${leader}, 몰래 두 군데를 바꿔요.`,listen:true}
-   :{text:'하나 몰래 바꾸기!',sub:`${follower}이 눈 감은 동안 ${leader}이 몸 한 곳만 바꿔요 (예: ${plan.parts[0]})`,icon:'🔀',tone:'gold',pose:plan.pose,move:`${plan.moveName} · 하나 바꾸기`,seconds:CHANGE_SECONDS,say:`${leader}, 몰래 하나만 바꿔요.`,listen:true};
-  default:return {text:`${follower} 눈 뜨고 찾기!`,sub:`${climax?'두 곳을 다 찾으면':'바뀐 곳을 찾으면'} 짝과 함께 손 번쩍! 선생님이 찾은 짝 수만큼 팀 점수를 더해요`,icon:'🙋',tone:'go',pose:'armsUp',move:`${plan.moveName} · 바뀐 곳 찾기`,say:climax?`${follower}, 눈 떠요! 두 군데를 찾아봐요.`:`${follower}, 눈 떠요! 뭐가 바뀌었을까요?`,listen:true};
+   ?{text:'두 군데 몰래 바꾸기!',sub:`${follower}이 눈 감은 동안 ${leader}이 두 곳을 바꿔요 (예: ${plan.parts.join(' · ')})`,icon:'🔀',tone:'gold',pose:plan.pose,move:`${plan.moveName} · 두 군데 바꾸기`,seconds:CHANGE_SECONDS,say:`${leader}, 몰래 두 군데를 바꿔요.`,listen:true,mustHear:true,...block}
+   :{text:'하나 몰래 바꾸기!',sub:`${follower}이 눈 감은 동안 ${leader}이 몸 한 곳만 바꿔요 (예: ${plan.parts[0]})`,icon:'🔀',tone:'gold',pose:plan.pose,move:`${plan.moveName} · 하나 바꾸기`,seconds:CHANGE_SECONDS,say:`${leader}, 몰래 하나만 바꿔요.`,listen:true,mustHear:true,...block};
+  default:return {text:`${follower} 눈 뜨고 찾기!`,sub:`${climax?'두 곳을 다 찾으면':'바뀐 곳을 찾으면'} 짝과 함께 손 번쩍! 선생님이 찾은 짝 수만큼 팀 점수를 더해요`,icon:'🙋',tone:'go',pose:'armsUp',move:`${plan.moveName} · 바뀐 곳 찾기`,say:climax?`${follower}, 눈 떠요! 두 군데를 찾아봐요.`:`${follower}, 눈 떠요! 뭐가 바뀌었을까요?`,listen:true,mustHear:true,...(lastFind?{seconds:MIRROR_CUE_SECONDS+lastFind}:{}),...block};
  }
 }
 
@@ -113,7 +124,7 @@ export const mirrorPair=defineSignatureGame({
   {pose:'point',caption:'2번이 눈 뜨고 바뀐 곳을 찾아요'},
   {pose:'armsUp',caption:'찾았으면 둘이 함께 손 번쩍! 다음 라운드는 2번이 리더'},
  ],
- // 본게임 5라운드(110초)·마지막 승부 2라운드(44초): 라운드마다 '찾기' 신호가 끝까지 나온다.
+ // 본게임 5라운드(110초)·마지막 승부 2라운드(44초)에 여유(END_ROOM)를 더한다: 라운드마다 '찾기' 신호가 끝까지 나온다.
  timing:MIRROR_TIMING,
  teamsDefault:2,teamsMin:1,
  mergedFrom:['exp-phone-49','shadow_puppeteer','phone-play-028'],

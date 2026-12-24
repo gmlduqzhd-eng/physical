@@ -44,7 +44,7 @@ test('mirror pair under timer jitter (253ms, 260ms, random 240–280ms): every �
     s=reduce(s,{type:'tick',ms},hooks);
    }
    const finds=Object.entries(findMs);
-   assert.equal(finds.filter(([k])=>k.startsWith('play:')).length,mirrorPair.timing.play/ROUND_SECONDS,`${name}/${seed}: one 찾기 per play round`);
+   assert.equal(finds.filter(([k])=>k.startsWith('play:')).length,Math.floor(mirrorPair.timing.play/ROUND_SECONDS),`${name}/${seed}: one 찾기 per play round`);
    assert.equal(finds.filter(([k])=>k.startsWith('climax:')).length,2,`${name}/${seed}: two 찾기 in the climax`);
    for(const [k,ms] of finds)assert.ok(ms>=5000-300,`${name}/${seed}: ${k} lasted only ${ms}ms`);
    // 1번 → 2번 → 1번 … (마지막 승부도 본게임 마지막 라운드의 다음 리더부터)

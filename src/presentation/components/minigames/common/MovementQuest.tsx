@@ -8,8 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { makeQuestRound, questAccurate, questCue, questDuration, questResult, QUEST_META, safeRoute } from '../../../../domain/movementQuests';
 import type { QuestId, QuestRecord, QuestSettings } from '../../../../domain/movementQuests';
 import type { GameResultDetails } from '../../../../domain/gameResultDetails';
-import { sfxBeat, sfxChange, sfxCountdown, sfxGo, sfxStop, unlockAudio } from '../../../../application/soundEffects';
-import { useTvVoice } from '../../../../application/useTvVoice';
+import { sfxBeat, sfxChange, sfxCountdown, sfxGo, sfxPop, sfxStop, unlockAudio } from '../../../../application/soundEffects';
+import { useBgmHold, useTvVoice } from '../../../../application/useTvVoice';
 import { setVoiceOn } from '../../../../application/voicePrefs';
 import { VOICE_LINES } from '../../../../application/voiceLines';
 import { PREVIEW_LINE } from '../../../../domain/expeditionSpeech';
@@ -58,7 +58,11 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const [sound, setSound] = useState(true);
   const [voice, setVoice] = useState(false);
   // 읽어 주기는 이 화면에서 켤 때만(처음에는 꺼짐). 목소리·빠르기·크기는 다른 놀이와 같은 안내기를 쓴다.
-  const { prefs: voicePrefs, say, stop: stopVoice } = useTvVoice();
+  // 하는 중에 멈추면 말과 놀이 음악이 함께 멈춘다. 다른 탭에 다녀와 paused만 남은 화면(고르기·기록)까지 막지는 않는다.
+  const running = phase === 'preview' || phase === 'countdown' || phase === 'active';
+  const { prefs: voicePrefs, say, stop: stopVoice } = useTvVoice({ paused: paused && running });
+  // 준비 셋을 세는 동안은 놀이 음악도 쉰다(시작 호루라기가 또렷하게).
+  useBgmHold(phase === 'countdown');
   const reads = voice && voicePrefs.on && gameId !== 'dribble-rhythm';
   const [rehearsal, setRehearsal] = useState(true);
   const [retries, setRetries] = useState(0);
@@ -69,9 +73,11 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const basePlan = variantId?makeMergedMovementRound(variantId,round,settings,choice):makeQuestRound(gameId, round, settings, choice);
   const plan={...basePlan,cueMs:Math.ceil(basePlan.cueMs*pace)};
   const duration = phase === 'countdown' ? 3000 : phase === 'preview' ? settings.gentle ? 7000 : 5000 : rehearsal ? plan.cueMs * Math.min(4, plan.cues.length) : questDuration(plan);
-  const cue = questCue(plan, activeMs);
+  // 시간이 다 된 순간은 마지막 신호로 본다: 하지 않을 다음 신호가 끝 호루라기와 겹쳐 나지 않게.
+  const cueMs = Math.min(activeMs, duration - 1);
+  const cue = questCue(plan, cueMs);
   const cueParts = splitQuestCue(cue), cueMain = cueParts.main;
-  const cueIndex = Math.floor(activeMs / plan.cueMs);
+  const cueIndex = Math.floor(cueMs / plan.cueMs);
   const selected = plan.choices.find(c => c.id === choice);
   const validChoice = !!selected && (!plan.decision || choice===plan.decision.answer) && (!selected.path || safeRoute(selected.path, plan.blocked!));
   const introRules = gameId === 'pass-gate-rescue' && settings.practice ? [
@@ -125,31 +131,35 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
     if (!sound || paused || classroomPaused || knocked.current === count) return;
     knocked.current = count; sfxCountdown();
   }, [count, sound, paused, classroomPaused]);
+  // 쉬는 미션(숨·맥박·자세)은 호루라기와 손뼉 대신 부드러운 소리 하나만 쓰고, 말로 알릴 때는 소리를 내지 않는다.
   // 한 순간에 소리 하나: 시작 호루라기 → 신호가 바뀌면 말 한 줄(읽지 않으면 손뼉) → 끝 호루라기. 멈췄다가 이어 하면 지금 할 동작만 다시 읽는다.
   const moment = useRef(''), line = useRef(''), held = useRef(false);
-  const cueSay = questSay(variantId ? '' : gameId, cueMain, { seated: settings.seated, first: cueIndex === 0 }), calm = CALM_QUESTS.has(gameId) && !variantId;
+  const cueSay = questSay(variantId ? '' : gameId, cueMain, { seated: settings.seated, first: cueIndex === 0 }), calm = CALM_QUESTS.has(gameId);
   const hidesTime = !!plan.timing && !rehearsal;
   useEffect(() => {
     if (paused || classroomPaused) { held.current = true; stopVoice(); return; }
     const back = held.current; held.current = false;
-    const running = moment.current.startsWith('cue');
+    const began = moment.current.startsWith('cue');
     if (phase === 'preview') { if (moment.current !== 'preview' && reads) say(PREVIEW_LINE, { tone: 'calm' }); moment.current = 'preview'; return; }
     if (phase === 'record') {
-      if (running) { if (sound) sfxStop(); if (reads && !rehearsal) say(VOICE_LINES.done, { priority: true }); }
+      if (began) {
+        if (sound && !calm) sfxStop();
+        if (!(reads && !rehearsal && say(VOICE_LINES.done, { priority: true, ...(calm ? { tone: 'calm' as const } : {}) })) && calm && sound) sfxPop();
+      }
       moment.current = ''; return;
     }
     if (phase !== 'active') { moment.current = ''; return; }
-    const key = `cue${cueIndex}`, fresh = moment.current !== key, first = fresh && !running;
+    const key = `cue${cueIndex}`, fresh = moment.current !== key, first = fresh && !began;
     moment.current = key;
     if (!fresh && !back) return;
-    if (first && sound) sfxGo();
+    if (first && sound && !calm) sfxGo();
     // 박자 미션은 박자 소리가 곧 신호다. 첫 박자는 시작 호루라기가 대신한다.
     if (gameId === 'dribble-rhythm') { if (!first && fresh && sound) sfxBeat(cueIndex % 8 === 0); return; }
     // 시간을 느껴 보는 미션은 일정한 소리가 시간을 알려 주므로 시작한 뒤에는 조용히 둔다.
     if (hidesTime && !first) return;
     const same = !first && !back && cueSay === line.current && voicePrefs.talk !== 'all';
     line.current = cueSay;
-    if (!(reads && !same && say(cueSay, { long: true, ...(calm ? { tone: 'calm' as const } : {}) })) && fresh && !first && sound) sfxChange();
+    if (!(reads && !same && say(cueSay, { long: true, ...(calm ? { tone: 'calm' as const } : {}) })) && fresh && sound) { if (calm) sfxPop(); else if (!first) sfxChange(); }
   }, [phase, paused, classroomPaused, sound, reads, rehearsal, gameId, cueSay, cueIndex, calm, hidesTime, say, stopVoice, voicePrefs.talk]);
   const toggleVoice = (on: boolean) => { unlockAudio(); setVoice(on); if (!on) stopVoice(); else if (!voicePrefs.on) setVoiceOn(true); };
 
@@ -182,7 +192,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   };
   const retry = () => { setRetries(retries + 1); setActiveMs(0); setPhase('plan'); };
 
-  const focus=phase==='preview'||phase==='countdown'||phase==='active';
+  const focus=running;
   const title=useRef<HTMLHeadingElement>(null);
   useStepFocus(title,`${focus?'run':phase}|${round}|${!!resume}`);
   // 앱이 신호를 소리로 읽는 동안에는 낭독기가 같은 말을 겹쳐 읽지 않게 한다.

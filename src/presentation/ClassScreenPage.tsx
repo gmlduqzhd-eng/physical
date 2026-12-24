@@ -35,7 +35,8 @@ function ScreenTimer(){
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
  },[running]);
  const done=!running&&left<=0,fresh=!running&&left===total;
- const choose=(minutes:number)=>{setRunning(false);setTotal(minutes*60);setLeft(minutes*60);};
+ // 긴 호루라기는 '모두 멈춰요'다. 세던 시간을 멈추면(멈춤·처음으로·다른 시간) 어디서나 이 소리가 난다.
+ const choose=(minutes:number)=>{if(running)sfxStop();setRunning(false);setTotal(minutes*60);setLeft(minutes*60);};
  const start=()=>{unlockAudio();sfxGo();const from=left>0?left:total;if(left<=0)setLeft(total);endAt.current=Date.now()+from*1000;lastBeep.current=-1;setRunning(true);};
  const pause=()=>{sfxStop();setLeft(Math.max(0,(endAt.current-Date.now())/1000));setRunning(false);};
  return <section className="class-screen-box class-screen-timer" aria-labelledby="class-screen-timer-title" data-class-screen-timer>

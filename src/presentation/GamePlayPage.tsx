@@ -37,6 +37,7 @@ import { CircleHelp } from 'lucide-react';
 import { useBackgroundMusic } from '../application/BackgroundMusicContext';
 import { useSyncQueue } from '../application/useSyncQueue';
 import { useVoiceCoach } from '../application/useVoiceCoach';
+import { useBgmHold } from '../application/useTvVoice';
 import { useTamagotchi } from '../application/useTamagotchi';
 import { useWakeLock } from '../application/useWakeLock';
 import { useMotionPermission } from '../application/useMotionPermission';
@@ -54,7 +55,7 @@ import {useDisplayPrefs} from '../application/displayPrefs';
 import { EXPRESSION_GAMES } from './components/minigames/expression/expressionGamesData';
 import { CURRICULUM_GAMES_META } from './components/minigames/curriculum/curriculumGamesMeta';
 import { ArrowLeft, Home, RotateCcw, Trophy } from 'lucide-react';
-import { holdBgm, msUntilSignalEnds, sfxPop, sfxSuccess, startBgm, stopBgm } from '../application/soundEffects';
+import { holdBgm, msUntilSignalEnds, sfxPop, sfxSuccess, startBgm, stopBgm, unlockAudio } from '../application/soundEffects';
 import { VOICE_LINES } from '../application/voiceLines';
 import { hasOwnSound } from './inGameMusic';
 import { usePlayerProfile } from '../application/usePlayerProfile';
@@ -182,6 +183,9 @@ LOW_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:lowPla
 SAFETY_LESSON_IDS.forEach(id=>{GAME_TITLES[id]={...GAME_TITLES[id],name:SAFETY_LESSONS[id].name,emoji:SAFETY_LESSONS[id].emoji,target:'안전 상황 판단과 교실 역할 표현',code:'연계 확인 필요'};});
 READY_SIGNATURE_GAMES.forEach(g=>{GAME_TITLES[g.id]={name:g.name,emoji:g.emoji,domain:g.domain,code:g.achievement.code,target:g.oneLine};});
 
+/** 활동 화면을 받아 오는 동안에는 놀이 음악을 틀지 않는다(잠깐 울렸다가 3-2-1에서 끊기지 않게). */
+const QuietLoading = () => { useBgmHold(true); return <ActivityLoading/>; };
+
 export const GamePlayPage = () => {
   const { gameType } = useParams<{ gameType: string }>();
   const [searchParams] = useSearchParams();
@@ -299,7 +303,10 @@ const GamePlaySession = () => {
   const handleStartGame = () => {
     setHasStarted(true);
     const hasOwnIntro = isFlagship(gameType||'') || EXPEDITION_BY_ID.get(gameType || '')?.kind === 'B' || ['pulse-detective', 'posture-guardian', 'rolling-curling', 'pass-gate-rescue', 'dribble-rhythm', 'open-space-tactician', 'emotion-thermometer', 'partner-robot-lab', 'space-occupier', 'relay-mission-runner', 'body-rhythm-orchestrator'].includes(gameType || '');
-    setIsCountingDown(!hasOwnIntro && !isPhonePlay(gameType||'') && !isLowPlay(gameType||'') && !isQuestId(gameType || '') && !isSafetyLessonId(gameType||'')&&!variantsFor(gameType||'').length);
+    // 표현 활동은 화면 안에서 규칙과 첫 동작을 보여 주며 3-2-1을 센다. 여기서 또 세면 시작 호루라기가 두 번 난다.
+    const countsInside = EXPRESSION_GAMES.some(game => game.id === gameType);
+    if (countsInside) unlockAudio();
+    setIsCountingDown(!countsInside && !hasOwnIntro && !isPhonePlay(gameType||'') && !isLowPlay(gameType||'') && !isQuestId(gameType || '') && !isSafetyLessonId(gameType||'')&&!variantsFor(gameType||'').length);
   };
 
   const handleCountdownComplete = useCallback(() => {
@@ -567,7 +574,7 @@ const GamePlaySession = () => {
           event.stopPropagation();
           handleReplay();
         }
-      }}>{showDetailedResult && <p className="bg-slate-900 p-3 text-center text-sm text-slate-300">아래 점수는 활동 원점수입니다. 이 점수가 활동 기록에 반영됩니다.</p>}{participationCues && !gameFinished && <details className="mx-auto mt-16 mb-2 max-w-md rounded-xl border border-stone-100/40 bg-slate-900 p-3 text-sm text-white"><summary className="cursor-pointer font-bold">오늘의 신체 놀이 · 역할·대기 안내</summary><p className="mt-2">{participationCues.mission}</p><p className="mt-1">역할: {participationCues.roles}</p><p className="mt-1">대기: {participationCues.waiting}</p></details>}{<Suspense fallback={<ActivityLoading/>}>{renderGame()}</Suspense>}</div>}
+      }}>{showDetailedResult && <p className="bg-slate-900 p-3 text-center text-sm text-slate-300">아래 점수는 활동 원점수입니다. 이 점수가 활동 기록에 반영됩니다.</p>}{participationCues && !gameFinished && <details className="mx-auto mt-16 mb-2 max-w-md rounded-xl border border-stone-100/40 bg-slate-900 p-3 text-sm text-white"><summary className="cursor-pointer font-bold">오늘의 신체 놀이 · 역할·대기 안내</summary><p className="mt-2">{participationCues.mission}</p><p className="mt-1">역할: {participationCues.roles}</p><p className="mt-1">대기: {participationCues.waiting}</p></details>}{<Suspense fallback={<QuietLoading/>}>{renderGame()}</Suspense>}</div>}
 
       {/* 배지 획득 토스트 */}
       {newBadge && (

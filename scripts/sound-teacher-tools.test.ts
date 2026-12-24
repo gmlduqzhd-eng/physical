@@ -5,7 +5,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
-import {boardSound,timeJustEnded,type BoardState} from '../src/presentation/classroomSounds';
+import {boardSound,running,timeJustEnded,type BoardState} from '../src/presentation/classroomSounds';
 import {VOICE_LINES} from '../src/application/voiceLines';
 import {speechText} from '../src/application/speechAnnouncer';
 
@@ -190,6 +190,33 @@ test('the class TV chooses one sound per change',()=>{
  assert.ok(timeJustEnded(1,0)&&!timeJustEnded(300,0)&&!timeJustEnded(0,0));
 });
 
+test('after time is up only extra time starts the class again',()=>{
+ const over:BoardState={id:'r',status:'playing',whistle:false,left:0,scores:[]},to=(change:Partial<BoardState>):BoardState=>({...over,...change});
+ assert.equal(boardSound(to({whistle:true}),over),null,'letting go of the whistle when time is over');
+ assert.equal(boardSound(to({status:'paused'}),over),null);assert.equal(boardSound(to({status:'tsunami'}),over),null);
+ assert.equal(boardSound(over,to({left:60})),'go','one more minute');
+ assert.equal(boardSound(over,to({left:1})),null,'a corrected clock is not extra time');
+ assert.equal(boardSound(over,to({status:'paused',left:60})),null);assert.equal(boardSound(to({whistle:true}),to({whistle:true,left:60})),null);
+ // 시간을 더 주며 멈춤을 풀면 상태가 먼저, 시계가 다음에 바뀐다: 시작 소리는 한 번만 난다.
+ const steps=[to({status:'paused'}),over,to({left:60}),to({left:59})];
+ assert.deepEqual(steps.slice(1).map((now,i)=>boardSound(steps[i],now)),[null,'go',null]);
+ // 선생님 리모컨도 같은 규칙을 쓴다.
+ assert.ok(running({status:'playing',whistle:false,left:1})&&!running({status:'playing',whistle:false,left:0})&&!running({status:'paused',whistle:false,left:90}));
+});
+
+test('stopping a running clock always sounds like stopping, however it is stopped',()=>{
+ const s=stage(),page=s.mount(s.load('src/presentation/ClassTools.tsx').ClassTools);
+ const timer=s.part(page,'Countdown');
+ s.press(timer,/처음으로/);assert.deepEqual(s.take(),[],'nothing was running');
+ s.press(timer,/시작/);s.advance(1000);s.press(timer,/처음으로/);assert.deepEqual(s.take(),['sfxGo','sfxStop']);
+ const race=s.part(page,'Race');
+ s.press(race,/출발!/);s.advance(500);s.press(race,/^멈춤$/);s.press(race,/이어서 출발/);assert.deepEqual(s.take(),['sfxGo','sfxStop','sfxGo']);
+ s.press(race,/^멈춤$/);s.take();s.press(race,/처음으로/);assert.deepEqual(s.take(),[]);
+ const screen=s.part(s.mount(s.load('src/presentation/ClassScreenPage.tsx').ClassScreenPage),'ScreenTimer');
+ s.press(screen,/▶ 시작/);s.advance(1000);s.press(screen,/^5분$/);assert.deepEqual(s.take(),['sfxGo','sfxStop']);
+ s.press(screen,/처음으로/);s.press(screen,/^3분$/);assert.deepEqual(s.take(),[]);
+});
+
 test('in-game music stays off where the activity has its own beat or needs listening',async()=>{
  const {hasOwnSound}=await import('../src/presentation/inGameMusic');
  const {EXPEDITION_BY_ID}=await import('../src/domain/expeditionGames'),{createExpeditionRound}=await import('../src/domain/expeditionRules');
@@ -215,7 +242,7 @@ test('the play page: sound first, a short teacher line, stamps only when one was
 
 test('teacher remote only clicks, except the whistle button; student phones have no meaningless beep',()=>{
  const remote=read('src/presentation/TeacherRemote.tsx'),mobile=read('src/presentation/MobileMissionView.tsx');
- assert.match(remote,/if \(isWhistling\) sfxGo\(\); else sfxStop\(\);/);assert.equal((remote.match(/sfx(?!Go|Stop|Tap)[A-Z]\w*\(/g)??[]).length,0);
+ assert.match(remote,/if \(!isWhistling\) sfxStop\(\);\s*else if \(running\(\{ status: currentRoom\.status, whistle: false, left: timeLeft \}\)\) sfxGo\(\);\s*else sfxTap\(\);/,'letting go of the whistle after time is up is not a start');assert.equal((remote.match(/sfx(?!Go|Stop|Tap)[A-Z]\w*\(/g)??[]).length,0);
  assert.match(mobile,/timeJustEnded\(leftBefore\.current, timeLeft\)/);
  for(const file of ['GamePlayPage','ClassScreenPage','ClassTools','ScoreBoard','TeacherRemote','MobileMissionView','components/ClassPlaylistPlayer','components/MotionCamChallenge','components/SplitBattleGame','components/QuickPinClassroom'])
   assert.doesNotMatch(read(`src/presentation/${file}.tsx`),/sfxWhistle|sfxWhoosh|sfxUrgentWarning|useAudio|playBeep|new AudioContext|speechSynthesis/,file);

@@ -22,6 +22,8 @@ export interface FunEngineOptions {
  /** 이 게임에서 쓰는 깜짝 이벤트. */ surprises?:SurpriseAllowance;
  /** 새로고침 이어 하기: 저장해 둔 상태에서 시작한다(restoreFunState로 검사한 값). */ initialState?:FunState;
  /** 지금 신호만 다른 길이로 보여 줄 때(초). 없으면 게임 기본 간격. */ cueSeconds?:FunHooks['cueSeconds'];
+ /** 안내하는 말이 나오는 중인지. 그동안 다음 신호와 예약된 깜짝 이벤트가 잠깐 기다린다(말이 잘리거나 지난 신호를 뒤늦게 읽지 않게). */ speaking?:()=>boolean;
+ /** 단계가 거의 끝나도 꼭 보여 줄 다음 신호인지. */ mustShow?:FunHooks['mustShow'];
  /** 지금 신호에 맞지 않는 깜짝 이벤트는 미룬다. */ allowsEvent?:FunHooks['allowsEvent'];
 }
 /** Space를 한 번 누른 뒤 이 시간 안에 한 번 더 눌러야 본게임·마지막 승부를 넘긴다. */
@@ -61,10 +63,11 @@ export function useFunEngine(opts:FunEngineOptions){
  const restored=useRef(opts.initialState);
  const initial=useMemo(()=>restored.current??createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed,holdDemo:prefersReducedMotion(),surprises:opts.surprises}),[opts.teams,opts.timing,opts.seed,opts.surprises]);
  const gateRef=useRef(opts.gate);gateRef.current=opts.gate;
- const hooksRef=useRef<FunHooks>({});hooksRef.current={cueSeconds:opts.cueSeconds,allowsEvent:opts.allowsEvent};
+ const hooksRef=useRef<FunHooks>({});hooksRef.current={cueSeconds:opts.cueSeconds,allowsEvent:opts.allowsEvent,mustShow:opts.mustShow};
  // 문지기는 reducer 안에서 지난다: 같은 순간에 들어온 명령도 늘 최신 상태로 판정한다.
  const reducer=useCallback((s:FunState,a:Action)=>a.kind==='reset'?a.state:reduceGated(s,a.cmd,gateRef.current,hooksRef.current),[]);
  const [state,send]=useReducer(reducer,initial);
+ const optsRef=useRef(opts);optsRef.current=opts;
  const bus=useMemo(()=>opts.bus??createFunCommandBus(),[opts.bus]);
  const stateRef=useRef(state);stateRef.current=state;
  const dispatch=useCallback((cmd:ExternalFunCommand)=>{
@@ -94,7 +97,7 @@ export function useFunEngine(opts:FunEngineOptions){
  // 시간: 250ms마다 실제 흐른 시간만큼 tick.
  useEffect(()=>{
   let last=performance.now();
-  const id=window.setInterval(()=>{const now=performance.now();send({kind:'cmd',cmd:{type:'tick',ms:now-last}});last=now;},250);
+  const id=window.setInterval(()=>{const now=performance.now();send({kind:'cmd',cmd:{type:'tick',ms:now-last,speaking:optsRef.current.speaking?.()??false}});last=now;},250);
   return ()=>window.clearInterval(id);
  },[]);
 
@@ -143,7 +146,6 @@ export function useFunEngine(opts:FunEngineOptions){
  const completeNow=!!opts.isComplete&&(state.phase==='play'||state.phase==='climax')&&opts.isComplete(state);
 
  // 소리(playFunSounds). 화면의 음성 안내는 이 훅 뒤에서 돌므로, 신호 소리가 늘 말보다 먼저 난다.
- const optsRef=useRef(opts);optsRef.current=opts;
  const prev=useRef<{state:FunState;milestone:number;complete:boolean;cueName:string}|null>(null);
  useEffect(()=>{
   const o=optsRef.current,p=prev.current,now={state,milestone:o.milestone?.(state)??0,complete:completeNow,cueName:o.cueName?.()??''};

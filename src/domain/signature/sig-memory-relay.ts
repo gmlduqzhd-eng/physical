@@ -1,4 +1,4 @@
-import {cueIntervalMs,phaseSeconds,seededRandom,TEAM_NAMES,type FunCommand,type FunState} from '../funLoop.js';
+import {cueIntervalMs,phaseSeconds,reverseIn,seededRandom,TEAM_NAMES,type FunCommand,type FunState} from '../funLoop.js';
 import {defineSignatureGame,nativeNum} from './define.js';
 import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
 
@@ -65,12 +65,17 @@ export function variationFor(s:FunState,phase:'tutorial'|'play'|'climax',index:n
  const done=phase==='play'?atMax('play',round):atMax('play',Infinity)+atMax('climax',round);
  return done===0?'normal':VARIATIONS[(done-1)%VARIATIONS.length];
 }
+/** 깜짝 '거꾸로!'가 이 차례에 걸렸는지. 한 번 걸리면 그 차례가 끝날 때까지 거꾸로 한다. */
+export const turnReversed=(s:FunState,at:{phase:FunState['phase'];index:number;reversed?:boolean}={phase:s.phase,index:s.cueIndex})=>reverseIn(s,at);
 export const VARIATION_TEXT:Readonly<Record<MemoryVariation,string>>={normal:'',reverse:'🔄 거꾸로 순서(마지막 모양부터)!','quick':'⚡ 번개 외우기(보는 시간 절반)!','reverse-quick':'🔄⚡ 거꾸로 + 번개!'};
 /** 외우기 시간(ms): 타일 하나에 1초 + 1.5초, 차례 길이의 절반을 넘지 않는다. '번개'는 절반. */
 export function showMs(length:number,intervalMs:number,variation:MemoryVariation='normal'):number{
  const base=Math.min(Math.round(intervalMs*0.5),1500+length*1000);
  return variation==='quick'||variation==='reverse-quick'?Math.round(base/2):base;
 }
+/** 지금 차례의 외우기 시간. 연습 판은 '연습 판! 편하게 해 봐요.'를 듣고 나서도 외울 시간이 남게 더 오래 보여 준다. */
+export const PRACTICE_SHOW_EXTRA_MS=3000;
+export const turnShowMs=(s:FunState,phase:'tutorial'|'play'|'climax'=s.phase as 'play')=>showMs(sequenceLength(s,phase,s.cueIndex),cueIntervalMs(s),variationFor(s,phase,s.cueIndex))+(phase==='tutorial'?PRACTICE_SHOW_EXTRA_MS:0);
 /**
  * 지금 차례를 시작하기에 남은 시간이 모자란지(차례 하나 길이보다 짧으면 새 차례를 시작하지 않는다).
  * 차례가 중간에 잘리지 않게, 이때는 '시간이 얼마 남지 않았어요'를 보여 주고 성공도 받지 않는다.
@@ -83,8 +88,7 @@ export function turnTooShort(s:FunState):boolean{
 /** 지금 차례가 외우기(show)인지 해내기(perform)인지. */
 export function memoryStage(s:FunState):'show'|'perform'{
  if(s.phase!=='tutorial'&&s.phase!=='play'&&s.phase!=='climax')return 'show';
- const len=sequenceLength(s,s.phase,s.cueIndex);
- return s.cueMs<showMs(len,cueIntervalMs(s),variationFor(s,s.phase,s.cueIndex))?'show':'perform';
+ return s.cueMs<turnShowMs(s,s.phase)?'show':'perform';
 }
 /** 결과 한 줄: 최고 길이까지 해냈으면 '다음에는 7개'가 아니라 변형 도전을 권한다. */
 export function memoryResultLine(s:FunState):string{
@@ -143,21 +147,24 @@ export function memoryRelayCue(ctx:SignatureCueContext):SignatureCue{
   return {text:'다 같이 마무리!',sub:'새 차례는 시간이 모자라요 · 방금 순서를 반 전체가 함께 한 번 더 해요',icon:'🙌',tone:'calm',pose:'clap',move:'다 같이 마무리',scorable:false,say:'방금 순서를 다 같이 한 번 더 해요!',sayKey:'together'};
  const len=sequenceLength(ctx.state,ctx.phase,ctx.index);
  const variation=variationFor(ctx.state,ctx.phase,ctx.index);
- const backwards=ctx.reversed||variation==='reverse'||variation==='reverse-quick';
+ const flipped=turnReversed(ctx.state,ctx),backwards=flipped!==null||variation==='reverse'||variation==='reverse-quick';
  const seq=sequenceFor(ctx.seed,ctx.phase,ctx.index,len);
  const who=turnTeamNameAt(ctx.state,ctx.phase,ctx.index);
  const act=(t:MemoryTile)=>ctx.seated?t.seated:t.action;
  const order=seq.map(act).join(' → ');
- const sayKey=`turn${ctx.index}${ctx.reversed?':rev':''}`;
- if(ctx.phase==='tutorial')return {text:`지금 ${len}개 순서를 외워요!`,sub:`연습 판 · 순서가 사라지면 ${who}이 차례대로 몸으로 해요`,icon:'🧠',tone:'calm',move:order,pose:seq[0].pose,say:ctx.reversed?FROM_THE_END:`${nativeNum(len)} 개만 외워 볼까요?`,sayKey,listen:true,rule:true};
+ const sayKey=`turn${ctx.index}${flipped?':rev':''}`;
+ // 몸으로 해내는 도중에 순서를 뒤집지 않는다: 이때 예약된 '거꾸로!'는 다음 차례로 미룬다.
+ const doing=ctx.phase===ctx.state.phase&&ctx.index===ctx.state.cueIndex&&memoryStage(ctx.state)==='perform';
+ const block=doing?{blockEvents:['reverse'] as const}:{};
+ if(ctx.phase==='tutorial')return {text:`지금 ${len}개 순서를 외워요!`,sub:`연습 판 · 순서가 사라지면 ${who}이 차례대로 몸으로 해요`,icon:'🧠',tone:'calm',move:order,pose:seq[0].pose,say:flipped?FROM_THE_END:`${nativeNum(len)} 개만 외워 볼까요?`,sayKey,listen:true,rule:true,...block};
  const climax=ctx.phase==='climax';
  const quick=variation==='quick'||variation==='reverse-quick';
  return {
   text:`${who} 차례 · ${len}개 순서!`,
   sub:`${variation!=='normal'?`${VARIATION_TEXT[variation]} `:''}외운 순서대로 이어서 해요${climax?` · 마지막 승부! 성공하면 +${CLIMAX_POINTS}`:''}${backwards?' · 🔄 마지막 모양부터 해요':''}`,
   icon:'🧠',tone:climax?'gold':undefined,move:`${len}개 순서 이어 하기`,pose:seq[0].pose,
-  // 차례 도중에 '거꾸로!'가 걸리면 바뀐 규칙만 말하고, 차례 안내를 되풀이하지 않는다.
-  say:ctx.reversed?FROM_THE_END:`${who} 차례! ${quick?backwards?'빨리 외우고 끝에서부터 해요.':'이번엔 빨리 외워 봐요.':backwards?'이번엔 끝에서부터 해요.':`${nativeNum(len)} 개 외워 봐요.`}`,sayKey,listen:true,rule:true,
+  // 차례 도중에 '거꾸로!'가 걸리면 바뀐 규칙만 말한다. 앞 차례에서 이어졌으면 새 팀을 부르며 함께 말한다.
+  say:flipped==='mid'?FROM_THE_END:`${who} 차례! ${quick?backwards?'빨리 외우고 끝에서부터 해요.':'이번엔 빨리 외워 봐요.':backwards?'이번엔 끝에서부터 해요.':`${nativeNum(len)} 개 외워 봐요.`}`,sayKey,listen:true,rule:true,...block,
  };
 }
 

@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- 모듈 파일은 화면 부품 묶음(SignatureModule)을 내보낸다. */
 import {useState} from 'react';
-import {cueIntervalMs} from '../../../../../domain/funLoop';
-import {CLIMAX_POINTS,MAX_LENGTH,MEMORY_TILES,VARIATION_TEXT,longestSuccess,memoryDoSay,memoryRelayGate,memoryResultLine,memoryStage,currentTurnTeam,turnTeamNameAt,sequenceFor,sequenceLength,showMs,turnTooShort,variationFor} from '../../../../../domain/signature/sig-memory-relay';
+import {CLIMAX_POINTS,MAX_LENGTH,MEMORY_TILES,VARIATION_TEXT,longestSuccess,memoryDoSay,memoryRelayGate,memoryResultLine,memoryStage,currentTurnTeam,turnTeamNameAt,sequenceFor,sequenceLength,turnShowMs,turnReversed,turnTooShort,variationFor} from '../../../../../domain/signature/sig-memory-relay';
 import type {SignatureModule,SignatureModuleProps} from '../moduleTypes';
 import './sig-memory-relay.css';
 
@@ -19,8 +18,8 @@ function MemoryPanel({state,seated}:SignatureModuleProps){
  const stage=memoryStage(state);
  const visible=stage==='show'||peek===turnId;
  const variation=variationFor(state,phase,index);
- const left=Math.max(0,Math.ceil((showMs(len,cueIntervalMs(state),variation)-state.cueMs)/1000));
- const reversed=state.event?.kind==='reverse'||variation==='reverse'||variation==='reverse-quick';
+ const left=Math.max(0,Math.ceil((turnShowMs(state,phase)-state.cueMs)/1000));
+ const reversed=turnReversed(state)!==null||variation==='reverse'||variation==='reverse-quick';
  return <div className="sig-mem" data-stage={stage}>
   {/* 초 숫자는 낭독 영역 밖에 둔다(매초 읽지 않게). */}
   {variation!=='normal'&&<p className="sig-mem-variation">{VARIATION_TEXT[variation]}</p>}
@@ -45,8 +44,8 @@ function MemoryResult({state}:SignatureModuleProps){
 
 /** 순서가 가려지는 순간 '이제 순서대로 해 봐요!'(되풀이되면 손뼉 소리만). */
 function useMemorySpoken({state}:SignatureModuleProps){
- if(!isTurnPhase(state.phase)||turnTooShort(state)||memoryStage(state)==='show'||state.event?.kind==='reverse')return null;
- return {say:memoryDoSay(variationFor(state,state.phase,state.cueIndex)),sayKey:`do${state.cueIndex}`,listen:false};
+ if(!isTurnPhase(state.phase)||turnTooShort(state)||memoryStage(state)==='show')return null;
+ return {say:memoryDoSay(turnReversed(state)?'reverse':variationFor(state,state.phase,state.cueIndex)),sayKey:`do${state.cueIndex}`,listen:false};
 }
 const memoryRelayModule:SignatureModule={
  useSpoken:useMemorySpoken,

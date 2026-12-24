@@ -11,6 +11,7 @@ export interface SignatureCue {
  /** 선생님이 말하듯 읽을 말(화면 글과 뜻이 같다). 없으면 text를 읽고, ''이면 아무 말도 하지 않는다. */ say?:string;
  /** 신호 번호가 바뀌어도 이 이름이 같으면 한 번만 읽는다(예: 한 팀 차례 동안 같은 안내). */ sayKey?:string;
  /** 듣고 바로 반응해야 하는 신호: 앞에서 읽은 말이어도 늘 읽는다(없으면 되풀이될 때 손뼉 소리만 낸다). */ listen?:boolean;
+ /** 놓치면 안 되는 신호('눈 떠요'): 단계가 거의 끝나도 꼭 나오고, 마지막 5초에도 읽는다. */ mustHear?:boolean;
  /** 규칙 안내: 다음 신호가 이 말을 끊지 않고 끝난 뒤에 이어진다. */ rule?:boolean;
  /** 신호 칸 색: go 초록, stop 빨강, warn 노랑, gold 황금, calm 하늘, rest 회색. 정답을 색으로 알려 주면 안 되는 놀이는 비워 둔다. */
  tone?:'go'|'stop'|'warn'|'gold'|'calm'|'rest';
@@ -66,6 +67,8 @@ export interface SignatureGameDef {
  commandGate?:FunCommandGate;
  /** 이 게임에서 쓰는 깜짝 이벤트(없으면 모두). 규칙과 부딪히는 이벤트(예: 차례 놀이의 '빨리빨리')는 뺀다. */
  surprises?:SurpriseAllowance;
+ /** 깜짝 이벤트 이름 뒤에 이어 말할 규칙(예: 신호 대장의 '거꾸로!' → '이제 반대로 움직여요!'). 신호가 스스로 바뀐 규칙을 말하는 놀이에는 쓰지 않는다. */
+ eventSay?:Partial<Record<SurpriseKind,string>>;
  /** 결과의 MVP 동작 이름. 기본은 그 신호의 move/text. */
  // ── 카탈로그(활동 찾기·지도안)에 쓰는 값 ──
  domain:'운동'|'스포츠'|'표현';subCategory:string;

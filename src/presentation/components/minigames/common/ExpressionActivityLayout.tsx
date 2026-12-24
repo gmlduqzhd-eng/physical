@@ -7,9 +7,10 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChevronRight, ChevronLeft, Star, Trophy, RotateCcw, Info, Sparkles, Award } from 'lucide-react';
 import { YouTubeExpressionPlayer } from './YouTubeExpressionPlayer';
 import type { ExpressionGameData } from '../expression/expressionGamesData';
-import { sfxChange, sfxCountdown, sfxGo, sfxStop } from '../../../../application/soundEffects';
+import { sfxChange, sfxCountdown, sfxGo, sfxStop, unlockAudio } from '../../../../application/soundEffects';
 import { VOICE_LINES } from '../../../../application/voiceLines';
 import { useVoiceCoach } from '../../../../application/useVoiceCoach';
+import { useBgmHold } from '../../../../application/useTvVoice';
 import { ActivityMoveFigure } from '../../MoveFigure';
 import { ExpressionSoundPlayer } from '../expression/ExpressionSoundPlayer';
 import {expressionAssessment,type GameResultDetails} from '../../../../domain/gameResultDetails';
@@ -41,7 +42,7 @@ export const ExpressionActivityLayout = ({
   // 짧은 동작 카드가 기본이다. 자세한 설명은 펼쳐서 본다.
   const [pace,setPace]=useState(1),[compact,setCompact]=useState(true);
   const scheduleTimeout = useGameTimeouts();
-  // 단계: 'countdown' -> 'active' -> 'rubric' -> 'result'. 준비 화면을 거쳐 와도 3초 카운트다운 뒤에 시간이 흐른다.
+  // 단계: 'countdown' -> 'active' -> 'rubric' -> 'result'. 3-2-1과 시작 호루라기는 어떻게 열어도 여기서 한 번만 낸다(활동 페이지는 따로 세지 않는다).
   const [phase, setPhase] = useState<'countdown' | 'active' | 'rubric' | 'result'>('countdown');
   const [countdown, setCountdown] = useState<number>(3);
   // 새로고침 이어 하기: 이 탭에 하던 단계가 남아 있으면 카운트다운 전에 이어 할지 묻는다.
@@ -90,6 +91,7 @@ export const ExpressionActivityLayout = ({
       const timer = scheduleTimeout(() => setCountdown(c => c - 1), 1000);
       return () => clearTimeout(timer);
     } else {
+      knocked.current=0;// 다시 할 때 셋부터 다시 두드린다
       setPhase('active');
       setTimeLeft(Math.ceil((game.steps[currentStepIdx]?.durationSeconds||30)*pace));
       setIsTimerRunning(true);
@@ -128,6 +130,7 @@ export const ExpressionActivityLayout = ({
   },[game.id,game.steps,phase,currentStepIdx,groupRound,totalElapsedTime,smallMovement,pace,useVideo]);
   const resumeRun=()=>{
     if(!resume)return;
+    unlockAudio();
     stepSecondsRef.current=resume.seconds;setTotalElapsedTime(resume.total);setGroupRound(resume.group);setSmallMovement(resume.small);setPace(resume.pace);setUseVideo(!!game.videoInfo&&resume.video);
     setCurrentStepIdx(Math.min(resume.step,game.steps.length-1));setResume(null);
     if(resume.step===game.steps.length)enterRubric();
@@ -177,7 +180,9 @@ export const ExpressionActivityLayout = ({
   const showPoses=!!game.poses&&!(game.id==='kpop_easy_challenge'&&useVideo);
   // 읽는 말은 화면 글과 따로 둔다. 작은 동작을 고르면 그 동작을 어떻게 하는지 말해 준다.
   const sayLine=expressionSay(game.id,currentStepIdx,currentStep,smallMovement);
-  const {speak,stop:stopVoice,enabled:voiceOn,busy}=useVoiceCoach();
+  // 하는 중에 멈추면 말과 놀이 음악이 함께 멈춘다. 돌아보기로 넘어가면 풀어서 마무리 말이 막히지 않게 한다. 3-2-1을 세는 동안에도 음악은 쉰다.
+  const {speak,stop:stopVoice,enabled:voiceOn,busy}=useVoiceCoach({paused:phase==='active'&&!isTimerRunning});
+  useBgmHold(phase==='countdown');
   const withVideo=!!game.videoInfo&&useVideo;
   const title=useRef<HTMLHeadingElement>(null);
   useStepFocus(title,`${phase}|${currentStepIdx}|${groupRound}|${!!resume}`,true);
@@ -237,7 +242,7 @@ export const ExpressionActivityLayout = ({
       {phase === 'countdown' && resume && (
         <div className="expression-countdown bg-slate-900/90 border border-purple-500/40 rounded-3xl p-8 shadow-2xl flex flex-col items-center justify-center text-center space-y-4">
           <h2 ref={title} tabIndex={-1} data-play-title className="text-2xl font-black text-white"><span aria-hidden="true">{game.emoji}</span> {game.name}</h2>
-          <PlayResumeCard label={resume.step===game.steps.length?'돌아보기':`${resume.group>1?`${resume.group}번째 모둠 `:''}${resume.step+1}번째 단계`} onResume={resumeRun} onRestart={()=>{clearPlayResume(game.id);setResume(null);}}/>
+          <PlayResumeCard label={resume.step===game.steps.length?'돌아보기':`${resume.group>1?`${resume.group}번째 모둠 `:''}${resume.step+1}번째 단계`} onResume={resumeRun} onRestart={()=>{unlockAudio();clearPlayResume(game.id);setResume(null);}}/>
           {rules}
         </div>
       )}
@@ -250,7 +255,9 @@ export const ExpressionActivityLayout = ({
             {countdown}
           </div>
           <p className="text-base text-slate-200 font-bold">{currentStepIdx?'이어 할 동작':'첫 동작'}: {currentStep.title}</p>
-          {!isTimerRunning&&<><p role="status">안내가 멈췄어요. 주변을 확인한 뒤 ‘계속 진행’을 눌러요.</p><button onClick={()=>setIsTimerRunning(true)}>계속 진행</button></>}
+          {isTimerRunning
+            ?<button type="button" className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm" onClick={()=>{unlockAudio();setCountdown(0);}} data-expression-skip>준비 완료 (건너뛰기)</button>
+            :<><p role="status">안내가 멈췄어요. 주변을 확인한 뒤 ‘계속 진행’을 눌러요.</p><button onClick={()=>setIsTimerRunning(true)}>계속 진행</button></>}
         </div>
       )}
 

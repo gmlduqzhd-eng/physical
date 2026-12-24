@@ -25,9 +25,10 @@ export const VOICE_LINES={
  done:'수고했어요! 이제 기록해 볼까요?',
  thanks:'수고했어요!',
  golden:'황금 신호! 점수 두 배!',
- reverse:'거꾸로! 반대로 움직여요!',
+ // '거꾸로!' 뒤의 규칙은 놀이마다 달라 그 놀이가 이어서 말한다. 깜짝 이벤트 말은 짧게: 바로 다음 신호를 들어야 한다.
+ reverse:'거꾸로!',
  freeze:'모두 얼음!',
- speed:'빨리빨리! 신호가 빨라져요!',
+ speed:'빨리빨리!',
 } as const;
 export type VoiceLineId=keyof typeof VOICE_LINES;
 

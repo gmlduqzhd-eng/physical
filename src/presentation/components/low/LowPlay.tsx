@@ -61,7 +61,7 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const words=(s:LowStep)=>seated?{cue:seatedText(s.cue),say:seatedText(s.say)}:{cue:s.cue,say:s.say};
  const moved=useRef(0),submitted=useRef(false),joined=useRef<number|null>(null),stage=useRef<HTMLHeadingElement>(null);
  const step=play.steps[index],text=words(step),spoken=spokenStep(text.cue,text.say),freeze=isFreezeStep(step),hardIntro=hard&&index===0,most=done.size>=play.steps.length/2,last=index===play.steps.length-1,running=phase==='watch'||phase==='do';
- const pace=slow?1.5:1,duration=(phase==='watch'?lowWatchSeconds(step)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
+ const pace=slow?1.5:1,duration=(phase==='watch'?lowWatchSeconds(step,spoken)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000));
  const pack=LOW_PACKS.find(p=>p.id===play.pack)!;
  const goTo=useCallback((next:number)=>{setShown(n=>n+1);setIndex(next);setElapsed(0);setPhase(isFreezeStep(play.steps[next])?'do':'watch');},[play.steps]);
@@ -109,13 +109,14 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  },[running,phase,stopped,elapsed,duration,last,index,mark,finish,goTo,voiceBusy,voiceOn,play.steps]);
  // 읽어 주기: 먼저 볼 때 무엇을 하는지 한 문장. shown은 '다시 보기'를 눌렀을 때 다시 읽게 한다.
  useEffect(()=>{if(phase==='watch'&&!stopped)say(hardIntro?`${hardLine(play.hard)} ${spoken}`:spoken,hardIntro?{long:true}:undefined);},[phase,index,shown,stopped,say,spoken,hardIntro,play.hard]);
- // 따라 할 차례: 첫 동작만 '같이 해요!'라고 말하고 그다음부터는 손뼉 한 번. '얼음!'은 딱 소리가 난 뒤 그 말을 읽는다.
+ // 따라 할 차례: 첫 동작만 '같이 해요!'라고 말하고 그다음부터는 손뼉 한 번(쉬는 놀이는 부드러운 소리). '얼음!'은 딱 소리가 난 뒤 그 말을 읽는다.
  useEffect(()=>{
   if(phase!=='do'||stopped)return;
   if(freeze){sfxSurprise('freeze');say(spoken);return;}
   joined.current??=index;
-  if(joined.current!==index||!say(VOICE_LINES.together))sfxChange();
- },[phase,index,shown,stopped,say,freeze,spoken]);
+  if(joined.current===index&&say(VOICE_LINES.together))return;
+  if(play.calm)sfxPop();else sfxChange();
+ },[phase,index,shown,stopped,say,freeze,spoken,play.calm]);
  // 끝: 반 넘게 했을 때만 칭찬하고 손뼉을 친다. 쉬는 놀이는 조용히 말로만 마친다. 질문은 앞말이 끝난 뒤에 따로 읽는다.
  useEffect(()=>{
   if(phase!=='done')return;

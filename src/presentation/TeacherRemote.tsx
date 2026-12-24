@@ -11,6 +11,7 @@ import { useGameTimer } from '../application/useGameTimer';
 import { extendedTimeModifier } from '../domain/roomTime';
 import { anyoneScored, rankGroups } from '../domain/ranking';
 import { sfxGo, sfxStop, sfxTap, hapticHeavy, hapticDouble } from '../application/soundEffects';
+import { running } from './classroomSounds';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import {
   Volume2, Play, Pause, Plus, Minus, Zap, Waves, ShieldAlert,
@@ -83,7 +84,10 @@ export const TeacherRemote: React.FC = () => {
   const handleToggleWhistle = async () => {
     if (!currentRoom) return;
     // 이 단추가 알리는 뜻 그대로: 멈추고 집중=긴 호루라기, 다시 시작=짧은 호루라기.
-    if (isWhistling) sfxGo(); else sfxStop();
+    // 시간이 끝났거나 수업이 멈춰 있으면 집중을 풀어도 시작이 아니다(TV 점수판과 같은 규칙).
+    if (!isWhistling) sfxStop();
+    else if (running({ status: currentRoom.status, whistle: false, left: timeLeft })) sfxGo();
+    else sfxTap();
     hapticHeavy();
 
     if (!isWhistling) {
