@@ -14,6 +14,7 @@ import { useModalDialog } from '../application/useModalDialog';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, ChevronRight, BookOpen, Home, QrCode, Award, Star, Shuffle, Edit3, Settings, X } from 'lucide-react';
 import { usePlayerProfile } from '../application/usePlayerProfile';
+import { useWakeLock } from '../application/useWakeLock';
 import { WarmupRoulette } from './components/WarmupRoulette';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
 import { DailyStreakModal } from './components/DailyStreakModal';
@@ -68,6 +69,7 @@ export const GameHub = () => {
   const [showCooldownModal, setShowCooldownModal] = useState(false);
   const { suppress } = useBackgroundMusic();
   const activityOpen = showWarmupRoulette || showTamagotchiModal || showMbtiModal || showSplitBattle || showClassPlaylist || showStationCircuit || showQuickPin || showMotionCam || showCooldownModal;
+  useWakeLock(activityOpen); // 수업 재생기·쿨다운처럼 시간을 재는 활동 창이 열린 동안 화면을 켜 둔다
   useLayoutEffect(() => { suppress(activityOpen); }, [activityOpen, suppress]);
   useLayoutEffect(() => () => suppress(false), [suppress]);
 

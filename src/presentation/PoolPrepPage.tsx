@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {softDisabled} from './softDisabled';
 import {readJsonStorage,writeStorage} from '../application/browserStorage';
+import {useWakeLock} from '../application/useWakeLock';
 import {EMPTY_POOL,parsePoolPrep,poolQuestions,splitLines,type PoolPrep} from '../domain/poolPrep';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
@@ -15,6 +16,7 @@ export function PoolPrepPage(){
  const [prep,setPrep]=useState<PoolPrep>(()=>parsePoolPrep(readJsonStorage(POOL_KEY)));
  const [itemsText,setItemsText]=useState(()=>prep.items.join('\n')),[promiseText,setPromiseText]=useState(()=>prep.promises.join('\n'));
  const [step,setStep]=useState<'edit'|'tv'>('edit'),[card,setCard]=useState(0),[shown,setShown]=useState(false);
+ useWakeLock(step==='tv'); // 함께 이야기하는 동안 TV가 꺼지지 않게
  const save=(next:PoolPrep)=>{setPrep(next);writeStorage(POOL_KEY,JSON.stringify(next));};
  const field=(k:'date'|'place'|'travel')=>(e:React.ChangeEvent<HTMLInputElement>)=>save({...prep,[k]:e.target.value.slice(0,80)});
  const qs=poolQuestions(prep),now=qs[Math.min(card,qs.length-1)];

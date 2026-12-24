@@ -6,6 +6,7 @@ import type {ExportTable} from '../application/documentExport';
 import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {sfxBeat,sfxChange,sfxCountdown,sfxGo,sfxPop,sfxStop,sfxTimerTick,unlockAudio} from '../application/soundEffects';
 import {useRunningClock} from '../application/useRunningClock';
+import {useWakeLock} from '../application/useWakeLock';
 import {CLASS_TOOLS,TOOL_GROUPS,COUNTDOWN_PRESETS,withRo,formatCountdown,parseCountdownSaved,parseDrawSaved,parseGroupsSaved,parseRaceSaved,bumpScore,drawNumber,formatClock,homeAwayScore,ladderLabels,leagueMatchCount,leagueTable,makeLadder,matchKey,numberSubject,rollDice,roundRobin,splitGroups,traceLadder,type ClassToolId,type Ladder} from '../domain/classTools';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
@@ -406,6 +407,7 @@ const TOOL_VIEW:Record<ClassToolId,()=>React.ReactElement>={'rope-relay':RopeRel
 export function ClassTools(){
  const [params,setParams]=useSearchParams();
  const tool=CLASS_TOOLS.find(t=>t.id===params.get('tool'));
+ useWakeLock(!!tool); // 도구를 연 동안 화면을 켜 둔다(고르는 목록에서는 끈다)
  return <FlowShell utilities back={tool?'/tools':undefined} backLabel={tool?'수업 도구':undefined}>
   {!tool&&<section className="play-experiences sports-classroom" aria-label="수업 도구">
    <p className="eyebrow">체육수업 대백과 · 수업 도구</p><h1>수업을 돕는 도구</h1><p>대진표, 시계, 뽑기를 교사 화면 한 대로 써요. 학생 이름은 넣지 않고 번호와 팀만 써요.</p>

@@ -10,6 +10,7 @@ import {useTvVoice} from '../application/useTvVoice';
 import {sfxChange,sfxGo,sfxPop,sfxStop,sfxSuccess,unlockAudio} from '../application/soundEffects';
 import {SaveFailed} from './components/SaveFailed';
 import {useStorageWatch} from '../application/storageSync';
+import {useWakeLock} from '../application/useWakeLock';
 import {SOLO_LOG_KEY,clearSoloLog,readCourseProgress,readSoloLog,writeCourseProgress,writeSoloLog,type CourseStep} from '../application/soloStampsStore';
 import './SoloToday.css';
 
@@ -52,6 +53,7 @@ function MoveTimer({moves,breath=false,onDone,next}:{moves:readonly CourseMove[]
  const pause=()=>{voice.stop();setPausedAt(elapsed);setStartAt(null);};
  const resume=()=>{unlockAudio();const t=Date.now();setStartAt(t-(pausedAt??0)*1000);setNow(t);setPausedAt(null);signalStart(move);};
  const running=startAt!==null;
+ useWakeLock(running); // 폰을 세워 두고 움직이는 동안만 켜 둔다(멈추면 배터리를 아낀다)
  const paused=!running&&pausedAt!==null;
  const breathText=Math.floor(elapsed/BREATH_SECONDS)%2===0?'들이쉬고…':'내쉬고…';
  return <div className="solo-timer" ref={timerRef} data-solo-timer={finished?'done':running?'running':paused?'paused':'ready'}>
