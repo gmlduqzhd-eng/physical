@@ -4,7 +4,7 @@ import {FlowShell} from './FlowShell';
 import {ExportMenu} from './components/ExportMenu';
 import type {ExportTable} from '../application/documentExport';
 import {readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
-import {sfxClick,sfxPop,sfxTap,sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
+import {sfxBeat,sfxChange,sfxCountdown,sfxGo,sfxPop,sfxStop,sfxTimerTick,unlockAudio} from '../application/soundEffects';
 import {useRunningClock} from '../application/useRunningClock';
 import {CLASS_TOOLS,TOOL_GROUPS,COUNTDOWN_PRESETS,withRo,formatCountdown,parseCountdownSaved,parseDrawSaved,parseGroupsSaved,parseRaceSaved,bumpScore,drawNumber,formatClock,homeAwayScore,ladderLabels,leagueMatchCount,leagueTable,makeLadder,matchKey,numberSubject,rollDice,roundRobin,splitGroups,traceLadder,type ClassToolId,type Ladder} from '../domain/classTools';
 import './PlayExperiences.css';
@@ -82,7 +82,9 @@ function Race(){
  // 새로고침 전에 달리던 레이스는 흐른 시간까지 더해 그대로 이어 간다(실제 경주는 멈추지 않으니까).
  // 다만 달리는 채로 1시간 넘게 떠나 있었으면(다음 교시 등) 그때의 시간에서 멈춰 둔다.
  const [saved]=useState(()=>parseRaceSaved(readJsonStorage(RACE_KEY,'session'),Date.now()));
- const [lanes,setLanes]=useState(saved?.lanes??4),[running,setRunning]=useState(saved?.running??false),[times,setTimes]=useState<(number|null)[]>(()=>saved?.times??Array(8).fill(null)),[pendingLanes,setPendingLanes]=useState<number|null>(null),[announce,setAnnounce]=useState(''),[resumed,setResumed]=useState(!!saved);
+ const [lanes,setLanes]=useState(saved?.lanes??4),[running,setRunState]=useState(saved?.running??false),[times,setTimes]=useState<(number|null)[]>(()=>saved?.times??Array(8).fill(null)),[pendingLanes,setPendingLanes]=useState<number|null>(null),[announce,setAnnounce]=useState(''),[resumed,setResumed]=useState(!!saved);
+ // 달리기 시작·멈춤(손으로 멈추거나 모두 도착하거나 처음으로)의 호루라기는 여기 한 곳에서만 낸다.
+ const setRunning=(on:boolean)=>{if(on!==running){if(on)sfxGo();else sfxStop();}setRunState(on);};
  const clock=useRunningClock(running,saved?.ms??0),active=times.slice(0,lanes);
  const [resetTick,setResetTick]=useState(0),{reset:zero}=clock;
  useEffect(()=>{if(resetTick)zero();},[resetTick,zero]);
@@ -96,7 +98,7 @@ function Race(){
   if(!running&&ms===0&&times.every(t=>t===null))removeStorage(RACE_KEY,'session');else writeStorage(RACE_KEY,JSON.stringify({lanes,times,ms,running,savedAt:stamp.current,...(staleKept.current?{stale:true}:{})}),'session');},[lanes,times,running,read,cleared,resetTick]);
  const order=active.map((time,lane)=>({time,lane})).filter((r):r is {time:number;lane:number}=>r.time!==null).sort((a,b)=>a.time-b.time);
  const rank=(lane:number)=>{const mine=active[lane];return mine===null?null:1+order.filter(r=>r.time<mine).length;};
- const finish=(lane:number)=>{const at=clock.read(),next=times.map((t,i)=>i===lane?at:t);setTimes(next);setAnnounce(`${lane+1}팀 도착 ${formatClock(at)}`);sfxPop();if(next.slice(0,lanes).every(t=>t!==null)){setRunning(false);sfxWhistle();}};
+ const finish=(lane:number)=>{const at=clock.read(),next=times.map((t,i)=>i===lane?at:t);setTimes(next);setAnnounce(`${lane+1}팀 도착 ${formatClock(at)}`);if(next.slice(0,lanes).every(t=>t!==null))setRunning(false);else sfxPop();};
  // 달리는 중에 '처음으로'를 누르면, 시계가 멈추며 쌓는 마지막 몇 ms까지 지워지도록 멈춘 다음(effect)에 0으로 돌린다.
  const reset=()=>{setRunning(false);setTimes(Array(8).fill(null));setAnnounce('');setResetTick(t=>t+1);};
  const stopRef=useRef<HTMLButtonElement>(null);
@@ -109,7 +111,7 @@ function Race(){
   <div className="sports-timer"><strong aria-live="off">{formatClock(clock.ms)}</strong><div className="flagship-row">
    {/* 달리는 중에는 출발 단추 대신 '달리는 중' 표시만 둔다(눌러도 되는 단추처럼 보이지 않게). */}
    {running?<span className="tools-race-state" role="status">🏃 달리는 중</span>
-    :<button className="primary tools-go tools-start" disabled={clock.ms>0&&active.every(t=>t!==null)} onClick={()=>{unlockAudio();sfxWhistle();setRunning(true);stopRef.current?.focus({preventScroll:true});}}>{clock.ms?'▶ 이어서 출발':'🏁 출발!'}</button>}
+    :<button className="primary tools-go tools-start" disabled={clock.ms>0&&active.every(t=>t!==null)} onClick={()=>{unlockAudio();setRunning(true);stopRef.current?.focus({preventScroll:true});}}>{clock.ms?'▶ 이어서 출발':'🏁 출발!'}</button>}
    <button ref={stopRef} className="tools-go" {...softDisabled(!running,()=>setRunning(false))}>멈춤</button><button className="tools-go" {...softDisabled(running||!clock.ms,reset)}>처음으로</button></div></div>
   <div className="tools-lanes" data-many={lanes>4?'yes':'no'} data-busy={busy?'yes':'no'}>{range(0,lanes-1).map(lane=><div key={lane} className="tools-lane" data-done={active[lane]!==null?'yes':'no'}><strong>{lane+1}팀</strong>
    <output>{active[lane]===null?(running?'달리는 중':'대기'):`${formatClock(active[lane]!)} · ${rank(lane)}위`}</output>
@@ -200,7 +202,7 @@ function Countdown(){
  useEffect(()=>{
   if(!running)return;
   const tick=()=>{const remain=Math.max(0,(endAt.current-Date.now())/1000),sec=Math.ceil(remain);setLeft(remain);
-   if(remain<=0){focusNext.current='start-soft';setRunning(false);sfxWhistle();return;}
+   if(remain<=0){focusNext.current='start-soft';setRunning(false);sfxStop();return;}
    if(sec<=5&&sec!==lastBeep.current){lastBeep.current=sec;sfxTimerTick(sec);}};
   const timer=setInterval(tick,100);document.addEventListener('visibilitychange',tick);
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
@@ -219,11 +221,12 @@ function Countdown(){
  const focusNext=useRef<'start'|'start-soft'|'pause'|null>(null);
  const focusStart=(soft=false)=>{const active=document.activeElement;if(soft&&active&&active!==document.body&&active!==pauseRef.current)return;startRef.current?.focus();};
  useEffect(()=>{const want=focusNext.current;focusNext.current=null;if(want==='pause')pauseRef.current?.focus();else if(want==='start')focusStart();else if(want==='start-soft')focusStart(true);},[running]);
- const apply=(seconds:number)=>{setRunning(false);setTotal(seconds);setLeft(seconds);setPending(null);};
+ // 긴 호루라기는 '모두 멈춰요'다. 세던 시간을 멈추면(멈춤·처음으로·다른 시간) 어디서나 이 소리가 난다.
+ const apply=(seconds:number)=>{if(running)sfxStop();setRunning(false);setTotal(seconds);setLeft(seconds);setPending(null);};
  // 세는 중이거나, 멈춰 둔 남은 시간이 있으면 다른 시간을 바로 바꾸지 않고 먼저 묻는다.
  const choose=(seconds:number)=>{if(seconds===total)return;if(running||(!fresh&&!done)){setPending(seconds);return;}apply(seconds);};
- const start=()=>{unlockAudio();const from=left>0?left:total;if(left<=0)setLeft(total);endAt.current=Date.now()+from*1000;lastBeep.current=-1;focusNext.current='pause';setResumed(false);setRunning(true);};
- const pause=()=>{setLeft(Math.max(0,(endAt.current-Date.now())/1000));focusNext.current='start';setRunning(false);};
+ const start=()=>{unlockAudio();sfxGo();const from=left>0?left:total;if(left<=0)setLeft(total);endAt.current=Date.now()+from*1000;lastBeep.current=-1;focusNext.current='pause';setResumed(false);setRunning(true);};
+ const pause=()=>{sfxStop();setLeft(Math.max(0,(endAt.current-Date.now())/1000));focusNext.current='start';setRunning(false);};
  const label=(seconds:number)=>COUNTDOWN_PRESETS.find(p=>p.seconds===seconds)?.label??formatCountdown(seconds);
  return <>
   <div className="tools-bar"><div className="sports-filters tools-presets" role="group" aria-label="시간 고르기">{COUNTDOWN_PRESETS.map(p=><button key={p.seconds} aria-pressed={total===p.seconds} onClick={()=>choose(p.seconds)}>{total===p.seconds&&<span aria-hidden="true">✓ </span>}{p.label}</button>)}</div>
@@ -324,13 +327,14 @@ function RoleSwap(){
  const focus=!settingsOpen;
  useEffect(()=>{document.body.classList.toggle('tools-focus-role-swap',focus);return()=>document.body.classList.remove('tools-focus-role-swap');},[focus]);
  useEffect(()=>{if(state.swaps>0)writeStorage(SWAP_KEY,JSON.stringify(state),'session');else removeStorage(SWAP_KEY,'session');},[state]);
- const doSwap=()=>{setState(s=>{const n=swap(s);setAnnounce(`교대! ${n.swaps}번째 교대예요.`);return n;});sfxWhistle();};
- const run=()=>{unlockAudio();setEndsAt(Date.now()+(left??state.seconds*1000));setLeft(null);setSettingsOpen(false);};
- const pause=()=>{if(endsAt){setLeft(Math.max(0,endsAt-Date.now()));setEndsAt(null);setAnnounce('일시정지. 모두 그 자리에 멈춰요.');}};
- const [, setTick]=useState(0);
- useEffect(()=>{if(!endsAt)return;const t=window.setInterval(()=>{const rest=endsAt-Date.now();setTick(x=>x+1);if(rest<=3000&&rest>0)sfxTimerTick(Math.ceil(rest/1000));if(rest<=0){doSwap();if(auto)setEndsAt(Date.now()+state.seconds*1000);else{setEndsAt(null);setLeft(null);}}},500);return()=>window.clearInterval(t);},[endsAt,auto,state.seconds]);
+ const doSwap=()=>{setState(s=>{const n=swap(s);setAnnounce(`교대! ${n.swaps}번째 교대예요.`);return n;});sfxChange();};
+ const run=()=>{unlockAudio();sfxGo();setEndsAt(Date.now()+(left??state.seconds*1000));setLeft(null);setSettingsOpen(false);};
+ const pause=()=>{if(endsAt){sfxStop();setLeft(Math.max(0,endsAt-Date.now()));setEndsAt(null);setAnnounce('일시정지. 모두 그 자리에 멈춰요.');}};
+ const [, setTick]=useState(0),lastBeep=useRef(-1);
+ // 0.2초마다 보되 초읽기는 1초에 한 번만 낸다(전에는 0.5초마다 불러 같은 초를 두 번 쳤다).
+ useEffect(()=>{if(!endsAt)return;const t=window.setInterval(()=>{const rest=endsAt-Date.now();const sec=Math.ceil(rest/1000);setTick(x=>x+1);if(sec!==lastBeep.current){lastBeep.current=sec;if(sec<=3&&sec>0)sfxTimerTick(sec);}if(rest<=0){doSwap();if(auto)setEndsAt(Date.now()+state.seconds*1000);else{setEndsAt(null);setLeft(null);}}},200);return()=>window.clearInterval(t);},[endsAt,auto,state.seconds]);
  const remain=endsAt?Math.max(0,Math.ceil((endsAt-Date.now())/1000)):Math.ceil((left??state.seconds*1000)/1000);
- const configure=(next:SwapState)=>{setState(next);setEndsAt(null);setLeft(null);};
+ const configure=(next:SwapState)=>{if(endsAt)sfxStop();setState(next);setEndsAt(null);setLeft(null);};
  return <>
   {focus?<div className="rope-focus-bar"><span>{state.groups}모둠 · 한 번에 {state.active}모둠 도전 · {state.seconds}초마다 교대</span><button type="button" className="tools-go" onClick={()=>setSettingsOpen(true)} data-swap-settings>⚙ 설정 열기</button></div>
   :<div className="tools-bar">
@@ -363,10 +367,10 @@ function BeatMaker(){
  const [mode,setMode]=useState<{kind:'practice';group:number}|{kind:'show'}|null>(null),[tick,setTick]=useState(-1),[ended,setEnded]=useState(false);
  useEffect(()=>{if(!mode)return;setTick(-4);const t=window.setInterval(()=>setTick(x=>x+1),beatMs(state.bpm));return()=>window.clearInterval(t);},[mode,state.bpm]);
  const show=mode?.kind==='show'?showAt(state,tick):null;
- useEffect(()=>{if(!mode)return;if(tick<0){if(tick>-5)sfxClick();return;}
-  if(mode.kind==='show'&&!show){setMode(null);setEnded(true);sfxWhistle();return;}
+ useEffect(()=>{if(!mode)return;if(tick<0){if(tick>-5)sfxCountdown();return;}
+  if(mode.kind==='show'&&!show){setMode(null);setEnded(true);sfxStop();return;}
   const g=mode.kind==='practice'?mode.group:show!.group,b=mode.kind==='practice'?tick%8:show!.beat;
-  if(state.teams[g].pattern[b]!=='rest')sfxTap();
+  if(state.teams[g].pattern[b]!=='rest')sfxBeat(b%4===0);
  },[tick]); // eslint-disable-line react-hooks/exhaustive-deps
  const stop=()=>{setMode(null);setTick(-1);};
  // TV 발표 중에는 제목·도구 탭·설정·설명을 접고 무대와 모둠 칸만 보인다.
@@ -389,7 +393,7 @@ function BeatMaker(){
    <button type="button" className="tools-go" disabled={!hasMove(t.pattern)||mode?.kind==='show'} onClick={()=>{unlockAudio();setEnded(false);setMode(mode?.kind==='practice'&&mode.group===g?null:{kind:'practice',group:g});}} data-beat-practice>{mode?.kind==='practice'&&mode.group===g?'⏹ 멈춤':'🔁 반복 연습'}</button>
   </section>)}</div>
   <div className="flagship-row">
-   {mode?.kind==='show'?<button type="button" className="primary tools-go" onClick={stop}>⏹ 발표 멈춤</button>
+   {mode?.kind==='show'?<button type="button" className="primary tools-go" onClick={()=>{sfxStop();stop();}}>⏹ 발표 멈춤</button>
     :<button type="button" className="primary tools-go" disabled={!state.teams.every(t=>hasMove(t.pattern))} onClick={()=>{unlockAudio();setEnded(false);setMode({kind:'show'});}} data-beat-show>📺 TV 발표 시작 (1모둠부터 두 번씩)</button>}
   </div>
   <p className="sports-muted">박자 소리에 맞춰 모둠이 함께 움직여요. 맞췄는지는 모둠이 서로 확인해요. 카메라와 마이크는 쓰지 않아요.</p>

@@ -8,7 +8,8 @@ import {useActivityPause} from '../../../application/ActivityPauseContext';
 import {useTvVoice} from '../../../application/useTvVoice';
 import {clearPlayResume,loadPlay,parseLowResume,savePlayResume} from '../../../application/playResume';
 import {PlayResumeCard} from '../PlayResumeCard';
-import {sfxFanfare,sfxPop,sfxSuccess,sfxTap,unlockAudio} from '../../../application/soundEffects';
+import {sfxChange,sfxCheer,sfxPop,sfxSuccess,sfxSurprise,sfxTap,unlockAudio} from '../../../application/soundEffects';
+import {VOICE_LINES} from '../../../application/voiceLines';
 import {TvVoiceToggle} from '../TvVoiceToggle';
 import {StartLabel} from '../StartLabel';
 import {useReportLessonActivity} from '../todayLessonActivity';
@@ -22,6 +23,13 @@ const reducedNow=()=>!!window.matchMedia?.(REDUCED).matches;
 
 /** '조금 어렵게'의 규칙을 첫 동작 앞에서 한 번 읽어 주는 시간(초). */
 const HARD_INTRO_SECONDS=4;
+/** 설명을 아직 읽고 있으면 따라 할 차례를 이만큼까지만 미룬다(느린 목소리·끝 알림이 없는 기기에서도 멈추지 않게). */
+const WATCH_WAIT_MS=5000;
+/** 마지막 질문은 앞말이 끝난 뒤에 읽는다. 이만큼 기다려도 안 끝나면 그냥 읽는다. */
+const QUESTION_WAIT_MS=8000;
+
+/** '조금 어렵게' 규칙을 '이번엔 …'으로 이어 읽는다('다음에'로 시작하는 규칙은 때를 나타내는 말이 겹쳐 그대로 읽는다). */
+const hardLine=(rule:string)=>/^다음/.test(rule)?rule:`이번엔 ${rule}`;
 
 /** 오늘 수업의 지금 단계로 열렸을 때의 계획: 몇 번, 몇 분, 언제 시작했는지. */
 export interface LowLesson {rounds:number;minutes:number;startedAt:number}
@@ -47,23 +55,24 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const still=useSyncExternalStore(subscribeReduced,reducedNow,()=>false);
  const classroomPaused=useActivityPause(),stopped=paused||classroomPaused;
  const voice=useTvVoice({paused:stopped});
- const {say:speak,stop:stopVoice}=voice,voiceOn=voice.prefs.on&&(voice.status==='ok'||voice.status==='unknown');
+ const {say:speak,stop:stopVoice,busy:voiceBusy}=voice,voiceOn=voice.prefs.on&&(voice.status==='ok'||voice.status==='unknown');
  const tone=play.calm?'calm' as const:'normal' as const;
  const say=useCallback((text:string,opts?:Parameters<typeof speak>[1])=>speak(text,{tone,...opts}),[speak,tone]);
  const words=(s:LowStep)=>seated?{cue:seatedText(s.cue),say:seatedText(s.say)}:{cue:s.cue,say:s.say};
- const moved=useRef(0),submitted=useRef(false),stage=useRef<HTMLHeadingElement>(null);
- const step=play.steps[index],text=words(step),spoken=spokenStep(text.cue,text.say),freeze=isFreezeStep(step),hardIntro=hard&&index===0,last=index===play.steps.length-1,running=phase==='watch'||phase==='do';
- const pace=slow?1.5:1,duration=(phase==='watch'?lowWatchSeconds(step)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
+ const moved=useRef(0),submitted=useRef(false),joined=useRef<number|null>(null),stage=useRef<HTMLHeadingElement>(null);
+ const step=play.steps[index],text=words(step),spoken=spokenStep(text.cue,text.say),freeze=isFreezeStep(step),hardIntro=hard&&index===0,most=done.size>=play.steps.length/2,last=index===play.steps.length-1,running=phase==='watch'||phase==='do';
+ const pace=slow?1.5:1,duration=(phase==='watch'?lowWatchSeconds(step,spoken)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000));
  const pack=LOW_PACKS.find(p=>p.id===play.pack)!;
  const goTo=useCallback((next:number)=>{setShown(n=>n+1);setIndex(next);setElapsed(0);setPhase(isFreezeStep(play.steps[next])?'do':'watch');},[play.steps]);
- // 쉬는 놀이는 조용히 끝낸다(팡파르를 울리지 않는다).
- const finish=useCallback(()=>{setPhase('done');setElapsed(0);setPaused(false);setRound(n=>n+1);setRecorded(false);submitted.current=false;if(startedAt!==undefined)setSpent(Date.now()-startedAt);if(play.calm)sfxPop();else sfxFanfare();},[play.calm,startedAt]);
- const start=()=>{unlockAudio();sfxTap();setPaused(false);goTo(0);};
+ const finish=useCallback(()=>{setPhase('done');setElapsed(0);setPaused(false);setRound(n=>n+1);setRecorded(false);submitted.current=false;if(startedAt!==undefined)setSpent(Date.now()-startedAt);},[startedAt]);
+ /** 단추로 옮겨 갈 때: '얼음!'으로 가면 얼음 소리가 바로 나므로 단추 소리는 내지 않는다(한 순간에 소리 하나). */
+ const jump=(to:number)=>{if(!isFreezeStep(play.steps[to]))sfxTap();setPaused(false);goTo(to);};
+ const start=()=>{unlockAudio();joined.current=null;jump(0);};
  const resumeRun=()=>{
   if(!resume)return;
-  unlockAudio();sfxTap();moved.current=resume.movedMs;setSeated(resume.seated);setSlow(resume.slow);setHard(resume.hard);setDone(d=>new Set([...d,...resume.done]));if(startedAt===undefined)setRound(resume.round);
-  setResume(null);setPaused(false);goTo(resume.step);
+  unlockAudio();joined.current=null;moved.current=resume.movedMs;setSeated(resume.seated);setSlow(resume.slow);setHard(resume.hard);setDone(d=>new Set([...d,...resume.done]));if(startedAt===undefined)setRound(resume.round);
+  setResume(null);jump(resume.step);
  };
  useEffect(()=>{
   if(phase==='intro')return;
@@ -73,7 +82,8 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const again=(harder:boolean)=>{stopVoice();setHard(harder);start();};
  /** 지금 동작을 반 넘게 했으면 '한 동작'으로 친다. */
  const mark=useCallback(()=>{if(phase==='do'&&elapsed>=duration/2)setDone(d=>new Set(d).add(index));},[phase,elapsed,duration,index]);
- const next=()=>{sfxTap();stopVoice();setPaused(false);if(phase==='watch'){setElapsed(0);setPhase('do');return;}mark();if(last)finish();else goTo(index+1);};
+ // 따라 할 차례와 끝에는 그 신호가 바로 나므로 단추 소리를 겹치지 않는다.
+ const next=()=>{stopVoice();setPaused(false);if(phase==='watch'){setElapsed(0);setPhase('do');return;}mark();if(last)finish();else jump(index+1);};
 
  useEffect(()=>{const hide=()=>{if(document.hidden){setPaused(true);stopVoice();}};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[stopVoice]);
  useEffect(()=>{
@@ -84,14 +94,37 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  },[running,phase,stopped,duration]);
  useEffect(()=>{
   if(!running||stopped||elapsed<duration)return;
-  if(phase==='watch'){setElapsed(0);setPhase('do');return;}
+  if(phase==='watch'){
+   const go=()=>{setElapsed(0);setPhase('do');};
+   if(!voiceBusy()){go();return;}
+   // 아직 설명을 읽는 중이면 다 듣고 시작한다(손뼉과 말이 겹치지 않게).
+   const from=performance.now(),timer=window.setInterval(()=>{if(voiceBusy()&&performance.now()-from<WATCH_WAIT_MS)return;window.clearInterval(timer);go();},150);
+   return()=>window.clearInterval(timer);
+  }
   mark();
-  if(last)finish();else{sfxPop();goTo(index+1);}
- },[running,phase,stopped,elapsed,duration,last,index,mark,finish,goTo]);
- // 읽어 주기: 먼저 볼 때 큰 글씨와 한 문장, 시작할 때 '같이 해요'(얼음은 그 말만), 끝나면 칭찬 한마디.
- useEffect(()=>{if(phase==='watch'&&!stopped)say(hardIntro?`${play.hard} ${spoken}`:spoken,hardIntro?{long:true}:undefined);},[phase,index,stopped,say,spoken,hardIntro,play.hard]);
- useEffect(()=>{if(phase==='do'&&!stopped)say(freeze?spoken:'같이 해요!');},[phase,index,stopped,say,freeze,spoken]);
- useEffect(()=>{if(phase==='done')say(`참 잘했어요! ${play.question}`,{long:true});},[phase,say,play.question]);
+  if(last){finish();return;}
+  // 다음 동작은 말이 알려 준다. 말이 없을 때만 짧은 소리로 바뀐 것을 알린다('얼음!'은 제 소리가 있다).
+  if(!voiceOn&&!isFreezeStep(play.steps[index+1]))sfxPop();
+  goTo(index+1);
+ },[running,phase,stopped,elapsed,duration,last,index,mark,finish,goTo,voiceBusy,voiceOn,play.steps]);
+ // 읽어 주기: 먼저 볼 때 무엇을 하는지 한 문장. shown은 '다시 보기'를 눌렀을 때 다시 읽게 한다.
+ useEffect(()=>{if(phase==='watch'&&!stopped)say(hardIntro?`${hardLine(play.hard)} ${spoken}`:spoken,hardIntro?{long:true}:undefined);},[phase,index,shown,stopped,say,spoken,hardIntro,play.hard]);
+ // 따라 할 차례: 첫 동작만 '같이 해요!'라고 말하고 그다음부터는 손뼉 한 번(쉬는 놀이는 부드러운 소리). '얼음!'은 딱 소리가 난 뒤 그 말을 읽는다.
+ useEffect(()=>{
+  if(phase!=='do'||stopped)return;
+  if(freeze){sfxSurprise('freeze');say(spoken);return;}
+  joined.current??=index;
+  if(joined.current===index&&say(VOICE_LINES.together))return;
+  if(play.calm)sfxPop();else sfxChange();
+ },[phase,index,shown,stopped,say,freeze,spoken,play.calm]);
+ // 끝: 반 넘게 했을 때만 칭찬하고 손뼉을 친다. 쉬는 놀이는 조용히 말로만 마친다. 질문은 앞말이 끝난 뒤에 따로 읽는다.
+ useEffect(()=>{
+  if(phase!=='done')return;
+  if(!play.calm&&most)sfxCheer();
+  if(!say(most?VOICE_LINES.great:'여기까지 해요.')&&(play.calm||!most))sfxPop();
+  const from=performance.now(),timer=window.setInterval(()=>{if(voiceBusy()&&performance.now()-from<QUESTION_WAIT_MS)return;window.clearInterval(timer);say(play.question,{after:true,long:true});},200);
+  return()=>window.clearInterval(timer);
+ },[phase,most,say,voiceBusy,play.calm,play.question]);
  // 화면이 바뀌면 제목으로 초점을 옮겨 낭독기도 지금 동작을 알 수 있게 한다.
  useEffect(()=>{if(phase!=='intro')stage.current?.focus({preventScroll:phase!=='done'});},[phase,index]);
  // 시작 단추를 누르려고 내려온 만큼 이름과 그림이 위쪽 막대 뒤로 숨었다. 동작이 바뀔 때마다 맨 위(막대 바로 아래)로 맞춘다.
@@ -139,7 +172,7 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
   return <section className="low-play" data-low-play={play.id} data-phase="done" aria-labelledby="low-title">
   <div className="low-done">
    <p className="low-done-star" aria-hidden="true">🌟</p>
-   <h1 id="low-title" ref={stage} tabIndex={-1}>참 잘했어요!</h1>
+   <h1 id="low-title" ref={stage} tabIndex={-1}>{most?'참 잘했어요!':'여기까지 해요'}</h1>
    <ul className="low-stickers" aria-label={`해 본 동작 ${done.size}개`}>{play.steps.map((s,i)=><li key={i} data-done={done.has(i)||undefined}><span aria-hidden="true">{s.emoji}</span><span className="sr-only">{words(s).cue} {done.has(i)?'해 봤어요':'다음에 해요'}</span></li>)}</ul>
    <p className="low-question"><span aria-hidden="true">💬</span> {play.question}</p>
    {lesson&&<p className="low-lesson" data-low-rounds>{lesson.rounds}번 가운데 <b>{round}번</b> 했어요 · {Math.max(1,Math.round(spent/60000))}분 지났어요 (계획 {lesson.minutes}분)</p>}
@@ -163,11 +196,11 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
     {(seated||hard)&&<p className="low-way">{seated?<><span aria-hidden="true">🪑</span> {play.seated}</>:<><span aria-hidden="true">⭐</span> {play.hard}</>}</p>}
    </div>
    <div className="low-figure">{figure(step,`${text.cue} 동작 그림`,`${index}-${phase}-${shown}`)}</div>
-   <div className="low-time" data-watch={phase==='watch'||undefined}><i style={{width:`${(ratio*100).toFixed(1)}%`}}/><span>{phase==='watch'?`${left}초 뒤 시작`:`${left}초`}</span></div>
+   <div className="low-time" data-watch={phase==='watch'||undefined}><i style={{width:`${(ratio*100).toFixed(1)}%`}}/><span>{phase==='watch'?left?`${left}초 뒤 시작`:'곧 시작해요':`${left}초`}</span></div>
   </div>
   <div className="low-controls">
-   <button type="button" disabled={index===0} onClick={()=>{sfxTap();setPaused(false);goTo(index-1);}}>← 이전</button>
-   <button type="button" onClick={()=>{sfxTap();stopVoice();setPaused(false);goTo(index);}}><span aria-hidden="true">🔁</span> 다시 보기</button>
+   <button type="button" disabled={index===0} onClick={()=>{stopVoice();jump(index-1);}}>← 이전</button>
+   <button type="button" onClick={()=>{stopVoice();jump(index);}}><span aria-hidden="true">🔁</span> 다시 보기</button>
    <button type="button" className="low-pause" aria-pressed={paused} onClick={()=>{if(paused){unlockAudio();setShown(n=>n+1);}else stopVoice();setPaused(!paused);}} data-low-pause>{paused?'▶ 이어서':'⏸ 멈춤'}</button>
    <button type="button" className="low-next" onClick={next} data-low-next>{phase==='watch'?'바로 하기 →':last?'끝내기 →':'다음 →'}</button>
   </div>

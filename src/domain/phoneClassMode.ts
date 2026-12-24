@@ -1,7 +1,7 @@
 import type {GameResultDetails} from './gameResultDetails.js';
 import {phoneSequence,type PhonePlay} from './phonePlayCatalog.js';
 import {phoneRoles,phoneRoundCues,phoneTeamMotion} from './phonePlayProgression.js';
-import {phoneFillOptions,phoneMemoryTask} from './phoneTaskRules.js';
+import {phoneFillOptions,phoneMemoryTask,withSeatedRound} from './phoneTaskRules.js';
 import {adaptClassicPlay,classicClassCues,isClassicPlay} from './phonePlayClassicsMode.js';
 
 // Whole-class mode for the 100 no-equipment plays: one teacher screen, no student devices.
@@ -93,7 +93,8 @@ function memoryView(play:PhonePlay,round:number,easy:boolean,hard:boolean,rule:s
   return {reveal:base,sequence:hide(base),cues:[...base.map((c,i)=>hard?`${i+1}번째 동작!`:c),...back.map((c,i)=>hard?`거꾸로 ${base.length-i}번째!`:`거꾸로: ${c}`)],steps,rules:steps.map((_,i)=>i<base.length?'먼저 순서대로 해요':'이제 끝에서부터 거꾸로!')};
  }
  if(play.id==='phone-play-028')return {reveal:base,sequence:hide(base),cues:base.map((c,i)=>hard?`${i+1}번째 동작!`:c),steps:base.map((_,i)=>i),rules:base.map(c=>swapSide(c)===c?'양손은 그대로 해요':`거울처럼 반대 손: ${swapSide(c)}`)};
- if(play.id==='phone-play-033'){const sequence=[...base,'네 번째: 내가 고른 작은 몸짓'];return {reveal:sequence,sequence:hide(sequence),cues:sequence.map((c,i)=>hard&&i<3?`${i+1}번째 동작!`:c),steps:sequence.map((_,i)=>i),rules:sequence.map((_,i)=>i===3?'멈춤이나 작은 손짓을 넣어요':rule)};}
+ // 첫 과제의 네 번째 박자는 멈춤으로 정해져 있다(고를 수 있는 답도 멈춤 하나뿐이다).
+ if(play.id==='phone-play-033'){const rest=round===0,sequence=[...base,rest?'네 번째: 멈춤':'네 번째: 내가 고른 작은 몸짓'];return {reveal:sequence,sequence:hide(sequence),cues:sequence.map((c,i)=>hard&&i<3?`${i+1}번째 동작!`:c),steps:sequence.map((_,i)=>i),rules:sequence.map((_,i)=>i===3?(rest?'네 번째 박자에는 멈춰요':'내가 고른 작은 손짓을 넣어요'):rule)};}
  return {reveal:base,sequence:hide(base),cues:base.map((c,i)=>hard?`${i+1}번째 동작!`:c),steps:base.map((_,i)=>i),rules:base.map(c=>play.meanings?.[c]?`뜻: ${play.meanings[c]}`:rule)};
 }
 /**
@@ -116,7 +117,7 @@ export function deviceRuleLine(play:PhonePlay,round:number,cues:readonly string[
 }
 export function classRoundView(source:PhonePlay,round:number,level:string,seated:boolean,seed=0,cueSeconds=classCueMs(source.id)/1000,taskSeconds=CLASS_DEFAULT_SECONDS):ClassRoundView{
  // 반 전체는 인원 제한이 없으므로 큰 모둠 신호도 쓴다. 쉬운 방법이면 과제 제목도 쉬운 신호에 맞춘다.
- const play=adaptClassicPlay(source,level==='쉬운 방법',Infinity);
+ const play=withSeatedRound(adaptClassicPlay(source,level==='쉬운 방법',Infinity),round);
  const easy=level==='쉬운 방법',hard=level==='추가 도전',isMemory=play.kind==='memory',r=Math.min(round,play.rounds.length-1);
  // 진화 산책의 추가 도전은 지면 한 단계 내려가므로, 신호 아래 규칙 한 줄도 그대로 맞춘다.
  const rule=play.id==='phone-play-104'&&hard?EVOLVE_HARD_RULE:classRuleLine(play,r),empty={sequence:NO_CHOICES,steps:NO_STEPS,reveal:NO_CHOICES};

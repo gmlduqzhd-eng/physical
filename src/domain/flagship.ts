@@ -15,6 +15,15 @@ export const FLAGSHIPS=[
  {id:FLAGSHIP_IDS[4],name:'시간차 그림자 연구소',emoji:'🪞',desc:'내 손목의 움직임을 선으로 남기고, 시간차·좌우 반전 그림자를 몸으로 따라가요.',device:'세워 둔 카메라 1대 · 터치 연습 가능',skill:'움직임 기억·표현',minutes:8},
  {id:FLAGSHIP_IDS[5],name:'우리 반 보스 원정',emoji:'🏰',desc:'비밀지도 → 바람 구조대 → 리듬 발전, 세 문을 모든 모둠의 힘으로 열어요. 기본 경로는 화면 터치만으로 할 수 있고, 편집기에서 다른 경로를 고를 수 있어요.',device:'모둠별 1대 · 센서 없이 가능(기본 경로) · 공용 화면 선택',skill:'협동 전략·역할 교대',minutes:24},
 ] as const;
+/** '짧은 안내 읽기'에서 소리 내어 읽는 말(화면 글은 playRecipes의 STUDENT_ACTIONS). */
+export const FLAGSHIP_SAY:Readonly<Record<FlagshipId,string>>={
+ 'expedition-map':'모둠마다 받은 힌트를 모아 길을 골라요. QR을 비출 때는 멈춰요.',
+ 'expedition-ship':'방향을 나누어 맡고 몸짓으로 알려 줘요. 정거장 앞에서는 천천히 멈춰요.',
+ 'expedition-loop':'불빛에 맞춰 작게 움직이고, 한 사람은 박자를 눌러요. 다음에는 역할을 바꿔요.',
+ 'expedition-rescue':'팔을 편하게 들고 캡슐을 겨눠요. 진짜 물건은 던지지 않아요.',
+ 'expedition-shadow':'손목이 갈 길을 먼저 보고 천천히 따라가요. 불편하면 작게 하거나 터치로 해요.',
+ 'expedition-boss':'지금 문의 미션을 모둠이 함께 해요. 막히면 힌트를 나누고 역할을 바꿔요.',
+};
 export const FLAGSHIP_SAFETY=['교사가 정한 개인 공간과 탐사 동선을 먼저 확인해요. 이동은 걷고 화면 조작·스캔은 멈춰서 해요.','기기를 던지거나 들고 뛰지 않아요. 카메라 기기는 넘어지지 않게 세워 둬요.','불편하면 즉시 멈추고 선생님께 알려요. 앉은 자세·작은 팔 동작으로 참여할 수 있어요.'];
 export const FLAGSHIP_GAMES:GameDef[]=FLAGSHIPS.map(g=>({type:g.id,name:g.name,emoji:g.emoji,desc:g.desc,color:'from-emerald-700 to-teal-600',border:'border-emerald-300',glow:'',difficulty:2,domain:g.id==='expedition-loop'||g.id==='expedition-shadow'?'표현':'운동',subCategory:'대표 협동 원정',achievement:{code:'연계 확인 필요',title:g.skill,desc:'공식 성취기준 연계와 실제 공간의 적합성은 교사가 확인합니다.'},grades:['3~4학년군','5~6학년군'],activityType:'모둠',durationMinutes:g.minutes,equipment:[g.device],safetyTips:[...FLAGSHIP_SAFETY],physicalActivity:true,devices:['스마트폰','태블릿 PC','데스크톱 PC'],playMode:'협동'}));
 export const FLAGSHIP_LESSONS:LessonGameMeta[]=FLAGSHIP_GAMES.map(g=>({id:g.type,title:g.name,emoji:g.emoji,route:'/play/'+g.type,description:g.desc,domain:g.domain,subCategory:g.subCategory,achievementCode:g.achievement.code,grades:g.grades,activityModes:['모둠','학급 전체'],space:['교실','체육관','다목적실'],deviceMode:['모둠별 1대'],recommendedPlayers:{min:2,max:6},intensity:'낮음',movementSkills:[g.achievement.title],learningKeywords:['대표 원정','협동','역할 교대'],safetyNotes:[...FLAGSHIP_SAFETY],teachingTips:['수업방에서 교사가 원정을 열고 학생은 자기 모둠으로 참여합니다.','1분 또는 한 라운드마다 조작·관찰·전달 역할을 바꿔요.'],noDeviceAlternative:'힌트 카드·몸짓 전달과 짝 따라 하기로 연습할 수 있어요. 공동 화면 상태와 자동 판정은 제공되지 않아요.'}));

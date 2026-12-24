@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { X, Camera, RefreshCw, AlertCircle, Play } from 'lucide-react';
-import { useAudio } from '../../application/useAudio';
+import { sfxPop } from '../../application/soundEffects';
 import { useVoiceCoach } from '../../application/useVoiceCoach';
 import { useModalDialog } from '../../application/useModalDialog';
 import {useMotionCamera} from '../../application/useMotionCamera';
@@ -10,8 +10,10 @@ interface MotionCamChallengeProps {
   onClose: () => void;
 }
 
+/** 횟수는 화면에 늘 보이므로, 말은 10번째와 그 뒤 50번마다만 한다. */
+const spokenCount = (count: number) => count === 10 || (count > 0 && count % 50 === 0);
+
 export const MotionCamChallenge: React.FC<MotionCamChallengeProps> = ({ isOpen, onClose }) => {
-  const { playBeep } = useAudio();
   const { speak, stop } = useVoiceCoach();
 
   const camera=useMotionCamera(),stopCamera=camera.stop,videoRef=camera.video,canvasRef=camera.canvas;
@@ -19,7 +21,8 @@ export const MotionCamChallenge: React.FC<MotionCamChallengeProps> = ({ isOpen, 
   const errorMsg=camera.status==='error'?camera.message:null,motionCount=camera.count,motionEnergy=camera.energy;
   const previousCount=useRef(0);
   useEffect(()=>{if(!isOpen){stopCamera();stop();}},[isOpen,stopCamera,stop]);
-  useEffect(()=>{if(motionCount>previousCount.current){playBeep();if(motionCount%5===0)speak(motionCount+'회 감지했어요.',true);}previousCount.current=motionCount;},[motionCount,playBeep,speak]);
+  // 말할 때는 말만, 아니면 짧은 한 음만 낸다(둘을 겹치지 않는다).
+  useEffect(()=>{if(motionCount>previousCount.current&&!(spokenCount(motionCount)&&speak(`움직임을 ${motionCount}번 찾았어요!`,true)))sfxPop();previousCount.current=motionCount;},[motionCount,speak]);
   const startCamera=()=>{void camera.start();};
 
   const handleClose = () => {

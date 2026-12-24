@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {readJsonStorage,readStorage,removeStorage,writeStorage} from '../../application/browserStorage';
-import {sfxPop,sfxSuccess,sfxWhistle,unlockAudio} from '../../application/soundEffects';
+import {sfxCheer,sfxFanfare,sfxGo,sfxPop,sfxStop,sfxSuccess,unlockAudio} from '../../application/soundEffects';
 import {
  BOARD_SIZE,CELL_POINTS,BINGO_POINTS,COOP_POINTS,DEFAULT_SETTINGS,EXAMPLE_QUESTIONS_TEXT,PROMPT_GRADES,PROMPT_LEVELS,PROMPT_TOPICS,TEAM_MARKS,TEAM_NAME_MAX,
  bingoLines,buildQuizPrompt,choiceOptions,finishGame,newGame,ownedCount,parseQuestions,resolveCell,standings,teamScore,validGame,
@@ -85,7 +85,7 @@ export function PeQuizBingo(){
  useEffect(()=>{
   if(!game||picked===null||!question||!game.settings.timeLimit||chosen!==null||revealed){setLeft(null);return;}
   const end=Date.now()+game.settings.timeLimit*1000;setLeft(game.settings.timeLimit);
-  const t=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));setLeft(s);if(!s){clearInterval(t);sfxWhistle();}},250);
+  const t=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));setLeft(s);if(!s){clearInterval(t);sfxStop();}},250);
   return()=>clearInterval(t);
  },[game,picked,question,chosen,revealed]);
 
@@ -95,10 +95,13 @@ export function PeQuizBingo(){
   const next=resolveCell(game,picked,result,coop);
   if(next===game)return;
   setHistory(h=>[...h.slice(-UNDO_LIMIT+1),game]);setGame(next);closeCell();setFocusTo('turn');
-  if(result==='correct'||result==='moved')sfxSuccess();else sfxPop();
+  // 한 순간에 소리는 하나: 게임이 끝나면 결과 발표, 줄을 채우면 박수, 칸을 차지하면 잘했어요 소리.
+  if(next.finished)sfxFanfare();
+  else if(bingoLines(next,game.turn)>bingoLines(game,game.turn))sfxCheer();
+  else if(result==='correct'||result==='moved')sfxSuccess();else sfxPop();
  };
  const undo=()=>{const prev=history.at(-1);if(!prev)return;setHistory(h=>h.slice(0,-1));setGame(prev);closeCell();setConfirmEnd(false);setFocusTo('turn');};
- const start=(seed=Date.now())=>{unlockAudio();setHistory([]);closeCell();setConfirmEnd(false);setFocusTo('turn');setGame(newGame(settings,names,questions.length?questions:parseQuestions(EXAMPLE_QUESTIONS_TEXT).questions,seed));};
+ const start=(seed=Date.now())=>{unlockAudio();sfxGo();setHistory([]);closeCell();setConfirmEnd(false);setFocusTo('turn');setGame(newGame(settings,names,questions.length?questions:parseQuestions(EXAMPLE_QUESTIONS_TEXT).questions,seed));};
  const saveQuestions=(t:string)=>{setQuestionsText(t);writeStorage(SET_KEY,t);};
 
  if(!game)return <div className="qb">
@@ -134,7 +137,7 @@ export function PeQuizBingo(){
     {!game.finished&&<button type="button" onClick={()=>setConfirmEnd(true)}>🏁 끝내기</button>}
    </div>
   </div>
-  {confirmEnd&&<div className="sports-confirm" role="alert"><p>지금 점수로 게임을 끝낼까요?</p><button type="button" onClick={()=>setConfirmEnd(false)}>계속하기</button><button type="button" className="primary" onClick={()=>{setHistory(h=>[...h,game]);setGame(finishGame(game));setConfirmEnd(false);closeCell();}}>끝내기</button></div>}
+  {confirmEnd&&<div className="sports-confirm" role="alert"><p>지금 점수로 게임을 끝낼까요?</p><button type="button" onClick={()=>setConfirmEnd(false)}>계속하기</button><button type="button" className="primary" onClick={()=>{setHistory(h=>[...h,game]);setGame(finishGame(game));setConfirmEnd(false);closeCell();sfxFanfare();}}>끝내기</button></div>}
   <div className="qb-teams-score">{game.teamNames.map((name,t)=><section key={t} className="qb-team" data-team={t} aria-current={!game.finished&&game.turn===t?'true':undefined}>
    <strong>{TEAM_MARKS[t]} {name}</strong><output aria-label={`${name} 점수`}>{teamScore(game,t)}점</output><small>칸 {ownedCount(game,t)} · 빙고 {bingoLines(game,t)}줄{game.bonus[t]?` · 보너스 ${game.bonus[t]}`:''}</small>
   </section>)}</div>

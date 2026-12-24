@@ -134,7 +134,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   steps:steps(
    ['🐦','참새','참새처럼 날개를 펄럭여요.','flap',15],
    ['🦅','독수리','독수리처럼 날개를 펴고 기울여요.','glide',18],
-   ['🐝','꿀벌','꿀벌처럼 작게 붕붕해요.','smallFlap',12],
+   ['🐝','꿀벌','꿀벌처럼 작게 붕붕 날아요.','smallFlap',12],
    ['🦉','부엉이','부엉이처럼 이쪽저쪽을 봐요.','look',12],
    ['🦋','나비','나비처럼 가볍게 날아요.','flap',15],
    ['🐧','펭귄','펭귄은 못 날아요. 뒤뚱뒤뚱!','waddle',12],
@@ -472,8 +472,8 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   rules:['모양을 먼저 봐요.','두 팔로 모양을 만들어요.','셋을 세는 동안 멈춰요.'],
   steps:steps(
    ['⭕','동그라미','두 팔을 둥글게 모아요.','ring',15],
-   ['🔺','세모','두 손끝을 머리 위에서 만나요.','tri',15],
-   ['🟩','네모','팔꿈치를 꺾어 네모를 해요.','box',15],
+   ['🔺','세모','머리 위에서 두 손끝을 맞대요.','tri',15],
+   ['🟩','네모','팔꿈치를 꺾어 네모를 만들어요.','box',15],
    ['⭐','별','팔다리를 활짝 벌려요.','star',12],
    ['⚫','작은 점','몸을 둥글게 웅크려요.','small',12],
    ['📏','긴 줄','팔을 위로 길게 뻗어요.','stretchTall',12]),
@@ -516,7 +516,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['👉','오른발을 톡톡','오른발로 옆을 톡톡 짚어요.','footRight',15],
    ['👈','왼손 한 번 더','왼손을 높이 들어요.','handLeft',8],
    ['👉','오른발 한 번 더','오른발로 옆을 짚어요.','footRight',8],
-   ['↔️','양쪽으로 흔들','양쪽으로 살랑살랑 흔들어요.','sway',12]),
+   ['↔️','양쪽으로 흔들','몸을 양쪽으로 살랑살랑 흔들어요.','sway',12]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
   seated:'앉아서 손과 발을 움직여요.',easy:'왼쪽 손목에 색 끈을 묶어요.',hard:'화면을 보지 않고 말만 듣고 해요.',
   safety:[STEP_SAFE,'선생님은 학생과 같은 쪽을 보고 보여 줘요.'],question:'나는 왼쪽을 어떻게 기억하나요?',skills:['방향 알기','균형']},
@@ -526,7 +526,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🕛','열두 시','두 팔을 모두 위로 올려요.','clock12',12],
    ['🕒','세 시','한 팔은 위, 한 팔은 옆으로!','clock3',15],
    ['🕕','여섯 시','한 팔은 위, 한 팔은 아래로!','clock6',15],
-   ['🕘','아홉 시','반대쪽 팔을 옆으로 펴요.','clock9',15],
+   ['🕘','아홉 시','한 팔은 위, 반대쪽 팔은 옆으로!','clock9',15],
    ['⏰','똑딱똑딱','몸을 양쪽으로 흔들어요.','sway',12],
    ['🕒','다시 세 시','세 시를 만들어 봐요.','clock3',10],
    ['🕛','다시 열두 시','두 팔을 위로 쭉 올려요.','clock12',10]),
@@ -552,7 +552,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   steps:steps(
    ['👏','손뼉, 발!','손뼉 한 번, 발 한 번!','clapStomp',20],
    ['🐸','앉고, 서고!','앉았다가 일어서요.','bendUp',20],
-   ['🙌','왼쪽, 오른쪽!','왼쪽, 오른쪽으로 흔들어요.','sway',15],
+   ['🙌','왼쪽, 오른쪽!','몸을 왼쪽, 오른쪽으로 흔들어요.','sway',15],
    ['🌱','작게, 크게!','작아졌다가 커져요.','grow',20],
    ['🤔','다음은 뭘까요?','손뼉 다음은 무엇일까요?','clapStomp',20],
    ['💡','우리 반 규칙','우리 반 규칙을 만들어 봐요.','clap',20]),
@@ -648,8 +648,8 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🌱','새싹이 쏙','조금씩 자라 쑥 올라와요.','grow',18],
    ['🌷','꽃이 피어요','팔다리를 활짝 펴요.','star',12],
    ['🦋','나비가 와요','나비처럼 가볍게 날아요.','flap',15],
-   ['🐝','꿀벌도 왔어요','작은 날개로 붕붕해요.','smallFlap',12],
-   ['🍃','봄바람이 불어요','바람 따라 살랑살랑해요.','sway',15],
+   ['🐝','꿀벌도 왔어요','작은 날개로 붕붕 날아요.','smallFlap',12],
+   ['🍃','봄바람이 불어요','바람 따라 살랑살랑 흔들려요.','sway',15],
    ['🌸','꽃향기를 맡아요','꽃을 들고 향기를 맡아요.','warmHands',15]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
   seated:'앉아서 팔로 새싹과 꽃을 만들어요.',easy:'씨앗, 새싹, 꽃만 해요.',hard:'나만의 꽃 모양을 만들어요.',
@@ -803,7 +803,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   rules:['아주 천천히 해요.','소리 없이 움직여요.','눈을 감아도 좋아요.'],
   steps:steps(
    ['🌊','잔잔한 파도','팔로 작은 파도를 만들어요.','waveArms',18],
-   ['🌿','바다풀','물결 따라 살랑살랑해요.','sway',15],
+   ['🌿','바다풀','물결 따라 살랑살랑 흔들려요.','sway',15],
    ['🕊️','갈매기','팔을 펴고 천천히 기울여요.','glide',15],
    ['🌊','더 작은 파도','파도가 점점 작아져요.','waveArms',15],
    ['🌬️','바닷바람','시원한 숨을 쉬어요.','breathe',15],
@@ -832,8 +832,8 @@ export const lowPlayNeedsGear=(p:LowPlayDef)=>p.equipment!==NO_GEAR;
 export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
 /** “얼음!”처럼 듣자마자 멈춰야 하는 동작인지. 그림을 먼저 보여 주면 놀이가 되지 않아 바로 시작한다. */
 export const isFreezeStep=(s:LowStep)=>s.cue.includes('얼음!');
-/** 그 동작의 그림을 먼저 보는 시간(초). 읽어 줄 말이 길면 다 듣고 시작하게 1초 더 본다. */
-export const lowWatchSeconds=(s:LowStep)=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spokenStep(s.cue,s.say).replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
+/** 그 동작의 그림을 먼저 보는 시간(초). 읽어 줄 말이 길면 다 듣고 시작하게 1초 더 본다. 앉아서 하면 실제로 읽는 말(spoken)을 넘긴다. */
+export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
 /** 움직이는 시간과 그림을 먼저 보는 시간(초). */
 export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+lowWatchSeconds(s),0);
 /** 시작 설명 1분을 더한 분. 마음 가라앉히기는 설명 없이 바로 시작해 2분이면 끝난다. */

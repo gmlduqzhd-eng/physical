@@ -1,6 +1,10 @@
 import {seededRandom} from '../funLoop.js';
 import type {SignatureCueContext,SignatureGameDef} from './types.js';
 
+/** 1~10은 고유어로 센다('네 명', '다섯 번'). 그 밖의 수는 숫자 그대로 둔다. */
+const NATIVE=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열'];
+export const nativeNum=(n:number)=>NATIVE[n]||String(n);
+
 type Optional='scoreLabel'|'teamsDefault'|'teamsMin'|'mergedFrom'|'equipment'|'intensity'|'teachingTips'|'spaces'|'grades'|'players';
 /** 기본값을 채워 대표 게임 정의를 만든다. */
 export function defineSignatureGame(def:Omit<SignatureGameDef,Optional>&Partial<Pick<SignatureGameDef,Optional>>):SignatureGameDef{

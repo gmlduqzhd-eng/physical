@@ -1,11 +1,11 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {getSignatureGame,type SignatureGameDef} from '../../../../domain/signatureGames';
-import {FUN_PHASE_LABEL,TEAM_COLORS,TEAM_NAMES,acceptsPlayInput,comboFull,resultSummary,seededRandom,surprisesNow,type FunCommandGate,type FunState,type SurpriseKind} from '../../../../domain/funLoop';
+import {FUN_PHASE_LABEL,TEAM_COLORS,TEAM_NAMES,acceptsPlayInput,comboFull,frozen,resultSummary,seededRandom,surprisesNow,type FunCommandGate,type FunState,type SurpriseKind} from '../../../../domain/funLoop';
 import {createFunCommandBus,type FunCommandBus} from '../../../../application/funCommandBus';
 import {clearFunSession,clearRemoteRoom,loadFunSession,loadRemoteRoom,saveFunSession,saveRemoteRoom,type FunSession,type FunSetup} from '../../../../application/funSession';
 import {GAMES} from '../../../../domain/gamesData';
-import {unlockAudio} from '../../../../application/soundEffects';
+import {sfxChange,unlockAudio} from '../../../../application/soundEffects';
 import {ComboGauge,DemoLoop,FinalCountdown,ResultCeremony,StickFigure,SurpriseBanner,TeacherControls,TeamScoreboard,TeamShape,TimeBar,timeLevel,TvModeControl,useFunEngine,useTvModeExit,type TeacherButton} from '../../fun';
 import {RemoteLink} from '../../fun/RemoteLink';
 import {funDockHost,useDockInsets,useInertBehindStage} from '../../fun/dockLayout';
@@ -17,7 +17,8 @@ import type {SignatureCue} from '../../../../domain/signatureGames';
 import {SIGNATURE_MODULES} from './modules';
 import {cueOf,shortcutHelp} from './signatureCue';
 import type {SignatureModuleProps} from './moduleTypes';
-import {useTvVoice} from '../../../../application/useTvVoice';
+import {createSpeechDirector,cueSpeechKey,resultSayOf,voiceReady} from './signatureSpeech';
+import {tvAnnouncer,useTvVoice} from '../../../../application/useTvVoice';
 import {countdownSpeech,surpriseSpeech} from '../../../../application/speechAnnouncer';
 import {TvVoiceToggle} from '../../TvVoiceToggle';
 import {LessonMainMore} from '../../LessonMainMore';
@@ -32,6 +33,9 @@ const PHASE_LABEL:Record<FunState['phase'],string>=FUN_PHASE_LABEL;
 const NEXT_LABEL:Record<FunState['phase'],string>={demo:'연습 판 시작',tutorial:'본게임 시작',play:'마지막 승부로',climax:'결과 발표',result:''};
 /** 모듈이 큰 신호 칸을 바꾸지 않을 때 쓰는 빈 훅(훅 호출 순서를 늘 같게). */
 const noSignalOverride=():SignatureCue|null=>null;
+const noSpoken=():null=>null;
+/** 지금 말이 나오는 기기인지(누를 때마다 바뀔 수 있어 그때그때 묻는다). */
+const canSpeak=()=>{const a=tvAnnouncer();return voiceReady(a.prefs(),a.status());};
 /** 차례가 없는 놀이용 빈 훅. */
 const noTurnTeam=():number|null=>null;
 
@@ -175,11 +179,19 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  useState(()=>{onSeed(seed);if(restore?.module!=null)mod.restore?.(seed,restore.module);return true;});
  // 필살기가 없는 놀이는 필살기 명령(키보드 S·리모컨)을 받지 않는다. 나머지는 게임 문지기.
  // 신호에 맞지 않는 깜짝 이벤트(예: 숫자 카드의 '거꾸로!')는 버튼·키보드·리모컨으로 눌러도 받지 않고, 예약된 것은 미룬다.
- const allowsEvent=(s:FunState,kind:SurpriseKind)=>!isCuePhase(s.phase)||!(cueOf(game,s,seated).blockEvents??[]).includes(kind);
+ // 목표를 이뤄 축하하는 동안(보스를 모두 물리침)에도 받지 않는다.
+ const allowsEvent=(s:FunState,kind:SurpriseKind)=>!isCuePhase(s.phase)||!game.isComplete?.(s)&&!(cueOf(game,s,seated).blockEvents??[]).includes(kind);
  const gate:FunCommandGate=(s,cmd)=>cmd.type==='special'&&!mod.special?null:cmd.type==='event'&&!allowsEvent(s,cmd.event)?null:game.commandGate?game.commandGate(s,cmd):cmd;
  // 신호마다 길이가 다를 수 있다(예: '10초 달리기'는 12초, 숫자 카드는 8초).
  const cueSeconds=(s:FunState)=>isCuePhase(s.phase)?cueOf(game,s,seated).seconds:undefined;
- const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,surprises:game.surprises,initialState:restore?.state});
+ // 단계가 거의 끝나도 꼭 나와야 하는 신호('눈 떠요!').
+ const mustShow=(next:FunState)=>isCuePhase(next.phase)&&!!cueOf(game,next,seated).mustHear;
+ const roomSeconds=(next:FunState)=>isCuePhase(next.phase)?cueOf(game,next,seated).needSeconds:undefined;
+ const cueNameRef=useRef('');
+ // 안내기의 말하는 순서(director)는 아래에서 만든다. 엔진은 틱마다 '지금 말하는 중인지'만 묻는다.
+ const talking=useRef<()=>boolean>(()=>false);
+ const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,mustShow,roomSeconds,wholeTurns:game.wholeTurns,speaking:()=>talking.current(),surprises:game.surprises,initialState:restore?.state,
+  voiceCounts:canSpeak,milestone:s=>mod.milestone?.(s)??game.milestone?.(s)??0,comboSound:!!mod.special,cueName:()=>cueNameRef.current});
  const {state,dispatch}=engine;
  const [recorded,setRecorded]=useState(restore?.recorded??false);
  // 이 판의 id: 판을 시작할 때 정하고, 새로고침 이어 하기에도 같은 id를 쓴다(기록 전에 누른 👍/👎가 이 판에 붙어 있게).
@@ -246,6 +258,13 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  const useOverride=mod.useSignalCue??noSignalOverride;
  const override=useOverride(props);
  const shown:SignatureCue=override??cue;
+ // 큰 글씨는 그대로 두고 말만 바꾸는 놀이(빙고의 '청팀, 어느 칸을 고를까요?'). 얼음 동안과 고른 칸이 있을 때는 그쪽이 먼저다.
+ const useSpoken=mod.useSpoken??noSpoken;
+ const spokenRaw=useSpoken(props);
+ const voiced:SignatureCue=override||frozen(state)||!spokenRaw?shown:{...shown,...spokenRaw};
+ const cueKey=isCuePhase(state.phase)?cueSpeechKey(state.phase,state.cueIndex,voiced):'';
+ // 엔진이 신호가 바뀌는 순간의 째깍을 거를 수 있게 이름을 알려 준다(말하지 않는 신호는 앞 이름 그대로).
+ if(voiced.say!=='')cueNameRef.current=cueKey;
  // 팀이 차례로 하는 놀이: 지금 차례인 팀을 화면 테두리·머리줄·점수판에 색과 모양, 글로 함께 알린다.
  const useTurn=mod.useTurnTeam??noTurnTeam;
  const turnRaw=useTurn(props);
@@ -279,25 +298,22 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
 
  // 음성 안내: TV를 보지 않는 학생도 큰 신호를 소리로 따라오게. 일시정지면 읽지 않는다.
  const voice=useTvVoice({paused:state.paused});
- const say=voice.say;
- const spokenPhase=useRef<FunState['phase']|null>(null);
- const eventSeq=state.event?.seq;
- useEffect(()=>{if(state.event&&!state.paused)say(surpriseSpeech(state.event.kind),{priority:true,tone:'excited'});
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 새 깜짝 이벤트가 시작될 때만 읽는다.
- },[eventSeq]);
- const cueKey=isCuePhase(state.phase)&&!state.paused?`${state.phase}:${state.cueIndex}:${shown.text}`:'';
- useEffect(()=>{
-  if(!cueKey)return;
-  // 판이 바뀐 첫 신호는 판 이름을 붙여 한 번에 읽는다(두 문장이 서로 끊지 않게).
-  const fresh=spokenPhase.current!==state.phase;
-  // 마지막 승부는 신나게, 시범·연습 판은 차분하게 읽는다.
-  if(say(`${fresh?`${PHASE_LABEL[state.phase]}! `:''}${shown.text}`,{tone:state.phase==='climax'?'excited':state.phase==='demo'||state.phase==='tutorial'?'calm':'normal'}))spokenPhase.current=state.phase;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 신호가 바뀔 때만 읽는다.
- },[cueKey]);
- const countdown=engine.finalCountdown&&!state.paused?countdownSpeech(engine.secondsLeft):null;
- useEffect(()=>{if(countdown)say(countdown,{priority:true,tone:'excited',noEarcon:true});},[countdown,say]);
- const resultLine=state.phase==='result'?resultHeadlineOf(game,state):'';
- useEffect(()=>{if(resultLine)say(`${FUN_PHASE_LABEL.result}! ${resultLine}`,{priority:true,tone:'excited'});},[resultLine,say]);
+ // 새 판이면 되풀이 신호도 처음부터 다시 읽는다.
+ const freshVoice=voice.fresh;
+ useEffect(()=>{freshVoice();},[freshVoice]);
+ const [director]=useState(()=>createSpeechDirector({say:voice.say,busy:voice.busy,ready:canSpeak,change:sfxChange}));
+ useEffect(()=>{talking.current=director.busy;return ()=>{talking.current=()=>false;};},[director]);
+ // 바뀐 것만 골라 말하는 일은 director가 한다(같은 상태로 여러 번 불러도 한 번만 말한다). 엔진의 소리가 먼저 난 뒤에 돈다.
+ useEffect(()=>{director.update({
+  phase:state.phase,paused:state.paused,frozen:frozen(state),
+  cue:cueKey?{key:cueKey,say:voiced.say??voiced.text,once:voiced.sayKey!==undefined,listen:!!voiced.listen,rule:!!voiced.rule,mustHear:!!voiced.mustHear}:null,
+  // 마지막 승부는 신나게, 연습 판은 차분하게 읽는다.
+  tone:state.phase==='climax'?'excited':state.phase==='tutorial'||practiceOnly?'calm':state.phase==='result'?'excited':'normal',
+  event:state.event?{seq:state.event.seq,kind:state.event.kind,line:surpriseSpeech(state.event.kind),rule:game.eventSay?.[state.event.kind]}:null,
+  count:engine.finalCountdown?countdownSpeech(engine.secondsLeft):null,finalLeft:engine.finalCountdown?engine.secondsLeft:null,
+  scores:state.scores,cueLeftMs:engine.cueMs-state.cueMs,praise:mod.praise!==false,complete:engine.completeNow,
+  result:state.phase==='result'?resultSayOf(game,state):'',
+ });});
 
  if(state.phase==='result'){
   const summary=resultSummary(state,game);
@@ -322,8 +338,8 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
 
  const left=engine.secondsLeft;
  const scoring=state.phase!=='demo';
- // 버튼으로 일으킬 깜짝 이벤트는 이 게임이 쓰는 목록에서 고른다.
- const allowedEvents=surprisesNow(state);
+ // 버튼으로 일으킬 깜짝 이벤트는 이 게임이 쓰는 목록 가운데 지금 신호에 맞는 것에서 고른다(눌러도 아무 일이 없는 버튼이 되지 않게).
+ const allowedEvents=surprisesNow(state).filter(k=>allowsEvent(state,k));
  const surpriseKind=allowedEvents[Math.floor(seededRandom(state.seed+state.eventSeq*17)()*allowedEvents.length)]??'golden';
  const buttons:TeacherButton[]=[
   // 본게임 중 '마지막 승부로'는 일찍 끝내는 버튼이라 눈에 띄는 노란색으로 두지 않는다(시간이 되면 저절로 넘어간다).

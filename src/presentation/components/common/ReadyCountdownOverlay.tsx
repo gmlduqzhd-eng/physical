@@ -1,6 +1,6 @@
 import {useActivityPause} from '../../../application/ActivityPauseContext';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { sfxCountdown, sfxSuccess, hapticTap, hapticHeavy } from '../../../application/soundEffects';
+import { sfxCountdown, sfxGo, hapticTap, hapticHeavy } from '../../../application/soundEffects';
 import { FastForward, Smartphone, Volume2 } from 'lucide-react';
 
 interface ReadyCountdownOverlayProps {
@@ -30,7 +30,8 @@ export const ReadyCountdownOverlay: React.FC<ReadyCountdownOverlayProps> = ({
   useEffect(() => {
     if(classroomPaused)return;
     if (count <= 0) {
-      sfxSuccess();
+      // 똑, 똑, 똑 다음에 짧은 호루라기: 이제 움직인다.
+      sfxGo();
       hapticHeavy();
       const t = window.setTimeout(() => {
         finish();
@@ -75,7 +76,8 @@ export const ReadyCountdownOverlay: React.FC<ReadyCountdownOverlayProps> = ({
       <div className="flex items-center gap-3">
         <button
           onClick={() => {
-            sfxSuccess();
+            // '출발!' 신호가 이미 났거나 끝난 뒤에 눌러도 호루라기가 두 번 나지 않게.
+            if (!completedRef.current && count > 0) sfxGo();
             finish();
           }}
           className="flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm active:scale-95 transition-all shadow-md"

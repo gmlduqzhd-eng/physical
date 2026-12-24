@@ -70,7 +70,7 @@ function StageResult({state}:SignatureModuleProps){
  </div>;
 }
 const isCounts=(v:unknown):v is ReactionCounts=>Array.isArray(v)&&v.length<=4&&v.every(row=>Array.isArray(row)&&row.length===REACTIONS.length&&row.every(x=>Number.isInteger(x)&&x>=0));
-const stageShowModule:SignatureModule={Panel:StagePanel,Result:StageResult,hideFigure:true,wide:true,
+const stageShowModule:SignatureModule={Panel:StagePanel,Result:StageResult,hideFigure:true,wide:true,praise:false,
  // 무대에 선 모둠(발표 중이거나 마지막 인사하는 모둠).
  useTurnTeam:({state})=>state.teams<2?null:state.phase==='climax'?curtainGroup(state.cueIndex,state.teams):state.phase==='tutorial'||state.phase==='play'?reactionTarget({phase:state.phase,index:state.cueIndex,teams:state.teams}):null,
  dispose:seed=>{store.delete(seed);},

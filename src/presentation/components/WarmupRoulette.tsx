@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useModalDialog } from '../../application/useModalDialog';
 import { X, RotateCcw, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { hapticHeavy, hapticTap, sfxSuccess } from '../../application/soundEffects';
+import { hapticHeavy, hapticTap, sfxPop } from '../../application/soundEffects';
 
 // 룰렛에서 사용하는 게임 정보 (type = 라우트 경로)
 interface RouletteGame {
@@ -126,7 +126,7 @@ export const WarmupRoulette = ({ isOpen, onClose }: WarmupRouletteProps) => {
       setRecommendedGame(pick);
       setSpinning(false);
       hapticHeavy();
-      sfxSuccess();
+      sfxPop();
     }, 3600);
   }, [rotation, sectionAngle]);
 

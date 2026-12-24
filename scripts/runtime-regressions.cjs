@@ -223,7 +223,7 @@ async function main() {
   storageDenied = false;
   delete browser.DeviceMotionEvent; delete browser.DeviceOrientationEvent;
   assert.equal(await actor(motion.useMotionPermission).render().requestPermission(), false); checks++; console.log('PASS unsupported sensors cannot report permission as granted');
-  check('unsupported audio never throws from game sounds', () => { for (const name of ['unlockAudio', 'sfxTap', 'sfxPop', 'sfxDirectionalBell', 'sfxUrgentWarning', 'startBgm', 'stopBgm']) sound[name](0); });
+  check('unsupported audio never throws from game sounds', () => { for (const name of ['unlockAudio', 'sfxTap', 'sfxPop', 'sfxGo', 'sfxStop', 'sfxGather', 'sfxCheer', 'startBgm', 'stopBgm']) sound[name](0); });
 
   const listeners = {};
   const cachesByName = new Map();

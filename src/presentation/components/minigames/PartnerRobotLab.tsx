@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PhysicalActivityLayout } from './common/PhysicalActivityLayout';
 import { CheckCircle2 } from 'lucide-react';
-import { sfxCoin, sfxSuccess } from '../../../application/soundEffects';
+import { sfxSuccess, sfxTap } from '../../../application/soundEffects';
 import { MISSIONS, MOVES, MOVE_IDS, blockCount, checkMission, missionGoal, describeStep, programmerFor, pseudoCode, robotFor, runProgram, type Block, type MoveId, type Program, type Step } from '../../../domain/bodyCoding';
 
 interface Props {
@@ -38,7 +38,7 @@ export const PartnerRobotLab = ({ groupId, enqueueAction, onExit }: Props) => {
   const reset = () => { setProgram([]); setFilling(null); setResult(null); setSteps(null); setStepIndex(0); setShowText(false); };
 
   const addMove = (move: MoveId) => {
-    sfxCoin();
+    sfxTap();
     if (filling !== null && program[filling]?.kind === 'repeat') {
       edited(program.map((b, i) => i === filling && b.kind === 'repeat' ? { ...b, body: [...b.body, move] } : b));
     } else edited([...program, { kind: 'move', move }]);

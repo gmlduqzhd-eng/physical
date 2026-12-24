@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFunState,reduce,reduceGated,seededRandom,comboFull,type FunState,type FunHooks} from '../src/domain/funLoop';
-import {mirrorPair,mirrorStep,ROUND_SECONDS,STEPS_PER_ROUND} from '../src/domain/signature/sig-mirror-pair';
+import {END_ROOM,mirrorPair,mirrorStep,ROUND_SECONDS,STEPS_PER_ROUND} from '../src/domain/signature/sig-mirror-pair';
 import {bossRaid,bossStatus,bossesFor} from '../src/domain/signature/sig-boss-raid';
 import {PREP_CUES,stageShow,stageShowGate} from '../src/domain/signature/sig-stage-show';
 import {memoryRelay,turnTeamAt,currentTurnTeam} from '../src/domain/signature/sig-memory-relay';
@@ -13,8 +13,8 @@ const hooksFor=(game:SignatureGameDef,seed:number):FunHooks=>({cueSeconds:s=>s.p
 
 test('mirror pair: play and climax are whole rounds, so every round\'s 찾기 step gets its full time',()=>{
  assert.equal(ROUND_SECONDS,22);
- assert.equal(mirrorPair.timing.play%ROUND_SECONDS,0,'play is whole rounds');
- assert.equal(mirrorPair.timing.climax,ROUND_SECONDS*2,'climax is 2 rounds');
+ assert.equal((mirrorPair.timing.play-END_ROOM.play)%ROUND_SECONDS,0,'play is whole rounds plus room at the end');
+ assert.equal(mirrorPair.timing.climax,ROUND_SECONDS*2+END_ROOM.climax,'climax is 2 rounds plus room at the end');
  assert.ok(!(mirrorPair.surprises?.play??[]).includes('freeze'),'freeze would push a round past the phase end');
  for(const seed of [1,7,42]){
   const hooks=hooksFor(mirrorPair,seed);
@@ -28,7 +28,7 @@ test('mirror pair: play and climax are whole rounds, so every round\'s 찾기 st
   }
   assert.ok(tutorialSteps.size>=STEPS_PER_ROUND,`tutorial shows all ${STEPS_PER_ROUND} steps (saw ${tutorialSteps.size})`);
   const finds=Object.entries(findMs);
-  assert.equal(finds.filter(([k])=>k.startsWith('play:')).length,mirrorPair.timing.play/ROUND_SECONDS,'one 찾기 per play round');
+  assert.equal(finds.filter(([k])=>k.startsWith('play:')).length,Math.floor(mirrorPair.timing.play/ROUND_SECONDS),'one 찾기 per play round');
   assert.equal(finds.filter(([k])=>k.startsWith('climax:')).length,2,'two 찾기 in the climax');
   // golden/reverse events do not change cue timing, so each 찾기 lasts the full 5s
   for(const [k,ms] of finds)assert.ok(ms>=4750,`${k} lasted ${ms}ms`);

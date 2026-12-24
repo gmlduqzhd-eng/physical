@@ -13,6 +13,8 @@ import react from '@vitejs/plugin-react'
 // 교실 와이파이가 끊겨도 처음 여는 이 화면들이 바로 떠야 한다. 기록 화면(주간 계획·원정 지도·우리 반 기록)과 놀이 화면도
 // 기록이 모두 기기 안에 있으므로 함께 받아 둔다. 체육관에서 여는 종목 교실(연속 차시)과 안전 교실·수영장 가기 전도 받아 둔다.
 export const PRECACHE_ROUTES = /\/src\/presentation\/(?:Lobby|QuickJoin|MobileMissionView|StartLesson|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\/TodayLessonBar)\.tsx$/
+/** 효과음 녹음(src/assets/sfx). 메뉴 음악은 크기가 커서 넣지 않는다. */
+export const SOUND_ASSET = /^assets\/sfx-[^/]+\.mp3$/
 /** public 폴더의 모든 파일(이름순). 글꼴·그림·안내 화면도 배포가 바뀐 것으로 친다. */
 const publicFiles = (dir: string, at = ''): string[] => readdirSync(join(dir, at), { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? publicFiles(dir, join(at, entry.name)) : [join(at, entry.name)]).sort()
 /** 배포 파일(이름과 내용)이 하나라도 달라지면 바뀌는 표시를 서비스워커 끝에 붙인다. 같은 파일이면 늘 같은 글이 나온다. */
@@ -41,9 +43,12 @@ function swPrecacheList(): Plugin {
         chunk.imports.forEach(visit)
       }
       for (const chunk of chunks.values()) if (chunk.isEntry || (chunk.facadeModuleId && PRECACHE_ROUTES.test(chunk.facadeModuleId))) visit(chunk.fileName)
+      // 효과음 녹음(모두 합쳐 약 200KB)도 미리 받아 둔다. 인터넷이 끊긴 체육관에서도 같은 소리가 나야 한다.
+      const sounds = Object.keys(bundle).filter(name => SOUND_ASSET.test(name))
+      sounds.forEach(name => files.add(name))
       writeFileSync(join(options.dir ?? 'dist', 'sw-precache.json'), JSON.stringify([...files].sort().map(file => `/${file}`)))
-      // "인터넷 없이 쓰기 준비"를 누르면 받는 목록: 이 배포의 모든 화면 묶음(스크립트·스타일).
-      const all = Object.keys(bundle).filter(name => /^assets\/.+\.(?:js|css)$/.test(name)).sort().map(file => `/${file}`)
+      // "인터넷 없이 쓰기 준비"를 누르면 받는 목록: 이 배포의 모든 화면 묶음(스크립트·스타일)과 효과음.
+      const all = Object.keys(bundle).filter(name => /^assets\/.+\.(?:js|css)$/.test(name) || SOUND_ASSET.test(name)).sort().map(file => `/${file}`)
       writeFileSync(join(options.dir ?? 'dist', 'sw-all.json'), JSON.stringify(all))
       // 브라우저는 sw.js의 내용이 달라질 때만 새 서비스워커를 설치한다. 내용이 그대로면 새 버전이 나와도 목록을 다시 받지 않아
       // 인터넷 없이 쓰기 준비가 풀린다.
@@ -60,5 +65,10 @@ export default defineConfig({
   cacheDir: 'node_modules/.vite-main',
   optimizeDeps: { include: ['qrcode'] },
   plugins: [react(), swPrecacheList()],
+  build: {
+    // 작은 녹음도 글자(data:)로 스크립트에 넣지 않고 파일로 둔다: 스크립트가 커지지 않고, 미리 받기 목록에 들어간다.
+    assetsInlineLimit: (file: string) => file.endsWith('.mp3') ? false : undefined,
+    rolldownOptions: { output: { assetFileNames: (asset: { originalFileNames: string[] }) => asset.originalFileNames.some(name => name.includes('assets/sfx/')) ? 'assets/sfx-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]' } },
+  },
   server: { proxy: { '/api/teacher': 'http://127.0.0.1:8787', '/api/health': 'http://127.0.0.1:8787' } },
 })

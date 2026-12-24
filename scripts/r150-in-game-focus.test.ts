@@ -24,7 +24,8 @@ test('신체 미션 신호는 동작만 크게, 고른 설정(앉아서·범위)
   }
   assert.match(quest, /<strong className="mq-focus-cue" data-cue-length=\{[^\n]*\}>\{cueMain\}<\/strong>/, '큰 글씨는 동작만');
   assert.match(quest, /data-cue-notes>\{cueParts\.notes\.map/, '설정은 작은 표시로');
-  assert.match(quest, /new SpeechSynthesisUtterance\(cueMain\)/, '읽어 줄 때도 동작만 읽는다');
+  assert.match(quest, /questSay\(variantId \? '' : gameId, cueMain,/, '읽어 줄 때도 동작만, 선생님 말로 바꿔 읽는다');
+  assert.doesNotMatch(quest, /SpeechSynthesisUtterance/, '목소리는 다른 놀이와 같은 안내기를 쓴다');
 });
 
 test('남은 시간은 크게, 줄어드는 막대와 함께 보인다', () => {
@@ -39,9 +40,9 @@ test('남은 시간은 크게, 줄어드는 막대와 함께 보인다', () => {
 
 test('표현 활동은 단계가 바뀌면 동작을 읽어 주고, 그릴 수 있는 동작은 그림을 붙인다', () => {
   const layout = read('src/presentation/components/minigames/common/ExpressionActivityLayout.tsx');
-  assert.match(layout, /useVoiceCoach\(\)/);
-  assert.match(layout, /if\(!withVideo\)speak\(bigCue,true\)/, '영상과 함께 할 때는 음악과 겹치지 않게 읽지 않는다');
-  assert.match(layout, /sfxTap\(\)/, '단계가 바뀌면 짧은 소리');
+  assert.match(layout, /useVoiceCoach\(/);
+  assert.match(layout, /!withVideo&&speak\(sayLine,true\)/, '영상과 함께 할 때는 음악과 겹치지 않게 읽지 않는다');
+  assert.match(layout, /changed&&!first\)sfxChange\(\)/, '읽지 않을 때는 단계가 바뀌면 손뼉 한 번');
   assert.match(layout, /!showPoses&&!game\.joinChart&&!smallMovement&&<ActivityMoveFigure text=\{bigCue\}/, '그림 카드가 없을 때만 막대 사람');
   assert.deepEqual(activityMoveFigure('작게 웅크려 씨앗이 돼요'), { kind: 'body', pose: 'squat' });
   assert.equal(activityMoveFigure('1번 친구, 기둥 자세로 멈춰요'), null, '역할·장면 신호는 그리지 않는다');

@@ -22,11 +22,15 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { purgeLegacyPersonalData } from './application/browserStorage'
 import { getDisplayPrefs } from './application/displayPrefs'
 import { startAppRuntime } from './application/appRuntime'
+import { startSound } from './application/soundClips'
+import { startTeacherVoice } from './application/teacherVoice'
 import './presentation/components/DisplayButtons.css'
 import './presentation/Readability.css'
 import './presentation/ForcedColors.css'
 
 purgeLegacyPersonalData();
+startSound(); // 첫 손동작 때 효과음 녹음을 받고, 저장된 효과음 설정을 맞춘다
+startTeacherVoice(); // 선생님이 이 기기에 녹음한 말이 있을 때만 읽어 온다
 startAppRuntime(); // 잡히지 않은 오류를 콘솔에 남기고, 처음 받은 화면 파일을 서비스워커에 알려 준다
 
 // 계정 자동 보관: 선생님 로그인 정보가 있을 때만 받는다(학생 휴대폰과 로그인하지 않은 화면은 받지 않는다).

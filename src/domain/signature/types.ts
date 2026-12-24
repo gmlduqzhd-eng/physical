@@ -8,6 +8,12 @@ export interface DemoFrame {pose:Pose;caption:string}
 /** 큰 화면에 띄우는 신호 하나. text는 짧은 동작어("팔 위로!"), sub는 규칙 한 줄. */
 export interface SignatureCue {
  text:string;sub?:string;icon?:string;
+ /** 선생님이 말하듯 읽을 말(화면 글과 뜻이 같다). 없으면 text를 읽고, ''이면 아무 말도 하지 않는다. */ say?:string;
+ /** 신호 번호가 바뀌어도 이 이름이 같으면 한 번만 읽는다(예: 한 팀 차례 동안 같은 안내). */ sayKey?:string;
+ /** 듣고 바로 반응해야 하는 신호: 앞에서 읽은 말이어도 늘 읽는다(없으면 되풀이될 때 손뼉 소리만 낸다). */ listen?:boolean;
+ /** 놓치면 안 되는 신호('눈 떠요'): 단계가 거의 끝나도 꼭 나오고, 마지막 5초에도 읽는다. */ mustHear?:boolean;
+ /** 이 신호를 시작하려면 단계에 남아 있어야 하는 시간(초). 모자라면 하던 신호로 끝까지 간다(예: '눈 감기'는 '눈 떠요'까지 갈 수 있을 때만). */ needSeconds?:number;
+ /** 규칙 안내: 다음 신호가 이 말을 끊지 않고 끝난 뒤에 이어진다. */ rule?:boolean;
  /** 신호 칸 색: go 초록, stop 빨강, warn 노랑, gold 황금, calm 하늘, rest 회색. 정답을 색으로 알려 주면 안 되는 놀이는 비워 둔다. */
  tone?:'go'|'stop'|'warn'|'gold'|'calm'|'rest';
  /** 결과의 'MVP 동작'에 쓸 동작 이름(없으면 text). */ move?:string;
@@ -51,6 +57,8 @@ export interface SignatureGameDef {
  /** 목표를 이뤄 일찍 끝나는 놀이(보스를 다 물리침 등)는 true를 돌려준다. 엔진이 승리 연출 뒤 결과로 넘긴다. */
  isComplete?(state:FunState):boolean;
  /** 결과 화면 큰 제목을 바꾸고 싶을 때. */ resultHeadline?(state:FunState):string|undefined;
+ /** 결과를 소리로 알릴 말(화면 제목과 뜻이 같은 말하기 문장). 없으면 우승 팀·함께 한 것을 말한다. */ resultSay?(state:FunState):string|undefined;
+ /** 지금까지 이룬 큰일의 수(보스 물리치기 등). 늘어나는 순간 축하 소리를 낸다. */ milestone?(state:FunState):number;
  /** 결과의 'MVP 동작'을 게임이 직접 정할 때(예: 표현 무대는 우승 모둠의 장면). 없으면 가장 많이 성공한 신호. */ mvpMove?(state:FunState):string|undefined;
  /** 결과의 '가장 잘한 동작' 칸 이름을 바꿀 때(예: 표현 무대는 '가장 큰 응원 장면'). */ mvpLabel?:string;
  /**
@@ -60,6 +68,9 @@ export interface SignatureGameDef {
  commandGate?:FunCommandGate;
  /** 이 게임에서 쓰는 깜짝 이벤트(없으면 모두). 규칙과 부딪히는 이벤트(예: 차례 놀이의 '빨리빨리')는 뺀다. */
  surprises?:SurpriseAllowance;
+ /** 신호 수가 정해진 놀이(라운드·모둠 발표): '얼음'이나 말을 기다리는 동안 단계 시계도 멈춰, 마지막 차례가 짧아지거나 빠지지 않는다. */ wholeTurns?:boolean;
+ /** 깜짝 이벤트 이름 뒤에 이어 말할 규칙(예: 신호 대장의 '거꾸로!' → '이제 반대로 움직여요!'). 신호가 스스로 바뀐 규칙을 말하는 놀이에는 쓰지 않는다. */
+ eventSay?:Partial<Record<SurpriseKind,string>>;
  /** 결과의 MVP 동작 이름. 기본은 그 신호의 move/text. */
  // ── 카탈로그(활동 찾기·지도안)에 쓰는 값 ──
  domain:'운동'|'스포츠'|'표현';subCategory:string;

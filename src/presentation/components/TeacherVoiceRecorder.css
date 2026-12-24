@@ -1,0 +1,30 @@
+/* 우리 선생님 목소리: 말마다 한 줄(말·상태 + 단추 셋). 좁은 화면에서는 단추가 말 아래로 내려간다. */
+.teacher-voice{overflow-wrap:break-word;word-break:keep-all}
+.teacher-voice p{margin:.5em 0;line-height:1.6}
+.teacher-voice-notes{margin:.5em 0;padding-left:1.3em;list-style:disc;line-height:1.7}
+.teacher-voice-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin:16px 0 0;padding:12px 16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper)}
+.teacher-voice-top .teacher-voice-count{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0}
+.teacher-voice-count progress{width:160px;height:12px;accent-color:var(--ui-action)}
+.teacher-voice-switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;font-weight:700;cursor:pointer}
+.teacher-voice-switch input{width:24px;height:24px;accent-color:var(--ui-action)}
+.teacher-voice-switch b,.teacher-voice-hint{color:var(--ui-muted)}
+/* 알림은 자리를 미리 비워 두지 않되, 긴 목록을 내려가도 보이게 위에 붙는다. */
+.teacher-voice-status{position:sticky;top:72px;z-index:5}
+.teacher-voice .teacher-voice-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:10px 0;padding:10px 16px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-2);background:var(--ui-paper);font-weight:700}
+.teacher-voice .teacher-voice-note[data-bad]{border-color:var(--ui-danger);border-style:dashed}
+.teacher-voice-note span{flex:1 1 220px;min-width:0}
+.teacher-voice h3{margin:22px 0 8px;font-size:var(--ui-text-4);font-weight:800}
+.teacher-voice h3 span{color:var(--ui-muted);font-size:var(--ui-text-2);font-weight:700;white-space:nowrap}
+.teacher-voice-group ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30em),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.teacher-voice-group li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:10px 14px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper)}
+.teacher-voice-group li[data-step]{border-color:var(--ui-action);box-shadow:inset 0 0 0 2px var(--ui-action)}
+.teacher-voice-group li>div{display:flex;flex:1 1 11em;flex-direction:column;min-width:0}
+.teacher-voice-group li>div b{font-size:var(--ui-text-3)}
+.teacher-voice-group li>div span{color:var(--ui-muted);font-size:var(--ui-text-1)}
+.teacher-voice-group li[data-step]>div span{color:var(--ui-ink);font-weight:700}
+.teacher-voice .teacher-voice-btn{min-height:44px;padding:4px 14px;font-size:var(--ui-text-2);white-space:nowrap}
+.teacher-voice-actions,.teacher-voice-ask{display:flex;flex-wrap:wrap;gap:10px}
+.teacher-voice-ask{margin-top:12px;padding:14px 16px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-2);background:var(--ui-paper)}
+.teacher-voice-ask p{flex:1 1 100%;margin:0}
+@media(max-width:480px){.teacher-voice-group li>div{flex-basis:100%}.teacher-voice-group li .teacher-voice-btn{flex:1 1 auto;padding-inline:8px}.teacher-voice-status{top:100px}}
+html[data-tv-mode="on"] .teacher-voice-status{top:0}

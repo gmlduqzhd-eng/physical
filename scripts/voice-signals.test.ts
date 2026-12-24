@@ -44,13 +44,11 @@ test('speechText cuts long text at a sentence end unless asked for long reading'
  assert.equal(speechText(long,Infinity),long);
 });
 
-test('countdown reads 10, 5, 3, 2, 1 only, and surprises have short Korean lines',()=>{
- assert.deepEqual(COUNTDOWN_SPOKEN,[10,5,3,2,1]);
- assert.equal(countdownSpeech(10),'10초 남았어요');
- assert.equal(countdownSpeech(5),'5초');
- assert.equal(countdownSpeech(3),'3');
- assert.equal(countdownSpeech(1),'1');
- for(const s of [9,8,7,6,4,0,11])assert.equal(countdownSpeech(s),null);
+test('countdown says ten seconds once, then counts five to one like a teacher, and surprises have short Korean lines',()=>{
+ assert.deepEqual(COUNTDOWN_SPOKEN,[10,5,4,3,2,1]);
+ assert.equal(countdownSpeech(10),'10초 남았어요!');
+ assert.deepEqual([5,4,3,2,1].map(countdownSpeech),['다섯!','넷!','셋!','둘!','하나!']);
+ for(const s of [9,8,7,6,0,11])assert.equal(countdownSpeech(s),null);
  assert.equal(surpriseSpeech('golden'),'황금 신호! 점수 두 배!');
  for(const k of ['golden','reverse','freeze','speed'] as const)assert.ok(speechText(surpriseSpeech(k)).length>0);
 });
@@ -59,12 +57,13 @@ test('parseSpeechPrefs falls back to defaults on broken storage',()=>{
  assert.deepEqual(parseSpeechPrefs(null),DEFAULT_SPEECH_PREFS);
  assert.deepEqual(parseSpeechPrefs('not json'),DEFAULT_SPEECH_PREFS);
  assert.deepEqual(parseSpeechPrefs('[1]'),DEFAULT_SPEECH_PREFS);
- assert.deepEqual(parseSpeechPrefs('{"on":false,"rate":"slow","volume":"soft"}'),{on:false,rate:'slow',volume:'soft'});
+ assert.deepEqual(parseSpeechPrefs('{"on":false,"rate":"slow","volume":"soft"}'),{on:false,rate:'slow',volume:'soft',talk:'less'},'a value saved before this setting existed keeps its choices');
+ assert.equal(parseSpeechPrefs('{"talk":"all"}').talk,'all');
  assert.deepEqual(parseSpeechPrefs('{"on":"yes","rate":"fast","volume":9}'),DEFAULT_SPEECH_PREFS);
 });
 
 test('a new cue cancels the previous utterance and reads in Korean with chosen speed and volume',()=>{
- const {a,log,speaking,advance}=setup({prefs:{on:true,rate:'slow',volume:'soft'}});
+ const {a,log,speaking,advance}=setup({prefs:{...DEFAULT_SPEECH_PREFS,rate:'slow',volume:'soft'}});
  assert.equal(a.say('🏃 달리기'),true);
  advance(500);
  assert.equal(a.say('✋ 멈춰!'),true);

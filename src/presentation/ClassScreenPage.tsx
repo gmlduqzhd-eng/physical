@@ -8,7 +8,7 @@ import {FlowShell} from './FlowShell';
 import {safeReturnPath} from '../application/teacherLoginPrefs';
 import {readJsonStorage,writeStorage} from '../application/browserStorage';
 import {SCREEN_MINUTES,parseScreenScores} from '../domain/classScreen';
-import {sfxTimerTick,sfxWhistle,unlockAudio} from '../application/soundEffects';
+import {sfxCoin,sfxGo,sfxStop,sfxTimerTick,unlockAudio} from '../application/soundEffects';
 import {useDoneActivities} from '../application/doneActivities';
 import {LessonRound} from './components/LessonRound';
 import {mainOf} from '../domain/todayMains';
@@ -29,15 +29,16 @@ function ScreenTimer(){
  useEffect(()=>{
   if(!running)return;
   const tick=()=>{const remain=Math.max(0,(endAt.current-Date.now())/1000),sec=Math.ceil(remain);setLeft(remain);
-   if(remain<=0){setRunning(false);sfxWhistle();return;}
+   if(remain<=0){setRunning(false);sfxStop();return;}
    if(sec<=5&&sec!==lastBeep.current){lastBeep.current=sec;sfxTimerTick(sec);}};
   const timer=setInterval(tick,100);document.addEventListener('visibilitychange',tick);
   return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);};
  },[running]);
  const done=!running&&left<=0,fresh=!running&&left===total;
- const choose=(minutes:number)=>{setRunning(false);setTotal(minutes*60);setLeft(minutes*60);};
- const start=()=>{unlockAudio();const from=left>0?left:total;if(left<=0)setLeft(total);endAt.current=Date.now()+from*1000;lastBeep.current=-1;setRunning(true);};
- const pause=()=>{setLeft(Math.max(0,(endAt.current-Date.now())/1000));setRunning(false);};
+ // 긴 호루라기는 '모두 멈춰요'다. 세던 시간을 멈추면(멈춤·처음으로·다른 시간) 어디서나 이 소리가 난다.
+ const choose=(minutes:number)=>{if(running)sfxStop();setRunning(false);setTotal(minutes*60);setLeft(minutes*60);};
+ const start=()=>{unlockAudio();sfxGo();const from=left>0?left:total;if(left<=0)setLeft(total);endAt.current=Date.now()+from*1000;lastBeep.current=-1;setRunning(true);};
+ const pause=()=>{sfxStop();setLeft(Math.max(0,(endAt.current-Date.now())/1000));setRunning(false);};
  return <section className="class-screen-box class-screen-timer" aria-labelledby="class-screen-timer-title" data-class-screen-timer>
   <div className="class-screen-box-head"><h2 id="class-screen-timer-title">⏱ 시간</h2>
    <div className="class-screen-presets" role="group" aria-label="시간 고르기">{SCREEN_MINUTES.map(m=><button key={m} type="button" aria-pressed={total===m*60} onClick={()=>choose(m)}>{m}분</button>)}</div></div>
@@ -52,7 +53,8 @@ function ScreenScores({type}:{type:string}){
  const [scores,setScores]=useState<[number,number]>(()=>parseScreenScores(readJsonStorage(SCORE_KEY,'session'),type));
  const [confirm,setConfirm]=useState(false);
  const save=(next:[number,number])=>{setScores(next);writeStorage(SCORE_KEY,JSON.stringify({type,scores:next}),'session');};
- const add=(team:0|1,amount:number)=>{const next:[number,number]=[...scores];next[team]=Math.min(999,Math.max(0,next[team]+amount));save(next);};
+ // 점수를 얻을 때만 소리가 난다. 잘못 눌러 빼거나 0으로 돌릴 때는 조용하다.
+ const add=(team:0|1,amount:number)=>{if(amount>0){unlockAudio();sfxCoin();}const next:[number,number]=[...scores];next[team]=Math.min(999,Math.max(0,next[team]+amount));save(next);};
  return <section className="class-screen-box class-screen-scores" aria-labelledby="class-screen-score-title" data-class-screen-scores>
   <div className="class-screen-box-head"><h2 id="class-screen-score-title">🏁 점수</h2>{!confirm&&<button type="button" className="class-screen-reset" disabled={!scores[0]&&!scores[1]} onClick={()=>setConfirm(true)}>점수 0으로</button>}</div>
   {confirm&&<div className="sports-confirm" role="alert"><p>두 팀 점수를 모두 0으로 할까요?</p><button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{save([0,0]);setConfirm(false);}}>0으로 하기</button></div>}

@@ -652,7 +652,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     id: 'world_folk_dance',
     name: '세계 민속 춤 탐방',
     emoji: '🗺️',
-    desc: '하와이 훌라 댄스(물결 손짓), 이스라엘 마임(발 구르기), 체코 폴카(경쾌한 홉스텝)',
+    desc: '하와이 훌라 댄스(물결 손짓), 이스라엘 마임 마임(발 구르기), 체코 폴카(경쾌한 홉스텝)',
     domain: '표현',
     subCategory: '세계 민속 무용 표현',
     achievement: {
@@ -665,12 +665,12 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     devices: ['스마트폰', '태블릿 PC', '데스크톱 PC'],
     videoInfo: {
       videoId: '-hF8AsjaVAQ',
-      title: '세계민속춤 - 이스라엘 마임 & 스텝 튜토리얼',
+      title: '세계민속춤 - 이스라엘 마임 마임 & 스텝 튜토리얼',
       defaultBpm: 105,
     },
     steps: [
       { stepNum: 1, title: '하와이 훌라: 알로하 물결 사위', durationSeconds: 30, guide: '골반을 좌우로 부드럽게 8자 흔들며 양손으로 야자수와 바다 물결을 그립니다.', actionTip: '손끝에 감정을 싣고 시선은 손끝을 따라갑니다.' },
-      { stepNum: 2, title: '이스라엘 마임: 생명의 물 탭', durationSeconds: 30, guide: '간격을 둔 원에서 안으로 4걸음 모였다가 박수를 치며 뒤로 4걸음 물러납니다. 손은 잡지 않습니다.', actionTip: '발바닥 전체로 대지를 힘차게 딛습니다.' },
+      { stepNum: 2, title: '이스라엘 마임 마임: 생명의 물 탭', durationSeconds: 30, guide: '간격을 둔 원에서 안으로 4걸음 모였다가 박수를 치며 뒤로 4걸음 물러납니다. 손은 잡지 않습니다.', actionTip: '발바닥 전체로 대지를 힘차게 딛습니다.' },
       { stepNum: 3, title: '체코 폴카: 경쾌한 힐앤토 홉스텝', durationSeconds: 30, guide: '발뒤꿈치-발끝 찍고 홉! 파트너와 닿지 않고 자기 자리에서 세 박자의 발 디딤이나 앉은 팔 동작을 주고받습니다.', actionTip: '편한 자세와 자기 속도로 표현하며, 점프나 접촉은 요구하지 않습니다.' },
     ],
     rubric: [

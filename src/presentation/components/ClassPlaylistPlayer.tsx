@@ -1,7 +1,8 @@
-import { withParticle } from '../../domain/koreanParticle';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Play, Pause, SkipForward, Clock, CheckCircle, RotateCcw } from 'lucide-react';
-import { useAudio } from '../../application/useAudio';
+import { sfxGather, sfxGo, sfxStop, unlockAudio } from '../../application/soundEffects';
+import { VOICE_LINES } from '../../application/voiceLines';
+import type { SpeechTone } from '../../application/speechText';
 import { useVoiceCoach } from '../../application/useVoiceCoach';
 import { useModalDialog } from '../../application/useModalDialog';
 
@@ -15,6 +16,9 @@ interface StepInfo {
   phase: string;
   durationSec: number;
   title: string;
+  /** 단계를 시작할 때 읽는 말. 화면의 제목·시간은 읽지 않는다. */
+  say: string;
+  tone?: SpeechTone;
   desc: string;
   activities: string[];
   emoji: string;
@@ -26,6 +30,8 @@ const DEFAULT_LESSON_STEPS: StepInfo[] = [
     phase: '1단계: 도입 (5분)',
     durationSec: 5 * 60,
     title: '워밍업 & 안전 체조',
+    say: '준비운동을 해요. 몸을 천천히 풀어요.',
+    tone: 'calm',
     desc: '부상 방지를 위해 손목, 발목, 목, 허리를 천천히 돌리고 가벼운 조깅으로 체온을 올립니다.',
     activities: ['국민건강체조 1회', '관절 가동성 스트레칭', '체육관 2바퀴 조깅'],
     emoji: '🤸',
@@ -35,6 +41,7 @@ const DEFAULT_LESSON_STEPS: StepInfo[] = [
     phase: '2단계: 전개 A (15분)',
     durationSec: 15 * 60,
     title: '기초 기능 익히기 & 개인 챌린지',
+    say: '오늘 배울 동작을 익혀요. 내 목표에도 도전해 봐요.',
     desc: '오늘의 핵심 동작을 익히고 개인별 미니게임을 통해 목표 기록에 도전합니다.',
     activities: ['기본 동작 시범 및 따라하기', '스마트폰 1인 미니게임 3회 도전', '스스로 기록 피드백'],
     emoji: '🎯',
@@ -44,6 +51,7 @@ const DEFAULT_LESSON_STEPS: StepInfo[] = [
     phase: '3단계: 전개 B (15분)',
     durationSec: 15 * 60,
     title: '모둠 협동 & 모의 경기',
+    say: '이제 모둠끼리 해요. 먼저 작전을 세워 봐요.',
     desc: '모둠원들과 전략을 세우고 규칙을 지키며 협동 게임 및 간이 경기를 펼칩니다.',
     activities: ['모둠별 작전 회의 2분', '4인 1조 릴레이 챌린지', '상대 팀 칭찬 및 악수'],
     emoji: '🤝',
@@ -53,6 +61,8 @@ const DEFAULT_LESSON_STEPS: StepInfo[] = [
     phase: '4단계: 정리 (5분)',
     durationSec: 5 * 60,
     title: '쿨다운 스트레칭 & 수업 성찰',
+    say: '정리운동을 해요. 숨을 천천히 골라요.',
+    tone: 'calm',
     desc: '가쁜 숨을 고르고 정적 스트레칭으로 근육을 이완하며 오늘 수업을 되돌아봅니다.',
     activities: ['깊은 복식 호흡 5회', '하체 정적 스트레칭', '오늘의 베스트 플레이어 박수'],
     emoji: '🧘',
@@ -61,7 +71,6 @@ const DEFAULT_LESSON_STEPS: StepInfo[] = [
 ];
 
 export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen, onClose }) => {
-  const { playBeep } = useAudio();
   const { speak, stop } = useVoiceCoach();
 
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
@@ -69,6 +78,11 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
   const [isRunning, setIsRunning] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const deadlineRef = useRef<number | null>(null);
+  // '10초 남았어요'를 이미 말한 단계. 그 10초 사이에 멈췄다 이어 해도 되풀이하지 않는다.
+  const warnedStep = useRef(-1);
+  // 마지막으로 안내를 읽은 단계. 멈췄다 이어 할 때 같은 안내를 되풀이하지 않는다(-1이면 다음 시작 때 읽는다).
+  const saidStep = useRef(-1);
+  const sayStep = useCallback((index: number) => { saidStep.current = index; speak(DEFAULT_LESSON_STEPS[index].say, true, { tone: DEFAULT_LESSON_STEPS[index].tone }); }, [speak]);
 
   // 모달 닫힘 감지 시 음성 즉시 정지
   useEffect(() => {
@@ -88,42 +102,46 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
 
   const step = DEFAULT_LESSON_STEPS[currentStepIdx];
 
-  const handleNextStep = useCallback(() => {
+  /** timeUp: 시간이 다 되어 넘어감(긴 호루라기). 단추로 넘기면 새 단계의 시작 신호를 낸다. 시계가 멈춰 있으면 조용히 화면만 넘긴다. */
+  const goNext = useCallback((timeUp: boolean) => {
     if (currentStepIdx < DEFAULT_LESSON_STEPS.length - 1) {
       const nextIdx = currentStepIdx + 1;
       setCurrentStepIdx(nextIdx);
       setTimeLeft(DEFAULT_LESSON_STEPS[nextIdx].durationSec);
       deadlineRef.current = isRunning ? Date.now() + DEFAULT_LESSON_STEPS[nextIdx].durationSec * 1000 : null;
-      speak(`${DEFAULT_LESSON_STEPS[nextIdx].phase}, ${withParticle(DEFAULT_LESSON_STEPS[nextIdx].title,'을를')} 시작합니다.`, true);
+      if (isRunning) {
+        if (timeUp) sfxStop(); else sfxGo();
+        sayStep(nextIdx);
+      } else saidStep.current = -1;
     } else {
       setIsRunning(false);
       setTimeLeft(0);
       setIsComplete(true);
       deadlineRef.current = null;
-      speak('모든 체육 수업이 성공적으로 끝났습니다. 수고하셨습니다!', true);
+      saidStep.current = -1;
+      sfxGather();
+      speak('오늘 수업이 끝났어요. 모두 수고했어요!', true);
     }
-  }, [currentStepIdx, isRunning, speak]);
+  }, [currentStepIdx, isRunning, speak, sayStep]);
 
   useEffect(() => {
     if (!isOpen || !isRunning) return;
-    let warned = false;
     const tick = () => {
       if (deadlineRef.current === null) return;
       const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
       setTimeLeft(remaining);
-      if (remaining <= 10 && remaining > 0 && !warned) {
-        warned = true;
-        speak('10초 남았습니다. 다음 활동을 준비하세요.');
+      if (remaining <= 10 && remaining > 0 && warnedStep.current !== currentStepIdx) {
+        warnedStep.current = currentStepIdx;
+        speak(VOICE_LINES.ten);
       }
       if (remaining === 0) {
         deadlineRef.current = null;
-        playBeep();
-        handleNextStep();
+        goNext(true);
       }
     };
     const timer = window.setInterval(tick, 250);
     return () => clearInterval(timer);
-  }, [isOpen, isRunning, currentStepIdx, handleNextStep, playBeep, speak]);
+  }, [isOpen, isRunning, currentStepIdx, goNext, speak]);
 
   const handleClose = () => {
     stop();
@@ -141,7 +159,9 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
       setCurrentStepIdx(prevIdx);
       setTimeLeft(DEFAULT_LESSON_STEPS[prevIdx].durationSec);
       setIsComplete(false);
+      warnedStep.current = -1;
       deadlineRef.current = isRunning ? Date.now() + DEFAULT_LESSON_STEPS[prevIdx].durationSec * 1000 : null;
+      if (isRunning) { sfxGo(); sayStep(prevIdx); } else saidStep.current = -1;
     }
   };
 
@@ -246,12 +266,14 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
 
         <button
           onClick={() => {
+            unlockAudio();
             if (isRunning) {
               stop();
               if (deadlineRef.current !== null) setTimeLeft(Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000)));
               deadlineRef.current = null;
               setIsRunning(false);
             } else {
+              const from = isComplete ? 0 : currentStepIdx;
               if (isComplete) {
                 setCurrentStepIdx(0);
                 setTimeLeft(DEFAULT_LESSON_STEPS[0].durationSec);
@@ -259,7 +281,9 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
               }
               deadlineRef.current = Date.now() + (isComplete ? DEFAULT_LESSON_STEPS[0].durationSec : timeLeft) * 1000;
               setIsRunning(true);
-              speak('수업 타이머를 시작합니다.');
+              // 멈췄다 이어 할 때는 시작 소리만 낸다.
+              sfxGo();
+              if (saidStep.current !== from) { warnedStep.current = -1; sayStep(from); }
             }
           }}
           className={`px-8 py-4 rounded-2xl font-black text-lg flex items-center gap-2 shadow-xl transition-all ${
@@ -272,7 +296,7 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
         </button>
 
         <button
-          onClick={handleNextStep}
+          onClick={() => goNext(false)}
           disabled={isComplete}
           className="px-5 py-3 bg-slate-800 hover:bg-slate-700 rounded-2xl font-bold text-sm text-slate-300 flex items-center gap-1.5"
         >
