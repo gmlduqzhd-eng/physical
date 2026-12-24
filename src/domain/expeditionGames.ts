@@ -1,5 +1,5 @@
 /** Approved 92 activities from the S/T specification. Eight sensor/camera activities are intentionally absent. */
-import {EXPEDITION_CAUTION,EXPEDITION_CLARITY,EXPEDITION_EXPRESSION_CLARITY} from './expeditionClarity.js';
+import {EXPEDITION_CAUTION,EXPEDITION_CLARITY,EXPEDITION_EXPRESSION_CLARITY,EXPEDITION_VARIANT_EQUIPMENT} from './expeditionClarity.js';
 export interface ExpeditionSpec { id:string; spec:string; kind:'A'|'B'; name:string; desc:string; recommendedDevice:'스마트폰'|'태블릿 PC'; family:'expression'|'route'|'rhythm'|'timing'|'equipment'|'cooperation'; players:number; equipment:string[]; space:string; safety:string; alternative:string; rounds:number; bpm?:number; grades?:('1~2학년'|'3~4학년군'|'5~6학년군')[]; minSeconds?:number; expressionSteps?:{title:string;guide:string;seconds:number;tip?:string}[]; }
 const RAW_EXPEDITION_GAMES: ExpeditionSpec[] = [
   {
@@ -1995,8 +1995,8 @@ function safetyFor(game:ExpeditionSpec):string{
 }
 /** 수업용 안내(준비물 수량·선생님 말투 설명·학년·구간 시간)를 덮어쓴 목록. */
 export const EXPEDITION_GAMES: ExpeditionSpec[] = RAW_EXPEDITION_GAMES.map(game=>{
-  const c=EXPEDITION_CLARITY[game.id],a=EXPEDITION_EXPRESSION_CLARITY[game.id];
-  let next=c?{...game,...c,name:c.name??game.name}:game;
+  const c=EXPEDITION_CLARITY[game.id],a=EXPEDITION_EXPRESSION_CLARITY[game.id],gear=EXPEDITION_VARIANT_EQUIPMENT[game.id];
+  let next=c?{...game,...c,name:c.name??game.name}:gear?{...game,equipment:gear}:game;
   // 표현(A형) 원정: 학생이 읽는 설명·단계·단계별 꿀팁을 "~해요" 말투로 덮어쓴다.
   if(a)next={...next,name:a.name??next.name,desc:a.desc,players:a.players??next.players,...(a.grades?{grades:a.grades}:{}),expressionSteps:a.steps??next.expressionSteps!.map((step,i)=>({...step,tip:a.tips?.[i]??step.tip}))};
   next={...next,safety:safetyFor(next)};

@@ -20,6 +20,8 @@ export interface ExpeditionRecord {
   outcome?:'complete'|'partial'|'rest'|'observe'; alternative?:boolean;gentle?:boolean;
 }
 const colors=['빨강 ●','파랑 ▲','노랑 ■','초록 ◆'];
+/** 준비물에 적은 색만 부른다. 콘·출구가 세 개인 활동은 앞의 세 색, 두 개인 활동은 앞의 두 색을 쓴다(준비물 글·배치 그림과 같은 색). */
+const THREE=colors.slice(0,3),TWO=colors.slice(0,2);
 /** 우리 자리 찾기의 표식 여섯 개(2줄 × 3칸). 행·열 좌표 대신 색과 모양으로 찾는다. */
 export const SPOT_MARKS=['빨강 ●','파랑 ▲','노랑 ■','초록 ◆','보라 ★','주황 ♥'] as const;
 const SHAPES=['한 줄','세모','네모'];
@@ -83,7 +85,11 @@ const beats=(patterns:string[],instruction:string,bpm=80):ExpeditionStep=>({titl
 
 export function createExpeditionRound(game:ExpeditionSpec,round:number,players:number,random:()=>number=Math.random):ExpeditionRound{
   if(game.kind!=='B')throw new Error('Expression activities use their own stage data');
-  const number=round+1,turn=colors[round%4],other=colors[(round+1)%4];
+  const number=round+1;
+  // 두 색 활동은 세 라운드 모두 같은 두 색을 쓰고 순서만 바꾼다. 마지막 라운드는 손·발이나 하는 일까지 바꿔 앞 라운드와 다르게 한다.
+  const turn=TWO[round%2],other=TWO[(round+1)%2],last=round===2;
+  // 세 콘을 한 바퀴 돈다. 라운드마다 다른 색에서 시작해 길이 겹치지 않는다.
+  const lap=()=>{const first=THREE[round%3];return [first,...shuffled(THREE.filter(c=>c!==first),random)];};
   const plan:ExpeditionRound={title:`${number}라운드`,steps:[],checks:[],roles:Array.from({length:players},(_,i)=>`${i+1}번: ${SOLO_ROLE}`),kind:game.family,targets:[{label:'직접 확인한 성공',goal:3}]};
   const sequence=(labels:string[],verb:string)=>{plan.steps=labels.map(label=>({title:label.replaceAll(': ',' · '),instruction:`${verb}: ${label}`,hint:verb,seconds:8}));};
   const roleCycle=(roles:string[])=>{plan.roles=Array.from({length:players},(_,i)=>`${i+1}번: ${roles[(i+round)%roles.length]}`);};
@@ -115,25 +121,27 @@ export function createExpeditionRound(game:ExpeditionSpec,round:number,players:n
     case 'S14': plan.steps=['제자리 번갈아 딛기','좌우 스텝','앞뒤 스텝'].map(t=>beats(Array.from({length:8},(_,i)=>i%2?'오른발':'왼발'),`줄 없이 팔을 돌리며 ${t}를 해요. 낮은 뛰기 대신 딛기를 선택해도 돼요.`));break;
     case 'S15': plan.steps=[beats(rotate(['왼무릎·오른손','오른무릎·왼손','손뼉','손뼉','왼무릎·오른손','오른무릎·왼손','손뼉','팔 펴기'],round*2),'무릎과 반대 손을 만나게 하고 손뼉으로 마디를 이어요.')];break;
     case 'S16': plan.steps=[beats(['팔 위','팔 위','팔 옆','팔 옆','팔 앞','팔 앞','팔 위','팔 앞'],'발은 매 박자 번갈아 걷고 팔은 표시된 조합으로 바꿔요. 발 8박자와 팔 전환을 따로 따라가요.')];break;
-    case 'S17': plan.steps=[beats(Array(8).fill('왼손 튀기기'),`${turn} 표식까지 걸으며 왼손으로 공을 튀겨요.`),beats(Array(8).fill('오른손 튀기기'),`${other} 문을 돌아 출발점까지 오른손으로 공을 튀겨요.`)];plan.checks=['손과 돌아오는 경로를 바꿨어요.'];break;
-    case 'S18': plan.steps=[beats(Array.from({length:8},(_,i)=>i%2?'오른발 가볍게 올리기':'왼발 가볍게 올리기'),`공을 밟고 서지 않고 발바닥만 가볍게 번갈아 대요. 마디가 끝나면 ${turn} 표식으로 공을 옮겨요.`),beats(Array.from({length:8},(_,i)=>i%2?'왼발':'오른발'),`${turn} 표식에서 반대 발로 시작해요.`)];break;
-    case 'S19': plan.steps=[beats(['띄우기','왼손 받기','옆걸음','멈춤','띄우기','오른손 받기','옆걸음','멈춤'],`${turn} 정거장에서 손을 바꾸어 스카프를 받으며 ${other} 정거장으로 옆걸음해요.`)];break;
+    case 'S17': {const [go,back]=last?['오른손','왼손']:['왼손','오른손'];plan.steps=[beats(Array(8).fill(`${go} 튀기기`),`${turn} 표식까지 걸으며 ${go}으로 공을 튀겨요.`),beats(Array(8).fill(`${back} 튀기기`),`${other} 표식을 돌아 출발점까지 ${back}으로 공을 튀겨요.`)];plan.checks=['손과 돌아오는 경로를 바꿨어요.'];break;}
+    case 'S18': {const [one,two]=last?['오른발','왼발']:['왼발','오른발'];plan.steps=[beats(Array.from({length:8},(_,i)=>`${i%2?two:one} 가볍게 올리기`),`공을 밟고 서지 않고 발바닥만 가볍게 번갈아 대요. 마디가 끝나면 ${turn} 표식으로 공을 옮겨요.`),beats(Array.from({length:8},(_,i)=>i%2?one:two),`${turn} 표식에서 반대 발로 시작해요.`)];break;}
+    // 두 정거장을 가기 → 다른 손부터 되돌아오기 → 쉬지 않고 갔다 오기로 조금씩 어려워진다.
+    case 'S19': plan.steps=[beats(rotate(['띄우기','왼손 받기','옆걸음','멈춤','띄우기','오른손 받기','옆걸음','멈춤'],round===1?4:0),last?`${turn} 정거장에서 ${other} 정거장까지 옆걸음으로 갔다 와요. 스카프는 손을 바꾸어 받아요.`:`${turn} 정거장에서 손을 바꾸어 스카프를 받으며 ${other} 정거장으로 옆걸음해요.`)];break;
     case 'S20': plan.steps=['앞 방향','왼 대각선','오른 대각선'].map(d=>beats(['주먹 앞','반대 주먹 앞','옆걸음','몸 조금 낮추기','주먹 앞','반대 주먹 앞','옆걸음','바로 서기'],`${d}에서 같은 콤보를 해요. 다른 사람을 향해 주먹을 뻗지 않아요.`));break;
     case 'S24': sequence(rotate(['왼쪽 낮은 보석에 손 뻗기','천천히 일어서기','오른쪽 높은 목표에 팔 뻗기'],round),'세 높이를 연결해 배송해요');plan.checks=['짝이 세 높이 배송을 직접 보고 확인했어요.'];roleCycle(['동작 수행','배송 수 확인']);break;
     case 'S27': sequence(rotate(['팔 뻗으며 걷기','무릎 올려 걷기','팔 뻗기와 무릎 올리기 연결'],round),'상체와 하체를 번갈아 움직여요');break;
     case 'S28': {const missions=shuffled(['큰 걸음','옆걸음','팔 벌려 걷기','무릎 올려 걷기','앞뒤 스텝'],random).slice(0,3);sequence(missions,'뽑힌 순서로 미션을 해요');plan.checks=missions.map(m=>m+' 미션을 시도했어요.');plan.title='보물상자 '+number;break;}
     case 'S29': plan.timing='estimate';plan.targetSeconds=[8,12,16][round];plan.steps=tasks([`${plan.targetSeconds}초를 기억하고 시간 표시 없이 제자리걸음을 해요. 시간이 되었다고 생각하면 종료해요.`],60);plan.targets=[];break;
     case 'S30': plan.timing='lap';plan.steps=[{title:`3번 중 ${number}번째 왕복`,instruction:'두 표식 사이를 내 빠르기로 걸어 다녀와요. 돌아오면 큰 도착 버튼을 눌러요.',seconds:120}];plan.targets=[];break;
-    case 'S31': sequence([`${turn} 표적에 던지기`, '회수 신호: 모두 멈춘 뒤 공 가져오기',`${other} 쪽으로 던지는 자리를 바꾸기`],'콩주머니 배송');plan.targets=[{label:turn+' 표적 성공',goal:3}];break;
+    // 가까운 빨강 → 먼 파랑 → 콩주머니 세 개를 두 표적에 나눠 던지기.
+    case 'S31': {const collect='회수 신호: 모두 멈춘 뒤 공 가져오기';sequence(last?[`${turn} 표적에 1개 던지기`,`${other} 표적에 2개 던지기`,collect]:[`${turn} 표적에 던지기`,collect,`${other} 쪽으로 던지는 자리를 바꾸기`],'콩주머니 배송');plan.targets=[{label:last?'두 표적 성공':turn+' 표적 성공',goal:3}];break;}
     case 'S32': sequence(rotate(['왼쪽 위치: 벽에 보내고 받기','가운데 표식으로 옆걸음 후 보내고 받기','오른쪽 위치로 이동해 보내고 받기'],round),'스펀지공 우편을 이어요');break;
-    case 'S33': sequence([`${turn} 문으로 공 굴리기·짝은 옆걸음으로 막기`,'공격과 수비 역할 바꾸기',`${other} 문으로 굴리기·옆걸음으로 막기`],'분리된 통로에서 공을 막아요');roleCycle(['공 굴리기','문 수비']);plan.checks=['공격과 수비를 모두 했어요.'];break;
+    case 'S33': sequence(last?[`${turn}, ${other} 문에 번갈아 굴리고 막기`,'공격과 수비 역할 바꾸기',`${other}, ${turn} 문에 번갈아 굴리고 막기`]:[`${turn} 문으로 공 굴리기·짝은 옆걸음으로 막기`,'공격과 수비 역할 바꾸기',`${other} 문으로 굴리기·옆걸음으로 막기`],'분리된 통로에서 공을 막아요');roleCycle(['공 굴리기','문 수비']);plan.checks=['공격과 수비를 모두 했어요.'];break;
     case 'S34': sequence(['짝에게 공 보내기','보낸 사람은 세 표식 중 빈자리로 이동','새 위치에서 다시 받기'],'세 표식으로 패스 연결');plan.targets=[{label:'끊김 없이 연결',goal:3}];plan.checks=['두 사람이 공 보내기와 자리 이동을 모두 했어요.'];break;
     case 'S35': sequence(rotate(['1번 정거장: 왼손','2번 정거장: 오른손','3번 정거장: 양손 번갈아'],round),'풍선을 띄우며 가요(떨어지면 이 정거장부터 다시)');break;
-    case 'S36': sequence(noRepeatPath(3,colors,random).flatMap(c=>[`${c} 콘까지 발로 공 몰기`,`${c} 콘 옆에서 발바닥으로 공 멈추기`]),'색 콘 드리블');plan.checks=['콘마다 발바닥으로 공을 멈추어 봤어요.'];break;
+    case 'S36': sequence(lap().flatMap(c=>[`${c} 콘까지 발로 공 몰기`,`${c} 콘 옆에서 발바닥으로 공 멈추기`]),'색 콘 드리블');plan.checks=['콘마다 발바닥으로 공을 멈추어 봤어요.'];break;
     case 'S37': sequence(['왼쪽 표식으로 옆걸음해 부드러운 공 받기','가운데로 돌아온 뒤 오른쪽 표식으로 이동해 받기','보내기·받기 역할 바꾸기'],'한 걸음 리시브');roleCycle(['공 보내기','옆걸음 리시브']);break;
     case 'S38': sequence(rotate(['1번 정거장: 라켓 위 공을 멈추기','2번 정거장: 한 번 튀기고 받기','3번 정거장: 방향 바꿔 돌아오기'],round),'라켓으로 세 정거장을 걸어요');plan.checks=['세 정거장의 다른 동작을 시도했어요.'];break;
     case 'S39': plan.bingoCells=shuffled([round*3,round*3+1,round*3+2],random);plan.targets=plan.bingoCells.map(cell=>({label:`${cell+1}번 칸`,goal:1}));plan.steps=tasks([`${number}번 출발 위치에서 배정된 세 숫자 표적으로 굴려요.`,'회수 신호에 공을 가져오고 출발 위치를 바꿔요.']);plan.checks=['공을 직접 회수하고 출발 위치를 바꿨어요.'];plan.kind='bingo';break;
-    case 'S40': sequence([`${turn} 쪽 한 걸음: 각자 스카프 띄우고 오른손으로 상대 스카프 받기`,`${other} 쪽 한 걸음: 왼손으로 바꿔 받기`],'서로 부딪치지 않는 거리에서 바꿔잡기');plan.targets=[{label:'오른손 조합',goal:2},{label:'왼손 조합',goal:2}];break;
+    case 'S40': {const [one,two]=last?['왼손','오른손']:['오른손','왼손'];sequence([`${turn} 쪽 한 걸음: 각자 스카프 띄우고 ${one}으로 상대 스카프 받기`,`${other} 쪽 한 걸음: ${two}으로 바꿔 받기`],'서로 부딪치지 않는 거리에서 바꿔잡기');plan.targets=[{label:'오른손 조합',goal:2},{label:'왼손 조합',goal:2}];break;}
     case 'T01': {const spots=shuffled([...SPOT_MARKS],random).slice(0,players);plan.steps=tasks(['내가 맡은 색·모양 표식을 찾아 걸어가 서요. 모두 서면 손을 들어요.'],20);plan.roles=spots.map((spot,i)=>`${i+1}번: ${spot}`);plan.checks=['모두 자기 표식에 섰어요.'];break;}
     case 'T02': {const shape=SHAPES[round%SHAPES.length];sequence([`${shape} 모양으로 서기`,'흩어져 천천히 걷기',`다시 ${shape} 모양으로 서기`],'서로 밀지 않고 모양을 만들어요');plan.checks=[`${shape} 모양을 서로 보고 확인했어요.`];
       // 역할도 지금 모양에 맞춘다(한 줄에는 꼭짓점이 없다).
@@ -141,7 +149,7 @@ export function createExpeditionRound(game:ExpeditionSpec,round:number,players:n
     case 'T03': {const first=1+pick(players-1,random);plan.allocation={labels:['왼쪽 섬','오른쪽 섬'],counts:[first,players-first]};plan.steps=tasks([`왼쪽 섬 ${first}명, 오른쪽 섬 ${players-first}명으로 나누어 이동해요.`],20);plan.targets=[];break;}
     case 'T04': plan.board=makeBoard(round,random);plan.steps=tasks(['개인 통로에서 지도에 남아 있는 길을 정해 보급품을 옮겨요.','출발점으로 돌아와 바뀐 도로를 확인해요.']);plan.checks=['막힌 도로 대신 연결된 다른 길로 이동했어요.'];break;
     case 'T05': memory(shuffled(colors,random).slice(0,players),'번호 순으로 실제 섰던 색 표식');plan.roles=Array.from({length:players},(_,i)=>`${i+1}번: ${i+1}번째 배치 기억`);break;
-    case 'T06': {const word=turn,color=other;const meaning=round<2;plan.wordCue={text:word,color:['#bf3030','#1e5db8','#926b00','#23733f'][(round+1)%4],rule:meaning?'글자의 뜻':'글자의 색'};plan.steps=[{title:meaning?'글자의 뜻을 따라가요':'글자의 색을 따라가요',instruction:`이번 규칙: ${meaning?'글자의 뜻':'글자의 색'}. 한 사람씩 맞는 색 표식을 다녀와요.`,hint:'한 사람씩 맞는 색 표식을 다녀와요.',seconds:18}];plan.question={prompt:'다녀온 길의 표식',options:colors,answer:[meaning?word:color],ordered:true};break;}
+    case 'T06': {const word=colors[round%4],color=colors[(round+1)%4];const meaning=round<2;plan.wordCue={text:word,color:['#bf3030','#1e5db8','#926b00','#23733f'][(round+1)%4],rule:meaning?'글자의 뜻':'글자의 색'};plan.steps=[{title:meaning?'글자의 뜻을 따라가요':'글자의 색을 따라가요',instruction:`이번 규칙: ${meaning?'글자의 뜻':'글자의 색'}. 한 사람씩 맞는 색 표식을 다녀와요.`,hint:'한 사람씩 맞는 색 표식을 다녀와요.',seconds:18}];plan.question={prompt:'다녀온 길의 표식',options:colors,answer:[meaning?word:color],ordered:true};break;}
     case 'T07': plan.roles=Array.from({length:players},(_,i)=>`${i+1}번: ${[['1→2→3→4','2→4→6→8','1→3→5→7','8→6→4→2'][(i+round)%4]]}`);plan.steps=tasks(['숫자줄에서 내 순서대로 카드를 밟고 돌아와요. 한 사람씩 차례로 해요.'],24);plan.checks=['전원이 자신에게 배정된 서로 다른 숫자 규칙을 시도했어요.'];break;
     case 'T08': plan.board=makeBoard(round,random);plan.steps=tasks(['시작과 도착, 금지 칸을 보고 걸을 길을 정해요.','개인별로 분리된 바닥 미로에서 정한 길을 걸어요.'],15);plan.checks=['화면 지도와 실제 바닥 표식의 길을 비교했어요.'];break;
     case 'T09': roleCycle(['앞쪽을 교실 앞','앞쪽을 교실 오른쪽','앞쪽을 교실 뒤','앞쪽을 교실 왼쪽']);sequence(rotate(['앞','오른쪽','뒤','왼쪽'],round),'자기 기준 앞쪽에서 화살표를 해석해 걸어요');plan.checks=['기준 앞쪽이 바뀌어도 자기 경로를 따라갔어요.'];break;
@@ -151,11 +159,11 @@ export function createExpeditionRound(game:ExpeditionSpec,round:number,players:n
     case 'T22': roleCycle(['빨강 공 보내기','빨강 공 받기','파랑 공 보내기','파랑 공 받기']);sequence(rotate(['빨강 공 배송','파랑 공 배송'],round).flatMap(c=>[c,'받는 위치 바꾸기']),'두 짝의 통로를 분리해 배송해요');plan.targets=[{label:'빨강 배송',goal:2},{label:'파랑 배송',goal:2}];break;
     case 'T23': sequence(['짝에게 벽 바운드 패스 보내기','보낸 사람은 옆 표식을 다녀오기','다시 받을 위치로 돌아와 패스 받기'],'벽 패스 왕복 항로');plan.checks=['패스 뒤 옆 표식을 다녀오고 다시 받았어요.'];break;
     case 'T24': roleCycle(['받기','올리기','넘기기','빈자리 이동']);sequence(['공 받기 또는 잡기','올려 보내기','넘기고 새 자리로 이동'],'세 연결을 이어요. 잡아 보내기도 가능해요');plan.targets=[{label:'세 연결 묶음',goal:2}];break;
-    case 'T25': plan.steps=[beats(Array(8).fill('왼손 또는 왼발'),`${turn} 코스에서 각자 공을 다뤄요.`),beats(Array(8).fill('오른손 또는 오른발'),`${other} 코스로 옮겨 반대 손·발로 바꿔요.`)];break;
-    case 'T26': sequence(noRepeatPath(3,colors,random).flatMap(c=>[`${c} 출구로 공 몰기`,'정지 ■: 발바닥으로 공 멈추기']),'신호에 맞춰 기지를 순환해요');break;
+    case 'T25': {const sides=['왼손 또는 왼발','오른손 또는 오른발'];plan.steps=[beats(Array(8).fill(sides[last?1:0]),`${turn} 코스에서 각자 공을 다뤄요.`),beats(Array(8).fill(sides[last?0:1]),`${other} 코스로 옮겨 반대 손·발로 바꿔요.`)];break;}
+    case 'T26': sequence(lap().flatMap(c=>[`${c} 출구로 공 몰기`,'정지 ■: 발바닥으로 공 멈추기']),'신호에 맞춰 기지를 순환해요');break;
     case 'T27': plan.bingoCells=[round*3,round*3+1,round*3+2,...shuffled(Array.from({length:9},(_,i)=>i).filter(i=>Math.floor(i/3)!==round),random).slice(0,Math.max(0,players-3))];plan.targets=plan.bingoCells.map(cell=>({label:`${cell+1}번 빙고 칸`,goal:1}));plan.roles=Array.from({length:players},(_,i)=>`${i+1}번: ${plan.targets.filter((_,j)=>j%players===i).map(t=>t.label).join('·')} 담당`);plan.steps=tasks(['각자 통로에서 맡은 칸으로 공을 굴려요.','회수 신호에 공을 가져오고 성공한 빙고 칸을 기록해요.'],12);plan.kind='bingo';break;
     case 'T28': sequence(['가까운 표적 던지기','중간 표적 던지기','먼 표적 던지기','공통 회수 신호: 함께 걸어서 회수'],'세 구역 배송');plan.targets=['가까운 구역','중간 구역','먼 구역'].map(label=>({label,goal:2}));break;
-    case 'T29': sequence([`${turn} 정거장: 왼손으로 2회 주고받기`,`${other} 정거장: 오른손으로 3회 주고받기`],'짝별 통로에서 풍선으로 연결해요');plan.targets=[{label:'첫 정거장',goal:2},{label:'다음 정거장',goal:3}];break;
+    case 'T29': sequence([`${turn} 정거장: ${last?'오른손':'왼손'}으로 2회 주고받기`,`${other} 정거장: ${last?'왼손':'오른손'}으로 3회 주고받기`],'짝별 통로에서 풍선으로 연결해요');plan.targets=[{label:'첫 정거장',goal:2},{label:'다음 정거장',goal:3}];break;
     case 'T30': roleCycle(['느린 공 보내기','왼쪽 수비','다음 공 준비','오른쪽 수비']);sequence(rotate(['왼쪽 구역으로 옆걸음 후 돌려주기','오른쪽 구역으로 옆걸음 후 돌려주기'],round),'라켓 수비망');plan.checks=['받는 구역과 역할을 교대했어요.'];break;
     case 'T31': sequence(['천 위 가벼운 공을 옆걸음으로 운반','넓은 회전 구간 통과','공이 떨어지지 않게 천을 함께 낮추고 도착'],'천 가장자리를 잡고 공동 배송');plan.checks=['손을 놓지 않고 서로 속도를 맞추어 봤어요.'];break;
     case 'T32': sequence(['짧은 홈통으로 공을 다음 사람에게 굴리기','보낸 사람은 빈 통로로 줄 끝에 이동','새 위치에서 홈통을 연결해 받기'],'움직이는 공 수로');plan.checks=['전원이 보내기 후 줄 끝으로 이동했어요.'];break;
