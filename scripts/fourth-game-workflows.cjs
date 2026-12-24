@@ -52,12 +52,14 @@ function click(a,name,complete){const b=button(a,name,complete);assert(!b.props.
 function inputLabel(a,label,checked=true){const l=nodes(view(a)).find(n=>n.type==='label'&&text(n).includes(label));assert(l,'label '+label);const n=nodes(l).find(n=>n.type==='input');assert(n);n.props.onChange({target:{checked}});a.flush();}
 function pause(w,a,value){w.env.paused=value;a.dirty=true;a.flush();}
 
-test('stretch clock freezes during classroom pause and one performed pose remains partial',()=>{
+// 스트레칭은 한 번 시작하면 여덟 동작이 저절로 이어지고, 했는지는 끝에 한 번만 묻는다. 건너뛴 동작이 있으면 일부 수행이다.
+test('stretch clock freezes during classroom pause and a run with skipped poses remains partial',()=>{
  const w=world(),a=w.actor(w.load('src/presentation/components/minigames/StretchTimer.tsx').StretchTimer,{enqueueAction:x=>w.env.received.push(x)});
- click(a,'내 속도로 스트레칭 시작');w.advance(2000);assert(text(view(a)).includes('5초'));pause(w,a,true);w.advance(10000);assert(text(view(a)).includes('5초'));pause(w,a,false);w.advance(1000);assert(text(view(a)).includes('4초'));
- click(a,'안내를 멈추고 수행 확인');inputLabel(a,'편한 범위');click(a,'참여 확인하고 다음 동작');
- for(const last of [false,true]){click(a,'내 속도로 스트레칭 시작');click(a,'안내를 멈추고 수행 확인');click(a,last?'쉬었어요 · 마치기':'쉬었어요 · 다음 동작');}
- assert.equal(w.env.received.length,1);assert.equal(w.env.received[0].payload.details.completion,'partial');
+ click(a,'▶ 스트레칭 시작');w.advance(3000);w.advance(2000);assert(text(view(a)).includes('18초'));pause(w,a,true);w.advance(10000);assert(text(view(a)).includes('18초'));pause(w,a,false);w.advance(1000);assert(text(view(a)).includes('17초'));
+ w.advance(17000);assert(text(view(a)).includes('2 / 8'),'다음 동작으로 저절로 넘어간다');
+ for(let i=0;i<6;i++)click(a,'이 동작 건너뛰기');click(a,'이 동작 건너뛰고 마치기');
+ assert.equal(w.env.received.length,0);click(a,/편한 만큼 했어요/);
+ assert.equal(w.env.received.length,1);assert.equal(w.env.received[0].payload.details.completion,'partial');assert.equal(w.env.received[0].payload.amount,100);
 });
 // 빈 박자를 고르지 않으면 그 과제의 첫 동작(기본값)을 쓰므로, 고르지 않아도 시작할 수 있다(2026-11 직관성).
 test('phone fourth-beat selector is cleared between rounds and falls back to the default choice',()=>{
