@@ -184,3 +184,9 @@ withClock('명령은 한 번만 보내고, 답이 없으면 거두고 말해 준
  assert.equal((teacher.match(/supabase\.(?:from|rpc)\(/g)??[]).length,(teacher.match(/\.abortSignal\(signal\)/g)??[]).length,'선생님 명령은 모두 같은 길로 보낸다');
  assert.equal((student.match(/if \(notNow\) return notify\(NOT_NOW\);/g)??[]).length,4,'학생의 미션·보물·상점·백신도 못 보내면 말해 준다');
 });
+
+test('전체화면으로 크게 띄운 비밀번호를 QR이 가리지 않는다: 칸 수는 한 곳(QRCodePanel.css)에서만 정한다', () => {
+  // 예전 수업 화면 규칙이 전체화면에서 칸을 4~5개로 좁혀, 모둠이 5·6개면 비밀번호 끝자리가 QR 뒤로 들어갔다.
+  assert.doesNotMatch(readFileSync('src/presentation/GuidedClassroom.css', 'utf8'), /:fullscreen[^{]*\.classroom-qr-grid/);
+  assert.match(readFileSync('src/presentation/components/admin/QRCodePanel.css', 'utf8'), /\.is-presenting\[data-size="many"\] \.classroom-qr-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+});
