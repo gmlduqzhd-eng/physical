@@ -26,7 +26,8 @@ test('the TV shows the task the voice reads, keeps memory orders visible and sho
  const memory=PHONE_PLAYS.find(p=>p.kind==='memory'&&p.id!=='phone-play-006'&&p.id!=='phone-play-003')!;
  for(const level of ['쉬운 방법','기본 방법'])assert(classRoundView(memory,0,level,false).sequence.length>=2,level);
  // 반 전체 화면에는 틀린 방법('탈락시키기' 등)을 크게 띄우지 않고 좋은 방법 하나만 보여 준다.
- for(const p of PHONE_PLAYS.filter(p=>p.kind==='decision')){const v=classRoundView(p,0,'기본 방법',false);assert.deepEqual(v.choices,[],p.id);assert.equal(v.plan,p.options?.[0],p.id);}
+ // 다음 동작 맞히기(085)만 좋은 방법이 곧 답이라 띄우지 않는다.
+ for(const p of PHONE_PLAYS.filter(p=>p.kind==='decision')){const v=classRoundView(p,0,'기본 방법',false);assert.deepEqual(v.choices,[],p.id);assert.equal(v.plan,p.id==='phone-play-085'?undefined:p.options?.[0],p.id);}
  assert(classPhaseMs('brief',45,true)>classPhaseMs('brief',45,false));
 });
 test('grade labels and space notes tell the truth',()=>{

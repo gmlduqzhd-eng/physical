@@ -173,6 +173,9 @@ const CUES:SpeechMap={
 const CUES_IN:Readonly<Record<string,SpeechMap>>={
  // 암호 놀이: 동작마다 뜻이 있다.
  'phone-play-077':{'손 모으기':'손을 모아요. 안녕!','팔 옆으로':'팔을 옆으로 펴요. 좋아!','작은 발 디딤':'작게 발을 디뎌요. 가자!'},
+ // 몸짓 전달: 하는 동안에는 동작 이름을 읽지 않고 전하는 방법만 말한다.
+ 'phone-play-066':{'말없이 몸으로 전해요':'말없이 몸으로 전해요.','말없이 하나씩 천천히 전해요':'말없이 하나씩 천천히 전해요.','말없이 더 크고 또렷하게 전해요':'말없이 더 크고 또렷하게 전해요.',
+  '몸으로 전해요 · 이름을 말해도 돼요':'몸으로 전해요. 이름을 말해도 돼요.','하나씩 천천히 전해요 · 이름을 말해도 돼요':'하나씩 천천히 전해요. 이름을 말해도 돼요.','더 크고 또렷하게 전해요 · 이름을 말해도 돼요':'더 크고 또렷하게 전해요. 이름을 말해도 돼요.'},
 };
 
 /** 과제 이름(화면) → 읽는 말. 표에 없는 이름은 이미 해요체라 그대로 읽는다. */
@@ -323,6 +326,9 @@ export function handWrittenCue(id:string,cue:string):string|null{
  const known=CUES_IN[id]?.[cue]??CUES[cue]??(MOVES[cue]?`${MOVES[cue][1]}.`:undefined);
  if(known)return known;
  if(id==='phone-play-008')return roleSpeech(cue);
+ // 신체 암호: 무엇을 보내는지는 말하지 않고 누구 차례인지만 알린다.
+ if(/번째 친구가 (헷갈리는 )?암호를 보내요$/.test(cue))return `${cue}.`;
+ if(cue==='몸으로 암호를 보내요 · 모두 뜻을 맞혀요')return '몸으로 암호를 보내요. 모두 뜻을 맞혀요.';
  let m=/^거꾸로: (.+)$/.exec(cue);if(m){const move=handWrittenCue(id,m[1]);return move&&`거꾸로! ${move}`;}
  m=/^(\d)번째 동작!$/.exec(cue);if(m)return `${nth(Number(m[1]))} 동작!`;
  m=/^거꾸로 (\d)번째!$/.exec(cue);if(m)return `거꾸로, ${nth(Number(m[1]))} 동작!`;
@@ -368,9 +374,11 @@ export const SPEECH_MAX=60;
 /**
  * 과제가 시작되기 전에 읽는 말: '첫 번째! …'. 앉아서 할 때는 첫 과제에서 앉은 방법을 한 번 읽는다.
  * 기억 놀이는 순서를 함께 읽는다(길면 과제 이름을 빼고 순서를 남긴다).
+ * 답을 가려야 하는 과제(secret)는 정해 둔 말만 읽는다: 순서를 읽으면 돌아선 친구들도 다 듣는다.
  */
-export function phoneBriefSpeech(play:SpokenPlay,round:number,{seated=false,order=[],plan=false}:{seated?:boolean;order?:readonly string[];plan?:boolean}={}):string{
+export function phoneBriefSpeech(play:SpokenPlay,round:number,{seated=false,order=[],plan=false,secret=''}:{seated?:boolean;order?:readonly string[];plan?:boolean;secret?:string}={}):string{
  const r=Math.max(0,Math.min(2,round)),nthWord=ORDINAL[r],title=end(phoneRoundSpeech(play.rounds[Math.min(r,play.rounds.length-1)]));
+ if(secret)return `${nthWord} ${secret}`;
  if(seated)return r===0?`${nthWord} ${phoneSeatedSpeech(withSeatedRound(play,r))}`:ON_FEET.test(title)?`${nthWord} ${r===1?'앉은 채로 이어서 해요.':'마지막 과제예요. 편한 크기로 해요.'}`:`${nthWord} ${title}`;
  if(order.length){
   const sequence=phoneSequenceSpeech(play.id,order);

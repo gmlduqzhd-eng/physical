@@ -1,8 +1,9 @@
 import type {GameResultDetails} from './gameResultDetails.js';
-import {phoneSequence,type PhonePlay} from './phonePlayCatalog.js';
+import {PHONE_PLAY_BY_ID,phoneSequence,type PhonePlay} from './phonePlayCatalog.js';
 import {phoneRoles,phoneRoundCues,phoneTeamMotion} from './phonePlayProgression.js';
 import {phoneFillOptions,phoneMemoryTask,withSeatedRound} from './phoneTaskRules.js';
 import {adaptClassicPlay,classicClassCues,isClassicPlay} from './phonePlayClassicsMode.js';
+import {classSecretRound,CODE_TURN_MS,guessSecret,secretKind,type ClassSecret} from './phonePlaySecret.js';
 
 // Whole-class mode for the 100 no-equipment plays: one teacher screen, no student devices.
 export const CLASS_TASK_SECONDS=[30,45,60,90] as const;
@@ -40,8 +41,12 @@ export function classOutcomeResult(play:PhonePlay,outcome:ClassOutcome,run:{task
   },
  }};
 }
-/** 반 전체 진행에서 신호 하나가 화면에 머무는 시간. 걸어서 모이거나 구석으로 가는 놀이는 길게 둔다. */
-export function classCueMs(id:string){return id==='phone-play-101'?12000:id==='phone-play-106'?10000:CLASS_CUE_MS;}
+/** 반 전체 진행에서 신호 하나가 화면에 머무는 시간. 걸어서 모이거나 구석으로 가는 놀이, 암호를 보내고 푸는 과제는 길게 둔다. */
+export function classCueMs(id:string,round=0){
+ const play=PHONE_PLAY_BY_ID.get(id);
+ if(play&&secretKind(play,round)==='code')return CODE_TURN_MS;
+ return id==='phone-play-101'?12000:id==='phone-play-106'?10000:CLASS_CUE_MS;
+}
 /**
  * 신호 하나가 머무는 시간. 순서가 있는 기억 놀이는 신호가 모두 과제 시간 안에 나오도록 줄인다
  * (예: 거꾸로 따라 하기 6개 신호를 30초에 → 5초씩). 다른 놀이는 정해 둔 간격 그대로 돌아간다.
@@ -59,6 +64,7 @@ export interface ClassRoundView {
  /** 기억 놀이: 하는 동안 보이는 순서(006은 ?로, 추가 도전은 가린 순서)와, 신호마다 지금 할 차례(순서의 몇 번째인지, 없으면 -1). */ sequence:readonly string[];steps:readonly number[];
  /** 기억 놀이: 안내·카운트다운 동안 먼저 보여 주는 진짜 순서. 가리는 것은 하는 동안뿐이다. */ reveal:readonly string[];
  /** 신호마다 그 아래에 보일 규칙 한 줄. */ rules:readonly string[];
+ /** 답을 가려야 하는 과제(몸짓 전달·신체 암호·다음 동작 맞히기). 이때 위의 글에는 답이 들어 있지 않고, 순서와 암호 표는 여기에만 있다. */ secret?:ClassSecret;
 }
 /**
  * What the big screen shows for one task: a short brief before it starts and the signals that rotate while the class moves.
@@ -115,12 +121,15 @@ export function deviceRuleLine(play:PhonePlay,round:number,cues:readonly string[
  const i=cueIndex%cues.length;
  return play.id==='phone-play-011'?swapRules(cues)[i]:classRuleLine(play,Math.min(round,2));
 }
-export function classRoundView(source:PhonePlay,round:number,level:string,seated:boolean,seed=0,cueSeconds=classCueMs(source.id)/1000,taskSeconds=CLASS_DEFAULT_SECONDS):ClassRoundView{
+export function classRoundView(source:PhonePlay,round:number,level:string,seated:boolean,seed=0,cueSeconds=classCueMs(source.id,round)/1000,taskSeconds=CLASS_DEFAULT_SECONDS):ClassRoundView{
  // 반 전체는 인원 제한이 없으므로 큰 모둠 신호도 쓴다. 쉬운 방법이면 과제 제목도 쉬운 신호에 맞춘다.
  const play=withSeatedRound(adaptClassicPlay(source,level==='쉬운 방법',Infinity),round);
  const easy=level==='쉬운 방법',hard=level==='추가 도전',isMemory=play.kind==='memory',r=Math.min(round,play.rounds.length-1);
  // 진화 산책의 추가 도전은 지면 한 단계 내려가므로, 신호 아래 규칙 한 줄도 그대로 맞춘다.
  const rule=play.id==='phone-play-104'&&hard?EVOLVE_HARD_RULE:classRuleLine(play,r),empty={sequence:NO_CHOICES,steps:NO_STEPS,reveal:NO_CHOICES};
+ // 답이 보이면 놀이가 되지 않는 과제는 큰 글씨·신호·규칙 줄에 답을 넣지 않는다.
+ const hidden=classSecretRound(play,r,level,seated,cueSeconds,classTaskSeconds(taskSeconds));
+ if(hidden)return {brief:hidden.brief,cues:hidden.cues,memory:false,choices:NO_CHOICES,...empty,rules:hidden.rules,secret:hidden.secret};
  if(seated)return {brief:play.seated,cues:[play.seated],memory:false,choices:NO_CHOICES,...empty,rules:[play.seated]};
  // 2026-11에 더한 놀이(101~106)는 과제 동안 신호가 바뀐다. 숫자·구석은 무작위, 여우는 출발선 신호를 넣는다.
  if(isClassicPlay(play.id)){
@@ -136,8 +145,8 @@ export function classRoundView(source:PhonePlay,round:number,level:string,seated
   :play.kind==='team'?[play.id==='phone-play-008'?phoneRoles(play,3,round).map(x=>`${x.seat}번 ${x.role}`).join(' · '):phoneTeamMotion(play,round)]
   :isMemory?phoneSequence(play,round,easy,hard).map(c=>`새 신호: ${c} · 앞 신호의 동작을 해요`)
   :phoneRoundCues(play,round,level);
- // 판단 놀이는 반 전체에 틀린 방법을 크게 띄우지 않고, 좋은 방법 한 가지만 보여 준다.
- const plan=play.kind==='decision'&&play.options?play.options[0]:undefined;
+ // 판단 놀이는 반 전체에 틀린 방법을 크게 띄우지 않고, 좋은 방법 한 가지만 보여 준다. 맞히는 놀이는 좋은 방법이 곧 답이라 빼 둔다.
+ const guess=guessSecret(play,r),plan=play.kind==='decision'&&play.options&&!guess?play.options[0]:undefined;
  const rules=play.id==='phone-play-011'?swapRules(cues):cues.map(()=>rule);
- return {brief,cues,memory:isMemory,choices:NO_CHOICES,...(plan?{plan}:{}),...empty,rules};
+ return {brief,cues,memory:isMemory,choices:NO_CHOICES,...(plan?{plan}:{}),...(guess?{secret:guess}:{}),...empty,rules};
 }

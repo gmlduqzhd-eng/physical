@@ -7,7 +7,7 @@ import {PHONE_PLAY_EXPANSION} from './phonePlayExpansion.js';
 import {PHONE_PLAY_CLASSICS} from './phonePlayClassics.js';
 import {CLASSIC_EASY_CUES} from './phonePlayClassicsMode.js';
 import {PHONE_PLAY_VISUALS,type PhonePlayVisual} from './phonePlayVisuals.js';
-import {PHONE_PLAY_KID} from './phonePlayKid.js';
+import {PHONE_PLAY_KID,type PhoneSecret} from './phonePlayKid.js';
 
 export const PHONE_CATEGORIES=['반응·민첩성','균형·협응','리듬·표현','이동·공간','전신 활동','협력·소통','판단·전략','정리·이완'] as const;
 export type PhoneCategory=typeof PHONE_CATEGORIES[number];
@@ -25,6 +25,7 @@ export interface PhonePlay extends PhonePlayVisual {
  /** 반 전체 진행에서만 쓰는 과제별 신호. */ classCues?:[string[],string[],string[]];
  /** 반 전체 진행 전에 정할 역할·번호(있으면 교사가 시작을 누를 때까지 기다린다). */ setup?:string;
  /** 기억 놀이에서 동작의 뜻. */ meanings?:Readonly<Record<string,string>>;
+ /** 화면에 답을 보이면 안 되는 놀이(phonePlayKid의 PhoneSecret). */ secret?:PhoneSecret;
  /** 이름을 쉽게 바꾼 놀이의 옛 이름(검색용). */ oldName?:string;
 }
 // Each row specifies a different task/rule/interaction, not a renamed timer.
