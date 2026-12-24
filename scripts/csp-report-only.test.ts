@@ -29,7 +29,7 @@ test('CSP는 아직 보고만 한다(Report-Only) — 막는 헤더는 두지 �
 test('index.html에 직접 적은 스크립트의 해시가 CSP에 모두 들어 있다(다르면 node scripts/csp-report-only.mjs)', () => {
   const csp = header('Content-Security-Policy-Report-Only')!;
   const hashes: string[] = inlineScriptHashes(read('index.html'));
-  assert.equal(hashes.length, 2, '직접 적은 스크립트는 카카오 인앱 탈출과 서비스워커 등록 두 개예요');
+  assert.equal(hashes.length, 3, '직접 적은 스크립트는 카카오 인앱 탈출·앱이 안 열릴 때 안내·서비스워커 등록 세 개예요');
   for (const hash of hashes) assert.ok(csp.includes(hash), `${hash}가 vercel.json에 없어요`);
   assert.equal((csp.match(/'sha256-/g) ?? []).length, hashes.length, '쓰지 않는 해시는 지워요');
 });
