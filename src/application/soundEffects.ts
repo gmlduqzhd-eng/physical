@@ -4,7 +4,7 @@
 // - 실제 녹음(호루라기·나무·손뼉·마림바·북…)을 먼저 쓴다(soundClips.ts가 넣어 준다). 같은 소리도 여러 번 친 녹음을 번갈아 쓴다.
 // - 녹음을 아직 못 받았거나 풀지 못하면 둥근 파형(sine·triangle)으로 만든 소리로 대신한다. 각진 파형은 쓰지 않는다.
 // - 소리마다 뜻이 하나다: 짧은 호루라기=시작(sfxGo), 긴 호루라기=끝(sfxStop), 나무=준비·초읽기, 손뼉=동작 바꾸기(sfxChange),
-//   마림바=잘했어요·점수, 여럿 손뼉=축하, 징=모이기(sfxGather). 깜짝 이벤트 넷은 소리도 넷이다(sfxSurprise).
+//   마림바=잘했어요·점수, 꽹과리와 여럿 손뼉=축하(sfxCheer), 징=모이기(sfxGather). 깜짝 이벤트 넷은 소리도 넷이다(sfxSurprise).
 // - 신호 소리가 끝난 뒤에 말이 나오게, 소리가 언제 끝나는지 알려 준다(msUntilSignalEnds).
 // - 아주 옅은 울림을 섞고, 맨 끝에 압축기를 둬서 소리가 겹쳐도 찢어지지 않는다. 같은 효과음이 70ms 안에 다시 오면 한 번만 낸다.
 // - 음성 안내가 나오는 동안 놀이 음악(과 효과음 조금)을 줄인다(duckForSpeech).
@@ -423,10 +423,13 @@ export function sfxGather() {
   tone(196, 1.6, { type: 'triangle', volume: 0.16, attack: 0.02, bend: -0.03, overtone: { ratio: 2.4, level: 0.3 } });
 }
 
-/** 축하: 여럿이 치는 손뼉. */
+/** 축하 장단: 꽹과리를 갱, 갱, 갱 세 번. [치는 때(초), 크기, 빠르기] — 날카로운 소리라 손뼉보다 작게 섞고, 칠 때마다 조금 다르게 친다. */
+const KKWAENGGWARI: readonly (readonly [number, number, number])[] = [[0, 0.62, 1], [0.2, 0.5, 1.012], [0.4, 0.72, 0.994]];
+/** 축하: 꽹과리 세 번과 여럿이 치는 손뼉. */
 export function sfxCheer() {
   if (!allow('cheer')) return;
   holdSpeech(1.4);
+  for (const [delay, volume, rate] of KKWAENGGWARI) clip('kkwaenggwari-1', { volume, delay, rate, steady: true });
   if (clip('cheer-1', { volume: 0.85 })) return;
   for (let i = 0; i < 9; i++) noise(0.07, { volume: 0.5, filter: 'bandpass', from: 1300 + (i % 3) * 300, q: 0.9, delay: i * 0.13 + (i % 2) * 0.03 });
 }

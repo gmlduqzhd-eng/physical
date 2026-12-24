@@ -1,5 +1,5 @@
 /**
- * 효과음 녹음(src/assets/sfx, 모두 VCSL CC0)을 받아 풀어 두고 soundEffects에 알려 준다.
+ * 효과음 녹음(src/assets/sfx, 출처는 docs/licenses/SOUNDS.md)을 받아 풀어 두고 soundEffects에 알려 준다.
  * 처음 화면을 느리게 하지 않게 첫 손동작 때 받기 시작한다. 받기 전이나 실패하면 soundEffects가 만든 소리로 대신한다.
  */
 import {getFxPrefs} from './fxPrefs';

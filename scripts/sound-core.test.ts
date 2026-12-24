@@ -203,6 +203,36 @@ test('sound files stay small, are saved for offline use, and every one has a lic
  const text=readFileSync(ledger,'utf8');for(const f of files)assert.ok(text.includes(`\`${f}\``),`${f} is in the ledger`);
 });
 
+test('gathering is the jing, celebration is the kkwaenggwari with applause, and neither sound means anything else', async () => {
+ const {fx,started,missing}=await audio();
+ const play=(fn:()=>void)=>{const from=started.length;fn();return started.slice(from);};
+ assert.deepEqual(play(fx.sfxGather).map(s=>s.name),['gather-1']);
+ const cheer=play(fx.sfxCheer),hits=cheer.filter(s=>s.name==='kkwaenggwari-1');
+ assert.equal(hits.length,3);assert.deepEqual(cheer.filter(s=>s.name!=='kkwaenggwari-1').map(s=>s.name),['cheer-1']);
+ assert.equal(new Set(hits.map(h=>h.rate)).size,3,'no two strokes are the same');
+ const last=Math.max(...hits.map(h=>h.at))-Math.min(...hits.map(h=>h.at));
+ assert.ok(last>0&&(last+0.3)*1000<fx.msUntilSignalEnds(),'speech waits until the last stroke has rung');
+ const others=[fx.sfxTap,fx.sfxClick,fx.sfxSuccess,fx.sfxFail,fx.sfxCountdown,fx.sfxPop,fx.sfxCoin,fx.sfxGo,fx.sfxStop,fx.sfxChange,fx.sfxFanfare,()=>fx.sfxTimerTick(3),()=>fx.sfxBeat(true),...(['golden','reverse','freeze','speed'] as const).map(k=>()=>fx.sfxSurprise(k))];
+ for(const fn of others)for(const s of play(fn))assert.ok(!/^(gather|kkwaenggwari)/.test(s.name),`${fn} plays ${s.name}`);
+ assert.deepEqual([...missing],[]);
+});
+
+test('sounds that must be credited are credited in the app and in the ledger', () => {
+ const read=(p:string)=>readFileSync(new URL(p,import.meta.url),'utf8');
+ const ledger=read('../docs/licenses/SOUNDS.md'),page=read('../src/presentation/SoundCheckPage.tsx'),tool=read('sound/build_clips.py');
+ const section=ledger.split(/^## /m).find(s=>s.includes('국립국악원 ('))??'';
+ const files=[...section.matchAll(/`([\w-]+)\.mp3`/g)].map(m=>m[1]);
+ assert.deepEqual(files.sort(),['gather-1','kkwaenggwari-1']);
+ assert.match(section,/공공누리 제1유형\(출처표시\)/);
+ assert.match(section,/^- 출처: 국립국악원, .*https:\/\/www\.gugak\.go\.kr\)/m);
+ for(const f of readdirSync(new URL('../src/assets/sfx/',import.meta.url)))assert.equal(ledger.split(`| \`${f}\` |`).length,2,`${f} has one source`);
+ for(const file of files)assert.match(tool.split('GUGAK = {')[1].split('\n}')[0],new RegExp(`'${file}'`),`${file} can be rebuilt`);
+ // 화면의 출처: 기관 이름, 이용 조건, 누리집 주소(누르면 열리는 링크)
+ const credit=page.slice(page.indexOf('id="sound-check-credit"'));
+ assert.match(credit,/국립국악원이 공공누리 제1유형\(출처표시\)/);assert.match(credit,/href=\{GUGAK_SOUNDS_URL\}/);assert.match(credit,/www\.gugak\.go\.kr/);
+ assert.match(page,/GUGAK_SOUNDS_URL='https:\/\/www\.gugak\.go\.kr\//);
+});
+
 test('effect settings survive broken storage', () => {
  assert.deepEqual(parseFxPrefs(null),{on:true,level:'normal'});assert.deepEqual(parseFxPrefs('{bad'),{on:true,level:'normal'});
  assert.deepEqual(parseFxPrefs('{"on":false,"level":"soft"}'),{on:false,level:'soft'});

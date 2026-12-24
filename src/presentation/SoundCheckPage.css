@@ -4,6 +4,7 @@
 .sound-check h2{font-size:clamp(20px,2.4vw,28px);font-weight:800;margin:1.6em 0 .5em}
 .sound-check-eyebrow{margin:0;color:var(--ui-action);font-weight:800}
 .sound-check-head p:last-child,.sound-check-note{color:var(--sc-muted);line-height:1.6}
+.sound-check-note a{color:var(--ui-action);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .sound-check-tip{padding:14px 16px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-2);background:var(--ui-paper);line-height:1.6}
 .sound-check-tip b{display:block;font-size:var(--ui-text-4)}
 .sound-check-switch{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
