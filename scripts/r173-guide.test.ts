@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createElement,type ReactElement} from 'react';
+import {renderHtml,textOf} from './render-for-test';
+import {AVAILABLE_GAMES,GAMES} from '../src/domain/gamesData';
+import {SOLO_ACTIVITIES} from '../src/domain/activityShelves';
+import {SIGNATURE_GAMES} from '../src/domain/signatureGames';
+import {matchesActivitySearch,similarSuggestions} from '../src/domain/activitySearch';
+import {matchShortcuts} from '../src/domain/featureShortcuts';
+import {GRADE_OPTIONS,fitsGrade,splitGradeQuery} from '../src/domain/gradeQuery';
+
+// 머리글의 '앱 설치' 단추가 그릴 때 읽는 브라우저 기능이다. Node에는 없어 '아니요'라고 답하게 둔다.
+(globalThis as {matchMedia?:unknown}).matchMedia??=()=>({matches:false,addEventListener(){},removeEventListener(){}});
+
+const [LOW,MID,HIGH]=GRADE_OPTIONS;
+const ids=(q:string,pool:readonly (typeof AVAILABLE_GAMES)[number][]=AVAILABLE_GAMES)=>pool.filter(g=>matchesActivitySearch(g,q)).map(g=>g.type);
+const byGrade=(grade:string,pool:readonly (typeof AVAILABLE_GAMES)[number][]=AVAILABLE_GAMES)=>pool.filter(g=>fitsGrade(g,grade)).map(g=>g.type);
+const hub=async(path:string,solo=false)=>{const {ActivityPicker}=await import('../src/presentation/ActivityLibrary');return renderHtml(createElement(ActivityPicker,{solo}),path);};
+const guide=async(path:string)=>{const {TeacherQuickGuide}=await import('../src/presentation/components/TeacherQuickGuide');return textOf(await renderHtml(createElement(TeacherQuickGuide,{force:true}),path));};
+/** 화면 틀(머리글의 음악 설정)까지 함께 그려야 하는 페이지용. */
+const page=async(element:ReactElement,path:string)=>{const {BackgroundMusicProvider}=await import('../src/application/BackgroundMusicContext');return renderHtml(createElement(BackgroundMusicProvider,null,element),path);};
+/** 세 단계(목록)만. 아래 덧붙인 한 줄은 뺀다. */
+const steps=async(kind:'lesson'|'game')=>{const {TeacherQuickGuideBody}=await import('../src/presentation/components/TeacherQuickGuide');const html=await renderHtml(createElement(TeacherQuickGuideBody,{kind}));return {html,list:html.match(/<li[^]*?<\/li>/g)!.map(textOf),more:textOf(html.slice(html.indexOf('</ol>')))};};
+
+// ── 1분 안내 ──────────────────────────────────────────
+
+test('1분 안내의 세 단계는 어느 수업에서나 맞는 말이다: 리모컨과 +1은 단계에 적지 않는다',async()=>{
+ const {list,more,html}=await steps('lesson');
+ assert.equal(list.length,3);assert.equal(html.match(/<svg/g)?.length,3);
+ assert.match(list[0],/TV에 띄워요/);
+ assert.match(list[1],/▶ 오늘 수업 시작을 눌러요/);
+ for(const word of ['규칙','시작','기록'])assert.ok(list[1].includes(word),word);
+ assert.match(list[2],/맨 위/);assert.match(list[2],/‘했어요 · 다음 단계 ▶’/);assert.match(list[2],/‘건너뛰기’/);
+ for(const s of list)assert.doesNotMatch(s,/리모컨|QR|허용|\+1|Space|본게임/,s);
+ assert.match(more,/대표 게임을 시작하면 ‘휴대폰 리모컨’/);assert.match(more,/싶을 때만/);
+});
+
+test('안내가 말하는 막대 버튼은 실제 막대에 있는 이름이다',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const bar=readFileSync('src/presentation/components/TodayLessonBar.tsx','utf8'),today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
+ const [, , third]=(await steps('lesson')).list;
+ const names=[...third.matchAll(/‘([^’]+)’ ?를/g)].map(m=>m[1]);
+ assert.deepEqual(names,['했어요 · 다음 단계 ▶','건너뛰기']);
+ for(const name of names)assert.match(bar,new RegExp(`[>']${name}'?}?</button>`),name);
+ assert.ok(today.includes('▶ 오늘 수업 시작'));
+});
+
+test('대표 게임 화면에서는 리모컨과 +1까지, 그 밖에서는 오늘 수업 순서를 알려 준다',async()=>{
+ const today=await guide('/today'),screen=await guide('/hub/screen/tag-game');
+ for(const text of [today,screen]){assert.match(text,/▶ 오늘 수업 시작을 눌러요/);assert.doesNotMatch(text,/본게임 시작|\+1/);}
+ for(const g of SIGNATURE_GAMES){
+  const text=await guide(`/play/${g.id}`);
+  assert.match(text,/‘본게임 시작’/,g.id);assert.match(text,/\+1 ?이 보이면/,g.id);assert.match(text,/안 써도 괜찮아요/,g.id);
+ }
+ assert.equal((await steps('game')).list.length,3);
+});
+
+test('안내 페이지·이용 안내·인쇄물도 같은 말을 쓴다',async()=>{
+ const {TeacherGuidePage}=await import('../src/presentation/TeacherGuidePage');
+ const {SignatureCardsPrint}=await import('../src/presentation/SignatureCardsPrint');
+ const about=await page(createElement(TeacherGuidePage),'/guide'),print=await page(createElement(SignatureCardsPrint),'/print/signature-cards');
+ assert.doesNotMatch(textOf(about),/휴대폰으로 진행해요/);
+ assert.ok(about.indexOf('data-guide="lesson"')>0&&about.indexOf('data-guide="lesson"')<about.indexOf('data-guide="game"'));
+ assert.match(textOf(about),/대표 게임은 이렇게 해요/);
+ // 리모컨 버튼은 ▶ 시작을 누른 뒤에만 보인다.
+ assert.match(textOf(print),/대표 게임을 시작하고 오른쪽 위 📱 휴대폰 리모컨/);
+ assert.ok(print.includes('data-guide="game"')&&!print.includes('data-guide="lesson"'));
+ const {readFileSync}=await import('node:fs');
+ assert.doesNotMatch(readFileSync('src/presentation/Manual.tsx','utf8'),/휴대폰 리모컨 연결 → 시작·다음·점수/);
+});
+
+// ── 수업 준비 ──────────────────────────────────────────
+
+test('/start-lesson은 준비물이 없다고 잘라 말하지 않고, 다음 화면의 버튼 이름을 그대로 알려 준다',async()=>{
+ const {StartLesson}=await import('../src/presentation/StartLesson');
+ const {readFileSync}=await import('node:fs');
+ const text=textOf(await page(createElement(StartLesson),'/start-lesson')),today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
+ assert.doesNotMatch(text,/준비물이 없어요|준비물 없이/);
+ assert.match(text,/챙길 것은 시작하기 전에 알려 줘요/);
+ for(const name of ['준비물 없는 게임으로만','준비물 없는 놀이로만']){assert.ok(text.includes(`‘${name}’`),name);assert.ok(today.includes(name),name);}
+ assert.match(text,/대표 게임은 선생님 휴대폰을 리모컨으로/);
+});
+
+// ── 학년으로 찾기 ──────────────────────────────────────
+
+test('어떻게 적어도 학년 검색은 ‘학년’ 조건과 같은 활동을 찾는다',()=>{
+ const asks:Record<string,string[]>={
+  [LOW]:['1학년','2학년','저학년','1~2학년','1-2학년','1,2학년','1·2학년','1∼2학년','1~2학년군','초1','초등 2학년','초등학교 1학년','2 학년','１학년','1학년 활동','2학년 체육 수업','1학년 3반'],
+  [MID]:['3학년','4학년','중학년','3~4학년','3-4학년','3, 4학년','3학년 4학년','3~4학년군','초3','초등 4학년','3학년 활동','4학년 놀이 추천','3학년 2반','3학년용'],
+  [HIGH]:['5학년','6학년','고학년','5~6학년','5·6학년','5/6학년','5~6학년군','초6','6학년 게임','5학년 체육'],
+ };
+ for(const [grade,queries] of Object.entries(asks)){
+  const want=byGrade(grade);assert.ok(want.length>100,grade);
+  for(const q of queries){assert.deepEqual(splitGradeQuery(q),{grades:[grade],rest:''},q);assert.deepEqual(ids(q),want,q);assert.deepEqual(ids(q,SOLO_ACTIVITIES),byGrade(grade,SOLO_ACTIVITIES),`혼자 하기 ${q}`);}
+ }
+});
+
+test('학년과 다른 말을 함께 적으면 둘 다 맞는 활동만, 여러 학년이면 모두 할 수 있는 활동만 찾는다',()=>{
+ for(const [q,grade,rest] of [['3학년 공',MID,'공'],['공 3학년',MID,'공'],['5학년 교실 준비운동',HIGH,'교실 준비운동'],['저학년 술래',LOW,'술래'],['고학년 표현 활동',HIGH,'표현 활동'],['1~2학년 짝',LOW,'짝']] as const){
+  const rested=new Set(ids(rest)),want=byGrade(grade).filter(id=>rested.has(id));
+  assert.ok(want.length>0,q);assert.deepEqual(ids(q),want,q);
+ }
+ const all=AVAILABLE_GAMES.filter(g=>GRADE_OPTIONS.every(x=>fitsGrade(g,x))).map(g=>g.type);
+ assert.deepEqual(ids('1~6학년'),all);
+ assert.deepEqual(ids('2,3학년'),AVAILABLE_GAMES.filter(g=>fitsGrade(g,LOW)&&fitsGrade(g,MID)).map(g=>g.type));
+ assert.deepEqual(ids('3~6학년'),AVAILABLE_GAMES.filter(g=>fitsGrade(g,MID)&&fitsGrade(g,HIGH)).map(g=>g.type));
+});
+
+test('숫자가 든 이름과 말은 학년으로 읽지 않는다',()=>{
+ for(const q of ['3분','5분','10초','초시계','4인','2명','3','3 4','13학년','7학년','학년','최고','저글링','중심','고무줄','8박','3점 슛','초록불','초대장','왕초보'])assert.deepEqual(splitGradeQuery(q),{grades:[],rest:q},q);
+ // 모든 활동 이름은 그 이름으로 그대로 찾아진다.
+ for(const g of AVAILABLE_GAMES){assert.deepEqual(splitGradeQuery(g.name).grades,[],g.name);assert.ok(ids(g.name).includes(g.type),g.name);}
+ for(const g of GAMES)assert.deepEqual(splitGradeQuery(g.name).grades,[],g.name);
+});
+
+test('붙여 쓴 말은 띄어 쓴 말과 같은 활동을 찾는다',()=>{
+ for(const [joined,spaced] of [['짝활동','짝 활동'],['짝놀이','짝 놀이'],['교실체육','교실 체육'],['교실놀이','교실 놀이'],['모둠활동','모둠 활동'],['체육관활동','체육관 활동'],['운동장놀이','운동장 놀이'],['표현활동','표현 활동'],['반전체','반 전체'],['반전체활동','반 전체 활동'],['3학년 짝활동','3학년 짝 활동']]){
+  assert.deepEqual(ids(joined),ids(spaced),joined);assert.ok(ids(joined).length>0,joined);
+ }
+ assert.deepEqual(ids('교실 수업'),ids('교실'));assert.deepEqual(ids('짝 수업'),ids('짝'));
+ // '수업'만 있거나 장소·인원이 아닌 말과 함께 있으면 예전처럼 글자 그대로 찾는다.
+ assert.equal(ids('오늘 수업').length,0);
+ assert.equal(ids('짝짝이체육').length,0);
+});
+
+test('‘초1’처럼 적어도 저학년 놀이터 바로가기가 보이고, 다른 학년에는 나오지 않는다',()=>{
+ for(const q of ['저학년','1학년','초1','1,2학년'])assert.ok(matchShortcuts(q).some(s=>s.id==='low'),q);
+ for(const q of ['3학년','고학년','2,3학년'])assert.ok(!matchShortcuts(q).some(s=>s.id==='low'),q);
+});
+
+test('결과가 없을 때의 추천도 그 학년이 할 수 있는 활동만 고른다',()=>{
+ const none=similarSuggestions('피구',AVAILABLE_GAMES,99),mid=similarSuggestions('3학년 피구',AVAILABLE_GAMES,99);
+ assert.ok(mid.games.length>0&&mid.games.length<none.games.length);
+ assert.deepEqual(mid.games.map(g=>g.type),none.games.filter(g=>fitsGrade(g,MID)).map(g=>g.type));
+ assert.equal(mid.reason,none.reason);
+});
+
+test('활동 화면: 학년을 적으면 무엇으로 찾았는지 알리고 학년 조건으로 바꿀 수 있다',async()=>{
+ const html=await hub('/hub?q='+encodeURIComponent('3학년'));
+ assert.match(html,/data-grade-hit="3~4학년군"/);assert.match(textOf(html),/학년 · 3~4학년.*학년 조건으로 고르기/);assert.doesNotMatch(html,/data-grade-clash/);
+ const both=await hub('/hub?q='+encodeURIComponent('2,3학년'));
+ assert.match(textOf(both),/모두 함께 할 수 있는 활동이에요/);assert.doesNotMatch(textOf(both),/학년 조건으로 고르기/);
+ // 같은 학년을 조건으로도 골랐으면 같은 말을 두 번 하지 않는다.
+ assert.doesNotMatch(await hub('/hub?view=all&grade='+encodeURIComponent(MID)+'&q='+encodeURIComponent('3학년')),/data-grade-hit/);
+ assert.match(await hub('/solo?q='+encodeURIComponent('3학년'),true),/data-grade-hit/);
+});
+
+test('활동 화면: 학년 조건과 검색한 학년이 다르면 비우고 까닭과 바꾸는 단추를 보여 준다',async()=>{
+ const html=await hub('/hub?view=all&grade='+encodeURIComponent(LOW)+'&q='+encodeURIComponent('5학년')),text=textOf(html);
+ assert.match(html,/data-grade-clash/);assert.match(text,/맞는 활동이 없어요/);
+ assert.match(text,/학년 조건은 ‘1~2학년군?’인데 검색칸의 학년은 ‘5~6학년군?’이에요/);
+ assert.match(html,/data-grade-clash-fix/);assert.doesNotMatch(html,/data-game-card/);
+ const plain=textOf(await hub('/hub?q='+encodeURIComponent('없는말없는말')));
+ assert.match(plain,/학년은 검색칸 아래 ‘목적 · 영역 · 학년’에서도 고를 수 있어요/);
+});

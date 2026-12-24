@@ -30,12 +30,12 @@ import {GEAR_KEY,GEAR_KINDS,parseGear,playableWith} from '../domain/ownedGear';
 import {readJsonStorage,writeStorage} from '../application/browserStorage';
 import {drawUndone,useDoneActivities} from '../application/doneActivities';
 import {LESSON_STAGES,fitsStage,parseLessonStage,splitStageQuery} from '../domain/lessonStage';
+import {GRADE_OPTIONS,fitsGrade,splitGradeQuery} from '../domain/gradeQuery';
 import {WEEKLY_THEMES,inTheme} from '../domain/weeklyThemes';
 import {activityVariations} from '../domain/activityVariations';
 import {ActivityNoteEditor} from './components/ActivityNote';
 import {SaveFailed} from './components/SaveFailed';
 
-const GRADE_OPTIONS=['1~2학년','3~4학년군','5~6학년군'] as const;
 const DEVICE_OPTIONS=['스마트폰','태블릿 PC','데스크톱 PC'] as const;
 // 데이터에 있는 공간만 고를 수 있게 한다. 고르면 항상 0개가 나오는 선택지를 만들지 않는다.
 const SPACE_ORDER=['제자리','두 걸음','넓은 공간'] as const;
@@ -125,6 +125,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   // 주소의 학년·기기 값은 고를 수 있는 값일 때만 쓴다(모르는 값이면 결과가 0개인데 선택 칸은 '전체'로 보이는 일이 없게).
   const [grade, setGrade] = useState(()=>{const raw=params.get('grade')||'';return (GRADE_OPTIONS as readonly string[]).includes(raw)?raw:'전체';}); const [device, setDevice] = useState(()=>{const raw=params.get('device')||'';return (DEVICE_OPTIONS as readonly string[]).includes(raw)?raw:'전체';});
   const updateFilter=(key:string,value:string)=>{const next=new URLSearchParams(params);if(!value||value==='전체')next.delete(key);else next.set(key,value);setParams(next,{replace:true});setLimit(PAGE);};
+  const clearGrade=()=>{setGrade('전체');updateFilter('grade','전체');};
   const clearFilters=()=>{setDomain('전체');setPurpose('');setQuery('');setGrade('전체');setDevice('전체');const next=new URLSearchParams(params);for(const key of ['domain','purpose','q','grade','device','collection','category','people','time','intensity','space','situation','gear','stage','theme',...FIT_KEYS])next.delete(key);setParams(next,{replace:true});setLimit(PAGE);};
   const setViewAll=(on:boolean)=>{const next=new URLSearchParams(params);if(on)next.set('view','all');else next.delete('view');setParams(next,{replace:true});setLimit(PAGE);};
   const playHref=(id:string)=>`${solo?'/solo/play/':'/play/'}${id}?${new URLSearchParams({returnTo:location.pathname+location.search})}`;
@@ -140,7 +141,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
     ...(stage?[{key:'stage',label:`수업 단계: ${LESSON_STAGES.find(x=>x.id===stage)?.label}`,clear:()=>updateFilter('stage','')}]:[]),
     ...(purpose?[{key:'purpose',label:purpose,clear:()=>{setPurpose('');updateFilter('purpose','');}}]:[]),
     ...(domain!=='전체'?[{key:'domain',label:`영역: ${domain}`,clear:()=>{setDomain('전체');updateFilter('domain','전체');}}]:[]),
-    ...(grade!=='전체'?[{key:'grade',label:`학년: ${gradeLabel(grade)}`,clear:()=>{setGrade('전체');updateFilter('grade','전체');}}]:[]),
+    ...(grade!=='전체'?[{key:'grade',label:`학년: ${gradeLabel(grade)}`,clear:clearGrade}]:[]),
     ...(device!=='전체'?[{key:'device',label:`기기: ${device}`,clear:()=>{setDevice('전체');updateFilter('device','전체');}}]:[]),
   ];
   const isFiltered = phoneOnly || gearOnly || !!situation || !!stage || !!themeInfo || fitActive || domain !== '전체' || !!purpose || !!query || grade !== '전체' || device !== '전체';
@@ -148,7 +149,9 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   const archiveIncluded = !solo && includesArchive({viewAll,query,phoneOnly,stage,grade});
   const pool = solo ? SOLO_ACTIVITIES : hubPool({viewAll,query,phoneOnly,stage,grade});
   const source = exclude ? pool.filter(g => !exclude(g)) : pool;
-  const fits = (g:GameDef) => {const p=PHONE_PLAY_BY_ID.get(g.type);return matchesFit(g,fit)&&(!phoneOnly||!!p&&(phoneCategory==='전체'||p.category===phoneCategory)&&(intensity==='전체'||p.intensity===intensity)&&(space==='전체'||p.space===space))&&(domain === '전체' || g.domain === domain) && matchesActivitySearch(g,query) && (grade === '전체' || g.grades.some(v => v === grade)) && (device === '전체' || g.devices.some(v => v === device)) && (!purpose || (purpose === purposes[0] ? g.playMode === '협동' : purpose === purposes[1] ? isMovementActivity(g) : g.domain === '표현')) && (!situation || fitsSituation(g,situation)) && (!gearOnly || playableWith(g,owned)) && (!stage || fitsStage(g,stage)) && (!themeInfo || inTheme(g,themeInfo.id));};
+  // 검색칸에 적은 학년('5학년')과 '학년' 조건(1~2학년)이 다르면 섞어서 보여 주지 않는다. 결과를 비우고 아래에서 까닭을 말한다.
+  const gradeQuery=splitGradeQuery(query),asked=gradeQuery.grades,gradeClash=grade!=='전체'&&asked.length>0&&!asked.some(g=>g===grade);
+  const fits = (g:GameDef) => {const p=PHONE_PLAY_BY_ID.get(g.type);return !gradeClash&&matchesFit(g,fit)&&(!phoneOnly||!!p&&(phoneCategory==='전체'||p.category===phoneCategory)&&(intensity==='전체'||p.intensity===intensity)&&(space==='전체'||p.space===space))&&(domain === '전체' || g.domain === domain) && matchesActivitySearch(g,query) && (grade === '전체' || fitsGrade(g,grade)) && (device === '전체' || g.devices.some(v => v === device)) && (!purpose || (purpose === purposes[0] ? g.playMode === '협동' : purpose === purposes[1] ? isMovementActivity(g) : g.domain === '표현')) && (!situation || fitsSituation(g,situation)) && (!gearOnly || playableWith(g,owned)) && (!stage || fitsStage(g,stage)) && (!themeInfo || inTheme(g,themeInfo.id));};
   const matchedRaw = source.filter(fits);
   // 혼자 하기는 준비물 없이 바로 하는 활동을 먼저 보여 준다(집에서 혼자 들어온 학생이 바로 고를 수 있게).
   const ordered = solo ? [...matchedRaw].sort((a,b)=>Number(!!soloGear(a))-Number(!!soloGear(b))) : grade===LOW_GRADE ? lowOnlyFirst(featuredFirst(matchedRaw)) : featuredFirst(matchedRaw);
@@ -168,6 +171,9 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   // '준비운동'·'본활동'·'정리운동'을 적으면 수업 단계로 찾은 결과를 보여 주고, 수업 단계 조건으로 바꿀 수 있게 한다.
   const stageQuery = query ? splitStageQuery(query) : null, stageHit = stageQuery?.stage ? LESSON_STAGES.find(x=>x.id===stageQuery.stage) : undefined;
   const useStageFilter=()=>{if(!stageHit||!stageQuery)return;setQuery(stageQuery.rest);const next=new URLSearchParams(params);next.set('stage',stageHit.id);if(stageQuery.rest)next.set('q',stageQuery.rest);else next.delete('q');setParams(next,{replace:true});setLimit(PAGE);};
+  // '3학년'처럼 학년을 적으면 어느 학년 묶음으로 찾았는지 알리고, 학년 조건으로 바꿀 수 있게 한다. 바꿔도 결과가 줄지 않게 보관함까지 함께 켠다.
+  const askedLabel=asked.map(gradeLabel).join(' · ');
+  const useGradeFilter=()=>{const g=asked[0];setQuery(gradeQuery.rest);setGrade(g);setGradeOpen(true);const next=new URLSearchParams(params);next.set('grade',g);if(gradeQuery.rest)next.set('q',gradeQuery.rest);else next.delete('q');if(!solo)next.set('view','all');setParams(next,{replace:true});setLimit(PAGE);};
   const displayed = games.slice(0, limit);
   const [fitOpen,setFitOpen]=useState(fitActive);
   const pickedGame=picked?games.find(g=>g.type===picked):undefined;
@@ -180,6 +186,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
     <label className="activity-fit-search activity-search-top"><span className="activity-search-label">활동 찾기</span><input type="search" placeholder="이름 · 장소 · 종목 · 예전 이름" value={query} onChange={e => { setQuery(e.target.value);updateFilter('q',e.target.value); }}/></label>
     {(sportHits.length>0||shortcuts.length>0)&&<nav className="activity-shortcuts" aria-label="종목 교실·수업 도구·안내 바로가기" data-search-shortcuts><p>활동 목록 밖의 바로가기</p><ul>{sportHits.map(s=><li key={`sport-${s.id}`}><Link to={`/sports/${s.id}`} data-sport-hit={s.id}><b><span aria-hidden="true">{s.icon}</span> 종목 교실 · {s.name}</b><span>{s.sub} · 여섯 단계 종목 수업</span></Link></li>)}{shortcuts.map(s=><li key={s.id}><Link to={s.to} data-shortcut={s.id}><b>{s.icon} {s.title}</b><span>{s.summary}</span></Link></li>)}</ul></nav>}
     {stageHit&&<p className="activity-situation-chosen" data-stage-hit={stageHit.id}><span><strong>수업 단계 · {stageHit.label}</strong> · {stageHit.note}</span>{!solo&&<button type="button" onClick={useStageFilter}>수업 단계 조건으로 고르기</button>}</p>}
+    {asked.length>0&&!gradeClash&&asked.join()!==grade&&<p className="activity-situation-chosen" data-grade-hit={asked.join()}><span><strong>학년 · {askedLabel}</strong>{asked.length>1?' · 모두 함께 할 수 있는 활동이에요':' · 이 학년이 할 수 있는 활동이에요'}</span>{asked.length===1&&<button type="button" onClick={useGradeFilter}>학년 조건으로 고르기</button>}</p>}
     {!solo&&!onSelect&&<QuickPicks returnTo={location.pathname+location.search} className="hub-quick-picks" drawSlot={games.length>0?<button type="button" className="quick-picks-draw" onClick={drawOne} data-draw-phone><span aria-hidden="true">🎲</span> 하나 뽑기</button>:undefined}/>}
     {/* 휴대폰: 조건 버튼 두 개(어디서·몇 명·몇 분 / 목적·영역·학년)를 한 줄에 둔다. 넓은 화면에서는 이 묶음이 없는 것처럼 보인다. */}
     <div className="activity-filter-row">
@@ -237,8 +244,10 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
       {!solo&&<ActivityNoteEditor id={g.type} name={g.name}/>}
       {!onSelect&&!solo&&!isSignatureId(g.type)&&<Link className="secondary button-wide" to={`/teacher/setup?game=${g.type}`}>이 활동으로 수업 준비</Link>}{!onSelect&&!solo&&isSignatureId(g.type)&&<p className="small muted" data-tv-only>📺 학생 기기 없이 TV 한 대로 반 전체가 해요</p>}
       </details></div></article>;})}</div>
-    {!games.length && <div role="status" className="notice"><p>{archiveMore>0?'추천 활동 가운데 맞는 활동이 없어요.':'맞는 활동이 없어요.'} {fitActive?'‘어디서 · 몇 명 · 몇 분’ 가운데 하나를 ‘전체’로 바꿔 보세요.':'검색어나 조건을 바꿔 보세요.'}</p>
-      {query&&<><p>{sportHits.length>0&&!suggestions.games.length?'검색칸 아래 종목 교실에서 바로 열 수 있어요.':suggestions.reason}</p>{suggestions.games.length+moreSports.length>0&&<ul className="activity-suggestions" aria-label="비슷한 활동">{suggestions.games.map(s=><li key={s.type}><Link to={playHref(s.type)}>{s.name}</Link></li>)}{!solo&&moreSports.map(s=><li key={s.id}><Link to={`/sports/${s.id}`}>{s.name}</Link></li>)}</ul>}</>}
+    {!games.length && <div role="status" className="notice">
+      {gradeClash?<><p data-grade-clash>맞는 활동이 없어요. 학년 조건은 ‘{gradeLabel(grade)}’인데 검색칸의 학년은 ‘{askedLabel}’이에요. 둘이 달라서 함께 찾을 수 없어요.</p><button type="button" className="primary" onClick={clearGrade} data-grade-clash-fix>{askedLabel}으로 찾기</button> </>
+       :<p>{archiveMore>0?'추천 활동 가운데 맞는 활동이 없어요.':'맞는 활동이 없어요.'} {fitActive?'‘어디서 · 몇 명 · 몇 분’ 가운데 하나를 ‘전체’로 바꿔 보세요.':'검색어나 조건을 바꿔 보세요.'}{query&&grade==='전체'&&!asked.length?' 학년은 검색칸 아래 ‘목적 · 영역 · 학년’에서도 고를 수 있어요.':''}</p>}
+      {query&&!gradeClash&&<><p>{sportHits.length>0&&!suggestions.games.length?'검색칸 아래 종목 교실에서 바로 열 수 있어요.':suggestions.reason}</p>{suggestions.games.length+moreSports.length>0&&<ul className="activity-suggestions" aria-label="비슷한 활동">{suggestions.games.map(s=><li key={s.type}><Link to={playHref(s.type)}>{s.name}</Link></li>)}{!solo&&moreSports.map(s=><li key={s.id}><Link to={`/sports/${s.id}`}>{s.name}</Link></li>)}</ul>}</>}
       {isFiltered&&<button type="button" onClick={clearFilters}>조건 모두 지우기</button>}</div>}
     {/* 조건을 고르지 않았을 때는 아래 '보관함까지 모두 보기' 단추 하나로 충분하다(같은 일을 하는 단추가 두 개 겹쳐 헷갈렸다). */}
     {archiveMore>0&&isFiltered&&<p className="notice activity-archive-more" style={{marginTop:20}}>조건에 맞는 활동이 보관함에 {archiveMore}개 더 있어요. <button type="button" onClick={()=>setViewAll(true)}>보관함까지 보기</button></p>}
