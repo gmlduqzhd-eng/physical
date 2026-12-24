@@ -23,10 +23,11 @@ export function StartLesson() {
         <article className={`entry-card${focus === 'tv' ? ' is-focus' : ''}`} data-method="tv">
           <div className="entry-card-title"><MonitorPlay aria-hidden="true" /><h2>TV 한 대로 해요</h2></div>
           {badge('tv')}
-          <p className="entry-lead">반 전체가 TV를 보고 함께 움직여요. 준비물이 없어요.</p>
+          <p className="entry-lead">반 전체가 TV를 보고 함께 움직여요. 챙길 것은 시작하기 전에 알려 줘요.</p>
           <ol className="entry-steps"><li>학년과 장소를 골라요</li><li>오늘 수업 계획을 봐요</li><li>시작을 눌러요</li></ol>
           <Link className={`entry-btn ui-btn ui-btn--lg ${focus === 'tv' ? 'ui-btn--primary' : 'ui-btn--secondary'}`} to={LESSON_METHOD_PATH.tv} onClick={pick('tv')} data-start-method="tv">{SCREEN.today} 열기</Link>
-          <p className="entry-note">선생님 휴대폰을 리모컨으로 쓸 수 있어요</p>
+          <p className="entry-note" data-start-nogear>준비물이 없으면 다음 화면에서 ‘준비물 없는 게임으로만’(1~2학년은 ‘준비물 없는 놀이로만’) 버튼을 눌러요.</p>
+          <p className="entry-note">대표 게임은 선생님 휴대폰을 리모컨으로 쓸 수 있어요.</p>
         </article>
         <article className={`entry-card${focus === 'room' ? ' is-focus' : ''}`} data-method="room">
           <div className="entry-card-title"><Smartphone aria-hidden="true" /><h2>모둠마다 폰을 써요</h2></div>

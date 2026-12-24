@@ -1,5 +1,6 @@
 import {CLASS_TOOLS} from './classTools';
 import {SPORT_SERIES,seriesLessonPath} from './sportSeries';
+import {splitGradeQuery} from './gradeQuery';
 
 /**
  * 활동 검색에 함께 보여 줄 바로가기: 활동 목록에 없는 수업 도구·안전 수업·연속 차시.
@@ -37,5 +38,7 @@ export function matchShortcuts(query:string,limit=4):FeatureShortcut[]{
  // 한 글자 검색과 한 글자 키워드는 서로 똑같을 때만(예: '비' → 비 오는 날, '줄' → 이어 넘기. '준비물'의 '비'는 아니다).
  const starts=fromWords(query);
  const hit=(k:string)=>{const n=norm(k);if(q.length<2||n.length<2)return n===q;return fromWords(k).some(w=>w.startsWith(q))||starts.some(w=>w.startsWith(n))||(n.length>2&&q.includes(n));};
- return FEATURE_SHORTCUTS.filter(s=>s.keywords.some(hit)).slice(0,limit);
+ // '초1'·'1,2학년'처럼 달리 적은 1~2학년도 '저학년'과 똑같이 저학년 놀이터를 보여 준다.
+ const {grades}=splitGradeQuery(query),lowOnly=grades.length===1&&grades[0]==='1~2학년';
+ return FEATURE_SHORTCUTS.filter(s=>(lowOnly&&s.id==='low')||s.keywords.some(hit)).slice(0,limit);
 }
