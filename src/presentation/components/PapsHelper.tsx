@@ -7,7 +7,7 @@ import {useTvVoice} from '../../application/useTvVoice';
 import {VOICE_LINES} from '../../application/voiceLines';
 import {formatCountdown} from '../../domain/classTools';
 import {homeGame} from '../../domain/homeCatalog';
-import {CURL_COUNTS,CURL_MS,DEFAULT_SETUP,LEAD_RESUME,LEAD_START,PAPS_COOLDOWN,PAPS_NOTES,PAPS_STATIONS,PAPS_STEP,PAPS_TRAINING,PAPS_WARMUP,SHUTTLE_CARE,SHUTTLE_DISTANCES,SHUTTLE_LEVELS,SHUTTLE_RULES,SHUTTLE_TOPS,STEP_BEATS,STEP_COUNT,STEP_HEIGHT_CM,STEP_MINUTES,STEP_PER_MINUTE,aboutMinutes,doneAt,levelAfter,parsePapsSaved,signalRun,timeline,totalReps,viewAt,type PapsMode,type PapsSetup,type PapsStation,type RunView,type ShuttleDistance,type SignalStep,type Timeline} from '../../domain/papsHelper';
+import {CURL_COUNTS,CURL_MS,DEFAULT_SETUP,LEAD_RESUME,LEAD_START,PAPS_COOLDOWN,PAPS_NOTES,PAPS_STATIONS,PAPS_STEP,PAPS_TRAINING,PAPS_WARMUP,SHUTTLE_CARE,SHUTTLE_DISTANCES,SHUTTLE_LEVELS,SHUTTLE_RULES,SHUTTLE_TOPS,STEP_BEATS,STEP_COUNT,STEP_HEIGHT_CM,STEP_MINUTES,STEP_PER_MINUTE,aboutMinutes,doneAt,levelAfter,parsePapsSaved,shuttleResultText,signalRun,timeline,totalReps,viewAt,type PapsMode,type PapsSetup,type PapsStation,type RunView,type ShuttleDistance,type SignalStep,type Timeline} from '../../domain/papsHelper';
 import {TvVoiceToggle} from './TvVoiceToggle';
 import './PapsHelper.css';
 
@@ -121,7 +121,7 @@ export function PapsHelper(){
   {tab==='curl'&&<>
    <div className="paps-picks">{pick('몇 번까지 할까요',options.count,CURL_COUNTS.map(n=>({value:n as number,text:`${n}번`,sub:n*CURL_MS<60_000?`${n*CURL_MS/1000}초`:`${n*CURL_MS/60_000}분`})),count=>change({count}))}</div>
    {start(`${CURL_MS/1000}초 신호 시작`)}
-   <ul className="paps-list"><li>신호 한 번에 한 번씩 해요. 화면에 지금 몇 번째인지 크게 나와요.</li><li>한 명이 하는 동안 짝이 횟수를 세어 줘요.</li><li>목이나 허리가 아프면 바로 멈춰요.</li></ul>
+   <ul className="paps-list"><li>신호 한 번에 한 번씩 해요. 화면에 지금 몇 번째인지 크게 나와요.</li><li>한 명이 하는 동안 짝이 횟수를 세어 줘요.</li><li>목이나 허리가 아프면 바로 멈추고 선생님께 알려요.</li></ul>
    <p className="paps-note">{PAPS_NOTES.practice}</p>
   </>}
   {tab==='step'&&<>
@@ -138,24 +138,26 @@ export function PapsHelper(){
 /** 신호가 나는 동안(과 멈춘 동안)의 큰 화면. */
 function Stage({setup,phase,done,view,notice,distance,mainRef,quiet,voice,onPause,onStop,onResume,onReset}:{setup:PapsSetup;phase:Phase;done:number;view:RunView|null;notice:string;distance:ShuttleDistance|null;mainRef:React.RefObject<HTMLButtonElement|null>;quiet:React.ReactNode;voice:React.ReactNode;onPause:()=>void;onStop:()=>void;onResume:()=>void;onReset:()=>void}){
  const {mode}=setup,unit=UNIT[mode],goal=totalReps(setup),running=phase==='run'&&!!view,lead=running&&view.phase==='lead';
- const now=running?view.done:done,number=Math.min(goal,now+1),level=levelAfter(Math.min(now,goal-1)),out=outward(now);
+ // 하는 동안 큰 숫자는 지금 하는 회(마친 횟수 + 1)이고, 그만한 뒤에는 마친 횟수다. 그만한 화면의 숫자를 그대로 적어도 한 회가 더해지지 않는다.
+ const stopped=phase==='stopped',now=running?view.done:done,number=Math.min(goal,now+1),level=levelAfter(stopped?Math.max(0,now-1):Math.min(now,goal-1)),out=outward(now);
  const faster=mode==='shuttle'&&running&&!lead&&level.level>1&&now===level.last-level.laps&&view.since<2500;
  const [full,setFull]=useState(false),canFull=typeof document!=='undefined'&&!!document.documentElement.requestFullscreen;
  useEffect(()=>{const on=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',on);return()=>document.removeEventListener('fullscreenchange',on);},[]);
  const toggleFull=()=>{if(document.fullscreenElement)void document.exitFullscreen?.().catch(()=>{});else void document.documentElement.requestFullscreen?.().catch(()=>{});};
  const name=MODES.find(m=>m.id===mode)!,line=out?'출발선':'건너편 선';
  const status=phase==='paused'?`${notice?'':'멈췄어요. '}${mode==='shuttle'?`${number}회는 ${line}에서 다시 시작해요.`:`${number}${unit}째부터 다시 해요.`}`
-  :phase==='stopped'?`${number}${unit}째에 끝냈어요. ${END_TEXT[mode]}`
+  :stopped?now?`${now}${unit}까지 하고 끝냈어요. ${END_TEXT[mode]}`:`한 ${unit}도 마치지 않고 끝냈어요.`
   :phase==='done'?`${mode==='step'?`${STEP_MINUTES}분을`:`${goal}${unit}까지`} 모두 했어요. ${END_TEXT[mode]}`
   :lead?'곧 시작해요':faster?'빨라져요!':mode==='shuttle'?(out?'건너편으로 →':'← 출발선으로'):mode==='curl'?'신호 한 번에 한 번':setup.four?'':'한 번에 한 소리';
- const big=phase==='done'?'끝!':lead?String(view.count):mode==='step'?formatCountdown((running?view.total:doneAt(setup,goal)-doneAt(setup,now))/1000):String(number);
- return <div className="paps paps-stage" data-paps-stage={phase} data-lead={lead||undefined} data-flash={running&&!lead&&view.since<450?'yes':undefined} data-faster={faster||undefined}>
+ const big=phase==='done'?'끝!':lead?String(view.count):mode==='step'?formatCountdown((running?view.total:doneAt(setup,goal)-doneAt(setup,now))/1000):String(stopped?now:number);
+ return <div className="paps paps-stage" data-paps-stage={phase} data-kind={mode} data-lead={lead||undefined} data-flash={running&&!lead&&view.since<450?'yes':undefined} data-faster={faster||undefined}>
   <div className="paps-bar"><p><span aria-hidden="true">{name.icon}</span> {name.label} 연습용 신호{mode==='shuttle'&&distance?` · ${distance}m`:''}</p><div>{voice}{canFull&&<button type="button" onClick={toggleFull} aria-label={full?'전체 화면 끝내기':'전체 화면'}><span aria-hidden="true">⛶</span> <span className="paps-full">{full?'전체 화면 끝내기':'전체 화면'}</span></button>}</div></div>
   {quiet}
   {notice&&<p className="paps-note" role="status" data-paps-notice>{notice}</p>}
-  <div className="paps-face"><p className="paps-top">{mode==='shuttle'?<><b data-paps-level>{level.level}단계</b> <span>{setup.top}단계까지</span></>:mode==='curl'?<span>{goal}번까지</span>:<>{phase!=='done'&&<b data-paps-steps>{number}번째 </b>}<span>{STEP_COUNT}번까지</span></>}</p>
+  <div className="paps-face"><p className="paps-top">{mode==='shuttle'?<><b data-paps-level>{level.level}단계</b> <span>{setup.top}단계까지</span></>:mode==='curl'?<span>{goal}번까지</span>:<>{phase!=='done'&&<b data-paps-steps>{stopped?`${now}번까지`:`${number}번째`} </b>}<span>{STEP_COUNT}번까지</span></>}</p>
   <p className="paps-big" role="timer" aria-live="off" data-paps-big>{big}{phase!=='done'&&!lead&&mode!=='step'&&<span>{unit}</span>}</p>
   <p className="paps-status" data-paps-status>{status}</p>
+  {mode==='shuttle'&&<p className="paps-result" data-paps-result>{shuttleResultText(now,stopped||phase==='done')}</p>}
   {/* 화면 읽기에는 회마다 바뀌는 방향 말고 시작·빨라짐·멈춤·끝만 알린다. */}
   <p className="sports-sr" role="status">{running&&!lead&&!faster?'':status}</p>
   </div>
@@ -165,7 +167,7 @@ function Stage({setup,phase,done,view,notice,distance,mainRef,quiet,voice,onPaus
   <div className="paps-actions">
    {phase==='run'?<><button ref={mainRef} type="button" className="primary tools-go" onClick={onPause} data-paps-pause>⏸ 일시정지</button><button type="button" className="tools-go" onClick={onStop} data-paps-stop>⏹ 그만하기</button></>
     :phase==='paused'?<><button ref={mainRef} type="button" className="primary tools-go" onClick={onResume} data-paps-resume>▶ {number}{unit}째부터 이어서</button><button type="button" className="tools-go" onClick={onReset} data-paps-reset>처음으로</button></>
-    :phase==='stopped'?<><button ref={mainRef} type="button" className="tools-go" onClick={onResume} data-paps-undo>↩ 되돌리기 · {number}{unit}째부터</button><button type="button" className="primary tools-go" onClick={onReset} data-paps-reset>처음으로</button></>
+    :stopped?<><button ref={mainRef} type="button" className="tools-go" onClick={onResume} data-paps-undo>↩ 되돌리기 · {number}{unit}째부터</button><button type="button" className="primary tools-go" onClick={onReset} data-paps-reset>처음으로</button></>
     :<button ref={mainRef} type="button" className="primary tools-go" onClick={onReset} data-paps-reset>처음으로</button>}
   </div>
   {phase!=='run'&&<p className="paps-flow">정리 <GameLink id={PAPS_COOLDOWN}/></p>}

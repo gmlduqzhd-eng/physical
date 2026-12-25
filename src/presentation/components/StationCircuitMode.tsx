@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, CheckCircle, Printer, Trophy, Play } from 'lucide-react';
 import { readJsonStorage, writeStorage, localDateKey } from '../../application/browserStorage';
 import { useModalDialog } from '../../application/useModalDialog';
+import './StationCircuitMode.css';
 
 interface StationCircuitModeProps {
   isOpen: boolean;
@@ -43,7 +45,7 @@ const STATIONS: Station[] = [
     id: 'C',
     name: '스테이션 C : 전신 연결 구역',
     targetGame: 'phone-play-053',
-    desc: '짝수 완성 움직임 공장: 제자리걸음 두 번과 양팔 벌리기를 한 묶음으로!',
+    desc: '두 동작 한 세트: 제자리걸음 두 번과 양팔 벌리기를 한 묶음으로!',
     mission: '빠뜨린 동작 없이 완성한 묶음만 세기',
     emoji: '🏭',
     color: 'from-emerald-500 to-teal-700'
@@ -58,6 +60,31 @@ const STATIONS: Station[] = [
     color: 'from-purple-500 to-pink-600'
   }
 ];
+
+/** 종이에만 나오는 구역 표지: A4 한 장을 네 조각으로 잘라 붙인다. 대화창과 뒤 화면은 이 표지가 있는 동안 인쇄하지 않는다. */
+const StationSheet = () => {
+  useEffect(() => {
+    document.documentElement.classList.add('station-printing');
+    return () => document.documentElement.classList.remove('station-printing');
+  }, []);
+  return createPortal(
+    <section className="station-sheet">
+      <h1>네 구역 순환 안내문</h1>
+      <p>점선을 따라 잘라 체육관 네 모서리에 붙여요. 모둠마다 3~5분씩 하고 시계 방향으로 옮겨요.</p>
+      <div>
+        {STATIONS.map(s => (
+          <article key={s.id}>
+            <strong>{s.emoji} {s.id}</strong>
+            <h2>{s.name.replace(/^.* : /, '')}</h2>
+            <p>{s.desc}</p>
+            <p><b>🎯 목표</b> {s.mission}</p>
+          </article>
+        ))}
+      </div>
+    </section>,
+    document.body
+  );
+};
 
 export const StationCircuitMode: React.FC<StationCircuitModeProps> = ({ isOpen, onClose, onLaunchGame }) => {
   const storageKey = `physical_station_stamps_${localDateKey()}`;
@@ -113,9 +140,10 @@ export const StationCircuitMode: React.FC<StationCircuitModeProps> = ({ isOpen, 
           <div className="bg-slate-800/90 rounded-2xl p-5 border border-slate-700 text-sm space-y-4">
             <h3 className="font-bold text-emerald-400 text-base">📌 체육관 벽면 부착 가이드</h3>
             <button onClick={() => window.print()} className="px-4 py-2 bg-emerald-600 rounded-xl font-bold print:hidden">안내문 인쇄</button>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              체육관 4개 모서리(A, B, C, D)에 아래 스테이션 표지를 인쇄하여 부착하고,
-              학생들이 모둠별로 3~5분마다 시계 방향으로 이동하며 미션을 수행하도록 지도해 주세요.
+            <StationSheet />
+            <p className="text-sm text-slate-300 leading-relaxed">
+              인쇄하면 A4 한 장에 네 구역(A, B, C, D) 표지가 나와요. 점선을 따라 잘라 체육관 네 모서리에 붙여요.
+              모둠마다 3~5분씩 하고 시계 방향으로 옮겨요.
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs">
               {STATIONS.map(s => (

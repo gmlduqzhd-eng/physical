@@ -98,7 +98,7 @@ test('tab titles name the tool, the print page and the admin panel', () => {
 
 test('the two number-marker print sets say what each one is for', () => {
   assert.match(printSet('numbers9')!.title, /^번호 표식 1~9 · 막힌 길 피해 가기용/);
-  assert.match(printSet('numbers6')!.title, /^번호 표식 1~6 · 숫자 암호 우편·빈 섬 탐사대용/);
+  assert.match(printSet('numbers6')!.title, /^번호 표식 1~6 · 숫자 암호 우편·서로 다른 섬에 서기용/);
   assert.match(read('src/presentation/PrintCards.tsx'), /printSet\(id\)!\.note/);
 });
 

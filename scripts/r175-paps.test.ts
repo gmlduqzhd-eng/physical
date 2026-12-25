@@ -14,7 +14,7 @@ import {homeGame} from '../src/domain/homeCatalog';
 import {VOICE_LINES} from '../src/application/voiceLines';
 import {speechText} from '../src/application/speechAnnouncer';
 
-const {CURL_COUNTS,DEFAULT_SETUP,LEAD_START,PAPS_COOLDOWN,PAPS_NOTES,PAPS_STATIONS,PAPS_STEP,PAPS_TRAINING,PAPS_WARMUP,SHUTTLE_CARE,SHUTTLE_LEVELS,SHUTTLE_RULES,SHUTTLE_TOPS,STEP_BEATS,levelAfter,parsePapsSaved,shuttleAt,shuttleLapMs,signalRun,timeline,totalReps,viewAt}=paps;
+const {CURL_COUNTS,DEFAULT_SETUP,LEAD_START,PAPS_COOLDOWN,PAPS_NOTES,PAPS_STATIONS,PAPS_STEP,PAPS_TRAINING,PAPS_WARMUP,SHUTTLE_CARE,SHUTTLE_LEVELS,SHUTTLE_RULES,SHUTTLE_TOPS,STEP_BEATS,levelAfter,parsePapsSaved,shuttleAt,shuttleLapMs,shuttleResultText,signalRun,timeline,totalReps,viewAt}=paps;
 type Setup=paps.PapsSetup;type Timeline=paps.Timeline;
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const shuttle=(top=13):Setup=>({...DEFAULT_SETUP,mode:'shuttle',top}),curl=(count=20):Setup=>({...DEFAULT_SETUP,mode:'curl',count}),step=(four=true):Setup=>({...DEFAULT_SETUP,mode:'step',four});
@@ -136,8 +136,12 @@ function stage(stored:Any=null,tool='paps'){
  const flush=()=>{for(let n=0;cell.dirty;n++){assert.ok(n<50,'render loop');cell.dirty=false;cell.cursor=0;cell.queue=[];tree=exports.PapsHelper({});for(const run of cell.queue)run();}};
  const nodes=(n:Any):Any[]=>n==null||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(nodes):[n,...nodes(typeof n.type==='function'?null:n.props?.children)];
  const props=()=>nodes(tree).find(n=>n.type?.name==='Stage')?.props;
+ /** 큰 화면에 실제로 그려진 글. */
+ const words=(n:Any):string=>n==null||typeof n==='boolean'?'':typeof n==='object'?Array.isArray(n)?n.map(words).join(''):words(n.props?.children):String(n);
+ const face=()=>{const at=cell.cursor,n=nodes(tree).find(n=>n.type?.name==='Stage')!,parts=nodes(n.type(n.props)),part=(key:string)=>words(parts.find(p=>p.props&&key in p.props));cell.cursor=at;
+  return {big:part('data-paps-big'),status:part('data-paps-status'),result:part('data-paps-result'),level:part('data-paps-level'),steps:part('data-paps-steps').trim(),resume:part('data-paps-resume')||part('data-paps-undo')};};
  flush();
- return {env,flush,props,
+ return {env,flush,props,face,
   start(){nodes(tree).find(n=>n.props&&'data-paps-start' in n.props)!.props.onClick();flush();},
   press(name:'onPause'|'onStop'|'onResume'|'onReset'){props()[name]();flush();},
   run(ms:number){const end=env.now+ms;for(;;){const due=[...timers.values()].filter(t=>t.at<=end).sort((a,b)=>a.at-b.at)[0];if(!due)break;env.now=due.at;due.at+=due.ms;due.fn();flush();}env.now=end;},
@@ -182,6 +186,54 @@ test('the end of the step test says to sit down for the pulse, once',()=>{
  for(const line of ['빨라져요!','끝! 이제 천천히 걸어요.','끝! 앉아서 맥박을 재요.'])assert.ok(speechText(line).length>2);
 });
 
+test('큰 숫자와 세는 법이 맞는다: 신호가 나면 숫자는 다음 회로 가고, 적을 횟수는 따로 나온다',()=>{
+ const at=(done:number)=>5000+shuttleAt(done),s=stage({setup:shuttle(8),distance:null,done:0,savedAt:999_999});s.press('onReset');s.start();
+ s.run(4000);assert.equal(s.face().result,'아직 센 횟수가 없어요.','초읽기');
+ s.run(at(1)-4000-200);assert.deepEqual([s.face().big,s.face().result],['1회','아직 센 횟수가 없어요.']);
+ s.run(400);assert.deepEqual([s.face().big,s.face().result],['2회','지금 그만두면 결과는 1회예요.'],'첫 회에는 두 번째로 늦을 수 없다');
+ s.run(at(24)-at(1)-400);assert.equal(s.face().big,'24회');
+ s.run(400);assert.deepEqual([s.face().big,s.face().result],['25회','지금 그만두면 결과는 24회예요. 방금 신호에 두 번째로 늦었으면 23회예요.'],'24회째 신호에 늦은 순간 화면은 이미 25회');
+ // 일시정지: 큰 숫자는 다시 뛸 회, 결과는 마친 회.
+ s.press('onPause');assert.deepEqual(s.face(),{big:'25회',status:'멈췄어요. 25회는 출발선에서 다시 시작해요.',result:'지금 그만두면 결과는 24회예요. 방금 신호에 두 번째로 늦었으면 23회예요.',level:'4단계',steps:'',resume:'▶ 25회째부터 이어서'});
+ s.press('onResume');s.run(3000+shuttleLapMs(4)+200);assert.equal(s.face().big,'26회');assert.match(s.face().result,/결과는 25회예요\. .* 24회예요\.$/);
+ // 그만하기: 큰 숫자도 마친 횟수로 바뀐다. 되돌리면 하던 회부터다.
+ s.press('onStop');assert.deepEqual(s.face(),{big:'25회',status:'25회까지 하고 끝냈어요. 천천히 걸으며 숨을 골라요.',result:'끝까지 뛰었으면 결과는 25회예요. 마지막 신호에 두 번째로 늦었으면 24회예요.',level:'4단계',steps:'',resume:'↩ 되돌리기 · 26회째부터'});
+ s.press('onResume');s.run(3100);assert.equal(s.face().big,'26회');
+});
+
+test('모든 회를 마쳤을 때와 한 회도 마치지 않았을 때도 끝 글과 세는 법이 맞는다',()=>{
+ const all=stage({setup:shuttle(3),distance:20,done:22,savedAt:999_999});all.press('onResume');all.run(3000+shuttleLapMs(3)+300);
+ assert.equal(all.props().phase,'done');assert.deepEqual([all.face().big,all.face().status,all.face().result],['끝!','23회까지 모두 했어요. 천천히 걸으며 숨을 골라요.','끝까지 뛰었으면 결과는 23회예요. 마지막 신호에 두 번째로 늦었으면 22회예요.']);
+ for(const wait of [2000,5000+4000]){const none=stage();none.start();none.run(wait);none.press('onStop');assert.deepEqual([none.face().big,none.face().status,none.face().result],['0회','한 회도 마치지 않고 끝냈어요.','아직 센 횟수가 없어요.'],`${wait}ms`);}
+ // 단계가 막 바뀐 뒤에 그만하면 마친 회의 단계를 보여 준다.
+ const edge=stage({setup:shuttle(5),distance:null,done:6,savedAt:999_999});edge.press('onResume');edge.run(3000+9000+200);assert.equal(edge.face().level,'2단계');edge.press('onStop');assert.deepEqual([edge.face().level,edge.face().big],['1단계','7회']);
+ const push=stage({setup:curl(20),distance:null,done:10,savedAt:999_999});push.press('onResume');push.run(3000+3000+500);assert.equal(push.face().big,'12번');push.press('onStop');
+ assert.deepEqual([push.face().big,push.face().status,push.face().result],['11번','11번까지 하고 끝냈어요. 누운 채로 잠깐 쉬어요.','']);
+ const foot=stage({setup:step(),distance:null,done:10,savedAt:999_999});assert.equal(foot.face().steps,'11번째');foot.press('onResume');foot.run(3000+2500+100);foot.press('onStop');assert.equal(foot.face().steps,'11번까지');assert.match(foot.face().status,/^11번까지 하고 끝냈어요\. 앉아서 맥박을 재요/);
+});
+
+test('적을 횟수는 세는 법대로 센 값과 같다: 두 번째로 늦은 학생과 그만둔 학생',()=>{
+ const rng=seeded(5);
+ /** 세는 법 그대로: 늦은 신호 번호들과 그만둔 회(그 회를 뛰는 중)로 결과를 낸다. */
+ const byRule=(late:readonly number[],quit:number)=>{let counted=0,first=true;for(let lap=1;lap<quit;lap++){if(late.includes(lap)){if(!first)return {end:lap,result:lap-1,out:true};first=false;}counted=lap;}return {end:quit-1,result:counted,out:false};};
+ for(let n=0;n<400;n++){
+  const quit=2+Math.floor(rng()*130),late=[1,2].map(()=>1+Math.floor(rng()*quit)),{end,result,out}=byRule(late,quit);
+  for(const ended of [false,true]){
+   const [stay,second]=[...shuttleResultText(end,ended).matchAll(/(\d+)회예요/g)].map(m=>Number(m[1]));
+   assert.equal(out?second:stay,result,`늦음 ${late} 그만둠 ${quit}: ${shuttleResultText(end,ended)}`);
+  }
+ }
+ // 세는 법에 적은 보기도 같은 셈이다.
+ assert.match(SHUTTLE_RULES.at(-1)!,/24회째에 두 번째로 늦으면 화면은 25회지만 결과는 23회예요/);assert.match(shuttleResultText(24),/늦었으면 23회예요/);
+});
+
+test('어지럽거나 아플 때는 어디에서나 멈추고 선생님께 알리라고만 한다',()=>{
+ const lines=(read('src/domain/papsHelper.ts')+read('src/presentation/components/PapsHelper.tsx')).match(/[^'>`]*(?:어지럽|아프면|다치)[^'<`]*/g)??[];
+ assert.ok(lines.length>=2,lines.join('|'));for(const line of lines)assert.match(line,/바로 멈추고 선생님께 알려요\.$/,line);
+ assert.doesNotMatch(PAPS_NOTES.stop,/걸어|계속/);assert.equal(SHUTTLE_CARE[1],'끝나면 바로 앉지 말고 천천히 걸으며 숨을 골라요.','걷기는 잘 마친 뒤의 안내다');
+ const screen=read('src/presentation/components/PapsHelper.tsx');assert.match(screen,/<p className="sports-muted">\{PAPS_NOTES\.stop\} \{PAPS_NOTES\.practice\}<\/p>/,'신호 화면 세 가지가 함께 쓰는 줄');
+});
+
 test('timed sounds are armed on the audio clock, differ by meaning, and can be taken back',async()=>{
  const started:{name:string;at:number;out:Any}[]=[],param=()=>({value:0,setValueAtTime(v:number){this.value=v;},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
  const node=(extra={})=>{const n:Any={to:null,off:false,connect(x:Any){n.to=x;n.off=false;return x;},disconnect(){n.off=true;},gain:param(),...extra};return n;};
@@ -205,7 +257,7 @@ test('timed sounds are armed on the audio clock, differ by meaning, and can be t
 test('the texts stay honest: practice signal, distance and pulse by the school, no results, no grade tables',async()=>{
  const {renderHtml}=await import('./render-for-test'),{PapsHelper}=await import('../src/presentation/components/PapsHelper');
  const html=await renderHtml(createElement(PapsHelper),'/tools?tool=paps');
- for(const text of ['연습용 신호예요. 공식 기록을 잴 때는 학교에서 쓰는 공식 음원을 틀어요. 신호 간격이 조금 다를 수 있어요.','거리는 올해 학교 안내를 따라요.','15m','20m','학생 기록은 적지도 저장하지도 않아요. 등급 기준은 나이스나 학교 안내에서 봐요.','어지럽거나 아프면 바로 멈추고 걸어요.',...SHUTTLE_RULES,...SHUTTLE_CARE])assert.ok(html.includes(text),text);
+ for(const text of ['연습용 신호예요. 공식 기록을 잴 때는 학교에서 쓰는 공식 음원을 틀어요. 신호 간격이 조금 다를 수 있어요.','거리는 올해 학교 안내를 따라요.','15m','20m','학생 기록은 적지도 저장하지도 않아요. 등급 기준은 나이스나 학교 안내에서 봐요.','어지럽거나 아프면 바로 멈추고 선생님께 알려요.',...SHUTTLE_RULES,...SHUTTLE_CARE])assert.ok(html.includes(text),text);
  assert.doesNotMatch(html,/<(input|textarea|select)/,'학생 기록을 적는 칸이 없다');
  // 거리는 어느 쪽도 맞다고 하지 않으니 미리 골라 두지 않는다.
  assert.match(html,/aria-pressed="false"[^>]*><span>15m/);assert.match(html,/aria-pressed="false"[^>]*><span>20m/);
@@ -229,6 +281,6 @@ test('the tool is in the list and found by the words teachers type, without fals
  const tool=CLASS_TOOLS.find(t=>t.id==='paps')!;assert.equal(tool.label,'팝스 도우미');
  assert.ok(TOOL_GROUPS.some(g=>(g.tools as readonly string[]).includes('paps')));assert.match(read('src/presentation/ClassTools.tsx'),/paps:PapsHelper/);
  const ids=(q:string)=>matchShortcuts(q).map(s=>s.id);
- for(const q of ['팝스','PAPS','paps','체력평가','학생건강체력평가','건강체력평가','왕복오래달리기','왕복 오래달리기','셔틀런','윗몸말아올리기','스텝검사','스텝 검사','악력','유연성','체력 측정','체력측정','오래달리기'])assert.ok(ids(q).includes('tool-paps'),q);
+ for(const q of ['팝스','PAPS','paps','체력평가','학생건강체력평가','건강체력평가','왕복오래달리기','왕복 오래달리기','셔틀런','윗몸말아올리기','스텝검사','스텝 검사','악력','유연성','체력 측정','체력측정','오래달리기','앉아윗몸앞으로굽히기','앉아 윗몸 앞으로 굽히기','윗몸앞으로굽히기','제자리멀리뛰기','제자리 멀리뛰기','측정 순서','셔틀런소리'])assert.ok(ids(q).includes('tool-paps'),q);
  for(const q of ['달리기','이어달리기','줄넘기','체육','체조','건너기','제자리','멀리 던지기','앉아서','윗몸 돌리기','왕복 던지기','평가','기록','신호','균형'])assert.ok(!ids(q).includes('tool-paps'),q);
 });
