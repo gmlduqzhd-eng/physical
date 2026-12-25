@@ -3,7 +3,6 @@ import type { ErrorInfo, ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FlowShell } from '../presentation/FlowShell';
 import { chunkUrlFrom, resetFailedLazies } from '../application/lazyWithRetry';
-import { playErrorCleared, playErrorShown } from '../application/playErrorSignal';
 import { isChunkLoadError } from './chunkLoadError';
 import { ErrorCode } from './ErrorCode';
 import { reportStoppedScreen } from '../application/errorReport';
@@ -23,12 +22,10 @@ interface State { error?: Error; attempt: number; softRetried: boolean }
  */
 class Boundary extends Component<{ children?: ReactNode }, State> {
   public state: State = { attempt: 0, softRetried: false };
-  private signalled = false;
   public static getDerivedStateFromError(error: Error): Partial<State> { return { error }; }
   public componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Play screen error:', error, info);
     reportStoppedScreen(error);
-    if (!this.signalled) { this.signalled = true; playErrorShown(); }
   }
   public componentDidMount() { window.addEventListener('online', this.onOnline); window.addEventListener('offline', this.onNetworkChange); }
   public componentWillUnmount() {
@@ -36,9 +33,7 @@ class Boundary extends Component<{ children?: ReactNode }, State> {
     window.removeEventListener('offline', this.onNetworkChange);
     // 오류 화면을 떠나면(목록으로, 다른 놀이로) 다음 놀이는 화면 파일을 새로 받는다.
     if (this.state.error) resetFailedLazies();
-    this.clearSignal();
   }
-  private clearSignal() { if (this.signalled) { this.signalled = false; playErrorCleared(); } }
   // 인터넷이 끊긴 채 화면 파일을 못 받았으면, 연결이 돌아올 때 저절로 새로고침해 다시 연다.
   // (끊긴 동안 스타일 파일도 함께 실패하는데, 같은 창에서는 그 스타일을 다시 받지 않아 새로고침이 가장 확실하다.
   //  연결된 뒤의 새로고침이라 브라우저의 '인터넷 없음' 페이지로 바뀌지 않는다. 수업 진행은 저장소에 남아 있다.)
@@ -53,7 +48,6 @@ class Boundary extends Component<{ children?: ReactNode }, State> {
     // 파일 주소를 모르면(스타일 파일이 먼저 실패했거나 Safari) 같은 창에서 다시 받을 방법이 없어 새로고침한다.
     if (chunk && (softRetried || !chunkUrlFrom(error))) { window.location.reload(); return; }
     if (chunk) resetFailedLazies();
-    this.clearSignal();
     this.setState({ error: undefined, attempt: attempt + 1, softRetried: chunk });
   };
   public render() {

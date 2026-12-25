@@ -1,8 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
-import {LessonMethodLink} from './components/LessonMethodLink';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ActivityPicker } from './ActivityLibrary';
 import { FlowShell } from './FlowShell';
+import { todayFrom } from './todayFrom';
+import './EntryCards.css';
 import './ClassroomSetup.css';
 import {AVAILABLE_GAMES,type GameDef} from '../domain/gamesData';
 import {parsePlayRecipe} from '../domain/playRecipes';
@@ -43,6 +44,8 @@ export function ClassroomSetup() {
   const [rooms, setRooms] = useState<GameRoom[]>([]); const [createdId, setCreatedId] = useState('');
   const [presets, setPresets] = useState<LessonPreset[]>([]);
   const navigate = useNavigate(); const creating = useRef(false);
+  // '오늘 수업'에서 왔으면 보던 계획(학년·차시)으로 돌아간다.
+  const today = todayFrom(useLocation().state);
   const reuseLatest = useRef(!requestedGame&&params.has('reuse'));
   useEffect(() => { let active = true; void (async()=>{
     const user=await supabase.auth.getUser();
@@ -100,7 +103,7 @@ export function ClassroomSetup() {
       navigate('/teacher/room/'+room.id,{state:policyNotice?{setupNotice:policyNotice,justCreated:true}:{justCreated:true}});
     } catch (cause) {setError(classroomError(cause,'수업을 만들지 못했습니다.'));} finally {creating.current=false;setBusy(false);}
   };
-  return <FlowShell utilities className="classroom-setup" back="/teacher"><p className="eyebrow">선생님 수업 준비</p><h1>새 수업 준비</h1><LessonMethodLink method="room"/><ol className="steps" aria-label="수업 준비 단계">{['활동 선택','모둠·시간','학생 참여'].map((s,i)=><li key={s} aria-current={step===i+1?'step':undefined}>{i+1}. {s}</li>)}</ol>
+  return <FlowShell utilities className="classroom-setup" back={today??'/teacher'}><p className="eyebrow">선생님 수업 준비</p><h1>새 수업 준비</h1><p className="lesson-method-link"><Link to={today??'/today'} data-room-to-tv>📺 TV 한 대로 하기</Link><Link to="/teacher/manage" data-room-manage>🗂 내 수업 보기</Link></p><ol className="steps" aria-label="수업 준비 단계">{['활동 선택','모둠·시간','학생 참여'].map((s,i)=><li key={s} aria-current={step===i+1?'step':undefined}>{i+1}. {s}</li>)}</ol>
     {movedFrom&&<section className="notice"><strong>이 활동은 지금 {withParticle(`‘${requestedGame!.name}’`,'으로')} 이어져요</strong><p>예전 활동 주소로 들어와서 지금 쓰는 활동으로 바꿔 준비했어요. 조건을 확인한 뒤 수업방을 만드세요.</p></section>}
     {recipe&&requestedGame&&<section className='notice'><strong>공개 수업 구성을 가져왔어요</strong><p>활동·모둠·시간·게임 규칙만 복사했습니다. 실제 학생 기록이나 방 접근 정보는 포함하지 않습니다. 아래 조건과 안전을 확인한 뒤 새 방을 만드세요.</p></section>}
     {transfer&&requestedGame&&<section className="notice"><strong>AI 준비실에서 교사가 채택한 활동·공개 조건</strong><p>{transfer.grade} · {transfer.goal} · {transfer.place} · {transfer.device} · {transfer.minutes}분</p><p>AI 초안·학생 기록·인증 정보는 가져오지 않았습니다. 아래에서 모둠·시간·안전을 확인한 뒤 수업방을 만드세요.</p></section>}

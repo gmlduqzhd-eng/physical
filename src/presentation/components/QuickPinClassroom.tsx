@@ -74,7 +74,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
     if (error) throw new Error('팀 정보를 불러오지 못했습니다. 연결 상태를 확인해주세요.');
     const blue = data?.find(group => group.group_name === '청팀');
     const white = data?.find(group => group.group_name === '백팀');
-    if (!blue || !white) throw new Error('청백 학급 배틀 방이 아닙니다. 수업 참여는 홈의 ‘학생 참여하기’로 들어와요.');
+    if (!blue || !white) throw new Error('청백 학급 배틀 방이 아닙니다. 수업에 들어가려면 처음 화면에서 ‘학생이에요’나 ‘학생 들어가기’를 눌러요.');
     return { id, pin, hostId: readStorage('pin_battle_host_' + id, 'session') === 'true' ? clientId : '', blueScore: blue.score, whiteScore: white.score, blueGroupId: blue.id, whiteGroupId: white.id, members: [clientId] };
   };
 
@@ -123,7 +123,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
   const handleCreateRoom = async () => {
     if (busyRef.current) return;
     const auth = await fetch('/api/teacher?action=status').then(r => r.json()).catch(() => null);
-    if (!auth?.authenticated) { setErrorMsg('교사 인증이 필요합니다. 처음 화면의 ‘수업 시작’에서 선생님 로그인을 한 뒤 다시 시도하세요.'); return; }
+    if (!auth?.authenticated) { setErrorMsg('선생님 로그인이 필요해요. ‘오늘 수업’의 ‘📱 모둠 폰으로 하기’에서 로그인한 뒤 다시 눌러 주세요.'); return; }
     busyRef.current = true; setBusy(true); setErrorMsg(null);
     try {
       const room = await createClassroom('청백 학급 배틀', null, ['청팀', '백팀']);

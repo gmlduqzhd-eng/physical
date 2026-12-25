@@ -24,8 +24,3 @@ const loadFreshRun=()=>{const run=loadTodayRun();return run&&!isStaleRun(run,Dat
 export const useTodayRun=()=>useSyncExternalStore(subscribe,loadFreshRun,()=>null);
 /** 날짜와 상관없이 남아 있는 수업('오늘 수업' 화면이 어제 수업을 알아보는 데 쓴다). */
 export const useStoredTodayRun=()=>useSyncExternalStore(subscribe,loadTodayRun,()=>null);
-
-/** 처음 쓰는 선생님 안내를 한 번 봤는지(이 브라우저). */
-const GUIDE_KEY='physical_teacher_guide_seen_v1';
-export function guideSeen():boolean{try{return localStorage.getItem(GUIDE_KEY)==='1';}catch{return true;}}
-export function markGuideSeen(){try{localStorage.setItem(GUIDE_KEY,'1');}catch{/* 무시 */}}

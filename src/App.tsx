@@ -3,8 +3,10 @@ import {PlayErrorBoundary} from './components/PlayErrorBoundary';
 import {ClassroomErrorBoundary} from './components/ClassroomErrorBoundary';
 import {lazyWithRetry} from './application/lazyWithRetry';
 import { cleanClassroomStorage } from './application/storageRetention';
+import { screenChanged, watchDoublePress } from './application/doublePress';
+import { todayFrom } from './presentation/todayFrom';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { syncServerTime } from './application/timeSync';
 import { ThemeProvider } from './application/ThemeContext';
 import { KakaoInAppNotice } from './presentation/components/KakaoInAppNotice';
@@ -26,7 +28,6 @@ const KioskRelayView = lazyWithRetry(() => import('./presentation/KioskRelayView
 const QuickJoin = lazyWithRetry(() => import('./presentation/QuickJoin'), m => m.QuickJoin);
 const BoardEntry = lazyWithRetry(() => import('./presentation/BoardEntry'), m => m.BoardEntry);
 const IntroLandingPage = lazyWithRetry(() => import('./presentation/IntroLandingPage'), m => m.IntroLandingPage);
-const StartLesson = lazyWithRetry(() => import('./presentation/StartLesson'), m => m.StartLesson);
 const GameHub = lazyWithRetry(() => import('./presentation/GameHub'), m => m.GameHub);
 // 놀이 화면 파일을 한 번 못 받아도, 다른 놀이를 열거나 '다시 열기'를 누르면 새로 받는다.
 const GamePlayPage = lazyWithRetry(() => import('./presentation/GamePlayPage'), m => m.GamePlayPage);
@@ -95,7 +96,9 @@ function MovedTo({ to, set }: { to: string; set?: Record<string, string> }) {
 
 function RouteScrollReset() {
   const { pathname } = useLocation();
-  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
+  useLayoutEffect(() => { screenChanged(); window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
+  // 큰 단추를 두 번 눌렀을 때 둘째 누름이 새 화면의 단추를 누르지 않게 한다.
+  useEffect(watchDoublePress, []);
   return null;
 }
 
@@ -148,7 +151,8 @@ function App() {
         <Route path="/journey" element={<ClassJourney/>} />
         <Route path="/safety/crowd" element={<CrowdSafetyLesson/>} />
         <Route path="/safety/pool" element={<PoolPrepPage/>} />
-        <Route path="/start-lesson" element={<StartLesson />} />
+        {/* 수업 방식 고르기 화면은 없앴다. 모둠 폰 수업은 오늘 수업의 '모둠 폰으로 하기'로 간다. */}
+        <Route path="/start-lesson" element={<MovedTo to="/today"/>} />
         <Route path="/hub" element={<ActivityLibrary />} />
         {/* 기록·즐겨찾기·뽑기 모음. 수업 도구(/tools)와 헷갈리지 않게 주소를 바꿨다(예전 주소는 이어 준다). */}
         <Route path="/hub/extras" element={<GameHub />} />
@@ -198,16 +202,18 @@ function App() {
   );
 }
 
-const SupabaseRequired = () => (
-  <main className="min-h-screen bg-[var(--ui-bg,var(--forest-bg,#faf8f2))] text-[var(--ui-ink,var(--forest-ink,#303d35))] flex flex-col items-center justify-center p-8 font-sans">
+const SupabaseRequired = () => {
+  const today = todayFrom(useLocation().state) ?? '/today';
+  return <main className="min-h-screen bg-[var(--ui-bg,var(--forest-bg,#faf8f2))] text-[var(--ui-ink,var(--forest-ink,#303d35))] flex flex-col items-center justify-center p-8 font-sans">
     <h1 className="text-[28px] font-black mb-4">수업 연결을 준비하고 있습니다</h1>
     <p className="text-lg mb-6 text-center">
       지금은 실시간 수업에 연결할 수 없습니다.<br/>
       잠시 후 다시 시도해 주세요. 개인 게임은 바로 이용할 수 있습니다.
     </p>
-    <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">활동 고르기 열기</a>
-  </main>
-);
+    <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">활동 찾기 열기</a>
+    <Link to={today} className="mt-4 inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">📺 TV 한 대로 수업하기</Link>
+  </main>;
+};
 
 /** 없는 주소: 학생이 주소를 잘못 친 경우가 많으니 '처음으로'를 먼저 두고, 탭 제목도 그 사실을 알려 준다. */
 const NotFound = () => {
@@ -219,7 +225,7 @@ const NotFound = () => {
     <p className="text-lg">주소가 바뀌었거나 잘못 적혔어요. 처음 화면에서 다시 골라요.</p>
     <div className="flex flex-wrap items-center justify-center gap-3" data-not-found-actions>
       <a href="/" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">처음으로</a>
-      <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">활동 고르기</a>
+      <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">활동 찾기</a>
     </div>
   </div>;
 };

@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { cssOf, homeNodes, nodesOf, renderPage, styleOf } from './home-for-test';
 
 const read = (p: string) => readFileSync(p, 'utf8');
+const SCREENS = [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }, { width: 820, height: 1180 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 915, height: 412 }];
 
 test('phone header row: the four buttons share equal cells and even gaps', () => {
   const css = read('src/presentation/components/HeaderToolbar.css');
@@ -22,8 +25,31 @@ test('logo links and text links are 44px tall', () => {
   assert.match(read('src/presentation/flagship/FlagshipCollection.tsx'), /<Link className="flagship-more-link" to="\/hub">다른 활동 더 보기 →<\/Link>/);
 });
 
-test('lesson method title is spaced from the header line', () => {
-  assert.match(read('src/presentation/EntryCards.css'), /\.flow\.start-lesson \.entry-head\{margin-top:32px\}/);
+test('the first question is spaced from the header line', async () => {
+  // round 176: '오늘은 어떻게 수업하나요?' 화면이 없어지고, 묻는 일은 처음 화면이 맡는다. 그 질문도 머리글 줄에 붙지 않게 띄운다(폰은 자리가 좁아 조금 덜).
+  const main = (await homeNodes()).find(n => n.tag === 'main')!, gap = styleOf(cssOf('src/presentation/UnifiedHomePage.tsx'), main, 'padding-top');
+  for (const s of SCREENS) assert.equal(gap.at(s), s.width <= 900 || s.height <= 500 ? '14px' : '28px', `${s.width}x${s.height}`);
+  // 모둠 폰 수업 준비 화면의 'TV 한 대로 하기 · 내 수업 보기' 줄도 제목과 떨어져 있고 44px 높이로 눌린다.
+  const entry = read('src/presentation/EntryCards.css');
+  assert.match(entry, /\.lesson-method-link\{[^}]*margin:8px 0 0/);
+  assert.match(entry, /\.lesson-method-link a\{[^}]*min-height:44px/);
+});
+
+test("'오늘 수업'의 제목은 머리글 줄에 붙지 않고, 1분 안내의 칸들은 모두 같은 간격으로 떨어져 있다", async () => {
+  const { TodayLesson } = await import('../src/presentation/TodayLesson'), { TeacherGuidePage } = await import('../src/presentation/TeacherGuidePage');
+  const cards = async (page: typeof TodayLesson, path: string, file: string) => {
+    const css = cssOf(file);
+    return nodesOf(await renderPage(createElement(page), path)).filter(n => n.classes.includes('today-card')).map(card => ({ name: Object.keys(card.attrs).find(a => a.startsWith('data-guide-')) ?? '제목 칸', gap: styleOf(css, card, 'margin-top') }));
+  };
+  const today = await cards(TodayLesson, '/today', 'src/presentation/TodayLesson.tsx'), guide = await cards(TeacherGuidePage, '/guide', 'src/presentation/TeacherGuidePage.tsx');
+  assert.equal(today.length, 1);
+  assert.deepEqual(guide.map(c => c.name), ['제목 칸', 'data-guide-game', 'data-guide-moments', 'data-guide-helpers']);
+  for (const s of SCREENS) {
+    const size = `${s.width}x${s.height}`;
+    // 학년 단추를 누르면 바로 열리는 화면이다. 제목이 머리글 줄에 닿으면 답답하고, 너무 띄우면 '▶ 수업 시작' 아래 순서가 화면 밖으로 밀린다.
+    for (const card of [today[0], guide[0]]) { const px = Number(/^(\d+)px$/.exec(card.gap.at(s) ?? '')?.[1]); assert.ok(px >= 14 && px <= 28, `${size}: ${card.gap.at(s)}`); }
+    assert.deepEqual(guide.slice(1).map(c => `${c.name} ${c.gap.at(s)}`), ['data-guide-game 28px', 'data-guide-moments 28px', 'data-guide-helpers 28px'], size);
+  }
 });
 
 test('lesson recipes open with one short line; the caution moves to the notes below', () => {

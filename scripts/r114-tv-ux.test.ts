@@ -42,9 +42,12 @@ test('오늘 수업: 같은 날·같은 설정이면 같은 계획, 다른 활�
   const page = read('src/presentation/TodayLesson.tsx');
   assert.doesNotMatch(page, /Math\.random/, '열 때마다 바뀌지 않는다');
   assert.match(page, /🔀 다른 활동으로/);
-  // 학년·장소는 시작 버튼 위 한 줄에 있다.
-  assert.ok(page.indexOf('className="today-quick"') < page.indexOf('▶ 오늘 수업 시작'));
-  assert.match(page, /useState<TodaySettings>\(\(\)=>\{const saved=loadTodaySettings\(\)/, '마지막 학년을 기억한다');
+  // 학년·장소는 시작 버튼 위 한 줄에 있다(round 176: 버튼 이름은 '▶ 수업 시작').
+  const quick = page.indexOf('className="today-quick"'), start = page.indexOf('>▶ 수업 시작</button>');
+  assert.ok(quick > 0 && start > quick);
+  // round 176: 저장한 것이 없는 처음 쓰는 기기만 준비물 없는 게임부터 보여 준다. 저장한 학년·장소·준비물은 그대로 따른다.
+  // 그 기본값은 저장한 설정을 읽는 곳(loadTodaySettings)에 있어 '여러 차시'도 같다. 화면에서 어떻게 보이는지는 r176-today-first가 본다.
+  assert.match(page, /useState<TodaySettings>\(\(\)=>\{const saved=loadTodaySettings\(\),/, '마지막 학년을 기억한다');
 });
 
 test('보스전: 신호 도중 보스가 바뀌면 안내 줄과 아이콘은 지금 보스로, 동작은 그대로', () => {

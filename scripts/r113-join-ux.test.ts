@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { takenNumberNotice, validateStudentIdentity } from '../src/application/studentIdentity';
+import { cssOf, homeNodes, styleOf, visibleIn, type HtmlNode } from './home-for-test';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -49,9 +50,18 @@ test("'코드로 참여해요'를 누르면 PIN 칸으로 내려가고, QR 입�
   assert.doesNotMatch(read('src/presentation/QuickJoin.tsx'), /입장 단추/);
 });
 
-test('폰 첫 화면·대표 게임 시작 화면·뒤로 단추·시범 버튼', () => {
-  const home = read('src/presentation/UnifiedHomePage.css');
-  assert.match(home, /\.unified-home \.home-hero-art\{position:relative;inset:auto;z-index:0;height:140px;/);
+test('폰 첫 화면·대표 게임 시작 화면·뒤로 단추·시범 버튼', async () => {
+  // round 176: 폰 첫 화면에는 그림을 두지 않는다(그림 높이를 140px로 묶던 까닭: 단추가 화면 아래로 밀려났다).
+  // 답 단추 두 개는 화면 높이에 맞춰 줄어들되 손가락으로 누르기 쉬운 크기를 지킨다.
+  const home = await homeNodes(), css = cssOf('src/presentation/UnifiedHomePage.tsx'), view = visibleIn(css, home);
+  const door = (nav: string) => (n: HtmlNode) => n.classes.includes('home-door') && !!n.parents.at(-1)?.classes.includes(nav);
+  // 세운 폰 세 가지와 옆으로 눕힌 폰.
+  for (const [width, height] of [[360, 640], [390, 844], [320, 568], [915, 412]]) {
+    const seen = view.at({ width, height }), at = (n: HtmlNode) => styleOf(css, n, 'min-height').at({ width, height });
+    assert.ok(!seen.some(n => n.classes.includes('home-sky-art')), `${width}x${height}: 그림이 없다`);
+    assert.deepEqual(seen.filter(door('home-who')).map(at), Array(2).fill('clamp(84px,17dvh,190px)'), `${width}x${height}: 큰 단추 둘`);
+    assert.deepEqual(seen.filter(door('home-side')).map(at), Array(2).fill('56px'), `${width}x${height}: 작은 단추 둘`);
+  }
   const fun = read('src/presentation/components/fun/fun.css');
   assert.match(fun, /body:not\(:has\(#fun-dock-host \.fun-dock\)\) \.fun-intro\{margin-top:10px\}/);
   assert.match(read('src/presentation/GamePlayPage.css'), /\.game-tools-layout:has\(\.gameplay-toolbar\) \.game-utilities-bar \.icon-toolbar-action:is\(\[title="활동 목록으로"\],\[title="코스로 돌아가기"\],\[title="오늘 수업으로"\]\)\{display:none!important\}/);

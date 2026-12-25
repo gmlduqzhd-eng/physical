@@ -46,9 +46,9 @@ test('hub quick picks show the pressed choice, details stay in place, and long r
  assert.match(hub,/data-text-scale="large"\],\[data-text-scale="xlarge"\]\) [^{]*\.activity-oneline\{-webkit-line-clamp:3\}/);
 });
 
-test('home puts quick picks right under the hero and only opens 더 보기 for anchors that live inside it',()=>{
+test('old home anchors go to 더 찾기 under the hub, which only opens for anchors that live inside it',()=>{
  const home=read('src/presentation/UnifiedHomePage.tsx');
- // round 116: 빠른 추천은 활동 고르기에만 있고, 예전 자리표는 활동 고르기 아래 '더 찾기'로 보낸다.
+ // round 116: 빠른 추천은 활동 찾기에만 있고, 예전 자리표는 활동 찾기 아래 '더 찾기'로 보낸다.
  assert.doesNotMatch(home,/<QuickPicks/);
  assert.match(read('src/presentation/ActivityLibrary.tsx'),/<QuickPicks returnTo=/);
  assert.match(home,/MOVED_ANCHORS\.has\(id\)\) navigate\(`\/hub#\$\{id\}`/);
@@ -56,6 +56,10 @@ test('home puts quick picks right under the hero and only opens 더 보기 for a
  assert.match(more,/target\?\.closest\('\[data-hub-more\]'\)/);
  assert.match(more,/scrollIntoView/);
  assert.doesNotMatch(home,/useState\(\(\) => typeof window !== 'undefined' && window\.location\.hash\.length > 1\)/);
- assert.match(read('src/presentation/UnifiedHomePage.css'),/html\.dark-theme \.unified-home \.home-more\{background:#202224/);
+ // round 176: 처음 화면의 '더 보기' 상자는 없어졌다. 옮겨 간 '더 찾기' 카드는 밝기에 따라 바뀌는 공용 색을 써서 어두운 화면에서도 읽힌다.
+ const cards=read('src/presentation/EntryCards.css'),dark=read('src/presentation/ui.css').match(/html\.dark-theme[^{]*\{[^}]*\}/)?.[0]??'';
+ assert.match(cards,/\.hub-more-grid a\{[^}]*background:var\(--e-paper\)[^}]*color:var\(--e-ink\)/);
+ assert.match(cards,/--e-paper:var\(--ui-paper,/);assert.match(cards,/--e-ink:var\(--ui-ink,/);
+ assert.match(dark,/--ui-paper: #202224;/);assert.match(dark,/--ui-ink: #[c-f][0-9a-f]{5};/);
  assert.match(read('src/presentation/PrivacyPage.tsx'),/지난번에 한 활동.*최대 8개.*TV 모드·글씨 크기/);
 });

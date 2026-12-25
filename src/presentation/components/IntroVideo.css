@@ -1,4 +1,4 @@
-/* 처음 화면 소개 영상 버튼과 재생 창. */
+/* 소개 영상 버튼과 재생 창. */
 .intro-video-link{font-family:inherit;cursor:pointer;white-space:nowrap}
 .intro-video-link:focus-visible,.intro-video-close:focus-visible{outline:3px solid var(--ui-signal);outline-offset:3px}
 /* 재생 창 */

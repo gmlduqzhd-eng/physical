@@ -5,7 +5,8 @@ import { HOME_COUNTS } from '../src/domain/homeIndex.generated';
 
 test('teacher screens used during class are precached, with final file names', () => {
   const cfg = readFileSync('vite.config.ts', 'utf8');
-  assert.ok(cfg.includes('PRECACHE_ROUTES = /\\/src\\/presentation\\/(?:Lobby|QuickJoin|MobileMissionView|StartLesson|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\\/TodayLessonBar)\\.tsx$/'));
+  // round 176: 수업 방식 고르기 화면(StartLesson)은 없앴다. 처음 화면에서 바로 여는 오늘 수업·활동 찾기·수업 도구·학생 입장은 그대로 받아 둔다.
+  assert.ok(cfg.includes('PRECACHE_ROUTES = /\\/src\\/presentation\\/(?:Lobby|QuickJoin|MobileMissionView|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\\/TodayLessonBar)\\.tsx$/'));
   assert.match(cfg, /writeBundle\(options, bundle\)/);
   assert.doesNotMatch(cfg, /generateBundle\(_options, bundle\)/);
 });

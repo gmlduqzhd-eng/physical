@@ -1,5 +1,5 @@
 /**
- * 이번 주 테마: 날짜로 한 주에 하나씩 테마가 바뀌고, 날마다 그 테마 활동 3개를 첫 화면에 보여 준다(서버 없이).
+ * 이번 주 테마: 날짜로 한 주에 하나씩 테마가 바뀐다(서버 없이). 활동 찾기 아래 '더 찾기'의 카드가 그 테마 활동을 모아 연다.
  * 테마에 드는 활동은 미리 만든 목록(homeIndex.generated.ts의 HOME_THEMES)에 있다. 만드는 규칙은 themeMembers.
  */
 import type {GameDef} from './gamesData';
@@ -14,7 +14,6 @@ export const WEEKLY_THEMES=[
  {id:'balance',label:'균형 잡고 몸 푸는 주',emoji:'🤸',groups:['balance','calm']},
 ] as const satisfies readonly {id:string;label:string;emoji:string;groups:readonly ActivityGroupId[]}[];
 export type WeeklyThemeId=typeof WEEKLY_THEMES[number]['id'];
-export const THEME_DAILY_COUNT=3;
 
 /** 테마에 드는 활동인지(만드는 쪽: scripts/gen-game-index.ts). */
 export function inTheme(game:Pick<GameDef,'subCategory'|'name'|'desc'|'domain'>,id:WeeklyThemeId):boolean{
@@ -29,10 +28,4 @@ const dayNumber=(date:Date)=>Math.floor((Date.UTC(date.getFullYear(),date.getMon
 export function weeklyTheme(date:Date):typeof WEEKLY_THEMES[number]{
  const week=Math.floor(dayNumber(date)/7);
  return WEEKLY_THEMES[((week%WEEKLY_THEMES.length)+WEEKLY_THEMES.length)%WEEKLY_THEMES.length];
-}
-/** 오늘의 3개: 테마 목록에서 날마다 3개씩 차례로 넘긴다(같은 날이면 늘 같은 3개). */
-export function dailyPicks<T>(pool:readonly T[],date:Date,count=THEME_DAILY_COUNT):T[]{
- if(pool.length<=count)return [...pool];
- const start=(dayNumber(date)*count)%pool.length;
- return Array.from({length:count},(_,i)=>pool[(start+i)%pool.length]);
 }

@@ -20,14 +20,14 @@ test('같은 화면은 탭 제목·뒤로 가기에서 같은 이름으로 부�
   assert.equal(routeTitle('/remote/r1'), '모둠 수업 리모컨 · 땀방울 원정대');
   assert.equal(routeTitle('/mobile/r1/g1'), '모둠 기기 · 땀방울 원정대');
   assert.equal(screenNameFor('/teacher'), '수업 준비');
-  assert.equal(screenNameFor('/hub?collection=phone'), '활동 고르기');
+  assert.equal(screenNameFor('/hub?collection=phone'), '활동 찾기');
   assert.equal(screenNameFor('/nowhere'), undefined);
   // 뒤로 가기 이름을 적지 않으면 용어 사전 이름을 쓴다.
   for (const shell of ['src/presentation/FlowShell.tsx', 'src/presentation/LessonShell.tsx'])
     assert.match(read(shell), /givenBackLabel \?\? \(back === '\/' \? '[^']+' : screenNameFor\(back\)/, shell);
   for (const file of ['src/presentation/GuidedClassroom.tsx', 'src/presentation/ClassroomOperations.tsx', 'src/presentation/DeviceCheck.tsx', 'src/presentation/GuidedClassroomControl.tsx', 'src/presentation/components/TeacherAuthGuard.tsx'])
     assert.doesNotMatch(read(file), /교사 시작 화면/, file);
-  // 404 화면도 '게임 허브' 대신 '활동 고르기'라고 부른다.
+  // 404 화면도 '게임 허브' 대신 '활동 찾기'라고 부른다(round 176에 '활동 고르기'에서 바꿈).
   assert.doesNotMatch(read('src/App.tsx'), /게임 허브로|개인 게임 열기/);
 });
 
@@ -57,7 +57,9 @@ test("머리말: '화면·소리' 하나에 화면·소리 설정을 모으고, 
   assert.match(util, /<\/HeaderPopover>\n {4}\{app\.guide\}/);
   const toolbar = read('src/presentation/components/HeaderToolbar.tsx');
   assert.doesNotMatch(toolbar, /toggleTheme|AppInstallButton/);
-  assert.match(toolbar, /\{children\}\n[^\n]*\n {4}<HeaderMoreMenu\/>/);
+  // round 176: 더보기는 그 화면에만 있는 항목 하나(처음 화면의 '앱 주소 QR')를 받아 맨 위에 보여 준다. 자리는 그대로 줄의 맨 끝이다.
+  assert.match(toolbar, /\{children\}\n[^\n]*\n {4}<HeaderMoreMenu item=\{more\}\/>\n {2}<\/nav>/);
+  assert.match(util, /\{item && <button type="button" onClick=[^\n]*item\.onSelect\(\); \}\}>\{item\.icon\}\{item\.label\}<\/button>\}/);
   // 학생 화면 여부는 주소로 판단하고(studentMode 기본값), 따로 적으면 그 값이 이긴다.
   assert.match(toolbar, /if \(studentMode \?\? isStudentRoute\(pathname, search\)\) return <nav/);
   assert.doesNotMatch(toolbar, /data-audience/);

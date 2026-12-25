@@ -1,10 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createElement } from 'react';
+import { homeNodes, linksOf, nodesOf, renderPage } from './home-for-test';
 
-test('home shows the intro video button inside the sky banner', () => {
-  const home = readFileSync('src/presentation/UnifiedHomePage.tsx', 'utf8');
-  assert.match(home, /className="home-sky-text"><h1 id="home-title">무엇을 할까요\?<\/h1><p>[^<]+<\/p><IntroVideo\/><\/div>/);
+test('the manual shows the intro video button in its first-time box, one tap from home', async () => {
+  // round 176: 처음 화면은 질문 하나만 남겨서, 소개 영상은 이용 안내의 '처음 쓰는 선생님' 칸으로 옮겼다.
+  const { Manual } = await import('../src/presentation/Manual');
+  const page = nodesOf(await renderPage(createElement(Manual), '/manual'));
+  const button = page.find(n => 'data-intro-video' in n.attrs);
+  assert.ok(button);
+  assert.equal(button.tag, 'button');
+  assert.equal(button.text, '▶ 소개 영상 보기 (4분)');
+  assert.ok(button.parents.some(p => p.tag === 'aside' && p.attrs['aria-label'] === '처음 쓰는 선생님 안내'));
+  assert.ok(!button.parents.some(p => p.tag === 'details'), '펼치지 않아도 보인다');
+  const home = await homeNodes();
+  assert.ok(linksOf(home).includes('/manual'));
+  assert.ok(!home.some(n => 'data-intro-video' in n.attrs));
 });
 test('intro video loads only when opened, and stops when closed', () => {
   const src = readFileSync('src/presentation/components/IntroVideo.tsx', 'utf8');
@@ -14,6 +26,9 @@ test('intro video loads only when opened, and stops when closed', () => {
   assert.match(src, /video\.current\.poster = INTRO_VIDEO\.poster/);
   assert.match(src, /onClose=\{\(\) => video\.current\?\.pause\(\)\}/);
   assert.match(src, /aria-label="소개 영상 닫기"/);
+  // 본문 안에 두면 '글씨 크게'의 확대가 창에도 걸려 닫기 단추가 화면 밖으로 나간다.
+  assert.match(src, /createPortal\(node, document\.body\)/);
+  assert.match(src, /\{inBody\(<dialog id="intro-video-dialog"/);
 });
 test('video files exist, are web-sized, and are not precached by the service worker', () => {
   for (const f of ['public/media/intro.mp4', 'public/media/intro-poster.jpg']) assert.ok(existsSync(f), f);

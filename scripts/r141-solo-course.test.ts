@@ -6,6 +6,9 @@ import { SOLO_MISSIONS, courseMission, dailyMission, followUpPath, isSoloMission
 import { PHONE_PLAY_BY_ID } from '../src/domain/phonePlayCatalog';
 import { isUnderstandingActivity } from '../src/domain/activityShelves';
 import { buildTermSummary, sampleTermData } from '../src/domain/termSummary';
+import { QUICK_SITUATIONS } from '../src/domain/quickSituations';
+import { createElement } from 'react';
+import { HOME_VARIANTS, homeNodes, linksOf, nodesOf, renderPage, shownIn } from './home-for-test';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -80,10 +83,14 @@ test('the sample term sheet is fixed, labelled as a sample, and never printed or
   assert.match(tab, /data-term-sample-open/, 'an empty sheet offers the sample');
 });
 
-test('students without a password reach the course in one tap; the solo list starts with it', () => {
-  const home = read('src/presentation/UnifiedHomePage.tsx');
-  assert.match(home, /<Link to="\/solo\/today" className="entry-alt" data-home-solo>/);
-  assert.match(read('src/presentation/Lobby.tsx'), /<Link to="\/solo\/today" data-lobby-solo>/);
+test('students without a password reach the course from the student door in one more tap; the solo list starts with it', async () => {
+  // round 176: 처음 화면의 '혼자 5분 코스' 줄은 없앴다. 학생 단추를 누르면 비밀번호 칸 아래에 바로 보인다(접힌 칸 안이 아니다).
+  const home = await homeNodes();
+  for (const variant of HOME_VARIANTS) assert.deepEqual(shownIn(home, variant).filter(n => 'data-home-student' in n.attrs).map(n => n.attrs.href), ['/lobby'], variant);
+  const { Lobby } = await import('../src/presentation/Lobby');
+  const solo = nodesOf(await renderPage(createElement(Lobby), '/lobby')).filter(n => 'data-lobby-solo' in n.attrs);
+  assert.deepEqual(solo.map(n => [n.attrs.href, n.text]), [['/solo/today', '비밀번호가 없어요 · 혼자 5분 코스']]);
+  assert.ok(!solo[0].parents.some(p => p.tag === 'details'));
   assert.match(read('src/presentation/ActivityLibrary.tsx'), /\{solo&&<SoloCourseEntry\/>\}/);
   assert.match(read('src/App.tsx'), /<Route path="\/solo\/today" element=\{<SoloToday \/>\} \/>/);
   assert.match(read('vite.config.ts'), /\|PoolPrepPage\|SoloToday\|/, 'the course works offline after one visit');
@@ -97,15 +104,21 @@ test('solo cards say 혼자 and what to bring, with gear-free ones first', () =>
   assert.match(lib, /solo \? \[\.\.\.matchedRaw\]\.sort\(\(a,b\)=>Number\(!!soloGear\(a\)\)-Number\(!!soloGear\(b\)\)\)/);
 });
 
-test('teachers see what the app takes over, three moments to use it, hard-day buttons and a lesson-end QR', () => {
-  const home = read('src/presentation/UnifiedHomePage.tsx');
-  assert.match(home, /data-home-why/);
-  for (const to of ['/play/sig-signal-captain', '/tools?tool=timer', '/tools?tool=role-swap', '/tools?tool=groups', '/class-progress?tab=term']) assert.ok(home.includes(`to:'${to}'`), to);
-  for (const id of ['rain', 'noprep', 'five']) assert.ok(home.includes(`id:'${id}'`), id);
-  const start = read('src/presentation/StartLesson.tsx');
-  assert.match(start, /data-start-moments/);
-  assert.equal((start.match(/data-moment="/g) ?? []).length, 3);
-  assert.match(start, /to="\/class-progress\?tab=term&sample=1"/);
+test('teachers see what the app takes over, three moments to use it, hard-day buttons and a lesson-end QR', async () => {
+  // round 176: 앱이 맡는 일(신호·타이머·교대·모둠·학기 정리)은 모두 수업 도구에 모여 있다.
+  const { ClassTools } = await import('../src/presentation/ClassTools');
+  const tools = linksOf(nodesOf(await renderPage(createElement(ClassTools), '/tools')));
+  for (const to of ['/play/sig-signal-captain', '/tools?tool=timer', '/tools?tool=role-swap', '/tools?tool=groups', '/class-progress?tab=term']) assert.ok(tools.includes(to), to);
+  // 곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 빠른 추천이 맡고, 조건 그대로 모두 볼 수도 있다.
+  const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
+  const picks = nodesOf(await renderPage(createElement(ActivityLibrary), '/hub')).filter(n => 'data-quick-situation' in n.attrs);
+  for (const id of ['rain', 'noprep', 'five']) { assert.ok(picks.some(n => n.tag === 'button' && n.attrs['data-quick-situation'] === id), id); assert.match(QUICK_SITUATIONS.find(s => s.id === id)!.hub, /^\/hub\?/, id); }
+  // 세 순간은 1분 안내(/guide)로 옮겼다.
+  const { TeacherGuidePage } = await import('../src/presentation/TeacherGuidePage');
+  const guide = nodesOf(await renderPage(createElement(TeacherGuidePage), '/guide'));
+  assert.equal(guide.filter(n => 'data-guide-moments' in n.attrs).length, 1);
+  assert.equal(guide.filter(n => 'data-moment' in n.attrs).length, 3);
+  assert.deepEqual(guide.filter(n => 'data-guide-term-sample' in n.attrs).map(n => n.attrs.href), ['/class-progress?tab=term&sample=1']);
   const today = read('src/presentation/TodayLesson.tsx');
   assert.match(today, /<FollowUpQr stageIds=\{run\.plan\.stages\.map/);
   const qr = read('src/presentation/components/FollowUpQr.tsx');

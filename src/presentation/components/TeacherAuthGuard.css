@@ -15,3 +15,8 @@
 .flow.teacher-auth .teacher-login .taf-google{background:var(--forest-accent,#576c50);color:var(--forest-on,#fffefa)}
 .flow.teacher-auth .teacher-auth-note summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--ui-ink)}
 .flow.teacher-auth .teacher-auth-note p{margin:6px 0}
+/* '모둠 폰으로 하기'로 왔을 때: 왜 로그인이 나오는지와, 로그인 없이 하는 길을 먼저 알려 준다. */
+.flow.teacher-auth .teacher-auth-room{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;max-width:620px;margin:32px auto 0}
+.flow.teacher-auth .teacher-auth-room p{flex:1 1 280px;margin:0;color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:700;line-height:1.6;word-break:keep-all}
+.flow.teacher-auth .teacher-auth-room a{display:inline-flex;align-items:center;min-height:48px;padding:8px 20px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-pill);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none}
+.flow.teacher-auth .teacher-auth-room+.teacher-login{margin-top:20px}

@@ -37,8 +37,6 @@ async function overflow(page) {
   }));
 }
 
-const GUIDE_KEY = 'physical_teacher_guide_seen_v1';
-
 /** Poll until check() is true or the time runs out (no fixed sleeps for things that should happen). */
 async function poll(check, timeoutMs, stepMs = 50) {
   const end = Date.now() + timeoutMs;
@@ -49,26 +47,50 @@ async function poll(check, timeoutMs, stepMs = 50) {
   }
 }
 
-// 처음 쓰는 선생님 안내: 첫 방문에 한 번 뜨고, Esc로 닫히고, 다시 열어도 또 뜨지 않아야 합니다.
-async function guideOnce(browser) {
+// 처음 쓰는 선생님 1분 안내(round 176): 처음 온 기기에서도 저절로 뜨지 않습니다(대표 게임 화면·오늘 수업 화면).
+// '1분 안내 다시 보기'를 누르면 그때마다 뜨고, Esc와 닫기 단추로 닫히고, 초점은 누른 단추로 돌아옵니다. 닫은 뒤 새로 열어도 저절로 뜨지 않습니다.
+async function guideOnRequest(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  try {
-    await page.goto(`${base}/play/sig-signal-captain`, { waitUntil: 'networkidle' });
-    const backdrop = page.locator('.tqg-backdrop');
-    await backdrop.waitFor({ state: 'visible', timeout: 10000 });
-    await page.keyboard.press('Escape');
-    await backdrop.waitFor({ state: 'detached', timeout: 5000 });
-    await page.reload({ waitUntil: 'networkidle' });
-    // 시작 화면이 다 그려진 뒤에도 1.5초 동안 안내가 다시 뜨지 않아야 합니다(안내는 늦게 불러오는 조각이라 바로 보면 놓칠 수 있어요).
-    await page.locator('.fun-intro .fun-primary').first().waitFor({ state: 'visible', timeout: 10000 });
+  const backdrop = page.locator('.tqg-backdrop');
+  const start = page.getByRole('button', { name: '▶ 수업 시작', exact: true });
+  // 화면이 다 그려진 뒤에도 1.5초 동안 지켜봅니다(전에는 안내가 늦게 불러오는 조각이라 바로 보면 놓칠 수 있었어요).
+  const staysClosed = async where => {
     for (let t = 0; t < 6; t++) {
-      if (await backdrop.count()) throw new Error('guideOnce: 안내가 다시 떴어요');
+      if (await backdrop.count()) throw new Error(`guideOnRequest: 누르지 않았는데 안내가 떴어요 (${where})`);
       await page.waitForTimeout(250);
     }
-    assert.deepEqual(errors, [], 'guideOnce: no page errors');
+  };
+  try {
+    await page.goto(`${base}/play/sig-signal-captain`, { waitUntil: 'networkidle' });
+    await page.locator('.fun-intro .fun-primary').first().waitFor({ state: 'visible', timeout: 10000 });
+    await staysClosed('첫 방문 · 대표 게임');
+    await page.goto(`${base}/today`, { waitUntil: 'networkidle' });
+    await start.waitFor({ timeout: 10000 });
+    await staysClosed('첫 방문 · 오늘 수업');
+    await page.locator('[data-today-change] > summary').click();
+    const again = page.getByRole('button', { name: /1분 안내 다시 보기/ });
+    for (const [how, close] of [['Esc', () => page.keyboard.press('Escape')], ['닫기 단추', () => backdrop.getByRole('button', { name: /닫기/ }).click()]]) {
+      await again.click();
+      await backdrop.waitFor({ state: 'visible', timeout: 5000 });
+      assert.equal(await backdrop.getByRole('dialog').getAttribute('aria-modal'), 'true', `guideOnRequest: modal dialog (${how})`);
+      assert.equal(await backdrop.locator('.tqg-step').count(), 3, `guideOnRequest: three steps (${how})`);
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.tqg-dialog')), `guideOnRequest: focus is inside the dialog (${how})`);
+      await close();
+      await backdrop.waitFor({ state: 'detached', timeout: 5000 });
+      assert.ok(await poll(async () => /1분 안내 다시 보기/.test(await page.evaluate(() => document.activeElement?.textContent || '')), 3000), `guideOnRequest: focus returns to the button (${how})`);
+    }
+    await page.reload({ waitUntil: 'networkidle' });
+    await start.waitFor({ timeout: 10000 });
+    await staysClosed('닫은 뒤 새로 열기');
+    // 안내를 여는 주소(?guide=1)로 들어온 것은 청한 것이므로 바로 뜹니다.
+    await page.goto(`${base}/today?guide=1`, { waitUntil: 'networkidle' });
+    await backdrop.waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await backdrop.waitFor({ state: 'detached', timeout: 5000 });
+    assert.deepEqual(errors, [], 'guideOnRequest: no page errors');
   } finally {
     await context.close();
   }
@@ -79,15 +101,15 @@ async function guideOnce(browser) {
 // 연습 판만 하고 끝낸 판은 기록 버튼이 없어야 합니다.
 async function lessonConfirm(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  // 본게임이 날마다 화면 게임과 공·도구 활동으로 번갈아 나오므로, 대표 게임을 확인하는 이 장면은 '준비물 없는 게임으로만'으로 고정합니다.
-  await context.addInitScript(key => { try { localStorage.setItem(key, '1'); localStorage.setItem('physical_today_settings_v1', JSON.stringify({ grade: '3~4학년군', space: '교실', minutes: 40, teams: 2, noGear: true })); } catch { /* 무시 */ } }, GUIDE_KEY);
+  // 본게임이 날마다 화면 게임과 공·도구 활동으로 번갈아 나오므로, 대표 게임을 확인하는 이 장면은 준비물 없는 게임(noGear)으로 고정합니다.
+  await context.addInitScript(() => { try { localStorage.setItem('physical_today_settings_v1', JSON.stringify({ grade: '3~4학년군', space: '교실', minutes: 40, teams: 2, noGear: true })); } catch { /* 무시 */ } });
   await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   try {
     await page.goto(`${base}/today`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /시작/ }).first().click();
+    await page.getByRole('button', { name: '▶ 수업 시작', exact: true }).click();
     await page.waitForURL(/\/play\//, { timeout: 10000 });
     const bar = page.locator('.today-bar');
     await bar.waitFor({ timeout: 5000 });
@@ -179,7 +201,6 @@ async function lessonConfirm(browser) {
 // '■ 끝내기'는 두 번 눌러야 끝나고, 휴대폰 리모컨 창을 연 동안에는 판이 멈추고 Space로 게임이 넘어가지 않습니다.
 async function controlGuards(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  await context.addInitScript(key => { try { localStorage.setItem(key, '1'); } catch { /* 무시 */ } }, GUIDE_KEY);
   await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
   const page = await context.newPage();
   const errors = [];
@@ -261,7 +282,6 @@ async function controlGuards(browser) {
 async function layoutRules(browser) {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
     const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
-    await context.addInitScript(key => { try { localStorage.setItem(key, '1'); } catch { /* 무시 */ } }, GUIDE_KEY);
     await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
     const page = await context.newPage();
     const errors = [];
@@ -326,8 +346,6 @@ async function layoutRules(browser) {
 
 async function playOne(browser, run, id) {
   const context = await browser.newContext({ viewport: run.viewport, serviceWorkers: 'block' });
-  // 첫 방문 1분 안내는 guideOnce에서 따로 확인하고, 게임 진행 검사에서는 이미 본 것으로 둡니다.
-  await context.addInitScript(key => { try { localStorage.setItem(key, '1'); } catch { /* 무시 */ } }, GUIDE_KEY);
   // No remote backend in this test: answer Supabase calls with empty data so nothing leaves the machine.
   await context.route('**/*', route => {
     const url = route.request().url();
@@ -451,7 +469,7 @@ async function playOne(browser, run, id) {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined, headless: true });
   const results = [];
   try {
-    if (!only) { await guideOnce(browser); console.log('PASS guide-once'); }
+    if (!only) { await guideOnRequest(browser); console.log('PASS guide-on-request'); }
     if (!only) { await lessonConfirm(browser); console.log('PASS lesson-confirm'); }
     if (!only) { await controlGuards(browser); console.log('PASS control-guards'); }
     if (!only) { await layoutRules(browser); console.log('PASS layout-rules'); }

@@ -29,7 +29,6 @@ const launch = (extra = []) => chromium.launch({ ...(process.env.BROWSER_CHANNEL
 async function open(browser, viewport = { width: 1280, height: 900 }, init) {
   const context = await browser.newContext({ viewport, acceptDownloads: true });
   await context.addInitScript(() => {
-    try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* 저장소가 막힌 창 */ }
     // 녹음이 소리로 나왔는지와 마이크를 껐는지 본다.
     window.__starts = []; window.__tracks = [];
     const start = AudioBufferSourceNode.prototype.start;

@@ -3,7 +3,7 @@ import { Download, Ellipsis, Share2, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FxButton, ReadAllButton, TextScaleButton, ThemeButton, TvModeButton, VoiceGuideButton } from './DisplayButtons';
 import { useDisplayPrefs } from '../../application/displayPrefs';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { HeaderPopover } from './HeaderPopover';
 import { BackgroundMusicButton } from './BackgroundMusicButton';
 import { useBackgroundMusic } from '../../application/BackgroundMusicContext';
@@ -47,18 +47,22 @@ export function HeaderSettings() {
   </div>;
 }
 
-/** '⋯ 더보기': 자주 쓰지 않는 링크 공유와 앱 설치. */
-export function HeaderMoreMenu() {
+export interface HeaderMoreItem { icon: ReactNode; label: string; onSelect: () => void }
+/** '⋯ 더보기': 자주 쓰지 않는 링크 공유와 앱 설치. item은 그 화면에만 있는 항목 하나. */
+export function HeaderMoreMenu({ item }: { item?: HeaderMoreItem }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
   const share = useLinkShare();
   const app = useAppInstall();
   const close = () => { setOpen(false); share.reset(); };
+  const name = `더보기 (${item ? `${item.label} · ` : ''}링크 공유 · 앱 설치)`;
   return <div className="home-tools">
-    <button ref={trigger} type="button" className="icon-toolbar-action more-trigger" title="더보기 (링크 공유 · 앱 설치)" aria-label="더보기 (링크 공유 · 앱 설치)" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => open ? close() : setOpen(true)}><Ellipsis aria-hidden="true"/><span>더보기</span></button>
+    <button ref={trigger} type="button" className="icon-toolbar-action more-trigger" title={name} aria-label={name} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => open ? close() : setOpen(true)}><Ellipsis aria-hidden="true"/><span>더보기</span></button>
     <HeaderPopover open={open} onClose={close} anchor={trigger} id={id} label="더보기" className="header-more-popover">
       <div className="header-more-panel">
+        {/* 창을 닫은 뒤 초점이 '더보기' 단추로 돌아오게 먼저 옮겨 둔다. */}
+        {item && <button type="button" onClick={() => { close(); trigger.current?.focus(); item.onSelect(); }}>{item.icon}{item.label}</button>}
         {/* 공유하는 동안에도 단추를 잠그지 않는다(잠그면 초점이 화면 밖으로 빠진다). 대신 두 번 눌러도 한 번만 보낸다. */}
         <button type="button" onClick={() => { if (!share.sharing) void share.shareLink(); }} aria-disabled={share.sharing || undefined}><Share2 aria-hidden="true"/>{share.sharing ? '공유 중' : '링크 공유'}</button>
         {share.shareStatus && <div className="header-share-feedback" role="status"><p>{share.shareStatus}</p>{share.manualCopy && <ShareLinkInput/>}</div>}

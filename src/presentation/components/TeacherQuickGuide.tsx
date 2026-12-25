@@ -1,22 +1,20 @@
-import {useCallback,useEffect,useState,useSyncExternalStore,type ReactNode} from 'react';
+import {useCallback,useEffect,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {Link,useLocation} from 'react-router-dom';
-import {guideSeen,markGuideSeen} from '../../application/todayLessonStore';
+import {Link} from 'react-router-dom';
 import {useModalDialog} from '../../application/useModalDialog';
-import {playErrorActive,subscribePlayError} from '../../application/playErrorSignal';
 import './TeacherQuickGuide.css';
 
 /**
- * '처음 쓰는 선생님' 1분 안내. 처음 한 번은 저절로 뜨고, 이용 안내에서 다시 볼 수 있다. 그림은 그림 파일 없이 SVG로 그린다.
+ * '처음 쓰는 선생님' 1분 안내. 저절로 뜨지 않는다(첫 단추를 누르기도 전에 창이 가로막았다). '1분 안내 다시 보기'를 누를 때만 뜨고, /guide에서도 볼 수 있다. 그림은 그림 파일 없이 SVG로 그린다.
  * lesson: 어느 학년·장소의 '오늘 수업'에도 맞는 말만 적는다(휴대폰 리모컨과 +1은 대표 게임에만 있어 단계로 적지 않는다).
- * game: 대표 게임 화면에서 뜨는 안내. 여기서는 리모컨과 +1이 실제로 있으므로 함께 알려 준다.
+ * game: 대표 게임 안내(/guide). 여기서는 리모컨과 +1이 실제로 있으므로 함께 알려 준다.
  */
 export type GuideKind='lesson'|'game';
 type Step={title:string;text:ReactNode;art:'tv'|'flow'|'bar'|'buttons'|'phone'};
 const GUIDES:Record<GuideKind,{steps:readonly Step[];more:string}>={
  lesson:{steps:[
   {title:'TV에 띄워요',text:'교실 TV나 프로젝터에 이 화면을 크게 띄워요. 학생들은 화면을 보고 몸으로 움직여요. TV가 없는 운동장에서는 휴대폰이나 태블릿으로 열어도 돼요.',art:'tv'},
-  {title:'▶ 오늘 수업 시작을 눌러요',text:<>준비운동부터 활동이 차례로 열려요. 활동마다 규칙을 함께 보고, <b>‘시작’</b>을 누르고, 끝나면 기록해요.</>,art:'flow'},
+  {title:'▶ 수업 시작을 눌러요',text:<>준비운동부터 활동이 차례로 열려요. 활동마다 규칙을 함께 보고, <b>‘시작’</b>을 누르고, 끝나면 기록해요.</>,art:'flow'},
   {title:'맨 위 막대로 넘어가요',text:<>활동을 마치면 맨 위 ‘오늘 수업’ 막대에서 <b>‘했어요 · 다음 단계 ▶’</b>를 눌러요. 안 할 활동은 <b>‘건너뛰기’</b>를 눌러요.</>,art:'bar'},
  ],more:'📱 대표 게임을 시작하면 ‘휴대폰 리모컨’ 버튼도 보여요. 선생님 휴대폰으로 넘기고 싶을 때만 써요.'},
  game:{steps:[
@@ -50,17 +48,12 @@ export function TeacherQuickGuideBody({compact=false,kind='lesson'}:{compact?:bo
 }
 
 /**
- * 처음 한 번 저절로 뜨는 안내 창. force면 이미 봤어도 띄운다.
+ * 누르면 뜨는 안내 창.
  * 공용 useModalDialog로 초점을 창 안에 가두고, 뒤 화면 스크롤을 막고, 닫으면 원래 초점으로 돌려놓는다.
  */
-export function TeacherQuickGuide({force=false,onClose}:{force?:boolean;onClose?:()=>void}){
- // 대표 게임 화면(/play/…)에서 뜰 때는 그 화면에 있는 버튼을, 그 밖에는 '오늘 수업' 진행을 알려 준다.
- const kind:GuideKind=useLocation().pathname.startsWith('/play/')?'game':'lesson';
- const [wanted,setOpen]=useState(()=>force||!guideSeen());
- // 놀이가 오류 화면으로 바뀌었으면 처음 안내는 띄우지 않는다(본 것으로 치지 않으니, 다음에 놀이가 열리면 뜬다).
- const playError=useSyncExternalStore(subscribePlayError,playErrorActive,()=>false);
- const open=wanted&&(force||!playError);
- const close=useCallback(()=>{markGuideSeen();setOpen(false);onClose?.();},[onClose]);
+export function TeacherQuickGuide(){
+ const [open,setOpen]=useState(true);
+ const close=useCallback(()=>setOpen(false),[]);
  const dialogRef=useModalDialog(open,close);
  // Esc는 창만 닫고 게임 단축키 쪽으로 새지 않게 capture 단계에서 멈춘다.
  useEffect(()=>{
@@ -72,10 +65,10 @@ export function TeacherQuickGuide({force=false,onClose}:{force?:boolean;onClose?
  const node=<div className="tqg-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget)close();}}>
   <section ref={dialogRef as React.RefObject<HTMLElement>} tabIndex={-1} className="tqg-dialog" role="dialog" aria-modal="true" aria-labelledby="tqg-title">
    <p className="tqg-eyebrow">처음 쓰는 선생님 · 1분 안내</p>
-   <h2 id="tqg-title">{kind==='game'?'세 가지만 알면 바로 게임할 수 있어요':'세 가지만 알면 바로 수업할 수 있어요'}</h2>
-   <TeacherQuickGuideBody compact kind={kind}/>
+   <h2 id="tqg-title">세 가지만 알면 바로 수업할 수 있어요</h2>
+   <TeacherQuickGuideBody compact/>
    <div className="tqg-actions">
-    <button type="button" className="tqg-primary" onClick={close}>알겠어요 · 시작하기</button>
+    <button type="button" className="tqg-primary" onClick={close}>알겠어요 · 닫기</button>
     <Link to="/print/signature-cards" onClick={close}>🖨 규칙 카드·QR 안내 인쇄</Link>
    </div>
   </section>

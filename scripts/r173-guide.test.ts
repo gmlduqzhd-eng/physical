@@ -4,7 +4,8 @@ import {createElement,type ReactElement} from 'react';
 import {renderHtml,textOf} from './render-for-test';
 import {AVAILABLE_GAMES,GAMES} from '../src/domain/gamesData';
 import {SOLO_ACTIVITIES} from '../src/domain/activityShelves';
-import {SIGNATURE_GAMES} from '../src/domain/signatureGames';
+import {MAIN_KIND,mainCandidates} from '../src/domain/todayMains';
+import {DEFAULT_TODAY,TODAY_SPACES,planGear,buildTodayPlan,plannedLessonPath} from '../src/domain/todayLesson';
 import {matchesActivitySearch,similarSuggestions} from '../src/domain/activitySearch';
 import {matchShortcuts} from '../src/domain/featureShortcuts';
 import {GRADE_OPTIONS,fitsGrade,splitGradeQuery} from '../src/domain/gradeQuery';
@@ -16,7 +17,7 @@ const [LOW,MID,HIGH]=GRADE_OPTIONS;
 const ids=(q:string,pool:readonly (typeof AVAILABLE_GAMES)[number][]=AVAILABLE_GAMES)=>pool.filter(g=>matchesActivitySearch(g,q)).map(g=>g.type);
 const byGrade=(grade:string,pool:readonly (typeof AVAILABLE_GAMES)[number][]=AVAILABLE_GAMES)=>pool.filter(g=>fitsGrade(g,grade)).map(g=>g.type);
 const hub=async(path:string,solo=false)=>{const {ActivityPicker}=await import('../src/presentation/ActivityLibrary');return renderHtml(createElement(ActivityPicker,{solo}),path);};
-const guide=async(path:string)=>{const {TeacherQuickGuide}=await import('../src/presentation/components/TeacherQuickGuide');return textOf(await renderHtml(createElement(TeacherQuickGuide,{force:true}),path));};
+const guide=async(path:string)=>{const {TeacherQuickGuide}=await import('../src/presentation/components/TeacherQuickGuide');return textOf(await renderHtml(createElement(TeacherQuickGuide),path));};
 /** 화면 틀(머리글의 음악 설정)까지 함께 그려야 하는 페이지용. */
 const page=async(element:ReactElement,path:string)=>{const {BackgroundMusicProvider}=await import('../src/application/BackgroundMusicContext');return renderHtml(createElement(BackgroundMusicProvider,null,element),path);};
 /** 세 단계(목록)만. 아래 덧붙인 한 줄은 뺀다. */
@@ -28,7 +29,7 @@ test('1분 안내의 세 단계는 어느 수업에서나 맞는 말이다: 리�
  const {list,more,html}=await steps('lesson');
  assert.equal(list.length,3);assert.equal(html.match(/<svg/g)?.length,3);
  assert.match(list[0],/TV에 띄워요/);
- assert.match(list[1],/▶ 오늘 수업 시작을 눌러요/);
+ assert.match(list[1],/▶ 수업 시작을 눌러요/);
  for(const word of ['규칙','시작','기록'])assert.ok(list[1].includes(word),word);
  assert.match(list[2],/맨 위/);assert.match(list[2],/‘했어요 · 다음 단계 ▶’/);assert.match(list[2],/‘건너뛰기’/);
  for(const s of list)assert.doesNotMatch(s,/리모컨|QR|허용|\+1|Space|본게임/,s);
@@ -42,16 +43,16 @@ test('안내가 말하는 막대 버튼은 실제 막대에 있는 이름이다'
  const names=[...third.matchAll(/‘([^’]+)’ ?를/g)].map(m=>m[1]);
  assert.deepEqual(names,['했어요 · 다음 단계 ▶','건너뛰기']);
  for(const name of names)assert.match(bar,new RegExp(`[>']${name}'?}?</button>`),name);
- assert.ok(today.includes('▶ 오늘 수업 시작'));
+ // round 176: 시작 버튼 이름은 '▶ 수업 시작'이다. 안내의 2단계 제목이 그 이름을 그대로 부른다.
+ assert.ok(today.includes('>▶ 수업 시작</button>'));assert.match((await steps('lesson')).list[1],/▶ 수업 시작을 눌러요/);
 });
 
-test('대표 게임 화면에서는 리모컨과 +1까지, 그 밖에서는 오늘 수업 순서를 알려 준다',async()=>{
- const today=await guide('/today'),screen=await guide('/hub/screen/tag-game');
- for(const text of [today,screen]){assert.match(text,/▶ 오늘 수업 시작을 눌러요/);assert.doesNotMatch(text,/본게임 시작|\+1/);}
- for(const g of SIGNATURE_GAMES){
-  const text=await guide(`/play/${g.id}`);
-  assert.match(text,/‘본게임 시작’/,g.id);assert.match(text,/\+1 ?이 보이면/,g.id);assert.match(text,/안 써도 괜찮아요/,g.id);
- }
+test('안내 창은 어디에서 열어도 오늘 수업 순서를, 대표 게임의 리모컨과 +1은 안내 화면이 알려 준다',async()=>{
+ // round 176: 창은 '오늘 수업'에서 눌렀을 때만 뜨므로 대표 게임 화면용 말을 따로 고르지 않는다. 그 말은 /guide의 '대표 게임은 이렇게 해요'에 있다.
+ for(const path of ['/today','/today?guide=1','/play/sig-boss-raid']){const text=await guide(path);assert.match(text,/▶ 수업 시작을 눌러요/,path);assert.doesNotMatch(text,/본게임 시작|\+1/,path);}
+ const {TeacherGuidePage}=await import('../src/presentation/TeacherGuidePage');
+ const about=await page(createElement(TeacherGuidePage),'/guide'),game=textOf(about.slice(about.indexOf('data-guide="game"'),about.indexOf('data-guide-moments')));
+ assert.match(game,/‘본게임 시작’/);assert.match(game,/\+1 ?이 보이면/);assert.match(game,/휴대폰 리모컨/);assert.match(game,/안 써도 괜찮아요/);
  assert.equal((await steps('game')).list.length,3);
 });
 
@@ -71,14 +72,31 @@ test('안내 페이지·이용 안내·인쇄물도 같은 말을 쓴다',async(
 
 // ── 수업 준비 ──────────────────────────────────────────
 
-test('/start-lesson은 준비물이 없다고 잘라 말하지 않고, 다음 화면의 버튼 이름을 그대로 알려 준다',async()=>{
- const {StartLesson}=await import('../src/presentation/StartLesson');
- const {readFileSync}=await import('node:fs');
- const text=textOf(await page(createElement(StartLesson),'/start-lesson')),today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
- assert.doesNotMatch(text,/준비물이 없어요|준비물 없이/);
- assert.match(text,/챙길 것은 시작하기 전에 알려 줘요/);
- for(const name of ['준비물 없는 게임으로만','준비물 없는 놀이로만']){assert.ok(text.includes(`‘${name}’`),name);assert.ok(today.includes(name),name);}
- assert.match(text,/대표 게임은 선생님 휴대폰을 리모컨으로/);
+test('오늘 수업은 준비물이 없다고 잘라 말하지 않고 시작하기 전에 챙길 것을 알려 주며, 준비물 단추는 ‘바꾸기’에 하나만 있다',async()=>{
+ // round 176: 수업 방식 고르기(/start-lesson)가 미리 알려 주던 것(챙길 것, 준비물 없는 수업으로 바꾸는 길)을 오늘 수업의 계획 화면이 맡는다.
+ const {TodayLesson}=await import('../src/presentation/TodayLesson');
+ const setup=async(grade:typeof MID,space:typeof TODAY_SPACES[number],mainId?:string)=>{
+  const settings={...DEFAULT_TODAY,grade:grade as typeof DEFAULT_TODAY.grade,space,...(mainId?{mainId}:{})},html=await page(createElement(TodayLesson),plannedLessonPath({no:1,settings,seed:7}));
+  const fold=html.indexOf('data-today-change'),start=html.indexOf('▶ 수업 시작');assert.ok(html.includes('data-planned-lesson="1"'),`${grade} ${space} ${mainId}`);assert.ok(start>0&&fold>start,'접은 칸은 시작 버튼 아래');
+  return {front:textOf(html.slice(0,fold)),fold:textOf(html.slice(fold)),switches:html.match(/data-gear-switch="[^"]+"/g)??[],settings};
+ };
+ let tools=0;
+ for(const grade of [MID,HIGH])for(const space of TODAY_SPACES)for(const main of mainCandidates(grade,space)){
+  const s=await setup(grade,space,main.id),where=`${grade} ${space} ${main.name}`;
+  if(main.kind==='tool'){
+   tools++;for(const item of main.gear)assert.ok(s.front.includes(textOf(item)),`${where}: ${item}`);
+   assert.ok(s.fold.includes('준비물 없는 게임으로 바꾸기'),where);assert.deepEqual(s.switches,['data-gear-switch="none"'],where);
+  }else{assert.match(s.front,/챙길 것 · 따로 없어요/,where);assert.ok(s.fold.includes(`${MAIN_KIND.tool.label}으로 바꾸기`),where);assert.deepEqual(s.switches,['data-gear-switch="gear"'],where);}
+ }
+ assert.ok(tools>=6);
+ // 1~2학년은 놀이마다 챙길 것을 한자리에 모아 보여 주고, 단추 이름도 놀이로 부른다.
+ for(const space of TODAY_SPACES){
+  const s=await setup(LOW,space),gear=planGear(buildTodayPlan(s.settings,7));
+  for(const g of gear)assert.ok(s.front.includes(g.title),`${space} ${g.title}`);
+  assert.equal(/따로 챙길 것이 없어요/.test(s.front),gear.length===0,space);assert.ok(s.fold.includes('준비물 없는 놀이만 하기'),space);assert.deepEqual(s.switches,['data-gear-switch="none"'],space);
+ }
+ // 선생님 휴대폰을 리모컨으로 쓸 수 있다는 말은 이 화면에서 여는 1분 안내에 있다.
+ assert.match(await guide('/today'),/대표 게임을 시작하면 ‘휴대폰 리모컨’ 버튼도 보여요/);
 });
 
 // ── 학년으로 찾기 ──────────────────────────────────────

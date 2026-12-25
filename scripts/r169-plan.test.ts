@@ -102,7 +102,8 @@ test('짧은 놀이 차시는 놀이를 절반 이상 하면 마친 것으로 �
 test('화면: 계획표는 차시 주소를 그대로 쓰고, 오늘 수업은 주소의 차시를 먼저 보고 바꾸면 표시를 지운다',()=>{
  const week=readFileSync('src/presentation/WeekPlanPage.tsx','utf8'),today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
  assert.match(week,/to=\{lessonPath\(l\)\}/);assert.match(week,/headers:weekHeaders\(plan\),rows:weekRows\(plan\)/);
- assert.match(today,/planned\?\.seed\?\?todaySeed\(day,settings,shuffle\)/);assert.match(today,/여러 차시 계획 \{planned\.no\}차시/);assert.match(today,/for\(const k of PLANNED_KEYS\)q\.delete\(k\)/);
+ assert.match(today,/planned\?\.seed\?\?todaySeed\(day,settings,shuffle\)/);assert.match(today,/여러 차시 계획 \{planned\.no\}차시/);assert.match(today,/setParams\(without\(\[\.\.\.PLANNED_KEYS,/);
+ // 바꾸면 주소에서 차시 표시가 모두 지워지는 것은 r176-today-first가 화면을 그려서 본다.
 });
 test('다른 반의 수업을 내 차시로 열지 않는다: 어느 반의 어느 차시인지 수업에 적고, 이상한 값이면 버린다',()=>{
  const today=readFileSync('src/presentation/TodayLesson.tsx','utf8');

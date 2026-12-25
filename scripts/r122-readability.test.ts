@@ -32,6 +32,6 @@ test('phone situation buttons are all visible (two columns, no sideways scroll)'
 test('unknown activity address offers a way forward', () => {
   const play = readFileSync('src/presentation/GamePlayPage.tsx', 'utf8');
   assert.match(play, /data-game-not-found>이 활동을 찾을 수 없어요/);
-  assert.match(play, /활동 고르기에서 찾기/);
+  assert.match(play, /onClick=\{\(\) => navigate\('\/hub'\)\}[^>]*>활동 찾기로 가기<\/button>/); // round 176: '활동 고르기'에서 이름을 바꿈
   assert.match(play, /FEATURED_GAMES\.slice\(0, 4\)/);
 });

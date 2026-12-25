@@ -22,7 +22,7 @@
   "src/presentation/IntroLandingPage.css": 1,
   "src/presentation/PlayExperiences.css": 2,
   "src/presentation/SportsClassroom.css": 1,
-  "src/presentation/UnifiedHomePage.css": 15
+  "src/presentation/UnifiedHomePage.css": 5
  },
  "smallFontTsx": {
   "src/presentation/components/BadgeArchiveModal.tsx": 2,
@@ -103,7 +103,7 @@
   "src/presentation/SportsClassroom.css": 8,
   "src/presentation/TeacherAi.css": 2,
   "src/presentation/TodayLesson.css": 83,
-  "src/presentation/UnifiedHomePage.css": 34,
+  "src/presentation/UnifiedHomePage.css": 7,
   "teacher-studio/studio.css": 2
  }
 }

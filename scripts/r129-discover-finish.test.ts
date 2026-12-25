@@ -8,7 +8,9 @@ import { NO_BACKUP, NUDGE_PLAYS, markBackedUp, markSnoozed, parseBackupMark, pla
 
 const read = (f: string) => readFileSync(f, 'utf8');
 test('new features have a way in and a manual entry', () => {
-  assert.match(read('src/presentation/StartLesson.tsx'), /to="\/week" data-start-week/);
+  // round 176: 수업 방식 고르기 화면이 없어져서, 여러 차시 계획은 오늘 수업의 '바꾸기' 안 바로가기로 들어간다.
+  const today = read('src/presentation/TodayLesson.tsx');
+  assert.match(today.slice(today.indexOf('data-today-shortcuts'), today.indexOf('</details>', today.indexOf('data-today-shortcuts'))), /<Link to="\/week" data-week-link>/);
   const tools = read('src/presentation/ClassTools.tsx');
   for (const to of ['/class-progress', '/class-progress?tab=term', '/journey', '/week']) assert.ok(tools.includes(`<Link to="${to}">`), to);
   const guide = read('src/presentation/components/ManualRecordsGuide.tsx');

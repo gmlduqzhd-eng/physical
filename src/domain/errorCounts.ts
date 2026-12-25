@@ -10,8 +10,7 @@ export type ErrorKind=keyof typeof ERROR_KINDS;
 /** 번호에 쓰는 화면 이름과 보여 줄 이름, 그 화면의 주소(src/App.tsx와 같다). 새 주소를 만들면 여기에도 적는다. */
 export const ERROR_SCREENS:readonly (readonly [id:string,name:string,routes:readonly string[]])[]=[
  ['home',SCREEN.home,['/','/start']],
- ['start-lesson',SCREEN.startLesson,['/start-lesson']],
- ['today',SCREEN.today,['/today']],
+ ['today',SCREEN.today,['/today','/start-lesson']],
  ['week','여러 차시 계획',['/week']],
  ['hub',SCREEN.hub,['/hub','/games']],
  ['hub-extras','기록 · 즐겨찾기 · 도구',['/hub/extras','/hub/tools']],

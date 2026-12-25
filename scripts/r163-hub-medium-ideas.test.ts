@@ -6,11 +6,13 @@ import {AVAILABLE_GAMES,GAMES} from '../src/domain/gamesData';
 import {LESSON_STAGES,fitsStage,lessonStages,parseLessonStage} from '../src/domain/lessonStage';
 import {COOLDOWN_IDS,WARMUP_IDS} from '../src/domain/todayLesson';
 import {activityVariations} from '../src/domain/activityVariations';
-import {THEME_DAILY_COUNT,WEEKLY_THEMES,dailyPicks,inTheme,weeklyTheme} from '../src/domain/weeklyThemes';
+import {WEEKLY_THEMES,inTheme,weeklyTheme} from '../src/domain/weeklyThemes';
 import {HOME_THEMES} from '../src/domain/homeIndex.generated';
 import {homeWeeklyTheme} from '../src/domain/homeCatalog';
 import {FEATURED_GAMES,featuredFirst,hubPool,includesArchive,libraryLead} from '../src/domain/featuredGames';
 import {NOTE_MAX,NOTES_KEY,parseNotes,withNote} from '../src/application/activityNotes';
+import {createElement} from 'react';
+import {nodesOf,renderPage} from './home-for-test';
 
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 
@@ -39,7 +41,7 @@ test('바꿔 하기: 활동마다 인원·공간 도움말이 있고, 따로 적
   assert.match(lib,/activityVariations\(g,d\.adapt\.some\(a=>a\.label==='쉽게'\)\)/);
 });
 
-test('이번 주 테마: 월요일마다 바뀌고, 같은 날이면 같은 3개, 다음 날이면 다른 3개', () => {
+test('이번 주 테마: 월요일마다 바뀌고, 테마마다 고를 활동이 넉넉하다', async () => {
   assert.equal(new Set(WEEKLY_THEMES.map(t=>t.id)).size,WEEKLY_THEMES.length);
   const mon=new Date(2026,11,21),sun=new Date(2026,11,27),nextMon=new Date(2026,11,28);
   assert.equal(weeklyTheme(mon).id,weeklyTheme(sun).id);
@@ -49,19 +51,22 @@ test('이번 주 테마: 월요일마다 바뀌고, 같은 날이면 같은 3개
   for(const t of WEEKLY_THEMES){
     const pool=featuredFirst(AVAILABLE_GAMES.filter(g=>inTheme(g,t.id))).map(g=>g.type);
     assert.deepEqual([...HOME_THEMES[t.id]],pool,`${t.id}: 생성 목록이 inTheme과 같다(npm run gen:game-index)`);
-    assert.ok(pool.length>=THEME_DAILY_COUNT*3,t.id);
+    assert.ok(pool.length>=9,`${t.id}: ${pool.length}개`);
   }
-  const a=dailyPicks(['a','b','c','d','e','f','g'],mon),b=dailyPicks(['a','b','c','d','e','f','g'],new Date(2026,11,21,18)),c=dailyPicks(['a','b','c','d','e','f','g'],new Date(2026,11,22));
-  assert.equal(a.length,3);assert.deepEqual(a,b);assert.notDeepEqual(a,c);
-  const home=homeWeeklyTheme(mon);assert.equal(home.picks.length,3);assert.ok(home.total>=9);
-  const page=read('src/presentation/UnifiedHomePage.tsx');
-  assert.match(page,/data-home-theme=\{weekly\.theme\.id\}/);
-  assert.match(page,/\/hub\?theme=\$\{weekly\.theme\.id\}&view=all/);
+  // round 176: 날마다 3개씩 보여 주던 처음 화면의 줄은 없어졌다. 카드에 적는 활동 수는 그 주 테마에 드는, 지금 쓸 수 있는 활동 수와 같다.
+  for(let w=0;w<WEEKLY_THEMES.length;w++){const day=new Date(2026,11,21+7*w),home=homeWeeklyTheme(day);assert.equal(home.theme.id,weeklyTheme(day).id);assert.equal(home.total,HOME_THEMES[home.theme.id].length);assert.ok(home.total>=9,home.theme.id);}
+  // round 176: 처음 화면의 테마 줄은 활동 찾기 아래 '더 찾기'의 카드로 옮겼다. 이번 주 테마의 이름과 활동 수를 말하고, 그 테마로 거른 목록을 연다.
+  const {HubMoreSections}=await import('../src/presentation/components/HubMoreSections');
+  const card=nodesOf(await renderPage(createElement(HubMoreSections),'/hub')).find(n=>n.attrs['data-hub-more-link']==='theme'),now=homeWeeklyTheme(new Date());
+  assert.ok(card);assert.equal(card.attrs.href,`/hub?theme=${now.theme.id}&view=all`);
+  assert.ok(card.text.includes(`이번 주 테마 · ${now.theme.label}`)&&card.text.includes(`활동 ${now.total}개`),card.text);
+  // 카드는 화면을 열 때의 날짜로 정한다(날짜를 박아 두지 않는다).
+  assert.match(read('src/presentation/components/HubMoreSections.tsx'),/useState\(\(\) => homeWeeklyTheme\(new Date\(\)\)\)/);
   // 첫 화면 가벼움: 홈은 gamesData를 직접 받지 않는다(테마 목록은 생성 파일에서).
   assert.doesNotMatch(read('src/domain/homeCatalog.ts'),/from '\.\/gamesData'/);
 });
 
-test('정렬·수업 단계·테마 조건: 활동 고르기 주소로 남고, 지우기·조건 개수에 들어간다', () => {
+test('정렬·수업 단계·테마 조건: 활동 찾기 주소로 남고, 지우기·조건 개수에 들어간다', () => {
   const hub=read('src/presentation/ActivityLibrary.tsx');
   assert.match(hub,/\['short','짧은 것 먼저'\],\['long','긴 것 먼저'\]/);
   assert.match(hub,/order==='short' \? \[\.\.\.ordered\]\.sort\(\(a,b\)=>minutesOf\(a\)-minutesOf\(b\)\)/);

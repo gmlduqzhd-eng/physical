@@ -2,6 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {PHONE_PLAY_BY_ID,phoneSequence} from '../src/domain/phonePlayCatalog';
+import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 const base=process.argv[2]||'http://127.0.0.1:4173',out='../../outputs/phone-plays/guards';fs.mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true}),context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true}),page=await context.newPage();
 const report:any={base,cases:[],errors:[],writes:[]};page.on('pageerror',e=>report.errors.push(e.message));
@@ -22,6 +23,7 @@ try{
  await page.locator('.game-result-overlay').waitFor();const profile=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('physical_player_profile')!));assert.equal(profile.totalPlays,1);assert.equal(profile.recentGames[0].score,250);report.cases.push('easy two-step memory records 50+100+100 exactly once');
  await page.goto(base+'/solo/play/phone-play-053');await b('시작 · 바로 시작').click();await b('놀이 방법 익히기').click();await b('짧게 연습하기').click();await advance();await b('연습 마치고 첫 과제로').click();await b('폰 내려놓고 활동 시작').click();await advance();await checks();
  await page.getByLabel('완성한 묶음 수 (0~99)',{exact:true}).fill('-1');assert(await b('목표 확인 · 다음 과제로').isDisabled());assert(await b('도전한 만큼 기록 · 다음 과제로').isDisabled());await page.getByLabel('완성한 묶음 수 (0~99)',{exact:true}).fill('0');assert(await b('목표 확인 · 다음 과제로').isDisabled());assert(await b('도전한 만큼 기록 · 다음 과제로').isEnabled());await page.locator('.pp-exit').click();assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('physical_player_profile')!).totalPlays),1);report.cases.push('invalid counts are blocked; leaving unfinished activity creates no result');
- await page.goto(base+'/');await page.getByRole('link',{name:'준비물 없는 놀이 찾기'}).click();assert(new URL(page.url()).searchParams.get('collection')==='phone');assert((await page.locator('body').innerText()).includes('100가지'));await page.screenshot({path:out+'/collection-mobile.png',fullPage:true});report.cases.push('home discovery links to all 100 filtered phone-only activities');
+ // round 176: 처음 화면에는 질문과 답만 있다. 폰 놀이는 처음 화면 → 활동 찾기 → 더 찾기 → '준비물 없는 놀이'로 간다. 합친 놀이가 있어 개수는 활동 자료에서 센다(전에는 100가지로 적혀 있었다).
+ await page.goto(base+'/');await page.getByRole('link',{name:'활동 찾기',exact:true}).click();await page.waitForURL('**/hub');await page.locator('[data-hub-more-toggle]').click();await page.getByRole('link',{name:/준비물 없는 놀이/}).click();await page.waitForURL('**/hub?collection=phone');await page.locator('[data-game-card]').first().waitFor();assert(new URL(page.url()).searchParams.get('collection')==='phone');{const all=AVAILABLE_GAMES.filter(g=>PHONE_PLAY_BY_ID.has(g.type)).length;assert(all>12);await page.getByRole('heading',{name:`준비물 없는 놀이 ${all}개`}).waitFor();}await page.screenshot({path:out+'/collection-mobile.png',fullPage:true});report.cases.push('home → activity page → all filtered phone-only activities');
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.writes,[]);report.passed=true;
 }finally{await browser.close();fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));}

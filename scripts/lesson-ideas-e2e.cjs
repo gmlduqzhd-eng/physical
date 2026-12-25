@@ -9,12 +9,17 @@ const base = (process.argv[2] || 'http://127.0.0.1:4173').replace(/\/$/, '');
 const shots = process.argv[3];
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
+/** round 176: 계획 화면에서 시작에 꼭 필요하지 않은 것(준비물·시간·본게임·함께 쓰는 화면·도움말)은 '바꾸기'를 한 번 눌러야 보인다. */
+const openChange = async page => {
+  const box = page.locator('[data-today-change]'); await box.waitFor();
+  if (await box.getAttribute('open') === null) await box.locator('summary').click();
+  await page.locator('[data-today-change][open]').waitFor();
+};
+
 let passed = 0; const pass = name => { passed++; console.log(`PASS ${name}`); };
 async function scene(browser, name, viewport, run) {
   const context = await browser.newContext({ viewport });
-  // 처음 쓰는 선생님 안내 창은 이 검사의 대상이 아니다(signature-e2e가 따로 본다). 본 것으로 표시해 두어 뜨지 않게 한다.
-  // 전에는 0.8초 기다렸다가 떠 있으면 닫았는데, 그보다 늦게 뜨면 다음 누르기를 가렸다.
-  await context.addInitScript(() => { try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* 저장소가 막힌 창 */ } });
+  // round 176: 1분 안내 창은 저절로 뜨지 않으므로 '본 것으로' 표시해 두지 않는다. 다시 저절로 뜨면 아래 장면들의 누르기가 막혀 드러난다(signature-e2e도 본다).
   const page = await context.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   try { await run(page, context); assert.deepEqual(errors, [], 'page errors'); pass(name); }
@@ -25,7 +30,7 @@ async function scene(browser, name, viewport, run) {
   try {
     await scene(browser, 'rope relay: stop, continue from the count, rotate roles, restore after reload', { width: 1280, height: 900 }, async p => {
       await p.goto(base + '/today', { waitUntil: 'networkidle' });
-      await p.click('[data-rope-link]'); await p.waitForURL(/tool=rope-relay/);
+      await openChange(p); await p.click('[data-rope-link]'); await p.waitForURL(/tool=rope-relay/);
       await p.selectOption('[data-rope-target]', '5');
       const team = n => `[data-rope-team="${n}"]`;
       assert.equal(await p.locator('.rope-team').count(), 4);
@@ -137,7 +142,8 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/tools?tool=league', { waitUntil: 'networkidle' });
       assert.ok(await p.locator('.class-tools .tools-tabs').isVisible(), 'other tools are never folded');
       await p.goto(base + '/tools?tool=rope-relay', { waitUntil: 'networkidle' }); await p.click('text=이어서 하기');
-      await p.click('[data-rope-focus]').catch(() => {}); await p.waitForSelector('[data-rope-settings]');
+      // 이어서 하면 이미 접혀 있을 수도 있다. 없는 단추를 30초 기다리지 않게, 둘 가운데 보이는 것을 보고 정한다.
+      const folded = p.locator('[data-rope-settings]'), focus = p.locator('[data-rope-focus]'); await folded.or(focus).first().waitFor(); if (!await folded.count()) await focus.click(); await folded.waitFor();
       await p.click('[data-rope-settings]'); assert.ok(await p.locator('[data-rope-target]').isVisible());
     });
 
@@ -268,8 +274,7 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.locator('.week-lesson').count(), 3); assert.ok(await p.locator('.week-lesson').first().isVisible());
       assert.equal(await p.locator('[data-sport-series]').isVisible(), false, 'an unopened series section is left out');
     });
-    await scene(browser, 'phone: tools, sports and safety are one tap from the activity page and from start-lesson', { width: 390, height: 800 }, async p => {
-      await p.goto(base + '/', { waitUntil: 'networkidle' });
+    await scene(browser, 'phone: tools, sports and safety are one tap from the activity page, and tools from the first screen', { width: 390, height: 800 }, async p => {
       await p.goto(base + '/games', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
       for (const place of ['tools', 'sports', 'safety']) {
         const box = await p.locator(`[data-place="${place}"]`).boundingBox();
@@ -279,15 +284,26 @@ async function scene(browser, name, viewport, run) {
       assert.ok(await noOverflow(p));
       await p.click('[data-place="tools"]'); await p.waitForURL(/\/tools$/); await p.waitForSelector('[data-tools-group]');
       await p.goto(base + '/solo', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-library-places]').count(), 0, 'not on the solo page');
-      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' });
-      await p.click('[data-start-tools]'); await p.waitForURL(/\/tools$/);
-    });
-    await scene(browser, 'phone student without a password: home → 5-minute course → stamp, level follows the feeling', { width: 390, height: 800 }, async p => {
+      // round 176: 수업 방식 고르기 화면(/start-lesson)을 없앴다. 도구는 처음 화면에서, 종목·안전은 처음 화면 → 활동 찾기 두 번에 닿는다. 예전 주소는 오늘 수업으로 간다.
       await p.goto(base + '/', { waitUntil: 'networkidle' });
-      const solo = await p.locator('[data-home-solo]').boundingBox();
-      assert.ok(solo && solo.y + solo.height < 800 && solo.height >= 44, `the solo link is a full tap target in the first screen (${solo && solo.y})`);
+      const tools = await p.locator('[data-home-tools]').boundingBox(); assert.ok(tools && tools.y + tools.height <= 800 && tools.height >= 44, `the tools link is a full tap target in the first screen (${JSON.stringify(tools)})`);
+      await p.click('[data-home-tools]'); await p.waitForURL(/\/tools\?tool=timer$/); await p.locator('[data-tool-panel="timer"]').waitFor();
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.click('[data-place="sports"]'); await p.waitForURL(/\/sports$/);
+      for (const old of ['/start-lesson', '/start-lesson?choose=1']) { await p.goto(base + old, { waitUntil: 'networkidle' }); await p.waitForURL(u => u.pathname === '/today'); await p.getByRole('button', { name: '▶ 수업 시작', exact: true }).waitFor(); }
+    });
+    await scene(browser, 'phone student without a password: home → solo page → 5-minute course → stamp, level follows the feeling', { width: 390, height: 800 }, async p => {
+      // round 176: 처음 화면에는 '학생이에요'만 있고, 비밀번호 없는 학생의 5분 코스는 학생 입장 화면(/lobby)에 있다.
+      // 그 링크는 서버가 있는 빌드에서만 보여 classroom-journeys가 눌러 본다. 여기서는 서버 없이도 되는 길(활동 찾기 → 더 찾기 → 혼자 해보기)을 따라간다.
+      await p.goto(base + '/', { waitUntil: 'networkidle' });
+      const student = await p.locator('[data-home-student="narrow"]').boundingBox();
+      assert.ok(student && student.y + student.height < 800 && student.height >= 44, `the student button is a full tap target in the first screen (${student && student.y})`);
+      assert.equal(await p.locator('[data-home-student="narrow"]').getAttribute('href'), '/lobby');
       assert.ok(await noOverflow(p));
-      await p.click('[data-home-solo]'); await p.waitForURL(/\/solo\/today$/); await p.waitForSelector('[data-solo-step="warmup"]');
+      await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.click('[data-hub-more-toggle]'); await p.click('[data-hub-more-link="solo"]'); await p.waitForURL(/\/solo$/);
+      const solo = await p.locator('[data-solo-course-link]').boundingBox();
+      assert.ok(solo && solo.y + solo.height < 800 && solo.height >= 44, `the course link is a full tap target in the first screen of the solo page (${solo && solo.y})`);
+      assert.ok(await noOverflow(p));
+      await p.click('[data-solo-course-link]'); await p.waitForURL(/\/solo\/today$/); await p.waitForSelector('[data-solo-step="warmup"]');
       const startBox = await p.locator('[data-solo-start]').boundingBox();
       assert.ok(startBox.y + startBox.height <= 800, `course start is in the first screen (${startBox.y})`);
       assert.ok(await noOverflow(p));
@@ -381,18 +397,97 @@ async function scene(browser, name, viewport, run) {
       assert.ok(row, 'the two filter buttons share one row');
       assert.ok(await noOverflow(p));
     });
-    await scene(browser, 'teachers see what the app takes over, hard-day buttons, three moments and a sample term sheet', { width: 1280, height: 900 }, async p => {
-      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-home-why]');
-      assert.equal(await p.locator('[data-app-does]').count(), 5); assert.equal(await p.locator('[data-hard-day]').count(), 3);
-      await p.click('[data-hard-day="noprep"]'); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
-      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' });
-      assert.equal(await p.locator('[data-start-moments] [data-moment]').count(), 3);
-      await p.click('[data-start-term-sample]'); await p.waitForURL(/tab=term&sample=1/); await p.waitForSelector('[data-term-sample]');
+    // round 176: 처음 온 선생님이 PC에서 두 번만 눌러 첫 활동을 연다(학년 → ▶ 수업 시작). 그 사이에 창이 끼어들지 않고, 뒤로 오면 하던 수업이 보인다.
+    await scene(browser, 'first visit on a PC: a grade and ▶ open the first activity in two presses, nothing in the way, and back is the running lesson', { width: 1366, height: 768 }, async p => {
+      const run = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1') || 'null'));
+      const windows = '.tqg-backdrop, dialog[open], [role="dialog"]:visible, [role="alertdialog"]:visible';
+      // 늦게 불러오는 조각이 창을 띄울 수 있어 잠깐 지켜본다.
+      const clear = async where => { for (let i = 0; i < 6; i++) { assert.equal(await p.locator(windows).count(), 0, `no dialog on ${where}`); await p.waitForTimeout(250); } };
+      const start = p.getByRole('button', { name: '▶ 수업 시작', exact: true });
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await clear('the first screen'); assert.equal(await p.evaluate(() => localStorage.getItem('physical_today_settings_v1')), null, 'nothing is saved on this device yet');
+      await p.locator('[data-home-grade="5~6학년군"]').click(); await p.waitForURL(u => u.pathname === '/today' && u.searchParams.get('grade') === '5~6학년군'); // 첫 번째 누르기
+      await start.waitFor(); await clear('the plan'); assert.equal(await p.locator('.today-quick [aria-pressed="true"]').first().innerText(), '5~6학년');
+      const box = await start.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 768 && box.height >= 44, `▶ is in the first screen (${JSON.stringify(box)})`);
+      assert.equal(await p.locator('.today-card button.primary:visible').count(), 1, 'one filled button on the plan');
+      assert.match(await p.locator('.today-stages').innerText(), /따로 없어요/, 'the first plan of a new device needs no gear');
+      const first = await p.locator('.today-stages li .today-stage-text').first().innerText();
+      await start.click(); await p.waitForURL(/\/play\//); await p.waitForSelector('.today-bar'); // 두 번째 누르기
+      const activity = p.url(), begun = await run(); assert.equal(begun.plan.settings.grade, '5~6학년군'); assert.equal(begun.index, 0); assert.ok(first.includes(begun.plan.stages[0].title), `${first} is what opened`);
+      await clear('the first activity'); assert.ok(await p.locator('.today-bar[data-quiet] .today-bar-next').isVisible(), 'the lesson bar stays quiet until the activity starts');
+      assert.ok(await p.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('main, .gameplay-content')), 'the middle of the screen is the activity itself');
+      // 뒤로: 새 계획이 아니라 하던 수업이 보이고, 큰 단추가 같은 활동을 다시 연다.
+      const running = async why => {
+        await p.waitForSelector('#today-stage-title'); await p.waitForURL(u => u.search === '', { timeout: 5000 }).catch(() => assert.fail(`${why}: ${p.url()}`)); // 주소는 화면이 그려진 직후에 비워진다
+        assert.equal(await start.count(), 0, why); assert.match(await p.locator('.today-card .eyebrow').first().innerText(), /오늘 수업 · 1\/\d/, why); assert.equal((await run()).startedAt, begun.startedAt, why);
+      };
+      await p.goBack(); await running('back shows the running lesson'); await clear('the running lesson');
+      await p.locator('.today-big').click(); await p.waitForURL(activity);
+      // 다른 학년을 누르면 앞 수업을 치우지 않고 묻는다. 이어 하기를 고르면 하던 수업으로 돌아온다.
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('[data-home-grade="1~2학년"]').click(); await p.waitForSelector('[data-left-over="grade"]'); assert.match(await p.locator('[data-left-over]').innerText(), /5~6학년/);
+      await p.waitForTimeout(600); // '이어 하기'는 방금 누른 학년과 같은 자리에 온다. 0.5초 안에 이어 누르면 두 번 누르기로 보고 받지 않을 수 있다.
+      await p.getByRole('button', { name: '이어 하기', exact: true }).click(); await running('the running lesson goes on');
+      // 같은 학년을 누르면 묻지 않고 하던 수업으로 돌아온다. 거기서 마친 수업은 새로고침해도 새 계획이 아니라 끝 화면이다.
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('[data-home-grade="5~6학년군"]').click(); await running('the same grade goes back to the running lesson');
+      const ended = async why => { await p.waitForSelector('.today-card h1'); assert.match(await p.locator('.today-card h1').innerText(), /오늘 수업을 마쳤어요/, why); assert.equal(await start.count(), 0, why); };
+      await p.locator('[data-end-here]').click(); await p.waitForFunction(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).finishedAt > 0); await p.waitForSelector('#today-summary-title'); await ended('the end screen');
+      await p.reload({ waitUntil: 'networkidle' }); await ended('the end screen stays after a reload');
+      // 마친 뒤 처음 화면에서 같은 학년을 다시 누르면 끝 화면이 아니라 새 계획이다. 마친 수업은 작은 링크로 다시 본다.
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('[data-home-grade="5~6학년군"]').click(); await start.waitFor(); await p.click('[data-last-lesson]'); await start.waitFor({ state: 'detached' }); await p.getByRole('button', { name: '새 수업 짜기', exact: true }).click(); await start.waitFor(); assert.equal(await run(), null);
+      // 학년 단추를 두 번 눌러도 그 학년의 계획만 열리고 수업이 저절로 시작되지 않는다.
+      await p.addInitScript(() => { window.__press = []; addEventListener('click', e => window.__press.push({ on: e.target.closest('a, button')?.innerText.trim(), at: performance.now() }), true); });
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('[data-home-grade="3~4학년군"]').dblclick(); await start.waitFor(); await p.waitForTimeout(300);
+      assert.equal(decodeURIComponent(new URL(p.url()).search), '?grade=3~4학년군', 'a double press on a grade only opens the plan'); assert.equal(await run(), null, 'a double press on a grade does not start the lesson');
+      // 좁은 창에서는 '선생님이에요'가 있던 자리에 ▶가 온다. 화면이 바뀌는 사이의 둘째 누름이 ▶에 닿아도 시작되지 않아야 한다.
+      // 두 누름 사이가 0.45초를 넘으면(느린 컴퓨터) 두 번 누르기가 아니므로 처음부터 다시 누른다.
+      await p.setViewportSize({ width: 390, height: 844 }); const play = await start.boundingBox();
+      for (let turn = 0, quick = false; turn < 5 && !quick; turn++) {
+        await p.locator('header a[href="/"]').first().click(); const door = p.locator('[data-home-teacher]'); await door.waitFor(); await p.waitForTimeout(600);
+        const box = await door.boundingBox(), x = play.x + play.width / 2, y = (Math.max(play.y, box.y) + Math.min(play.y + play.height, box.y + box.height)) / 2;
+        await p.evaluate(() => { window.__press = []; }); await p.mouse.click(x, y); await start.waitFor();
+        await p.mouse.down({ clickCount: 2 }); await p.mouse.up({ clickCount: 2 });
+        const [first, second] = await p.evaluate(() => window.__press); assert.deepEqual([first.on, second.on], ['선생님이에요', '▶ 수업 시작'], 'both presses are on the same spot');
+        quick = second.at - first.at < 450; if (quick) assert.equal(await run(), null, `the second press of a double press does not start the lesson (${Math.round(second.at - first.at)}ms)`);
+        else { await p.evaluate(() => sessionStorage.removeItem('physical_today_run_v1')); await p.goto(base + '/today?new=1', { waitUntil: 'networkidle' }); }
+      }
+      await p.waitForTimeout(600); await start.click(); await p.waitForURL(/\/play\//); assert.equal((await run()).plan.settings.grade, '3~4학년군', 'one press later starts it');
+    });
+    // round 176: 처음 화면은 질문 하나만 남겼다. 거기 있던 칸들은 새 자리에서 똑같이 눌러져야 한다(처음 화면에 다시 늘지 않는지는 mobile-layout-smoke가 센다).
+    await scene(browser, 'what the app takes over, hard-day buttons, three moments and a sample term sheet are in tools, the activity page and the guide', { width: 1280, height: 900 }, async p => {
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-tools]'); await p.waitForURL(/\/tools/);
+      await p.goto(base + '/tools', { waitUntil: 'networkidle' });
+      for (const place of ['[data-tool="timer"]', '[data-tool="role-swap"]', '[data-tool="groups"]', '[data-tools-records] a[href="/class-progress?tab=term"]']) assert.ok(await p.locator(place).isVisible(), `${place} is on the tools page`);
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' });
+      for (const day of ['classroom', 'noprep', 'five']) assert.ok(await p.locator(`[data-quick-situation="${day}"]`).isVisible(), `${day} is a button on the activity page`);
+      await p.click('[data-quick-situation="noprep"]'); assert.equal(await p.locator('[data-quick-pick]').count(), 3);
+      await p.click('.quick-picks-more a'); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
+      await p.goto(base + '/guide', { waitUntil: 'networkidle' });
+      assert.equal(await p.locator('[data-guide-moments] [data-moment]').count(), 3);
+      assert.deepEqual(await p.$$eval('[data-guide-moments] a', links => links.map(a => a.getAttribute('href'))), ['/play/sig-signal-captain', '/tools?tool=role-swap', '/class-progress?tab=term&sample=1']);
+      await p.click('[data-guide-term-sample]'); await p.waitForURL(/tab=term&sample=1/); await p.waitForSelector('[data-term-sample]');
       assert.equal(await p.textContent('[data-term-plays]'), '18판'); assert.equal(await p.locator('.cp-share').count(), 0, 'the sample cannot be printed or exported');
       await p.click('[data-term-sample-close]'); await p.waitForSelector('[data-term-sample-open]');
       assert.equal(await p.locator('[data-term-sample]').count(), 0);
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
-      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
+      await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
+    });
+    await scene(browser, 'recent and favourite activities, the weekly theme, the intro video, the demo and the address QR are one step from the first screen', { width: 1280, height: 900 }, async p => {
+      // 지난번에 한 활동 · 즐겨찾기: 활동 찾기 맨 위 한 줄(아무것도 없으면 보이지 않는다).
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]'); assert.equal(await p.locator('[data-my-activities]').count(), 0);
+      await p.locator('.activity-fav').first().click(); await p.goto(base + '/play/sig-move-bingo', { waitUntil: 'networkidle' });
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.waitForSelector('[data-my-row="favorites"] a');
+      const mine = await p.locator('[data-my-row="recent"] a').first().boundingBox(), card = await p.locator('[data-game-card]').first().boundingBox();
+      assert.ok(mine && mine.height >= 44 && mine.y + mine.height < card.y, `last activity comes before the list (${JSON.stringify([mine, card])})`);
+      await p.locator('[data-my-row="recent"] a').first().click(); await p.waitForURL(/\/play\/sig-move-bingo\?returnTo=/);
+      // 이번 주 테마: 활동 찾기 아래 '더 찾기'.
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.click('[data-hub-more-link="theme"]'); await p.waitForURL(/\/hub\?theme=[^&]+&view=all/); await p.waitForSelector('[data-game-card]');
+      // 소개 영상과 예시 수업: 이용 안내.
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/);
+      await p.click('[data-intro-video="link"]'); await p.waitForSelector('#intro-video-dialog[open] video'); await p.click('.intro-video-close'); await p.locator('#intro-video-dialog[open]').waitFor({ state: 'detached' });
+      await p.click('[data-manual-demo]'); await p.waitForURL(/\/demo$/); await p.waitForSelector('h1');
+      // 앱 주소 QR: 처음 화면 머리글의 '더보기' 안. 닫으면 초점이 '더보기'로 돌아온다.
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('.more-trigger'); await p.getByRole('button', { name: '앱 주소 QR', exact: true }).click(); await p.waitForSelector('#access-qr-dialog[open] img');
+      await p.locator('#access-qr-dialog button').first().click(); await p.locator('#access-qr-dialog[open]').waitFor({ state: 'detached' });
+      await p.waitForFunction(() => document.activeElement?.classList.contains('more-trigger'));
     });
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
@@ -424,7 +519,7 @@ async function scene(browser, name, viewport, run) {
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `1-2 grade lesson (${device}): five short plays, record one, the stamp board fills and the lesson goes on`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.waitForURL(/\/today/);
-        await p.waitForSelector('[data-low-lesson]'); assert.equal(await p.locator('.today-stages li').count(), 6, 'warm-up, three short plays, cool-down, look back');
+        await openChange(p); await p.waitForSelector('[data-low-lesson]'); assert.equal(await p.locator('.today-stages li').count(), 6, 'warm-up, three short plays, cool-down, look back');
         await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); await p.click('[data-low-start]');
         for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]');
         await p.click('[data-low-record]'); await p.waitForSelector('[data-stamp-board="1"]');
@@ -450,12 +545,19 @@ async function scene(browser, name, viewport, run) {
         await p.emulateMedia({ media: 'screen' }); await p.click('[data-home-pick="walk"]'); assert.ok(await p.locator('[data-home-print]').isDisabled());
       });
     }
-    await scene(browser, 'low lesson plan: rounds per play, what to bring, plays without gear', { width: 1280, height: 800 }, async p => {
+    // round 176: 준비물 단추를 '바꾸기' 안의 하나(data-gear-switch)로 합쳤고, 아무것도 고른 적 없는 기기는 준비물 없이 시작한다.
+    await scene(browser, 'low lesson plan: rounds per play, a first plan without gear, and one switch for what to bring', { width: 1280, height: 800 }, async p => {
       await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.waitForSelector('[data-low-gear]');
       assert.match(await p.locator('.today-stages li').first().innerText(), /한 번 약 [23]분 · [1-4]번 · 약 \d분/);
-      await p.click('[data-low-nogear]'); assert.match(await p.locator('[data-low-gear]').innerText(), /따로 챙길 것이 없어요/);
-      assert.equal(await p.locator('[data-low-gear] li').count(), 0); assert.equal(await p.locator('.today-stages li').count(), 6);
-      await p.reload({ waitUntil: 'networkidle' }); assert.equal(await p.getAttribute('[data-low-nogear]', 'aria-pressed'), 'true', 'the choice is remembered'); assert.ok(await noOverflow(p));
+      const nothing = async why => { assert.match(await p.locator('[data-low-gear]').innerText(), /따로 챙길 것이 없어요/, why); assert.equal(await p.locator('[data-low-gear] li').count(), 0, why); assert.equal(await p.locator('.today-stages li').count(), 6); };
+      await nothing('a device that never chose anything starts without gear');
+      // 준비물을 쓰기로 하면 챙길 것이 있는 계획이 나온다(없는 날도 있어 🔀로 넘겨 본다). 다시 누르면 곧바로 없어진다.
+      await openChange(p); await p.click('[data-gear-switch="gear"]'); await p.waitForSelector('[data-gear-switch="none"]');
+      for (let i = 0; i < 12 && !(await p.locator('[data-low-gear] li').count()); i++) await p.getByRole('button', { name: /다른 활동으로/ }).click();
+      assert.ok(await p.locator('[data-low-gear] li').count() > 0, 'plays with gear come back');
+      await p.click('[data-gear-switch="none"]'); await p.waitForSelector('[data-gear-switch="gear"]'); await nothing('one press takes the gear away');
+      await p.reload({ waitUntil: 'networkidle' }); await nothing('the choice is remembered'); await openChange(p); assert.equal(await p.locator('[data-gear-switch="gear"]').count(), 1); assert.ok(await noOverflow(p));
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('physical_today_settings_v1')).noGear), true);
     });
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low lesson (${device}): once more a little harder comes first, and the lesson bar stamps before moving on`, viewport, async p => {
@@ -559,18 +661,21 @@ async function scene(browser, name, viewport, run) {
     });
     // 3차 묶음: 공·도구 본게임, 이어 하기, 저장 실패와 되돌리기, 저학년 놀이터, 가로 휴대폰, 큰 글씨, 키보드, 고대비.
     const settings = (p, grade, space) => p.addInitScript(v => { if (!localStorage.getItem('physical_today_settings_v1')) localStorage.setItem('physical_today_settings_v1', JSON.stringify(v)); }, { grade, space, minutes: 40, teams: 2 });
-    await scene(browser, 'a ball main game: gear in sight, one press to a screen game, a round counts once', { width: 1280, height: 800 }, async p => {
+    // round 176: 본게임 갈래 단추와 '준비물 없는 게임으로만' 단추를 '바꾸기' 안의 하나(data-gear-switch)로 합쳤다. 챙길 것은 접지 않은 순서표에 그대로 보인다.
+    await scene(browser, 'a ball main game: gear in sight, one switch to a game without gear and back, a round counts once', { width: 1280, height: 800 }, async p => {
       await settings(p, '3~4학년군', '운동장'); await p.goto(base + '/today', { waitUntil: 'networkidle' });
-      await p.waitForSelector('.today-main [data-main-kind="tool"]'); assert.ok((await p.locator('[data-main-gear]').first().innerText()).trim().length > 3); assert.equal(await p.locator('[data-sport-link]').count(), 1);
-      await p.locator('[data-main-switch]').click(); await p.waitForSelector('.today-main [data-main-kind="screen"]'); await p.locator('[data-main-switch]').click(); await p.waitForSelector('.today-main [data-main-kind="tool"]');
-      const id = await p.locator('[data-today-main]').getAttribute('data-today-main'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector(`[data-today-main="${id}"]`);
+      await p.waitForSelector('.today-stages [data-main-kind="tool"]'); assert.ok(await p.locator('.today-stages [data-main-gear]').first().isVisible()); assert.ok((await p.locator('.today-stages [data-main-gear]').first().innerText()).replace('챙길 것', '').trim().length > 3);
+      await openChange(p); assert.ok(await p.locator('[data-sport-link]').isVisible()); assert.equal(await p.locator('[data-gear-switch]').count(), 1, 'one switch, not two');
+      await p.locator('[data-gear-switch="none"]').click(); await p.waitForSelector('.today-main [data-main-kind="screen"]'); await p.waitForSelector('.today-stages [data-main-kind="screen"]');
+      await p.locator('[data-gear-switch="gear"]').click(); await p.waitForSelector('.today-main [data-main-kind="tool"]'); await p.waitForSelector('.today-stages [data-main-kind="tool"]');
+      const id = await p.locator('[data-today-main]').getAttribute('data-today-main'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector(`[data-today-main="${id}"]`, { state: 'attached' }); // '바꾸기'가 접혀 있어 붙어 있는지만 본다
       await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); // 두 번 눌림 막는 시간을 지난 뒤 누른다
       await p.waitForURL(/\/hub\/screen\//); await p.waitForSelector('[data-lesson-round="playing"]'); await p.locator('[data-lesson-record]').dblclick(); await p.waitForSelector('[data-lesson-round="recorded"]');
       const plays = () => p.evaluate(() => JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{"plays":[]}').plays.map(x => x.id)); assert.equal((await plays()).filter(x => x === id).length, 1);
       assert.ok(await p.locator('[data-lesson-more-main]').count() >= 1); await p.locator('[data-lesson-back]').click(); await p.waitForFunction(() => /1판 했어요/.test(document.querySelector('.today-clock')?.textContent || ''));
     });
     await scene(browser, 'the last main game is not picked again, and today stays the same after a record', { width: 1280, height: 800 }, async p => {
-      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]'); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
+      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]', { state: 'attached' }); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
       const add = (id, days) => p.evaluate(([id, days]) => { const k = 'physical_class_progress_v1', v = JSON.parse(localStorage.getItem(k) || '{"plays":[],"votes":[]}'); v.plays.push({ id, at: Date.now() - days * 864e5, play: 'e2e-' + id + days }); localStorage.setItem(k, JSON.stringify(v)); }, [id, days]);
       await add(first, 1); await p.reload({ waitUntil: 'networkidle' }); const second = await main(); assert.notEqual(second, first); await add(second, 0); await p.reload({ waitUntil: 'networkidle' }); assert.equal(await main(), second);
     });
@@ -640,7 +745,7 @@ async function scene(browser, name, viewport, run) {
       }
     });
     await scene(browser, 'from one ball activity to another: a clean card, its own score, and the first vote stays', { width: 1280, height: 900 }, async p => {
-      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today?main=exp-phone-33', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-today-main="exp-phone-33"]');
+      await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today?main=exp-phone-33', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-today-main="exp-phone-33"]', { state: 'attached' });
       await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); await p.waitForURL(/\/hub\/screen\/exp-phone-33/);
       assert.match(await p.locator('[data-class-gear]').innerText(), /짝당/); const score = () => p.locator('.class-screen-score').first().innerText(); await p.locator('.class-screen-team .primary').first().click(); assert.match(await score(), /1/);
       await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); await p.locator('[data-lesson-round] button:has-text("👍")').first().click();

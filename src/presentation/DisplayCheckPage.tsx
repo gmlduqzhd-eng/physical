@@ -29,7 +29,7 @@ export function DisplayCheckPage(){
    <h2>교실 TV 모드</h2>
    <p className="display-check-lead">켜면 활동 화면에서 설명과 작은 버튼을 숨기고, 큰 신호 · 점수판 · 남은 시간만 크게 보여 줘요.</p>
    <p className="display-check-actions"><TvModeButton/><span role="status" aria-live="polite">{prefs.tvMode?'지금 TV 모드가 켜져 있어요.':'지금 TV 모드가 꺼져 있어요.'}</span></p>
-   <p className="display-check-actions"><Link className="primary display-check-go" to="/today">📋 오늘 수업 시작</Link><Link to="/hub">활동 고르기</Link><Link to="/sound-check">🔈 소리 미리듣기</Link></p>
+   <p className="display-check-actions"><Link className="primary display-check-go" to="/today">📋 오늘 수업 시작</Link><Link to="/hub">활동 찾기</Link><Link to="/sound-check">🔈 소리 미리듣기</Link></p>
   </section>
  </FlowShell>;
 }

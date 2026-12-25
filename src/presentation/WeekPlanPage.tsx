@@ -7,7 +7,7 @@ import {useClassProgress} from '../application/classProgressStore';
 import {useClassRoster} from '../application/classRosterStore';
 import {loadTodaySettings,saveTodaySettings} from '../application/todayLessonPrefs';
 import {currentClass} from '../domain/classRoster';
-import {TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,STAGE_LABEL,MAIN_KIND,mainOf,parseTodaySettings,planGear,stagePlanText,type TodaySettings} from '../domain/todayLesson';
+import {TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,STAGE_LABEL,MAIN_KIND,mainOf,autoGear,parseTodaySettings,planGear,stagePlanText,type TodaySettings} from '../domain/todayLesson';
 import {DEFAULT_WEEK_LESSONS,WEEK_LESSONS,buildWeekPlan,isShortPlan,lessonNote,lessonPath,lessonsDone,parsePinnedWeek,pinWeek,pinnedPlan,weekHeaders,weekKeyOf,weekRows,type PinnedWeek,type WeekLesson,type WeekLessons} from '../domain/weekPlan';
 import {isUnsaved,readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
@@ -39,7 +39,7 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
  useStorageWatch(pinKey,()=>setPin(readPin()));
  const [settings,setSettings]=useState<TodaySettings>(loadTodaySettings);
  const [count,setCount]=useState<WeekLessons>(DEFAULT_WEEK_LESSONS),[shuffle,setShuffle]=useState(0);
- const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>setSettings(s=>{const n={...s,[k]:v,mainId:undefined};saveTodaySettings(n);return n;});
+ const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>setSettings(s=>{const n=autoGear({...s,...(k==='noGear'?{gearAuto:undefined}:{}),[k]:v,mainId:undefined});saveTodaySettings(n);return n;});
  const draft=useMemo(()=>buildWeekPlan(settings,count,progress,weekKey,shuffle),[settings,count,progress,weekKey,shuffle]);
  const plan=useMemo(()=>pin?pinnedPlan(pin):draft,[pin,draft]);
  const short=plan.lessons.some(l=>isShortPlan(l.plan));
@@ -49,7 +49,7 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
  const unfix=()=>{removeStorage(pinKey);setPin(null);};
  const table=():ExportTable=>({title:`${className} 체육 ${plan.lessons.length}차시 계획`,fileBase:'체육차시계획',meta:[['반',className],['학년',TODAY_GRADES.find(g=>g.id===plan.settings.grade)?.label??plan.settings.grade],['장소',plan.settings.space],['한 차시',`${plan.settings.minutes}분`],...(plan.settings.noGear?[['준비물',short?'준비물 없는 놀이로만':'준비물 없는 게임으로만'] as [string,string]]:[]),['짠 주',`${plan.weekKey} 주`]],headers:weekHeaders(plan),rows:weekRows(plan)});
  // 이 기기에 저장한 '준비물 없는 놀이로만'은 그대로 두고, 학년·장소·시간만 마지막에 고른 값으로 남긴다.
- const remember=()=>saveTodaySettings({...plan.settings,noGear:loadTodaySettings().noGear});
+ const remember=()=>{const {noGear,gearAuto}=loadTodaySettings();saveTodaySettings(autoGear({...plan.settings,noGear,gearAuto}));};
  return <FlowShell utilities back="/today" backLabel="오늘 수업" className="today-page week-page">
   <section className="today-card week-card" aria-labelledby="week-title">
    <p className="eyebrow">오늘 수업 · 여러 차시</p>
