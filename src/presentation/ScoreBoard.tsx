@@ -119,7 +119,7 @@ const ScoreBoardContent = () => {
           <ArrowLeft className="w-4 h-4" /> 목록으로 돌아가기
         </button>
       </div>
-      <a href="/board" className="underline">다른 PIN으로 입장</a>
+      <a href="/board" className="underline">다른 수업 PIN으로 열기</a>
     </div>
   );
 

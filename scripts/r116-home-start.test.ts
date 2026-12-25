@@ -34,15 +34,17 @@ test('TV 한 대 수업과 모둠 폰 수업은 서로 한 번에 오간다', as
   const link = (nodes: typeof today, attr: string) => nodes.filter(n => attr in n.attrs).map(n => [n.tag, n.attrs.href, n.text]);
   assert.deepEqual(link(today, 'data-today-room'), [['a', '/teacher/setup', '📱 모둠 폰으로 하기']]);
   assert.ok(!today.find(n => 'data-today-room' in n.attrs)!.parents.some(p => p.tag === 'details'), "접힌 '바꾸기' 안이 아니라 바로 보인다");
-  assert.deepEqual(link(setup, 'data-room-to-tv'), [['a', '/today', '📺 TV 한 대로 하기']]);
+  // round 178: 모둠 폰 수업에서 돌아가는 길은 머리글 뒤로 가기 하나다(같은 곳으로 가는 'TV 한 대로 하기'는 뺐다).
+  const back = (page: HtmlNode[]) => page.filter(n => n.classes.includes('icon-toolbar-action') && n.tag === 'a')[0];
+  assert.deepEqual([back(setup).attrs.href, back(setup).text], ['/today', '오늘 수업']);
+  assert.equal(linksOf(setup).filter(to => to === '/today').length, 1);
   // '오늘 수업'에서 왔으면 보던 계획(학년·계획표의 차시)의 주소로 돌아간다. 오늘 수업이 아닌 주소는 따르지 않는다.
-  for (const [from, tv, back] of [['/today?lesson=2&seed=7', '/today?lesson=2&seed=7', '/today?lesson=2&seed=7'], ['/hub', '/today', '/teacher']]) {
+  for (const [from, to] of [['/today?lesson=2&seed=7', '/today?lesson=2&seed=7'], ['/hub', '/today']]) {
     const page = await (await openPart('src/presentation/GuidedClassroom.tsx', 'ClassroomSetup', { path: '/teacher/setup', state: { from } })).page();
-    const href = (n?: HtmlNode) => n?.attrs.href.replaceAll('&amp;', '&');
-    assert.deepEqual([href(page.find(n => 'data-room-to-tv' in n.attrs)), href(page.find(n => n.classes.includes('icon-toolbar-action') && n.tag === 'a'))], [tv, back]);
+    assert.equal(back(page).attrs.href.replaceAll('&amp;', '&'), to);
   }
-  // 처음 화면 아래에 있던 '선생님 로그인 · 내 수업'은 모둠 폰 수업 준비 화면으로 옮겼다.
-  assert.deepEqual(link(setup, 'data-room-manage'), [['a', '/teacher/manage', '🗂 내 수업 보기']]);
+  // 처음 화면 아래에 있던 '선생님 로그인 · 내 수업'은 모둠 폰 수업 맨 아래 '수업방 관리'에 있다.
+  assert.deepEqual(setup.filter(n => n.attrs.href === '/teacher/manage').map(n => n.text), ['내 수업 정리']);
 });
 
 test('처음 화면 단추: 공용 색만 쓰고, 멀리서도 읽히는 크기에 손가락으로 누르기 쉬운 높이', () => {
@@ -60,16 +62,15 @@ test('처음 화면 단추: 공용 색만 쓰고, 멀리서도 읽히는 크기�
   assert.match(css, /\.home-door:focus-visible\{outline:4px solid var\(--ui-signal\)/);
 });
 
-test("없앤 화면에 있던 '다른 준비 방법'과 '하던 수업 이어가기'는 수업 준비 화면에 있다", async () => {
-  const { TeacherHome } = await import('../src/presentation/TeacherHome');
-  const page = nodesOf(await renderPage(createElement(TeacherHome), '/teacher')), links = linksOf(page);
-  for (const to of ['/today', '/lessons', '/teacher-ai', '/teacher/setup', '/teacher/setup?resume=1']) assert.ok(links.includes(to), to);
-  // 모둠 폰 수업에는 로그인이 필요하고 TV 한 대 수업에는 필요 없다는 것을 고르기 전에 알려 준다.
-  assert.match(page.find(n => 'data-login-note' in n.attrs)!.text, /Google 로그인.*TV 한 대로 바로 수업/);
+test("없앤 화면에 있던 '다른 준비 방법'은 머리글 '더보기'에, '하던 수업 이어가기'는 모둠 폰 수업에 있다", async () => {
+  // round 178: 가운데 화면(/teacher)도 없앴다. 주소는 모둠 폰 수업으로 이어지고, 그 화면에만 있던 두 곳은 '더보기' 목록에 있다(하던 수업 찾기는 r178-room이 그려서 본다).
+  assert.equal(appRoutes().find(r => r.path === '/teacher')?.element, '<MovedTo to="/teacher/setup"/>');
+  const { MORE_LINKS } = await import('../src/domain/moreLinks');
+  for (const to of ['/lessons', '/teacher-ai']) assert.equal(MORE_LINKS.filter(l => l.to === to).length, 1, to);
   // 지도안 만들기는 이용 안내의 갈래이고, 예전 링크(?tab=lesson)로도 바로 열린다.
   const { Manual } = await import('../src/presentation/Manual');
   const tab = async (path: string) => nodesOf(await renderPage(createElement(Manual), path)).filter(n => n.tag === 'button' && n.attrs['aria-pressed'] === 'true' && n.parents.some(p => p.classes.includes('manual-tabs'))).map(n => n.text);
-  assert.deepEqual(await tab('/manual'), ['사용 설명서']);
+  assert.deepEqual(await tab('/manual'), ['이용 안내']);
   assert.deepEqual(await tab('/manual?tab=lesson'), ['수업 지도안 생성기']);
 });
 

@@ -60,8 +60,8 @@ try{
     report.cases.push({id:p.id,kind:p.kind,width,score:300,practiceNoAward:true,duplicatePrevented:true,detailsSaved:true});console.log('PASS',p.id,width);
    }catch(error){await page.screenshot({path:path.join(out,p.id+'-failure.png'),fullPage:true});throw error;}finally{await page.close();}
   }
-  const catalog=await context.newPage();await catalog.goto(base+(width===390?'/solo':'/hub')+'?collection=phone');await catalog.getByRole('group',{name:'준비물 없는 놀이 고르기'}).waitFor();
-  await catalog.getByLabel('놀이 분류',{exact:true}).selectOption('반응·민첩성');assert(await catalog.locator('[data-game-card]').count()>0);await catalog.getByLabel('참여 인원',{exact:true}).selectOption('모둠');
+  const catalog=await context.newPage();await catalog.goto(base+(width===390?'/solo':'/hub')+'?collection=phone');await catalog.locator('[data-conditions]>summary').click();await catalog.getByRole('group',{name:'준비물 없는 놀이 고르기'}).waitFor();
+  await catalog.getByLabel('놀이 분류',{exact:true}).selectOption('반응·민첩성');assert(await catalog.locator('[data-game-card]').count()>0);await catalog.getByLabel('몇 명이',{exact:true}).selectOption(width===390?'혼자':'모둠');
   const count=await catalog.locator('[data-game-card]').count();const cards=count?await catalog.locator('[data-game-card]').first().getAttribute('data-game-card'):null;if(!count)await catalog.getByRole('status').filter({hasText:'맞는 활동이 없어요'}).waitFor();report.cases.push({width,catalogFilters:true,filteredExample:cards});await catalog.screenshot({path:path.join(out,`catalog-${width}.png`),fullPage:true});await context.close();
  }
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.writes,[]);report.passed=true;

@@ -76,11 +76,11 @@ export async function joinClassroomWithShortPin(pin: string): Promise<{room_id:s
 }
 
 export async function findRoomByPin(pin: string): Promise<GameRoom> {
-  if (!/^\d{8}$/.test(pin.trim())) throw new Error('8자리 수업 PIN을 입력해주세요.');
+  if (!/^\d{8}$/.test(pin.trim())) throw new Error('수업 PIN(숫자 8개)을 적어 주세요.');
   await ensureClassroomUser();
   const { data, error } = await supabase.rpc('lookup_classroom', {pin:pin.trim()});
   if (error) throw new Error('방 정보를 확인할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해주세요.');
-  if (!data) throw new Error('존재하지 않거나 종료된 방 번호입니다.');
+  if (!data) throw new Error('이 수업 PIN으로 열린 수업방이 없어요. 번호를 다시 확인해 주세요.');
   if (data.error) throw new Error(data.error);
   return data as GameRoom;
 }

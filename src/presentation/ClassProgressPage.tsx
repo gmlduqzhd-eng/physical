@@ -14,6 +14,7 @@ import {BackupNudge,StorageNote} from './components/BackupNudge';
 import {useClassRoster} from '../application/classRosterStore';
 import {currentClass} from '../domain/classRoster';
 import {TermSummaryTab} from './components/TermSummaryTab';
+import {SCREEN} from '../domain/glossary';
 import './ClassProgressPage.css';
 import {CloudSyncPrompt} from './components/CloudSyncPrompt';
 
@@ -52,7 +53,7 @@ export function ClassProgressPage(){
  const archive=archiveCandidates(rows,isFeatured),promote=featuredCandidates(rows,isFeatured);
  const map=mapView(progress),week=weekCompare(progress,Date.now()),badges=classBadges(progress);
  const reasons=useMemo(()=>reasonRows(progress),[progress]),problems=useMemo(()=>topProblems(progress),[progress]);
- const reasonTable=():ExportTable=>({title:'우리 반 반응 이유',fileBase:'우리반반응이유',meta:[['반',className],['저장한 때',today()],['기록 위치','이 기기(브라우저)'],['이유를 남긴 판',`${progress.reasons.length}판`]],headers:REASON_EXPORT_HEADERS,rows:reasonExportRows(progress,nameOf)});
+ const reasonTable=():ExportTable=>({title:'반응 이유',fileBase:'우리반반응이유',meta:[['반',className],['저장한 때',today()],['기록 위치','이 기기(브라우저)'],['이유를 남긴 판',`${progress.reasons.length}판`]],headers:REASON_EXPORT_HEADERS,rows:reasonExportRows(progress,nameOf)});
  const copySummary=async()=>{
   const text=shareSummary(progress,nameOf);
   try{
@@ -60,19 +61,18 @@ export function ClassProgressPage(){
    await navigator.clipboard.writeText(text);setFallbackOpen(false);setCopied('요약을 복사했어요. 메신저에 붙여 넣으면 돼요.');
   }catch{setFallbackOpen(true);setCopied('이 기기에서는 바로 복사할 수 없어요. 아래 글을 길게 눌러(또는 Ctrl+C로) 복사해요.');}
  };
- const table=():ExportTable=>({title:'우리 반 활동 반응',fileBase:'우리반반응',meta:[['반',className],['저장한 때',today()],['기록 위치','이 기기(브라우저)'],['판 수',`${progress.plays.length}판`]],
+ const table=():ExportTable=>({title:'활동별 반응',fileBase:'우리반반응',meta:[['반',className],['저장한 때',today()],['기록 위치','이 기기(브라우저)'],['판 수',`${progress.plays.length}판`]],
   headers:['활동','기록한 판','👍','👎','👍 비율','기록 안 한 판 반응','구분'],rows:rows.map(r=>[nameOf(r.id),r.plays,r.up,r.down,pct(r),r.unrecorded,kindOf(r.id)])});
- return <FlowShell utilities back="/tools" backLabel="수업 도구">
+ return <FlowShell utilities>
   <section className="class-progress" aria-labelledby="cp-title">
-   <p className="eyebrow">수업 도구 · 우리 반 기록</p>
-   <h1 id="cp-title">{className} 반응 · 활동 발자국</h1>
+   <h1 id="cp-title">{className} 기록</h1>
    <ClassSwitcher/>
    <p className="cp-lead">게임이 끝날 때 남긴 👍/👎와 판 수를 모아 보여 줘요. <StorageNote/></p>
    <CloudSyncPrompt/>
    <BackupNudge/>
    {progressSaveFailed()&&<p className="cp-save-warning" role="alert" data-save-failed>⚠ 이 기기에 기록을 저장하지 못했어요(저장 공간이 꽉 찼거나 막혀 있어요). 지금 화면을 닫으면 최근 기록이 사라질 수 있으니, ‘내보내기’로 먼저 파일에 저장해 두세요.</p>}
    <nav className="cp-tabs" aria-label="보기 고르기">
-    <button type="button" aria-current={tab==='reactions'?'page':undefined} onClick={()=>setParams({},{replace:true})}>👍 우리 반 반응</button>
+    <button type="button" aria-current={tab==='reactions'?'page':undefined} onClick={()=>setParams({},{replace:true})}>👍 활동별 반응</button>
     <button type="button" aria-current={tab==='reasons'?'page':undefined} onClick={()=>setParams({tab:'reasons'},{replace:true})}>🗒 반응 이유</button>
     <button type="button" aria-current={tab==='map'?'page':undefined} onClick={()=>setParams({tab:'map'},{replace:true})}>👣 활동 발자국</button>
     <button type="button" aria-current={tab==='term'?'page':undefined} onClick={()=>setParams({tab:'term'},{replace:true})} data-tab-term>📄 학기 정리</button>
@@ -123,7 +123,7 @@ export function ClassProgressPage(){
     </>}
    </>:<>
     <h2 className="cp-h2">활동 발자국</h2>
-    <p className="cp-hint" data-steps-hint>활동을 기록하면 저절로 한 칸씩 차요. 도장을 직접 찍는 지도는 <Link to="/journey">우리 반 원정 지도</Link>예요.</p>
+    <p className="cp-hint" data-steps-hint>활동을 기록하면 저절로 한 칸씩 차요. 도장을 직접 찍는 지도는 <Link to="/journey">{SCREEN.journey}</Link>예요.</p>
     <p className="cp-week" role="status">{week.line} <span>(이번 주 {week.thisWeek}판 · 지난주 {week.lastWeek}판)</span></p>
     <p>지금 <b>{map.current.icon} {map.current.name}</b>에 있어요 · 모두 {map.total}판{map.lap>1?` · ${map.lap}바퀴째`:''}{map.nextRegion?` · ${map.nextRegion.icon} ${map.nextRegion.name}까지 ${map.nextRegion.left}판`:''}</p>
     <ol className="cp-map" aria-label={`활동 발자국 ${map.tiles.length}칸 중 ${map.opened}칸 열림`}>

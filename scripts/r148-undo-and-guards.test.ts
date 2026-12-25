@@ -149,7 +149,7 @@ test('접는 칸 제목(summary)은 44px 이상: 오늘 수업·활동 고르기
   assert.match(read('src/presentation/TodayLesson.css'), /\.today-settings summary\{[^}]*min-height:44px/);
   const lib = read('src/presentation/ActivityLibrary.css');
   assert.match(lib, /\.flow\.activity-tools-scope summary\{[^}]*min-height:44px;padding-block:10px;box-sizing:border-box\}/);
-  assert.match(lib, /\.flow\.activity-tools-scope \.activity-filter-more>summary\{min-height:44px\}/);
+  assert.match(lib, /\.flow:is\(\.activity-tools-scope,\.guided-classroom\) \.activity-conditions \.activity-filter-more>summary\{[^}]*min-height:44px/);
   assert.match(read('src/presentation/LessonShell.css'), /\.lesson-more summary\{[^}]*min-height:44px/);
   assert.match(read('src/presentation/ClassProgressPage.css'), /\.cp-rules summary\{[^}]*min-height:44px/);
   assert.match(read('src/presentation/components/minigames/common/ExpressionActivity.css'), /\.expression-now-detail summary\{[^}]*min-height:44px/);
@@ -168,7 +168,9 @@ test('14px 미만 글씨 정리와 밝은 화면 추천 카드 대비, 320px 교
   assert.match(read('src/presentation/Readability.css'), /^:where\(summary\)\{min-height:44px\}$/m);
   assert.match(read('src/presentation/SoundCheckPage.css'), /\.sound-check-list li>div span\{color:var\(--sc-muted\);font-size:max\(14px,\.85em\)\}/);
   assert.match(read('src/presentation/Readability.css'), /html\[data-design=forest\]:not\(\.dark-theme\) body \.hub-page :is\(\[class~="bg-emerald-950\/30"\],\[class~="bg-blue-950\/30"\],\[class~="bg-purple-950\/30"\]\)\{background-color:var\(--ui-paper\)!important\}/);
-  assert.match(read('src/presentation/LessonShell.css'), /@media\(max-width:360px\)\{\.teacher-workspace\{grid-template-columns:minmax\(0,1fr\)\}[^\n]*\.teacher-workspace \.lesson-steps\{flex-wrap:wrap;row-gap:8px\}\}/);
+  // round 178: 교사 홈이 없어지고 모둠 폰 수업이 바로 열린다. 지난 설정·수업방 칸도 좁으면 한 칸으로 줄고 긴 이름은 줄을 바꾼다.
+  assert.match(read('src/presentation/ClassroomSetup.css'), /\.setup-list\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,260px\),1fr\)\)/);
+  assert.match(read('src/presentation/ClassroomSetup.css'), /\.setup-list>\*\{[^}]*white-space:normal;overflow-wrap:anywhere\}/);
 });
 
 test('활동 목록은 펼칠 때만 점검 기록을 확인하고, 서버 연결 모듈을 처음부터 받지 않는다', () => {

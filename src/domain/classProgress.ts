@@ -305,7 +305,7 @@ export const SUMMARY_NOTES=20,SUMMARY_ACTIVITIES=30;
 /** 공유용 짧은 요약(메신저에 붙여 넣기 좋게). 학생 이름 없이 활동·숫자·선생님 메모만. */
 export function shareSummary(p:ClassProgress,nameOf:(id:string)=>string,now=new Date()):string{
  const rows=reasonRows(p),reactions=reactionRows(p),problems=topProblems(p);
- const lines=[`[땀방울 원정대 · 우리 반 반응 요약 ${now.toLocaleDateString('ko-KR')}]`,`기록한 판 ${totalPlays(p)}판 · 반응 ${p.votes.length}개 · 이유 ${p.reasons.length}개`];
+ const lines=[`[땀방울 원정대 · 우리 반 기록 요약 ${now.toLocaleDateString('ko-KR')}]`,`기록한 판 ${totalPlays(p)}판 · 반응 ${p.votes.length}개 · 이유 ${p.reasons.length}개`];
  if(problems.length){lines.push('','많이 나온 문제');for(const t of problems)lines.push(`- ${t.label}: ${t.games.map(g=>`${nameOf(g.id)}(${g.count})`).join(', ')}`);}
  const loved=rows.filter(r=>r.counts.loved>=MIN_REASON_COUNT);
  if(loved.length)lines.push('','학생들이 좋아한 활동',...loved.map(r=>`- ${nameOf(r.id)}(${r.counts.loved})`));

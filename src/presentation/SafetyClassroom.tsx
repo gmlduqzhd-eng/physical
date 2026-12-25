@@ -5,6 +5,7 @@ import {softDisabled} from './softDisabled';
 import {sfxPop,unlockAudio} from '../application/soundEffects';
 import {CROWD_DRILLS,CROWD_DRILL_RULE,CROWD_GRADES,CROWD_PROMISES,CROWD_SOURCE,CROWD_STEPS,CROWD_THEMES,CROWD_WHY,crowdCheckResult,crowdChecks,crowdDecisions,crowdTheme,isCrowdGrade,type CrowdGrade} from '../domain/crowdSafety';
 import {SAFETY_LESSONS,SAFETY_LESSON_IDS} from '../domain/safetyLessons';
+import {SCREEN} from '../domain/glossary';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
 import './SafetyClassroom.css';
@@ -13,7 +14,7 @@ import './SafetyClassroom.css';
 export function SafetyClassroom(){
  const [grade,setGrade]=useState<CrowdGrade>('3-4'),[theme,setTheme]=useState('sports');
  return <FlowShell utilities><section className="play-experiences sports-classroom" aria-label="안전 교실">
-  <p className="eyebrow">체육수업 대백과 · 안전 교실</p><h1>안전한 선택을 몸으로 익혀요</h1>
+  <p className="eyebrow">{SCREEN.safety}</p><h1>안전한 선택을 몸으로 익혀요</h1>
   <p>사람이 많이 모이는 곳에서 어떻게 움직일지, 상황을 보고 판단하고 몸으로 연습해요. 체육대회·현장체험학습 전에 쓰기 좋아요.</p>
   <section className="recipe-card" aria-label="다중밀집 안전 수업 고르기"><h2>사람이 많은 곳의 안전</h2>
    <h3 id="safety-grade">1. 학년군</h3><div className="safety-options" role="group" aria-labelledby="safety-grade">{CROWD_GRADES.map(g=><button key={g.id} aria-pressed={grade===g.id} onClick={()=>setGrade(g.id)}><strong>{g.label}</strong><small>{g.focus}</small></button>)}</div>
@@ -56,7 +57,7 @@ export function CrowdSafetyLesson(){
     <div className="safety-choices" role="group" aria-label="약속 고르기">{CROWD_PROMISES.map((p,i)=><button key={p} aria-pressed={promise===i} onClick={()=>setPromise(i)}>{p}</button>)}</div>
     {promise!==null&&<p className="safety-promise" role="status">“{CROWD_PROMISES[promise]}”</p>}
     <p className="sports-muted">자료: <a href={CROWD_SOURCE.url} target="_blank" rel="noreferrer">{CROWD_SOURCE.label}</a> ({CROWD_SOURCE.checked} 확인). 실제 위급한 상황에서는 주변 어른에게 알리고 119에 신고해요.</p>
-    <div className="flagship-row"><Link className="primary" to="/journey?suggest=safety">원정 지도에 도장 찍기</Link><Link to="/safety">다른 주제 고르기</Link></div></>}
+    <div className="flagship-row"><Link className="primary" to="/journey?suggest=safety">{SCREEN.journey}에 도장 찍기</Link><Link to="/safety">다른 주제 고르기</Link></div></>}
   </section>
  </section></FlowShell>;
 }

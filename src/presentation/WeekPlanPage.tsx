@@ -12,6 +12,7 @@ import {DEFAULT_WEEK_LESSONS,WEEK_LESSONS,buildWeekPlan,isShortPlan,lessonNote,l
 import {isUnsaved,readJsonStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import {useStorageWatch} from '../application/storageSync';
 import {classStorageKey} from '../domain/classRoster';
+import {SCREEN} from '../domain/glossary';
 import type {ExportTable} from '../application/documentExport';
 import './TodayLesson.css';
 import './WeekPlanPage.css';
@@ -52,11 +53,11 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
  const remember=()=>{const {noGear,gearAuto}=loadTodaySettings();saveTodaySettings(autoGear({...plan.settings,noGear,gearAuto}));};
  return <FlowShell utilities back="/today" backLabel="오늘 수업" className="today-page week-page">
   <section className="today-card week-card" aria-labelledby="week-title">
-   <p className="eyebrow">오늘 수업 · 여러 차시</p>
+   <p className="eyebrow">{SCREEN.week}</p>
    <h1 id="week-title">{pin?`이번 주 ${plan.lessons.length}차시 계획`:`${count}차시를 한 번에 짜요`}</h1>
    {/* 인쇄물 맨 위에만 보이는 줄: 어느 반의 어떤 조건 계획인지 */}
    <p className="week-print-meta" data-week-print-meta><b>{className} 체육 {plan.lessons.length}차시 계획</b> {plan.settings.grade} · {plan.settings.space} · 한 차시 {plan.settings.minutes}분</p>
-   <p className="week-lead">{short?'1~2학년은 짧은 놀이를 이어 해요. 차시마다 되도록 다른 놀이가 나오고, 👍가 많았던 놀이와 아직 안 해 본 놀이를 먼저 골라요.':'본게임은 우리 반 반응을 보고 골라요. 👍가 많았던 활동과 아직 안 해 본 활동이 먼저 나와요. 공·도구 활동이 있는 차시에는 챙길 것을 함께 적어요.'}</p>
+   <p className="week-lead">{short?'1~2학년은 짧은 놀이를 이어 해요. 차시마다 되도록 다른 놀이가 나오고, 👍가 많았던 놀이와 아직 안 해 본 놀이를 먼저 골라요.':'본게임은 우리 반 기록을 보고 골라요. 👍가 많았던 활동과 아직 안 해 본 활동이 먼저 나와요. 공·도구 활동이 있는 차시에는 챙길 것을 함께 적어요.'}</p>
    <ClassSwitcher manage={false}/>
    <CloudSyncPrompt/>
    {pin&&<SaveFailed keys={[pinKey]} what="이번 주 계획을">이 창을 닫으면 정한 순서가 사라져요. 아래 ‘인쇄하기’로 남겨 두거나 다시 저장해 주세요.</SaveFailed>}

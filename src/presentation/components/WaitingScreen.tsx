@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { HeaderToolbar } from './HeaderToolbar';
 import type { RoomGroup, GameRoom, MissionTemplate } from '../../domain/types';
 import { GameIcons as LucideIcons } from '../icons';
+import { SCREEN } from '../../domain/glossary';
 import '../StudentUi.css';
 
 interface WaitingScreenProps {
@@ -26,7 +27,7 @@ export const WaitingScreen = ({ myGroup, scores, template, studentName, gameRoom
         </div>
 
         <span className="text-sm text-slate-500 font-bold">{gameRoom?.name}</span>
-        <HeaderToolbar studentMode><Link className="icon-toolbar-action" to="/lobby" title="학생 입장으로"><ArrowLeft aria-hidden="true"/><span>학생 입장으로</span></Link></HeaderToolbar>
+        <HeaderToolbar studentMode><Link className="icon-toolbar-action" to="/lobby" title={SCREEN.join}><ArrowLeft aria-hidden="true"/><span>{SCREEN.join}</span></Link></HeaderToolbar>
       </header>
 
       {/* Main content */}

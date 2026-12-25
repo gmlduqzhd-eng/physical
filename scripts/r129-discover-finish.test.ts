@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { EMPTY_PROGRESS, type ClassProgress } from '../src/domain/classProgress';
 import { DEFAULT_TODAY, mainCandidates, parseTodaySettings } from '../src/domain/todayLesson';
 import { buildWeekPlan, lessonsDone, parsePinnedWeek, pinWeek, pinnedPlan } from '../src/domain/weekPlan';
+import { MORE_LINKS } from '../src/domain/moreLinks';
 import { NO_BACKUP, NUDGE_PLAYS, markBackedUp, markSnoozed, parseBackupMark, playsSinceBackup, shouldNudge } from '../src/domain/backupNudge';
 
 const read = (f: string) => readFileSync(f, 'utf8');
@@ -11,8 +12,9 @@ test('new features have a way in and a manual entry', () => {
   // round 176: 수업 방식 고르기 화면이 없어져서, 여러 차시 계획은 오늘 수업의 '바꾸기' 안 바로가기로 들어간다.
   const today = read('src/presentation/TodayLesson.tsx');
   assert.match(today.slice(today.indexOf('data-today-shortcuts'), today.indexOf('</details>', today.indexOf('data-today-shortcuts'))), /<Link to="\/week" data-week-link>/);
-  const tools = read('src/presentation/ClassTools.tsx');
-  for (const to of ['/class-progress', '/class-progress?tab=term', '/journey', '/week']) assert.ok(tools.includes(`<Link to="${to}">`), to);
+  // round 178: 수업 도구 위에 있던 상자를 머리글 '더보기' 목록으로 옮겼다. 학기 정리는 우리 반 기록 안의 탭이다.
+  for (const to of ['/class-progress', '/journey', '/week']) assert.equal(MORE_LINKS.filter(l => l.to === to).length, 1, to);
+  assert.match(read('src/presentation/ClassProgressPage.tsx'), /data-tab-term>📄 학기 정리<\/button>/);
   const guide = read('src/presentation/components/ManualRecordsGuide.tsx');
   for (const word of ['반 관리', '여러 차시 계획', '학기 정리', '기록 파일로 보관', '계정에 올리기']) assert.ok(guide.includes(word), word);
   assert.match(read('src/presentation/Manual.tsx'), /<ManualRecordsGuide\/>/);

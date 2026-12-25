@@ -1,20 +1,20 @@
 /* 학생 입장(/lobby): 1~2학년이 혼자 들어올 수 있게 큰 비밀번호 칸과 15px 이상 글씨. */
 html[data-design=forest] .flow.lesson-shell.lesson-student .student-pin-label,
-.flow.lesson-shell.lesson-student .student-pin-label{display:grid;gap:8px;font-size:1.1rem;font-weight:900;text-align:center}
+.flow.lesson-shell.lesson-student .student-pin-label{display:grid;gap:8px;color:var(--ui-ink);font-size:1.25rem;font-weight:900;text-align:center}
 html[data-design=forest] .flow.lesson-shell.lesson-student input.student-pin-input,
 .flow.lesson-shell.lesson-student input.student-pin-input{width:min(100%,260px);justify-self:center;min-height:68px;padding:8px 12px;border:3px solid var(--ui-action,var(--forest-action,#566d4d));border-radius:var(--ui-radius-2,14px);background:var(--ui-paper,var(--forest-paper,#fffefa));color:var(--ui-ink,var(--forest-ink,#303d35));font-size:2.25rem;font-weight:900;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
 .flow.lesson-shell.lesson-student input.student-pin-input::placeholder{color:var(--ui-muted,var(--forest-muted,#5d675f));opacity:.6;letter-spacing:.35em}
 .flow.lesson-shell.lesson-student input.student-pin-input:focus-visible{outline:3px solid var(--ui-action,var(--forest-action,#566d4d));outline-offset:2px}
-.flow.lesson-shell.lesson-student .student-pin-help{margin:6px 0 0;text-align:center;font-size:15px;font-weight:700}
 /* 작은 글씨(12~13px)를 15px 이상으로. */
-html[data-design=forest] .flow.lesson-shell.lesson-student :is(.student-choice>span:not(.lesson-icon),.student-help a,.lesson-more summary,.lesson-more .small,.quiet-links a,.lesson-footer a,.student-resume button,.lesson-intro>p:last-child),
-.flow.lesson-shell.lesson-student :is(.student-choice>span:not(.lesson-icon),.student-help a,.lesson-more summary,.lesson-more .small,.quiet-links a,.lesson-footer a,.student-resume button,.lesson-intro>p:last-child){font-size:15px}
-/* 머리말 부제·안내 첫 줄도 1~2학년이 읽을 수 있게. */
+html[data-design=forest] .flow.lesson-shell.lesson-student :is(.student-help a,.lesson-more summary,.quiet-links a,.lesson-footer a,.student-resume button),
+.flow.lesson-shell.lesson-student :is(.student-help a,.lesson-more summary,.quiet-links a,.lesson-footer a,.student-resume button){font-size:15px}
+/* 큰 단추 규칙(22px)이 이겨 휴대폰에서 내 번호가 다음 줄로 떨어지지 않게 한다. */
+html[data-design=forest] .flow.lesson-shell.lesson-student .student-resume .ui-btn.ui-btn--lg{font-size:15px}
+/* 머리말 부제도 1~2학년이 읽을 수 있게. */
 html[data-design=forest] .flow.lesson-shell.lesson-student .lesson-brand .forest-brand-name small,.flow.lesson-shell.lesson-student .lesson-brand .forest-brand-name small{font-size:14px}
-html[data-design=forest] .flow.lesson-shell.lesson-student .lesson-intro .lesson-eyebrow,.flow.lesson-shell.lesson-student .lesson-intro .lesson-eyebrow{font-size:15px}
-/* 비밀번호 칸이 첫 화면에 보이게 머리글은 제목 한 줄만 둔다. 휴대폰과 낮은 화면에서는 땀방이 인사도 뺀다. */
+/* 비밀번호 칸과 번호판이 첫 화면에 보이게 머리글은 제목 한 줄만 둔다. */
 .flow.lesson-shell.lesson-student .lobby-intro{padding:18px 0 14px}
-@media(max-width:700px),(max-height:820px){.flow.lesson-shell.lesson-student .lobby-intro{padding:14px 0 10px}.flow.lesson-shell.lesson-student .lobby-intro .mascot-hello{display:none}}
+@media(max-width:700px),(max-height:820px){.flow.lesson-shell.lesson-student .lobby-intro{padding:14px 0 10px}}
 @media(max-width:420px){.flow.lesson-shell.lesson-student .lobby-intro h1{font-size:26px}}
 /* 비밀번호가 없는 학생이 갈 곳: 비밀번호 칸 바로 아래 작은 글로만 둔다. */
 .flow.lesson-shell.lesson-student .student-help{justify-content:center;margin-top:2px}
@@ -30,4 +30,4 @@ html[data-design=forest] .flow.lesson-shell.lesson-student .lesson-more summary,
 /* 비밀번호가 틀렸을 때: 칸 바로 아래에 빨간 안내, 칸도 빨간 테두리. */
 html[data-design=forest] .flow.lesson-shell.lesson-student input.student-pin-input[aria-invalid=true],
 .flow.lesson-shell.lesson-student input.student-pin-input[aria-invalid=true]{border-color:var(--ui-danger,var(--forest-danger,#9e3833))}
-.flow.lesson-shell.lesson-student .student-pin-error{margin:8px auto 0;max-width:420px;padding:10px 12px;border:2px solid var(--ui-danger,var(--forest-danger,#9e3833));border-radius:var(--ui-radius-2,14px);color:var(--ui-danger,var(--forest-danger,#9e3833));background:var(--ui-paper,var(--forest-paper,#fffefa));font-size:16px;font-weight:800;text-align:center;line-height:1.5}
+.flow.lesson-shell.lesson-student .student-pin-error{margin:8px auto 0!important;max-width:420px;padding:10px 12px;border:2px solid var(--ui-danger,var(--forest-danger,#9e3833));border-radius:var(--ui-radius-2,14px);color:var(--ui-danger,var(--forest-danger,#9e3833));background:var(--ui-paper,var(--forest-paper,#fffefa));font-size:16px;font-weight:800;text-align:center;line-height:1.5}

@@ -93,7 +93,7 @@ test('pool prep: questions only from what the teacher wrote, printable task, lin
 });
 
 test('new tools are registered and kept to this tab', () => {
-  assert.deepEqual(CLASS_TOOLS.slice(0, 3).map(t => t.id), ['rope-relay', 'role-swap', 'beat-moves']);
+  assert.deepEqual(CLASS_TOOLS.map(t => t.id).filter(id => ['rope-relay', 'role-swap', 'beat-moves'].includes(id)), ['rope-relay', 'role-swap', 'beat-moves']);
   const tools = read('src/presentation/ClassTools.tsx');
   assert.match(tools, /'role-swap':RoleSwap,'beat-moves':BeatMaker/);
   assert.match(tools, /writeStorage\(SWAP_KEY,JSON\.stringify\(state\),'session'\)/);

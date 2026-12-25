@@ -10,6 +10,7 @@ import {classStorageKey,currentClass} from '../domain/classRoster';
 import {ClassSwitcher} from './components/ClassSwitcher';
 import {StorageNote} from './components/BackupNudge';
 import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
+import {SCREEN} from '../domain/glossary';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
 import './ClassJourney.css';
@@ -45,13 +46,13 @@ function JourneyOf({classId,className}:{classId:string;className:string}){
  const bringBack=(before:JourneyStamp[])=>{const now=stored(),next=restoreStamps(before,now);if(!next){adopt(now);setUndoNote('그사이 다른 화면에서 새 도장을 찍어서 되돌리지 않았어요.');return;}save(next);setUndoNote('지운 도장을 되살렸어요.');};
  const stamp=()=>{const base=stored();if(journeyProgress(base).finished){adopt(base);return;}const now=Date.now();if(now-lastStamp.current<STAMP_GAP_MS)return;lastStamp.current=now;setUndoNote('');setWiped(null);unlockAudio();const next=addStamp(base,kind);save(next);setFresh(true);if(journeyProgress(next).justArrived)sfxCheer();else sfxSuccess();};
  const arrival=fresh?progress.justArrived:null,target=progress.sailingTo===null?null:JOURNEY_ISLANDS[progress.sailingTo];
- return <FlowShell utilities><section className="play-experiences sports-classroom class-journey" aria-label="우리 반 원정 지도">
-  <p className="eyebrow">체육수업 대백과 · 우리 반 원정 지도</p><h1>{className} 원정 지도</h1>
+ return <FlowShell utilities><section className="play-experiences sports-classroom class-journey" aria-label={SCREEN.journey}>
+  <h1>{className} {SCREEN.journey}</h1>
   <ClassSwitcher/>
   <p>선생님이 직접 도장을 찍어요. 체육 수업을 마칠 때마다 도장을 하나 찍어요. 도장 네 개마다 섬 하나에 도착하고, 일곱 섬을 건너면 원정이 끝나요.</p>
   <p className="journey-status" role="status">{progress.finished?'일곱 섬을 모두 건넜어요. 원정 완주!':`도장 ${progress.total} / ${JOURNEY_TOTAL} · ${target!.name}까지 ${progress.stepsToNext}번 남았어요`}</p>
   {arrival&&<section className="journey-arrival" role="alert"><p className="eyebrow">섬 도착</p><h2><span aria-hidden="true">{arrival.icon}</span> {arrival.name}에 도착했어요</h2><p>{arrival.value}</p><p className="sports-guide">도착 미션 · {arrival.quest}</p><button onClick={()=>setFresh(false)}>미션을 마쳤어요</button></section>}
-  <ol className="journey-map" aria-label="원정 지도">{JOURNEY_ISLANDS.map((island,i)=>{const got=islandStamps(stamps,i),state=i<progress.arrived?'arrived':i===progress.sailingTo?'sailing':'ahead';
+  <ol className="journey-map" aria-label="일곱 섬">{JOURNEY_ISLANDS.map((island,i)=>{const got=islandStamps(stamps,i),state=i<progress.arrived?'arrived':i===progress.sailingTo?'sailing':'ahead';
    return <li key={island.id} className="journey-island" data-state={state} data-island={island.id}><div className="journey-head"><span className="journey-icon" aria-hidden="true">{state==='sailing'?'⛵':island.icon}</span><div><strong>{i+1}. {island.name}</strong><small>{state==='arrived'?'도착':state==='sailing'?'항해 중':'아직 먼 섬'}</small></div></div>
     <p>{island.value}</p>
     <ul className="journey-stamps" aria-label={`${island.name} 도장 ${got.length}개`}>{Array.from({length:STAMPS_PER_ISLAND},(_,s)=><li key={s} data-filled={got[s]?'yes':'no'} title={got[s]?`${KIND_LABEL[got[s].kind]} · ${got[s].date}`:undefined}>{got[s]?KIND_ICON[got[s].kind]:''}</li>)}</ul></li>;})}</ol>
@@ -64,7 +65,7 @@ function JourneyOf({classId,className}:{classId:string;className:string}){
    {wiped&&<UndoNotice key={wiped.at} message={`도장 ${wiped.stamps.length}개를 지웠어요.`} onUndo={()=>bringBack(wiped.stamps)} onClose={()=>setWiped(null)}/>}
    {undoNote&&<p className="sports-muted" role="status" data-undo-done>{undoNote}</p>}
    {stamps.length>0&&<p className="sports-muted">지금까지 · {kindCounts(stamps).filter(k=>k.count).map(k=>`${k.label} ${k.count}번`).join(', ')}</p>}
-   <p className="sports-muted">도장은 수업 종류와 날짜만 담아요. 학생 이름이나 개인 기록은 담지 않아요. <StorageNote/> 다른 기기에서 보려면 ‘반 관리 · 기록 보관’에서 가져와요.</p></section>
-  <div className="flagship-row"><Link to="/class-progress?tab=map">활동 발자국 보기</Link><Link to="/sports">종목 교실</Link><Link to="/hub">신체 놀이 찾기</Link><Link to="/safety">안전 교실</Link></div>
+   <p className="sports-muted">도장은 수업 종류와 날짜만 담아요. 학생 이름이나 개인 기록은 담지 않아요. <StorageNote/> 다른 기기에서 보려면 ‘반 관리 · 기록 파일’에서 가져와요.</p></section>
+  <div className="flagship-row"><Link to="/class-progress?tab=map">활동 발자국 보기</Link><Link to="/sports">{SCREEN.sports}</Link><Link to="/hub">{SCREEN.hub}</Link><Link to="/safety">{SCREEN.safety}</Link></div>
  </section></FlowShell>;
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {routeTitle,playIdOf} from '../src/domain/routeTitles';
+import {MORE_LINKS} from '../src/domain/moreLinks';
 import {HOME_VARIANTS,homeNodes,isControl,linksOf,shownIn} from './home-for-test';
 
 const read=(p:string)=>readFileSync(p,'utf8');
@@ -48,7 +49,7 @@ test('page titles follow the route',()=>{
  assert.equal(routeTitle('/today'),'오늘 수업 · 땀방울 원정대');
  assert.equal(routeTitle('/tools'),'수업 도구 · 땀방울 원정대');
  assert.equal(routeTitle('/sports/volleyball'),'종목 교실 · 땀방울 원정대');
- assert.equal(routeTitle('/class-progress'),'우리 반 반응 · 땀방울 원정대');
+ assert.equal(routeTitle('/class-progress'),'우리 반 기록 · 땀방울 원정대');
  assert.equal(routeTitle('/guide'),'1분 안내 · 땀방울 원정대');
  assert.equal(playIdOf('/solo/play/zigzag'),'zigzag');
  assert.equal(routeTitle('/play/sig-boss-raid','우리 반 보스전'),'우리 반 보스전 · 땀방울 원정대');
@@ -94,9 +95,6 @@ test('home keeps one clear start and does not repeat the same doors',async()=>{
  }
  // 추천 활동 개수는 활동 찾기의 목록 제목이 말한다.
  assert.match(read('src/presentation/ActivityLibrary.tsx'),/추천 활동 \$\{source\.length\}개/);
- // 줄였어도 닿는 곳은 그대로다: 나머지 입구는 활동 찾기 아래 '더 찾기'로 옮겼다(하나하나는 r176-first-screen이 확인).
- const more=read('src/presentation/components/HubMoreSections.tsx');
- for(const to of ['/tools','/solo','/expeditions','/hub?collection=phone','/together'])assert.ok(more.includes(`"${to}"`),to);
- assert.match(more,/<FeaturedExperiences \/>/);
- assert.match(read('src/presentation/ActivityLibrary.tsx'),/\{!solo&&<HubMoreSections\/>\}/);
+ // 줄였어도 닿는 곳은 그대로다: 나머지 입구는 머리글 '더보기'에 있다(하나하나는 r176-first-screen이 확인).
+ for(const to of ['/hub/low','/sports','/safety','/expeditions','/together'])assert.ok(MORE_LINKS.some(l=>l.to===to),to);
 });

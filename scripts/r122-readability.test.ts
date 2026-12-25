@@ -24,10 +24,11 @@ test('headers look the same: no tagline in the flow header, brand + 처음으로
   assert.match(hub, /className="hub-brand activity-brand" aria-label="땀방울 원정대 처음으로"><ForestBrand\/>/);
   assert.match(hub, /title="처음으로" onClick=\{\(\) => navigate\('\/'\)\}><Home aria-hidden="true"\/><span>처음으로<\/span>/);
 });
-test('phone situation buttons are all visible (two columns, no sideways scroll)', () => {
-  const lib = readFileSync('src/presentation/ActivityLibrary.css', 'utf8');
-  assert.match(lib, /\.hub-quick-picks \.quick-picks-situations\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);width:100%\}/);
-  assert.doesNotMatch(lib, /quick-picks-situations\{flex-wrap:nowrap;overflow-x:auto/);
+test('phone situation buttons are all visible (four columns, no sideways scroll)', () => {
+  const picks = readFileSync('src/presentation/components/QuickPicks.css', 'utf8');
+  assert.match(picks, /^\.quick-picks\{display:flex;flex-wrap:wrap;/m);
+  assert.match(picks, /@media\(max-width:640px\)\{\s*\.quick-picks\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(picks, /nowrap|overflow-x/);
 });
 test('unknown activity address offers a way forward', () => {
   const play = readFileSync('src/presentation/GamePlayPage.tsx', 'utf8');

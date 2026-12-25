@@ -43,11 +43,12 @@ test('PIN을 바꾸면 다른 수업에서 막힌 번호 표시를 지운다(청
   assert.match(read('src/presentation/Lobby.tsx'), /setTaken\(new Set\(\)\);setPadNotice\(''\);/);
 });
 
-test("'코드로 참여해요'를 누르면 PIN 칸으로 내려가고, QR 입장 안내는 '입장 버튼'이라고 한다", () => {
+test("'코드로 참여해요'를 누르면 PIN 칸으로 내려가고, QR 입장 안내는 단추에 적힌 이름('들어가기')으로 부른다", () => {
   const lobby = read('src/presentation/Lobby.tsx');
   assert.match(lobby, /codeFormRef\.current\?\.scrollIntoView/);
-  assert.match(read('src/presentation/QuickJoin.tsx'), /입장 버튼을 눌러요/);
-  assert.doesNotMatch(read('src/presentation/QuickJoin.tsx'), /입장 단추/);
+  // 안내는 번호판 제목('내 번호를 눌러요') 하나로 줄였다(r178). 단추 이름은 그대로 '들어가기'다.
+  assert.match(read('src/presentation/QuickJoin.tsx'), /<StudentNumberPad [^]*:'들어가기'\}<\/button>/);
+  assert.doesNotMatch(read('src/presentation/QuickJoin.tsx'), /(?:입장|들어가기) 단추|입장 버튼/);
 });
 
 test('폰 첫 화면·대표 게임 시작 화면·뒤로 단추·시범 버튼', async () => {

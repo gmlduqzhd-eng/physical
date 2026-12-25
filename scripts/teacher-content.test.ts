@@ -57,7 +57,7 @@ test('a long activity gets its real time in the plan and the total still adds up
 test('the 20-minute package uses the 12-minute map, and buttons show what is needed',()=>{
  const setup=read('src/presentation/GuidedClassroom.tsx');
  assert.match(setup,/PACKAGE_GAME=\{10:'expedition-map',20:'expedition-map',40:'expedition-boss'\}/);
- assert.match(setup,/필요: \{FLAGSHIPS/);
+ assert.match(setup,/pack=FLAGSHIPS\.find\(f=>f\.id===PACKAGE_GAME\[n\]\)!/);assert.match(setup,/필요: \{pack\.device\}/);
 });
 
 test('pose recognition does not report usage to Google, other requests pass',()=>{

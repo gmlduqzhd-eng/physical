@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
+import { screenNameFor } from '../src/domain/glossary';
 import { cssOf, homeNodes, nodesOf, renderPage, styleOf } from './home-for-test';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -16,7 +17,9 @@ test('phone header row: the four buttons share equal cells and even gaps', () =>
 
 test('a page whose back button already goes to the guide has no second "이용 안내" button', () => {
   assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && <Link className="icon-toolbar-action" to="\/manual"/);
-  assert.match(read('src/presentation/TeacherGuidePage.tsx'), /back="\/manual" backLabel="이용 안내"/);
+  // 이름은 적지 않아도 용어 사전의 '이용 안내'가 나온다.
+  assert.match(read('src/presentation/TeacherGuidePage.tsx'), /<FlowShell utilities className="today-page sui-scope" back="\/manual">/);
+  assert.equal(screenNameFor('/manual'), '이용 안내');
 });
 
 test('logo links and text links are 44px tall', () => {
@@ -29,10 +32,11 @@ test('the first question is spaced from the header line', async () => {
   // round 176: '오늘은 어떻게 수업하나요?' 화면이 없어지고, 묻는 일은 처음 화면이 맡는다. 그 질문도 머리글 줄에 붙지 않게 띄운다(폰은 자리가 좁아 조금 덜).
   const main = (await homeNodes()).find(n => n.tag === 'main')!, gap = styleOf(cssOf('src/presentation/UnifiedHomePage.tsx'), main, 'padding-top');
   for (const s of SCREENS) assert.equal(gap.at(s), s.width <= 900 || s.height <= 500 ? '14px' : '28px', `${s.width}x${s.height}`);
-  // 모둠 폰 수업 준비 화면의 'TV 한 대로 하기 · 내 수업 보기' 줄도 제목과 떨어져 있고 44px 높이로 눌린다.
-  const entry = read('src/presentation/EntryCards.css');
-  assert.match(entry, /\.lesson-method-link\{[^}]*margin:8px 0 0/);
-  assert.match(entry, /\.lesson-method-link a\{[^}]*min-height:44px/);
+  // 모둠 폰 수업의 '지난 설정으로 · 내 수업 찾기' 줄과 맨 아래 글자 링크도 44px 높이로 눌린다.
+  const setup = read('src/presentation/ClassroomSetup.css');
+  assert.match(setup, /\.setup-again>button\{[^}]*min-height:52px/);
+  assert.match(setup, /:is\(\.setup-again>details,\.setup-more\)>summary\{min-height:50px/);
+  assert.match(setup, /:is\(\.setup-links a,\.setup-rules\)\{[^}]*min-height:44px/);
 });
 
 test("'오늘 수업'의 제목은 머리글 줄에 붙지 않고, 1분 안내의 칸들은 모두 같은 간격으로 떨어져 있다", async () => {

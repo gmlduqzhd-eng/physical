@@ -11,6 +11,7 @@ import {backupSummary,buildBackup,parseBackup} from '../src/domain/classBackup';
 import {EMPTY_ROSTER} from '../src/domain/classRoster';
 import {stampView} from '../src/domain/lowStamps';
 import {doneSet} from '../src/application/doneActivities';
+import {SCREEN} from '../src/domain/glossary';
 import {statsRequest} from '../src/application/activityStats';
 import {recordPlay,readProgress} from '../src/application/classProgressStore';
 
@@ -85,9 +86,10 @@ test('경기 단계와 수업 화면: 겹치던 팀 규칙을 나누고, 시계�
  assert.match(read('src/presentation/ClassScreenPage.css'),/\.class-screen-side\{gap:10px;position:sticky/);
 });
 
-test('두 지도 이름: 저절로 차는 쪽은 활동 발자국, 직접 찍는 쪽은 우리 반 원정 지도',()=>{
+test('두 지도 이름: 저절로 차는 쪽은 활동 발자국, 직접 찍는 쪽은 수업 도장 지도(서로 겹치지 않는다)',()=>{
+ assert.equal(SCREEN.journey,'수업 도장 지도');assert.doesNotMatch(SCREEN.journey,/발자국/);assert.doesNotMatch(SCREEN.records,/도장|발자국/);
  const page=read('src/presentation/ClassProgressPage.tsx'),journey=read('src/presentation/ClassJourney.tsx');
- for(const f of ['TodayLesson.tsx','components/ClassFeedbackSlot.tsx','components/fun/ResultCeremony.tsx'])assert(!read(`src/presentation/${f}`).includes('반 원정 지도'),f);
- assert(!page.includes('🗺 반 원정 지도'));assert.match(page,/활동을 기록하면 저절로 한 칸씩 차요/);assert.match(page,/<Link to="\/journey">우리 반 원정 지도<\/Link>/);
+ for(const f of ['TodayLesson.tsx','components/ClassFeedbackSlot.tsx','components/fun/ResultCeremony.tsx'])assert(!read(`src/presentation/${f}`).match(/원정 지도|SCREEN\.journey/),f);
+ assert(!page.includes('원정 지도'));assert.match(page,/활동을 기록하면 저절로 한 칸씩 차요/);assert.match(page,/도장을 직접 찍는 지도는 <Link to="\/journey">\{SCREEN\.journey\}<\/Link>/);
  assert.match(journey,/선생님이 직접 도장을 찍어요/);assert.match(journey,/to="\/class-progress\?tab=map">활동 발자국/);
 });

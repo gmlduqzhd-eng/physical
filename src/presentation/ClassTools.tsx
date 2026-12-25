@@ -7,6 +7,7 @@ import {readJsonStorage,removeStorage,writeStorage} from '../application/browser
 import {sfxBeat,sfxChange,sfxCountdown,sfxGo,sfxPop,sfxStop,sfxTimerTick,unlockAudio} from '../application/soundEffects';
 import {useRunningClock} from '../application/useRunningClock';
 import {useWakeLock} from '../application/useWakeLock';
+import {SCREEN} from '../domain/glossary';
 import {CLASS_TOOLS,TOOL_GROUPS,COUNTDOWN_PRESETS,withRo,formatCountdown,parseCountdownSaved,parseDrawSaved,parseGroupsSaved,parseRaceSaved,bumpScore,drawNumber,formatClock,homeAwayScore,ladderLabels,leagueMatchCount,leagueTable,makeLadder,matchKey,numberSubject,rollDice,roundRobin,splitGroups,traceLadder,type ClassToolId,type Ladder} from '../domain/classTools';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
@@ -192,7 +193,7 @@ function Groups(){
  </>;
 }
 
-/* ── 카운트다운 ── */
+/* ── 타이머 ── */
 function Countdown(){
  // 고른 시간·남은 시간·세는 중인지를 이 탭에 적어 두어, 새로고침해도 이어서 센다.
  const [saved]=useState(()=>parseCountdownSaved(readJsonStorage(COUNTDOWN_KEY,'session'),Date.now()));
@@ -231,10 +232,10 @@ function Countdown(){
  const pause=()=>{sfxStop();setLeft(Math.max(0,(endAt.current-Date.now())/1000));focusNext.current='start';setRunning(false);};
  const label=(seconds:number)=>COUNTDOWN_PRESETS.find(p=>p.seconds===seconds)?.label??formatCountdown(seconds);
  return <>
-  <div className="tools-bar"><div className="sports-filters tools-presets" role="group" aria-label="시간 고르기">{COUNTDOWN_PRESETS.map(p=><button key={p.seconds} aria-pressed={total===p.seconds} onClick={()=>choose(p.seconds)}>{total===p.seconds&&<span aria-hidden="true">✓ </span>}{p.label}</button>)}</div>
+  <div className="tools-bar"><div className="sports-filters" role="group" aria-label="시간 고르기">{COUNTDOWN_PRESETS.map(p=><button key={p.seconds} aria-pressed={total===p.seconds} onClick={()=>choose(p.seconds)}>{total===p.seconds&&<span aria-hidden="true">✓ </span>}{p.label}</button>)}</div>
    <div className="flagship-row tools-countdown-controls"><button ref={startRef} className="primary tools-go" disabled={running} hidden={running} onClick={start}>{done?'▶ 다시 시작':fresh?'▶ 시작':'▶ 이어서'}</button>
     <button ref={pauseRef} className="tools-go" disabled={!running} onClick={pause}>멈춤</button><button className="tools-go" disabled={fresh} onClick={()=>{const wasRunning=running;focusNext.current='start';apply(total);if(!wasRunning)requestAnimationFrame(()=>focusStart());}}>처음으로</button></div></div>
-  {resumed&&saved&&<Resume message={saved.running?`${label(total)} 카운트다운을 이어서 세고 있어요.`:saved.left<=0?'카운트다운이 끝나 있어요.':`멈춰 둔 ${label(total)} 카운트다운이 남아 있어요.`} onKeep={()=>setResumed(false)} onFresh={()=>{apply(total);setResumed(false);}}/>}
+  {resumed&&saved&&<Resume message={saved.running?`${label(total)} 타이머를 이어서 세고 있어요.`:saved.left<=0?'타이머가 끝나 있어요.':`멈춰 둔 ${label(total)} 타이머가 남아 있어요.`} onKeep={()=>setResumed(false)} onFresh={()=>{apply(total);setResumed(false);}}/>}
   {pending!==null&&<Confirm message={running?`지금 세는 시간을 멈추고 ${withRo(label(pending))} 바꿀까요?`:`멈춰 둔 남은 시간이 지워져요. ${withRo(label(pending))} 바꿀까요?`} yes={`${withRo(label(pending))} 바꾸기`} onNo={()=>setPending(null)} onYes={()=>apply(pending)}/>}
   <div className="tools-big tools-countdown" data-done={done?'yes':'no'} data-last={running&&left<=5?'yes':'no'}><strong role="timer" aria-live="off" aria-label={`남은 시간 ${formatCountdown(left)}`}>{formatCountdown(left)}</strong>
    <span role="status">{done?'끝! 모두 멈춰요':running?`${label(total)} · 시간이 가고 있어요`:fresh?`${label(total)} · 시작을 눌러요`:'멈췄어요'}</span></div>
@@ -409,28 +410,19 @@ export function ClassTools(){
  const [params,setParams]=useSearchParams();
  const tool=CLASS_TOOLS.find(t=>t.id===params.get('tool'));
  useWakeLock(!!tool); // 도구를 연 동안 화면을 켜 둔다(고르는 목록에서는 끈다)
- return <FlowShell utilities back={tool?'/tools':undefined} backLabel={tool?'수업 도구':undefined}>
-  {!tool&&<section className="play-experiences sports-classroom" aria-label="수업 도구">
-   <p className="eyebrow">체육수업 대백과 · 수업 도구</p><h1>수업을 돕는 도구</h1><p>대진표, 시계, 뽑기를 교사 화면 한 대로 써요. 학생 이름은 넣지 않고 번호와 팀만 써요.</p>
-   {/* 우리 반 기록으로 가는 길을 도구들 위에 둔다(예전에는 맨 아래 작은 링크라 찾기 어려웠다). */}
-   <nav className="tools-records" aria-label="우리 반 기록과 인쇄물" data-tools-records>
-    <Link to="/class-progress"><strong>👍 우리 반 반응</strong><span>반 관리 · 기록 보관</span></Link>
-    <Link to="/class-progress?tab=term"><strong>📄 학기 정리</strong><span>한 장으로 인쇄·내보내기</span></Link>
-    <Link to="/journey"><strong>🗺 우리 반 원정 지도</strong><span>선생님이 직접 도장 찍기</span></Link>
-    <Link to="/week"><strong>📅 여러 차시 계획</strong><span>반응을 보고 한 번에 짜기</span></Link>
-    <Link to="/print"><strong>🖨 인쇄물 모음</strong><span>표식·카드·기록 종이 뽑기</span></Link>
-   </nav>
+ return <FlowShell utilities back={tool?'/tools':undefined}>
+  {!tool&&<section className="play-experiences sports-classroom" aria-label={SCREEN.tools}>
+   <h1>{SCREEN.tools}</h1>
    {TOOL_GROUPS.map(g=><section key={g.id} className="tools-group" aria-labelledby={`tools-group-${g.id}`} data-tools-group={g.id}>
-    <h2 id={`tools-group-${g.id}`}>{g.label} <small>{g.hint}</small></h2>
+    <h2 id={`tools-group-${g.id}`}>{g.label}</h2>
     <div className="sports-grid tools-grid">{g.tools.map(id=>{const t=CLASS_TOOLS.find(x=>x.id===id)!;return <Link key={t.id} className="sports-card tools-card" to={`/tools?tool=${t.id}`} data-tool={t.id}><span className="sports-icon" aria-hidden="true">{t.icon}</span><strong>{t.label}</strong><span className="tools-card-summary">{t.summary}</span></Link>;})}</div>
    </section>)}
    <OfflineReady compact/>
-   <p className="sports-muted">종목별 점수판과 시상은 <Link to="/sports">종목 교실</Link>에 있어요. 도구를 오가거나 새로고침해도 번호 뽑기·모둠·레이스·대진표는 이어서 할 수 있어요.</p>
   </section>}
-  <section className="play-experiences sports-lesson class-tools" hidden={!tool} aria-label={tool?.label??'수업 도구'} data-tool={tool?.id}>
-   {tool&&<><p className="eyebrow">수업 도구</p><h1><span aria-hidden="true">{tool.icon}</span> {tool.label}</h1><p>{tool.summary}</p></>}
+  <section className="play-experiences sports-lesson class-tools" hidden={!tool} aria-label={tool?.label??SCREEN.tools} data-tool={tool?.id}>
+   {tool&&<h1><span aria-hidden="true">{tool.icon}</span> {tool.label}</h1>}
    <nav className="sports-stages tools-tabs" aria-label="다른 도구">{CLASS_TOOLS.map(t=><button key={t.id} aria-current={t.id===tool?.id?'page':undefined} onClick={()=>setParams({tool:t.id},{replace:true})}>{t.icon} {t.label}</button>)}</nav>
-   {/* 휴대폰에서는 도구 탭 일곱 개 대신 고르기 상자 하나로 자리를 아낀다. */}
+   {/* 휴대폰에서는 도구 단추 줄 대신 고르기 상자 하나로 자리를 아낀다. */}
    <label className="tools-select tools-switch">다른 도구<select value={tool?.id??''} onChange={e=>setParams({tool:e.target.value},{replace:true})}>{CLASS_TOOLS.map(t=><option key={t.id} value={t.id}>{t.icon} {t.label}</option>)}</select></label>
    {CLASS_TOOLS.map(t=>{const View=TOOL_VIEW[t.id];return <section key={t.id} className="recipe-card sports-stage" hidden={t.id!==tool?.id} data-tool-panel={t.id}><View/></section>;})}
   </section>

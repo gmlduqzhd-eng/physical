@@ -33,7 +33,7 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
   try {
     for (const [width, height] of VIEWPORTS) {
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
-      // 활동 찾기 맨 위의 '지난번에 한 활동 · 즐겨찾기' 줄도 함께 재도록 몇 개를 넣어 둔다.
+      // 활동 찾기의 '⭐ 즐겨찾기만'과 '최근에 한 것 먼저'도 함께 재도록 네 개씩 넣어 둔다.
       await context.addInitScript(() => { try { localStorage.setItem('physical_background_music_v1', 'off'); for (const key of ['physical_recent_activities_v1', 'physical_favorites']) localStorage.setItem(key, JSON.stringify(['sig-signal-captain', 'sig-boss-raid', 'sig-move-bingo', 'sig-memory-relay'])); } catch { /* 저장이 막혀도 계속 */ } });
       const page = await context.newPage();
       const errors = [];
@@ -45,11 +45,18 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
         await page.waitForTimeout(250);
         // 접어 둔 '바꾸기' 안도 옆으로 넘치지 않는지 펼쳐서 잰다(전에는 모두 펼쳐져 있어 함께 재던 칸이다).
         if (route.startsWith('/today')) { await page.locator('[data-today-change] > summary').click(); await page.locator('[data-today-change][open] [data-week-link]').waitFor(); }
-        // 활동을 네 개씩 넣어 두었으므로 줄이 화면보다 길다. 줄 안에서만 옆으로 밀리고 페이지는 넓어지지 않아야 한다(좁은 폰에서 페이지가 169px 넘친 적이 있다).
-        if (route === '/hub') for (const row of ['recent', 'favorites']) {
-          const list = page.locator(`[data-my-activities] [data-my-row="${row}"]`), links = await list.locator('a').count(), box = links ? await list.locator('ul').boundingBox() : null;
-          if (links !== 4) failures.push(`${width}x${height} /hub: ${row} 줄에 활동이 ${links}개예요(4개여야 해요)`);
-          else if (box.x < 0 || box.x + box.width > width + 1) failures.push(`${width}x${height} /hub: ${row} 줄이 화면 밖으로 나가요(${Math.round(box.x)}~${Math.round(box.x + box.width)}px)`);
+        // round 178: 지난 활동·즐겨찾기 줄은 '조건' 안의 정렬과 단추가 되었다. 조건을 펼치고 상황·즐겨찾기를 눌러, 칩까지 다 보이는 채로 넘침을 잰다.
+        // (줄이 화면보다 길어 좁은 폰에서 페이지가 169px 넘친 적이 있다. 이제 상황 단추와 칩은 다음 줄로 넘어간다.)
+        if (route === '/hub') {
+          await page.locator('[data-conditions] > summary').click(); await page.locator('[data-fav-toggle]').click(); await page.locator('[data-chosen="fav"]').waitFor();
+          const kept = await page.locator('[data-game-card]').count();
+          if (kept !== 4) failures.push(`${width}x${height} /hub: 즐겨찾기만 보기에 활동이 ${kept}개예요(4개여야 해요)`);
+          await page.locator('[data-fav-toggle]').click(); await page.locator('[data-sort]').selectOption('recent'); await page.locator('[data-chosen="order"]').waitFor();
+          const last = await page.locator('[data-game-card]').evaluateAll(cards => cards.slice(0, 4).map(c => c.dataset.gameCard));
+          if (last.join() !== 'sig-signal-captain,sig-boss-raid,sig-move-bingo,sig-memory-relay') failures.push(`${width}x${height} /hub: 최근에 한 것이 맨 앞이 아니에요(${last.join()})`);
+          await page.locator('[data-quick-situation="classroom"]').click(); await page.locator('[data-clear-all]').waitFor();
+          const out = await page.locator('.activity-tools-scope :is(button, select, summary)').evaluateAll((all, width) => all.filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.right > width + 1); }).map(e => e.textContent.trim().slice(0, 20)), width);
+          if (out.length) failures.push(`${width}x${height} /hub: 화면 밖으로 나간 단추가 있어요(${out.join(', ')})`);
         }
         // 폰 화면에서는 내용이 넘치면 innerWidth도 함께 늘어나(축소해서 다 보여 준다) 견주어도 늘 0이다. 그래서 기기 폭과 견준다.
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth) - width;

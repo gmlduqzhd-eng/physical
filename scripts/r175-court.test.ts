@@ -24,6 +24,7 @@ import {matchesActivitySearch} from '../src/domain/activitySearch';
 import {CORE_ACTIVITY_IDS} from '../src/domain/activityShelves';
 import {FEATURED_GAME_IDS} from '../src/domain/featuredGames';
 import {GEAR_IDS,gearNeeds,parseGear,playableWith} from '../src/domain/ownedGear';
+import {fitsSituation} from '../src/domain/quickPicks';
 
 const read=(path:string)=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
 const [ROOM,GYM,FIELD]=FIT_SPACES;
@@ -317,9 +318,11 @@ test('책상 활동의 지도안은 책상을 밀라고 하지 않고, 다른 �
  }
  const other=plan('target');assert(other.safety.includes('책상과 의자를 정리하여 충분한 활동 공간을 확보한다.'));assert(other.alternatives.some(a=>a.solution.includes('책상과 의자를 벽 쪽으로 밀어')));
 });
-test('비 오는 날 안내는 앉아서 하는 활동에도 맞는 말이다',()=>{
- const note=QUICK_SITUATIONS.find(s=>s.id==='rain')!.note;
- assert.doesNotMatch(note,/크게/);assert.match(note,/앉아서 하는 것도 있어요/);
+test('비 오는 날 단추는 앉아서 하는 활동에도 맞는 말이다',()=>{
+ // round 178: 상황 설명 문장을 없애고 단추 이름만 남겼다. 이름은 활동 크기를 약속하지 않고, 누르면 앉아서 하는 활동도 나온다.
+ const rain=QUICK_SITUATIONS.find(s=>s.id==='rain')!;
+ assert.equal(rain.label,'비 오는 날');assert(!('note' in rain));
+ assert(AVAILABLE_GAMES.some(g=>g.type.startsWith('desk-')&&fitsSituation(g,'rain')));
 });
 test('준비물 거르기: 종이컵을 따로 묻고, 전에 골라 둔 준비물은 그대로 읽는다',()=>{
  const gate=game('desk-paper-ball-gate');

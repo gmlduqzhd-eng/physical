@@ -9,6 +9,7 @@ import { GameIcons as LucideIcons } from './icons';
 import { useNavigate } from 'react-router-dom';
 import { CircleHelp } from 'lucide-react';
 import { HeaderToolbar } from './components/HeaderToolbar';
+import {SCREEN} from '../domain/glossary';
 import './StudentUi.css';
 
 export const KioskRelayView = () => {
@@ -59,15 +60,15 @@ export const KioskRelayView = () => {
   if (!room) {
     return (
       <div className="sui-scope min-h-[100dvh] bg-slate-900 text-white flex flex-col items-center pt-24 pb-20 p-6 font-sans relative overflow-y-auto">
-        <div className="absolute top-6 left-6 right-6"><HeaderToolbar><button className="icon-toolbar-action" type="button" title="홈으로" onClick={() => navigate('/')}><LucideIcons.Home aria-hidden="true"/><span>홈으로</span></button><button className="icon-toolbar-action" type="button" title="이용 안내" onClick={() => navigate('/manual')}><CircleHelp aria-hidden="true"/><span>이용 안내</span></button></HeaderToolbar></div>
+        <div className="absolute top-6 left-6 right-6"><HeaderToolbar><button className="icon-toolbar-action" type="button" title="처음으로" onClick={() => navigate('/')}><LucideIcons.Home aria-hidden="true"/><span>처음으로</span></button><button className="icon-toolbar-action" type="button" title="이용 안내" onClick={() => navigate('/manual')}><CircleHelp aria-hidden="true"/><span>이용 안내</span></button></HeaderToolbar></div>
         <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl border border-white/20 w-full max-w-sm flex flex-col items-center">
           <LucideIcons.MonitorSmartphone className="w-20 h-20 text-cyan-400 mb-4 animate-pulse" />
-          <h1 className="text-2xl font-black mb-2 text-center">공용 키오스크 스테이션 모드</h1>
-          <p className="text-slate-300 text-sm mb-6 text-center break-keep">교사 인증 후 소유한 방의 8자리 PIN을 입력합니다. 여러 모둠의 점수를 기록하는 공용 기기는 교사가 관리하세요.</p>
+          <h1 className="text-2xl font-black mb-2 text-center">{SCREEN.kiosk}</h1>
+          <p className="text-slate-300 text-sm mb-6 text-center break-keep">교사 인증 후 소유한 방의 수업 PIN(숫자 8개)을 입력합니다. 여러 모둠의 점수를 기록하는 공용 기기는 교사가 관리하세요.</p>
           <form onSubmit={handleEnterRoom} className="w-full flex flex-col gap-4">
             <input 
               type="text" 
-              placeholder="PIN 번호" 
+              placeholder="수업 PIN" 
               inputMode="numeric"
               maxLength={8}
               value={pinCode}
@@ -86,7 +87,7 @@ export const KioskRelayView = () => {
 
   return (
     <div className="sui-scope min-h-[100dvh] bg-slate-900 text-white p-6 pt-12 pb-24 flex flex-col items-center relative font-sans overflow-y-auto">
-      <div className="w-full max-w-2xl mb-6"><HeaderToolbar><button className="icon-toolbar-action" type="button" title="홈으로" onClick={() => navigate('/')}><LucideIcons.Home aria-hidden="true"/><span>홈으로</span></button><button className="icon-toolbar-action" type="button" title="이용 안내" onClick={() => navigate('/manual')}><CircleHelp aria-hidden="true"/><span>이용 안내</span></button></HeaderToolbar></div>
+      <div className="w-full max-w-2xl mb-6"><HeaderToolbar><button className="icon-toolbar-action" type="button" title="처음으로" onClick={() => navigate('/')}><LucideIcons.Home aria-hidden="true"/><span>처음으로</span></button><button className="icon-toolbar-action" type="button" title="이용 안내" onClick={() => navigate('/manual')}><CircleHelp aria-hidden="true"/><span>이용 안내</span></button></HeaderToolbar></div>
       <button onClick={() => { setRoomId(undefined); setSelectedGroup(null); }} className="ui-btn ui-btn--secondary mb-4">다른 수업 입장</button>
       {(error || roomError) && <p role="alert" className="mb-4 text-rose-300">{error || roomError}</p>}
       {!isActive && <p className="mb-4 text-amber-300 font-bold">{room.status === 'finished' ? '수업이 종료되었습니다.' : isTimeUp ? '제한 시간이 끝났습니다.' : '선생님이 수업을 시작하거나 재개할 때까지 기다려주세요.'}</p>}
@@ -147,7 +148,7 @@ export const KioskRelayView = () => {
                 );
               })}
             </div>
-            <p className="text-sm text-slate-500 mt-6 text-center">키오스크 모드에서는 기본 점수의 3배가 지급됩니다!</p>
+            <p className="text-sm text-slate-500 mt-6 text-center">공용 패드 화면에서는 기본 점수의 3배가 지급됩니다!</p>
           </div>
         </div>
       )}

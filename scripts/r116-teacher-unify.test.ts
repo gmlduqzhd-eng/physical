@@ -8,7 +8,7 @@ const TEACHER_CSS = [
   'src/presentation/ClassTools.css', 'src/presentation/Manual.css', 'src/presentation/TeacherAi.css',
   'src/presentation/SimpleFlow.css', 'src/presentation/ClassroomSetup.css', 'src/presentation/components/admin/QRCodePanel.css',
   'src/presentation/components/TeacherAccountForm.css', 'src/presentation/components/TeacherAuthGuard.css',
-  'src/presentation/components/TeacherQuickGuide.css', 'src/presentation/components/TeacherRoomGuide.css',
+  'src/presentation/components/TeacherQuickGuide.css',
   'src/presentation/components/HeaderUtilities.css',
 ];
 

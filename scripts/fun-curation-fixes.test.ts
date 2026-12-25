@@ -5,6 +5,8 @@ import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
 import {generateLessonPlan,lessonFitWarning,teacherScreenOnly} from '../src/domain/lessonPlan';
 import {READY_SIGNATURE_IDS,isSignatureId} from '../src/domain/signatureGames';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
+import {createElement} from 'react';
+import {nodesOf,renderPage} from './home-for-test';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 
@@ -41,16 +43,16 @@ test('solo mode does not link to team TV games, and every hub count matches the 
  assert.match(lib,/const PAGE=12;/);
  assert.doesNotMatch(lib,/setLimit\((6|12|24|on\?24:12)\)/);
  assert.match(lib,/const displayed = games\.slice\(0, limit\);/);
- // 보관함 보기의 머리말·제목·버튼이 같은 수를 말한다.
- const {libraryLead,FEATURED_GAMES}=await import('../src/domain/featuredGames');
+ // 보관함 보기의 제목·버튼이 같은 수를 말한다(round 178: 같은 말을 하던 소개 문장은 없앴다).
+ const {FEATURED_GAMES}=await import('../src/domain/featuredGames'),{SOLO_ACTIVITIES}=await import('../src/domain/activityShelves');
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+ const show=async(path:string,solo=false)=>nodesOf(await renderPage(createElement(ActivityLibrary,{solo}),path));
+ const said=async(path:string)=>{const page=await show(path);return {title:page.find(n=>n.tag==='h2')!.text,toggle:page.find(n=>n.classes.includes('activity-view-toggle'))!.text};};
  const total=AVAILABLE_GAMES.length,featured=FEATURED_GAMES.length;
- assert.match(libraryLead(false,false,10),new RegExp(`추천 활동 ${featured}개를 보여 줘요. 나머지 ${total-featured}개는 보관함`));
- const all=libraryLead(false,true,10);
- assert.match(all,new RegExp(`모든 활동 ${total}개를 보여 줘요`));
- assert.doesNotMatch(all,/추천 활동 \d+개를 보여 줘요/);
- assert.match(lib,/`보관함까지 모든 활동 \$\{matched\.length\}개`/);
- assert.match(lib,/보관함까지 모두 보기 \(\$\{exclude \? GAMES\.filter\(g => !exclude\(g\)\)\.length : GAMES\.length\}개\)/);
- assert.equal(libraryLead(true,true,7),'학생 정보 입력 없이, 혼자 할 수 있는 7개 활동이에요.');
+ const few=await said('/hub'),all=await said('/hub?view=all');
+ assert.match(few.title,new RegExp(`추천 활동 ${featured}개$`));assert.match(few.toggle,new RegExp(`보관함까지 모두 보기 \\(${total}개\\)`));
+ assert.equal(all.title,`보관함까지 모든 활동 ${total}개`);assert.match(all.toggle,new RegExp(`추천 활동만 보기 \\(${featured}개\\)`));
+ assert.equal((await show('/solo',true)).find(n=>n.classes.includes('forest-lead'))!.text,`학생 정보 입력 없이, 혼자 할 수 있는 ${SOLO_ACTIVITIES.length}개 활동이에요.`);
 });
 
 test('class-progress suggestions explain their rules and need more than one reaction',async()=>{

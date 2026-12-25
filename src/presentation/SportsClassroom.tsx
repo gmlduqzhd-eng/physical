@@ -1,7 +1,7 @@
 import {ExportMenu} from './components/ExportMenu';
 import type {ExportTable} from '../application/documentExport';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {placeLabels} from '../domain/glossary';
+import {SCREEN,placeLabels} from '../domain/glossary';
 import {useRunningClock} from '../application/useRunningClock';
 import {Link,useParams,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
@@ -44,7 +44,7 @@ export function SportsClassroom(){
  const sports=filterSports(filter,grade);
  const set=(key:string,value:string,empty:string)=>{const next=new URLSearchParams(params);if(value===empty)next.delete(key);else next.set(key,value);setParams(next,{replace:true});};
  return <FlowShell utilities><section className="play-experiences sports-classroom" aria-label="종목 교실">
-  <p className="eyebrow">체육수업 대백과 · 종목 교실</p><h1>오늘은 어떤 종목을 할까요</h1>
+  <p className="eyebrow">{SCREEN.sports}</p><h1>오늘은 어떤 종목을 할까요</h1>
   <p>아시안게임 28개 종목을 교실·강당에서 바로 하는 쉬운 변형 경기(리드업 게임)로 만나요. 종목을 고르면 준비운동부터 시상, 돌아보기까지 여섯 단계로 이어져요.</p>
   <div className="sports-filters" role="group" aria-label="종목 고르는 기준">{SPORT_FILTERS.map(f=><button key={f.id} aria-pressed={filter===f.id} onClick={()=>set('filter',f.id,'recommended')}>{f.label}</button>)}
    <label>학년군<select aria-label="학년군" value={grade} onChange={e=>set('grade',e.target.value,'all')}><option value="all">전체</option><option value="1-2">1~2학년</option><option value="3-4">3~4학년</option><option value="5-6">5~6학년</option></select></label></div>
@@ -137,7 +137,7 @@ function SeriesBanner({series,lesson,last,mission}:{series:SportSeries;lesson:Se
 /** 종목 한 차시: 준비운동 → 미션 → 준비·안전 → 경기 → 시상 → 돌아보기. 진행 상태는 이 탭에 남아 새로고침해도 이어진다. */
 export function SportLesson(){
  const {sportId}=useParams(),event=SPORT_BY_ID.get(sportId??'');
- if(!event)return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences"><h1>종목을 찾지 못했어요</h1><Link className="primary" to="/sports">종목 고르기로</Link></section></FlowShell>;
+ if(!event)return <FlowShell utilities back="/sports"><section className="play-experiences"><h1>종목을 찾지 못했어요</h1><Link className="primary" to="/sports">{SCREEN.sports}로</Link></section></FlowShell>;
  return <SportLessonBody key={event.id} event={event}/>;
 }
 
@@ -172,7 +172,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  const award=()=>{if(awarded||!ready)return;setTally(awardMedals(ranking));setAwarded(true);sfxFanfare();};
  // 경기 단계는 시계·점수·+1 단추가 한 화면에 들어오도록 제목과 단계를 한 줄로 줄인다(CSS의 [data-stage=match]).
  const banner=series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>;
- return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
+ return <FlowShell utilities back="/sports"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
   <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1><span aria-hidden="true">{event.icon}</span> {event.name} <small>{event.sub}</small></h1>
   {hasDeepDive(event.id)&&id!=='match'&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}
   {id!=='match'&&banner}
@@ -204,7 +204,7 @@ function SportLessonBody({event}:{event:SportEvent}){
     <p className="sports-muted">모두가 끝까지 참여한 것에 박수를 보내요. 순위는 오늘 경기의 결과일 뿐이에요.</p>
     <SportRecord event={event} lesson={lessonName} day={day} play={play} onAgain={recordAgain}/>
     <MedalTable tally={tally}/></>}
-   {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><SportRecord event={event} lesson={lessonName} day={day} play={play} onAgain={recordAgain}/><div className="flagship-row"><Link to="/journey?suggest=sports">원정 지도에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">신체 놀이 찾기</Link></div></>}
+   {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><SportRecord event={event} lesson={lessonName} day={day} play={play} onAgain={recordAgain}/><div className="flagship-row"><Link to="/journey?suggest=sports">{SCREEN.journey}에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">{SCREEN.hub}</Link></div></>}
   </section>
   <nav className="sports-nav" aria-label="단계 이동"><button {...softDisabled(stage===0,()=>setStage(stage-1))}>← 이전 단계</button><button className="primary" {...softDisabled(stage===LESSON_STAGES.length-1,()=>setStage(stage+1))}>다음 단계 →</button></nav>
  </section></FlowShell>;

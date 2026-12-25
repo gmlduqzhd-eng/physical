@@ -28,19 +28,17 @@
 .tools-race-state{display:inline-flex;align-items:center;min-height:60px;padding:0 18px;font-size:20px;font-weight:800;color:var(--forest-accent,#447565)}
 /* '다른 도구' 고르기 상자는 휴대폰에서만(넓은 화면에는 탭이 있다). */
 .class-tools>.tools-switch{display:none!important}@media(max-width:700px){.class-tools>.tools-switch{display:block!important}}
-/* 레이스 중에는 제목·설명·탭·팀 수 고르기를 숨겨, 8팀도 TV 첫 화면에 들어오게 한다('처음으로'를 누르면 다시 보인다). */
-.class-tools[data-tool=race]:has(.tools-lanes[data-busy=yes])>:is(.eyebrow,h1,h1+p,.tools-tabs,.tools-switch){display:none!important}
+/* 레이스 중에는 제목·탭·팀 수 고르기를 숨겨, 8팀도 TV 첫 화면에 들어오게 한다('처음으로'를 누르면 다시 보인다). */
+.class-tools[data-tool=race]:has(.tools-lanes[data-busy=yes])>:is(h1,.tools-tabs,.tools-switch){display:none!important}
 [data-tool-panel=race]:has(.tools-lanes[data-busy=yes]) .tools-bar{display:none}
 .tools-lanes[data-busy=yes]{margin-top:8px}[data-tool-panel=race]:has(.tools-lanes[data-busy=yes]) .sports-timer>strong{font-size:clamp(44px,8vw,84px)}
 @media(min-width:900px){.tools-lanes[data-many=yes] .tools-lane{padding:6px 12px}}
 .tools-countdown strong{font-size:clamp(84px,min(26vw,30vh),340px);line-height:1;letter-spacing:-.02em;animation:none}
-/* 카운트다운: 시간 고르기와 시작·멈춤 단추를 숫자 위 한 줄에 두어, TV(1280×800·1366×768) 첫 화면에서 숫자와 단추가 함께 보이게 한다. */
+/* 타이머: 시간 고르기와 시작·멈춤 단추를 숫자 위 한 줄에 두어, TV(1280×800·1366×768) 첫 화면에서 숫자와 단추가 함께 보이게 한다. */
 .tools-countdown-controls{margin-left:auto;gap:10px}
 .tools-countdown{margin:4px 0 10px}
-/* 고른 시간은 색을 채우고 ✓를 붙여 멀리서도 알아보게 한다(숲 테마 공통 단추 규칙보다 세게). */
-html .play-experiences .tools-presets button[aria-pressed=true]{background:var(--forest-accent,#447565)!important;border-color:var(--forest-accent,#447565)!important;color:#fff!important;font-weight:850}
-/* 세는 중에는 제목·설명·탭을 숨겨 숫자를 더 크게 둔다('처음으로'를 누르면 다시 보인다). */
-.class-tools[data-tool=timer]:has(.tools-countdown-controls button.primary:disabled)>:is(.eyebrow,h1,h1+p,.tools-tabs){display:none!important}.tools-countdown[data-last=yes] strong{color:#c2410c}.tools-countdown[data-done=yes] strong{color:#b91c1c}
+/* 세는 중에는 제목·탭을 숨겨 숫자를 더 크게 둔다('처음으로'를 누르면 다시 보인다). */
+.class-tools[data-tool=timer]:has(.tools-countdown-controls button.primary:disabled)>:is(h1,.tools-tabs){display:none!important}.tools-countdown[data-last=yes] strong{color:#c2410c}.tools-countdown[data-done=yes] strong{color:#b91c1c}
 html.dark-theme .tools-countdown[data-last=yes] strong{color:#fdba74}html.dark-theme .tools-countdown[data-done=yes] strong{color:#fca5a5}
 @media(prefers-reduced-motion:reduce){.tools-trace{animation:none;stroke-dashoffset:0}.tools-big strong{animation:none}}
 @media print{.tools-bar,.tools-tabs,.tools-side button,.tools-draw{display:none}}
@@ -50,12 +48,10 @@ html.dark-theme .tools-countdown[data-last=yes] strong{color:#fdba74}html.dark-t
 /* 휴대폰: 도구 탭 대신 고르기 상자 */
 .tools-select{display:none;margin:0 0 14px;font-weight:700}.tools-select select{display:block;width:100%;min-height:48px;margin-top:6px}
 @media(max-width:700px){.class-tools .tools-tabs{display:none}.tools-select{display:block}}
-/* 빙고 게임 중에는 제목·설명·탭을 숨겨 판이 첫 화면에 보이게 한다(뒤로 가기는 위쪽 링크). */
-.class-tools[data-tool=quiz-bingo]:has(.qb-turn)>:is(.eyebrow,h1,h1+p,.tools-tabs,.tools-select){display:none!important}
-.tools-progress-link{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.tools-progress-link a{font-weight:800}.tools-progress-link span{opacity:.8;font-size:.9rem}
-/* 레이스 5팀 이상, 넓은 화면: 출발 전에도 8팀이 TV 첫 화면에 들어오게 팀 수 고르기와 시계·단추를 한 줄에 놓고 설명 줄은 숨긴다. */
+/* 빙고 게임 중에는 제목·탭을 숨겨 판이 첫 화면에 보이게 한다(뒤로 가기는 위쪽 링크). */
+.class-tools[data-tool=quiz-bingo]:has(.qb-turn)>:is(h1,.tools-tabs,.tools-select){display:none!important}
+/* 레이스 5팀 이상, 넓은 화면: 출발 전에도 8팀이 TV 첫 화면에 들어오게 팀 수 고르기와 시계·단추를 한 줄에 놓는다. */
 @media(min-width:900px){
- .class-tools[data-tool=race]:has(.tools-lanes[data-many=yes])>h1+p{display:none}
  [data-tool-panel=race]:has(.tools-lanes[data-many=yes]){display:grid;grid-template-columns:auto 1fr;column-gap:24px;align-items:center}
  [data-tool-panel=race]:has(.tools-lanes[data-many=yes])>*{grid-column:1/-1}
  [data-tool-panel=race]:has(.tools-lanes[data-many=yes])>.tools-bar{grid-row:1;grid-column:1;margin:0}
@@ -63,14 +59,6 @@ html.dark-theme .tools-countdown[data-last=yes] strong{color:#fdba74}html.dark-t
  [data-tool-panel=race]:has(.tools-lanes[data-many=yes])>.sports-timer>strong{font-size:clamp(44px,6vw,80px)}
  [data-tool-panel=race]:has(.tools-lanes[data-many=yes]) .tools-lanes{margin:12px 0}
 }
-
-/* 우리 반 기록으로 가는 길(도구 목록 위) */
-.tools-records{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0}
-.tools-records a{display:grid;gap:2px;min-height:64px;padding:12px 14px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-2,14px);background:var(--ui-paper);color:var(--ui-ink);text-decoration:none}
-.tools-records a:hover{background:var(--ui-tint)}
-.tools-records strong{font-size:16px}
-.tools-records span{font-size:14px;color:var(--ui-muted)}
-@media(max-width:900px){.tools-records{grid-template-columns:repeat(2,minmax(0,1fr))}.tools-records a:last-child:nth-child(odd){grid-column:1/-1}}
 /* 모둠 이어 넘기 */
 .rope-rule{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--ui-tint);line-height:1.5}
 .rope-summary{font-weight:800;font-size:1.15rem;margin:8px 0}
@@ -105,19 +93,13 @@ html.dark-theme .tools-countdown[data-last=yes] strong{color:#fdba74}html.dark-t
  .rope-print caption{text-align:left;font-weight:800;padding:4px 0}
 }
 /* 진행 중 TV 한 화면: 제목·도구 탭·설정을 접고 모둠 카드만 크게 */
-body.tools-focus-rope-relay .class-tools[data-tool="rope-relay"]>.eyebrow,
 body.tools-focus-rope-relay .class-tools[data-tool="rope-relay"]>h1,
-body.tools-focus-rope-relay .class-tools[data-tool="rope-relay"]>h1+p,
 body.tools-focus-rope-relay .class-tools[data-tool="rope-relay"]>.tools-tabs,
 body.tools-focus-rope-relay .class-tools[data-tool="rope-relay"]>.tools-switch,
-body.tools-focus-role-swap .class-tools[data-tool="role-swap"]>.eyebrow,
 body.tools-focus-role-swap .class-tools[data-tool="role-swap"]>h1,
-body.tools-focus-role-swap .class-tools[data-tool="role-swap"]>h1+p,
 body.tools-focus-role-swap .class-tools[data-tool="role-swap"]>.tools-tabs,
 body.tools-focus-role-swap .class-tools[data-tool="role-swap"]>.tools-switch,
-body.tools-focus-beat-moves .class-tools[data-tool="beat-moves"]>.eyebrow,
 body.tools-focus-beat-moves .class-tools[data-tool="beat-moves"]>h1,
-body.tools-focus-beat-moves .class-tools[data-tool="beat-moves"]>h1+p,
 body.tools-focus-beat-moves .class-tools[data-tool="beat-moves"]>.tools-tabs,
 body.tools-focus-beat-moves .class-tools[data-tool="beat-moves"]>.tools-switch{display:none}
 .rope-focus-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-weight:700}
@@ -158,9 +140,9 @@ body.tools-focus-beat-moves .class-tools[data-tool="beat-moves"]>.tools-switch{d
 .tools-focus-role-swap .sports-timer strong[data-swap-left]{font-size:clamp(3rem,8vw,6rem)}
 /* 수업 도구: 쓰임새별 묶음 */
 .tools-group{margin:18px 0 0}
-.tools-group h2{margin:0 0 4px;font-size:var(--ui-text-4,22px);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
-.tools-group h2 small{font-size:var(--ui-text-1,14px);font-weight:400;color:var(--ui-muted)}
-.tools-group .tools-grid{margin-bottom:8px}
+.tools-group h2{margin:0 0 4px;font-size:var(--ui-text-4,22px)}
+/* PC에서는 한 줄에 다섯 칸까지: 도구 하나만 다음 줄로 떨어져 화면이 길어지지 않게. */
+.tools-group .tools-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-bottom:8px}
 .play-experiences .tools-group a.tools-card{min-height:0}
 .offline-compact{margin-top:20px}
 .class-switcher-confirm.offline-compact{flex-wrap:nowrap;align-items:center}

@@ -278,9 +278,9 @@ S['boss-result']=async({browser,rec})=>{const t=await openPage(browser,TV,{init:
   const end=btn(p,/끝내기/);if(await end.count()){await end.click().catch(()=>{});await sleep(500);const again=btn(p,/한 번 더 누르면/);if(await again.count())await again.click().catch(()=>{});}
   await sleep(2500);await showCursor(p,1500,900);rec.begin();await sleep(9000);rec.end();return {'boss-result':t};};
 
-// 혼자 해보기: 활동 찾기(/hub) 맨 아래 '혼자 해보기' → 혼자 할 활동 목록 → 한 활동을 짧게 연습(점수 없음).
+// 혼자 해보기: 활동 찾기(/hub)에서 '혼자 해보기' 검색 → 혼자 할 활동 목록 → 한 활동을 짧게 연습(점수 없음).
 S['solo-demo']=async({browser,rec})=>{const t=await openPage(browser,TV);const p=t.page;await go(p,'/hub');
-  const entry=p.locator('[data-hub-more-link="solo"]');await entry.evaluate(e=>e.scrollIntoView({block:'center'}));await sleep(900);
+  const entry=p.locator('[data-shortcut="solo"]');await p.locator('.activity-search-top input').fill('혼자 해보기');await entry.waitFor();await sleep(900);
   await showCursor(p,1300,850);rec.begin();await sleep(800);
   await hover(p,entry,700);await click(p,entry,300);await p.waitForURL('**/solo');await p.waitForLoadState('networkidle').catch(()=>{});await sleep(900);
   await click(p,p.getByRole('link',{name:'체험하기'}).first(),300);await p.waitForURL('**/solo/play/**');await sleep(1100);

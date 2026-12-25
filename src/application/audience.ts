@@ -12,3 +12,13 @@ export function isStudentRoute(pathname: string, search = ''): boolean {
   if (/^\/records(\/|$)/.test(pathname)) return /^\/mobile\//.test(params.get('returnTo') ?? '');
   return false;
 }
+
+/**
+ * 머리글 '더보기'에 다른 화면 목록(moreLinks.ts)을 넣어도 되는 화면인지.
+ * 학생이 보는 화면(혼자 하기·내 기록·공용 패드 포함)과 경기 중에 띄우는 화면(놀이·점수판·리모컨·종목 경기·수업방 진행)에는 넣지 않는다.
+ * 주소만으로 진행 중인지 알 수 없는 화면(공용 화면 수업)은 진행하는 동안 moreLinks={false}로 뺀다(FlowShell).
+ */
+export function showsMoreLinks(pathname: string, search = ''): boolean {
+  if (isStudentRoute(pathname, search)) return false;
+  return !/^\/(solo|play|records|kiosk|board|remote|fun-remote|hub\/screen|teacher\/room|sports\/[^/]+)(\/|$)/.test(pathname);
+}

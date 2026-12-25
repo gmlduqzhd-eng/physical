@@ -177,7 +177,7 @@ test("활동 목록에서 연 놀이는 선생님이 '도장 찍기'를 누르�
 test("수업 중 결과 카드: 활동 이름·마쳤어요·시간 한 줄과 두 단추뿐. 점수·힘든 정도·👍👎는 없고 자세한 결과는 '더보기' 안에 있다",()=>{
  const a=app(lesson(WARM),warmup());a.wait(3*MIN);a.press('놀이 끝');
  assert.deepEqual(a.seen('game-result-card'),['🔁 한 번 더','다음 ▶','더보기']);assert.deepEqual(a.filled('game-result-card'),['🔁 한 번 더']);assert.deepEqual(a.folded('game-result-card'),['과제별 기록 자세히 보기'],'끝난 놀이 화면에는 볼 것이 없어 여는 단추를 두지 않는다');assert.deepEqual(a.nexts(),['card']);
- const text=a.text('game-result-card');assert.match(text,/활동을 마쳤어요!/);assert.match(text,/분 했어요 · 계획 \d+분/);assert.doesNotMatch(text,/점수|최고 기록|힘들었나요|쿨다운|👍|👎|잘 맞았나요|발자국|내 활동 기록|\[\d체/);
+ const text=a.text('game-result-card');assert.match(text,/활동을 마쳤어요!/);assert.match(text,/분 했어요 · 계획 \d+분/);assert.doesNotMatch(text,/점수|최고 기록|힘들었나요|쿨다운|👍|👎|잘 맞았나요|발자국|내 기록 확인|\[\d체/);
  assert.deepEqual(a.plays().map(p=>p.id),[WARM]);
  a.press('🔁 한 번 더');assert(!a.has('game-result-card'));a.wait(3*MIN);a.press('놀이 끝');assert.equal(a.plays().length,2);assert.equal(new Set(a.plays().map(p=>p.play)).size,2);assert.deepEqual(a.filled('game-result-card'),['다음 ▶'],'계획한 시간을 다 썼다');
  const before=a.run().index;a.press('다음 ▶');assert.equal(a.run().index,before+1);assert.equal(a.run().results.at(-1)!.status,'done');assert.equal(a.plays().length,2,'넘어갈 때 또 기록하지 않는다');
@@ -193,7 +193,7 @@ test("상세 결과를 보는 동안에는 카드가 없으니 막대의 '다음
 test("활동 목록에서 연 결과 카드: 👍👎 한 번, 채운 '한 번 더', '활동 목록으로'. 점수·힘든 정도와 그 밖의 것은 모두 '더보기' 안에 있다",()=>{
  for(const run of [null,main()]){ // 수업 중이라도 지금 단계의 활동이 아니면 따로 연 활동이다.
   const a=app(`/play/${WARM}`,run);a.press('놀이 끝');assert.deepEqual(a.seen('game-result-card'),['👍 또 할래요','👎 별로였어요','🔁 한 번 더','활동 목록으로','더보기']);assert.deepEqual(a.filled('game-result-card'),['🔁 한 번 더']);
-  const more=a.folded('game-result-card');for(const x of [/너무 쉬움/,/매우 힘듦/,/쿨다운/,/과제별 기록/,/내 활동 기록/,/활동 발자국/])assert(more.some(t=>x.test(t)),`${x} 없음: ${more}`);
+  const more=a.folded('game-result-card');for(const x of [/너무 쉬움/,/매우 힘듦/,/쿨다운/,/과제별 기록/,/내 기록 확인/,/활동 발자국/])assert(more.some(t=>x.test(t)),`${x} 없음: ${more}`);
   assert.match(a.text('game-result-card'),/최고 기록/);a.press('👍 또 할래요');assert(a.votes().includes(a.plays()[0].play!)&&/"up"/.test(a.votes()),'반응은 이 판에 붙는다');
   a.press('활동 목록으로','game-result-card');assert.equal(a.env.path,'/hub');assert.equal(a.plays().length,1);
  }

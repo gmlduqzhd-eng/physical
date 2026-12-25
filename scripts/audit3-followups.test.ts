@@ -64,5 +64,5 @@ test('every physical type keeps three different live recommendations',()=>{
 test('screens do not show raw particle markers like 은(는) next to activity names',()=>{
  for(const path of ['src/presentation/GuidedClassroomControl.tsx','src/presentation/components/minigames/common/ConsolidatedActivity.tsx','src/presentation/ScoreBoard.tsx','src/presentation/MobileMissionView.tsx'])
   assert.doesNotMatch(read(path),/은\(는\)|\(으\)로|을\(를\)|이\(가\)/,path);
- assert.doesNotMatch(read('src/presentation/TeacherHome.tsx'),/교실·모둠 한 대·교실|대표 원정 6개/);
+ assert.doesNotMatch(read('src/presentation/GuidedClassroom.tsx'),/교실·모둠 한 대·교실|대표 원정 6개/);
 });

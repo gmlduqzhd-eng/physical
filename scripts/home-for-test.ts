@@ -197,8 +197,9 @@ type Hook=(...a:never[])=>unknown;
 /**
  * 화면 파일의 조각 하나를 실제로 열어, 처음 그린 뒤에 바뀌는 모습(로그인 확인이 끝난 뒤, 단추를 누른 뒤)까지 본다.
  * 이 조각의 기억칸과 효과만 여기서 돌리고, 안쪽 조각은 모두 진짜 React가 그린다. parts: 서버에 묻는 파일을 대신할 것(파일 이름 → 내보내는 것).
+ * props: 이 조각에 넘길 값.
  */
-export async function openPart(file:string,name:string,{path='/',state=null,parts={},globals={}}:{path?:string;state?:unknown;parts?:Record<string,object>;globals?:Record<string,unknown>}={}){
+export async function openPart(file:string,name:string,{path='/',state=null,parts={},globals={},props={}}:{path?:string;state?:unknown;parts?:Record<string,object>;globals?:Record<string,unknown>;props?:object}={}){
  setAddress(path);
  const code=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,mods=new Map<string,Record<string,unknown>>();
  for(const [,n] of code.matchAll(/require\("([^"]+)"\)/g))if(!mods.has(n))mods.set(n,(parts[n.split('/').at(-1)!]??(n.startsWith('.')?n.endsWith('.css')?{}:await import(pathToFileURL(resolve(dirname(file),n)).href):await import(n))) as Record<string,unknown>);
@@ -208,14 +209,14 @@ export async function openPart(file:string,name:string,{path='/',state=null,part
  const hooks:Record<string,Hook>={
   useState:(init:unknown)=>{const [c,i]=cell(()=>typeof init==='function'?init():init);return [c[i],(n:unknown)=>{const v=typeof n==='function'?n(c[i]):n;if(!Object.is(v,c[i])){c[i]=v;dirty=true;}}];},
   useRef:(current:unknown)=>{const [c,i]=cell(()=>({current}));return c[i];},useMemo:(make:()=>unknown)=>make(),useCallback:(fn:unknown)=>fn,useEffect:effect,useLayoutEffect:effect,
-  useLocation:()=>{const u=new URL(path,'http://localhost');return {pathname:u.pathname,search:u.search,hash:u.hash,state,key:'default'};},useNavigate:()=>()=>{},useSearchParams:()=>[new URL(path,'http://localhost').searchParams,()=>{}],
+  useLocation:()=>{const u=new URL(path,'http://localhost');return {pathname:u.pathname,search:u.search,hash:u.hash,state,key:'default'};},useNavigate:()=>()=>{},useSearchParams:()=>[new URL(path,'http://localhost').searchParams,(next:URLSearchParams)=>{const query=next.toString();path=path.split('?')[0]+(query&&'?'+query);dirty=true;}],
  };
  const lent=(real:Record<string,unknown>)=>({...real,...Object.fromEntries(Object.entries(hooks).filter(([k])=>k in real).map(([k,f])=>[k,(...a:never[])=>(on?f:real[k] as Hook)(...a)]))});
  for(const n of ['react','react-router-dom'])if(mods.has(n)){const m=lent(mods.get(n)!);mods.set(n,{...m,default:m});}
  const exports:Record<string,(props:object)=>ReactElement>={};
  vm.compileFunction(code,['exports','require',...Object.keys(globals)],{filename:file})(exports,(n:string)=>mods.get(n),...Object.values(globals));
  let tree:ReactElement;
- const settle=async()=>{for(let quiet=0,n=0;quiet<3;n++){if(n>200)throw Error('끝없이 다시 그린다');if(dirty){dirty=false;quiet=0;cursor=0;waiting=[];on=true;try{tree=exports[name]({children:createElement('p',{'data-inside':''},'안쪽 화면')});}finally{on=false;}for(const run of waiting)run();}else quiet++;await new Promise(done=>setTimeout(done,0));}};
+ const settle=async()=>{for(let quiet=0,n=0;quiet<3;n++){if(n>200)throw Error('끝없이 다시 그린다');if(dirty){dirty=false;quiet=0;cursor=0;waiting=[];on=true;try{tree=exports[name]({...props,children:createElement('p',{'data-inside':''},'안쪽 화면')});}finally{on=false;}for(const run of waiting)run();}else quiet++;await new Promise(done=>setTimeout(done,0));}};
  await settle();
  const inTree=(n:unknown):Element[]=>Array.isArray(n)?n.flatMap(inTree):n&&typeof n==='object'&&'props' in n?[n as Element,...inTree((n as Element).props.children)]:[];
  return {
@@ -225,5 +226,9 @@ export async function openPart(file:string,name:string,{path='/',state=null,part
   parts:()=>inTree(tree),
   /** 누른 뒤 다시 그릴 때까지 기다린다. */
   press:async(which:(e:Element)=>boolean)=>{const found=inTree(tree).filter(which);if(found.length!==1)throw Error(`누를 것이 ${found.length}개다`);(found[0].props.onClick as (e:object)=>void)({preventDefault(){}});await settle();},
+  /** 고르기·적기처럼 누르기가 아닌 일을 하고, 다시 그릴 때까지 기다린다. */
+  act:async(run:(all:Element[])=>void)=>{run(inTree(tree));await settle();},
+  /** 지금 주소. 조건을 고르면 ?값이 바뀐다. */
+  address:()=>path,
  };
 }

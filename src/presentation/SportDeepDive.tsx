@@ -4,6 +4,7 @@ import {FlowShell} from './FlowShell';
 import {softDisabled} from './softDisabled';
 import {DEEP_TABS,deepDive,quizResult,termTopics,type DeepTabId} from '../domain/sportDeepDive';
 import {SPORT_BY_ID} from '../domain/sportsClassroom';
+import {SCREEN} from '../domain/glossary';
 import './PlayExperiences.css';
 import './SportsClassroom.css';
 import './SafetyClassroom.css';
@@ -13,7 +14,7 @@ import './SportDeepDive.css';
 export function SportDeepDive(){
  const {sportId}=useParams(),dive=deepDive(sportId),sport=SPORT_BY_ID.get(sportId??'');
  const [tab,setTab]=useState<DeepTabId>('learn'),[skill,setSkill]=useState(0),[position,setPosition]=useState(0),[answers,setAnswers]=useState<(number|null)[]>([]);
- if(!dive||!sport)return <FlowShell utilities back="/sports" backLabel="종목 고르기"><section className="play-experiences"><h1>깊이 보기 자료가 아직 없어요</h1><Link className="primary" to="/sports">종목 고르기로</Link></section></FlowShell>;
+ if(!dive||!sport)return <FlowShell utilities back="/sports"><section className="play-experiences"><h1>깊이 보기 자료가 아직 없어요</h1><Link className="primary" to="/sports">{SCREEN.sports}로</Link></section></FlowShell>;
  const s=dive.skills[skill],p=dive.positions[position],picked=dive.quiz.map((_,i)=>answers[i]??null),result=quizResult(dive,picked),done=picked.every(a=>a!==null);
  return <FlowShell utilities back={`/sports/${dive.sportId}`} backLabel={`${sport.name} 수업`}><section className="play-experiences sports-lesson deep-dive" aria-label={dive.title} data-tab={tab}>
   <p className="eyebrow">종목 교실 · 깊이 보기</p><h1><span aria-hidden="true">{sport.icon}</span> {dive.title}</h1><p>{dive.lead}</p><p className="safety-rule">{dive.note}</p>

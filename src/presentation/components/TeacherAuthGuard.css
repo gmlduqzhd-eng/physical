@@ -1,9 +1,9 @@
 .flow.teacher-auth .teacher-login{max-width:620px;margin:42px auto 24px;padding:30px;border:1px solid var(--forest-line, #e0dfd3);border-radius:20px;background:var(--forest-paper, #fffefa);color:var(--forest-ink, #354239)}
 .flow.teacher-auth .teacher-login h2{margin:0 0 18px;font-size:25px}
 .flow.teacher-auth .teacher-login p{font-size:14px;line-height:1.85}
+.flow.teacher-auth .teacher-login>p{font-size:var(--ui-text-2)}
 .flow.teacher-auth .teacher-login label{margin:24px 0 0}
 .flow.teacher-auth .teacher-login button{background:var(--forest-accent, #576c50);color:var(--forest-on, #fffefa);border-color:var(--forest-line, #576c50);min-height:48px}
-.flow.teacher-auth .teacher-auth-note{max-width:620px;margin:0 auto 32px;color:var(--forest-muted, #687163);font-size:14px;line-height:1.85}
 @media(max-width:700px){.flow.teacher-auth .teacher-login{margin-top:26px;padding:24px}.flow.teacher-auth .teacher-login button{width:100%}}
 
 .teacher-account-form form{display:grid;gap:14px}.teacher-account-form label{display:grid;gap:6px}.teacher-account-form .ai-check{display:flex;flex-direction:row;align-items:flex-start;gap:10px}.teacher-account-form input:not([type=checkbox]){width:100%;min-width:0;border:1px solid #b9c8c2;border-radius:14px;padding:12px;background:var(--app-surface,#fff);color:inherit}.teacher-account-form button{min-height:46px;border:1px solid #b9c8c2;border-radius:14px;padding:10px 14px}.teacher-account-form p{overflow-wrap:anywhere}
@@ -13,10 +13,5 @@
 .flow.teacher-auth .teacher-login .teacher-legacy{margin-top:18px;padding-top:14px;border-top:1px solid var(--forest-line,#e0dfd3)}
 .flow.teacher-auth .teacher-login .teacher-legacy h3{margin:0 0 6px;font-size:16px}
 .flow.teacher-auth .teacher-login .taf-google{background:var(--forest-accent,#576c50);color:var(--forest-on,#fffefa)}
-.flow.teacher-auth .teacher-auth-note summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--ui-ink)}
-.flow.teacher-auth .teacher-auth-note p{margin:6px 0}
-/* '모둠 폰으로 하기'로 왔을 때: 왜 로그인이 나오는지와, 로그인 없이 하는 길을 먼저 알려 준다. */
-.flow.teacher-auth .teacher-auth-room{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;max-width:620px;margin:32px auto 0}
-.flow.teacher-auth .teacher-auth-room p{flex:1 1 280px;margin:0;color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:700;line-height:1.6;word-break:keep-all}
-.flow.teacher-auth .teacher-auth-room a{display:inline-flex;align-items:center;min-height:48px;padding:8px 20px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-pill);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none}
-.flow.teacher-auth .teacher-auth-room+.teacher-login{margin-top:20px}
+/* 로그인 없이 하는 길. 로그인 단추보다 눈에 띄지 않게 글자만 둔다. */
+.flow.teacher-auth .teacher-auth-today{display:flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;min-height:48px;margin:0 auto 32px;padding:0 12px;color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:700;text-decoration:underline}

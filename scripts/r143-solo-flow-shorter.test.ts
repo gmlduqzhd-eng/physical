@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { cssOf, nodesOf, renderPage, styleOf } from './home-for-test';
 import { PHONE_PLAY_VISUALS } from '../src/domain/phonePlayVisuals';
 import { SOLO_MISSIONS } from '../src/domain/soloCourse';
 
@@ -51,11 +53,12 @@ test('mission icons show the movement, not an unrelated object', () => {
   assert.equal(PHONE_PLAY_VISUALS['phone-play-015'].icon, 'Footprints');
 });
 
-test('activity list on a phone: the two filter buttons share one row and the search label is for screen readers', () => {
-  const src = read('src/presentation/ActivityLibrary.tsx');
-  const css = read('src/presentation/ActivityLibrary.css');
-  assert.match(src, /<div className="activity-filter-row">/);
-  assert.match(src, /<span className="activity-search-label">활동 찾기<\/span>/);
-  assert.match(css, /\.activity-filter-row\{display:contents\}/);
-  assert.match(css, /@media\(min-width:701px\)\{\.flow \.activity-fit-toggle\{display:none!important\}\}/);
+test('activity list: one fold for every filter, chosen ones on the same row, and the search label is for screen readers', async () => {
+  const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
+  const page = nodesOf(await renderPage(createElement(ActivityLibrary), '/hub?minutes=5'));
+  const row = page.find(n => n.classes.includes('activity-conditions'))!;
+  assert.deepEqual(page.filter(n => n.parents.at(-1) === row).map(n => n.tag), ['details', 'ul']);
+  assert.ok(page.filter(n => 'data-chosen' in n.attrs).every(n => n.parents.includes(row)));
+  assert.equal(styleOf(cssOf('src/presentation/ActivityLibrary.tsx'), row, 'flex-wrap').at({ width: 390, height: 844 }), 'wrap');
+  assert.deepEqual(page.filter(n => n.classes.includes('sr-only') && n.parents.some(p => p.classes.includes('activity-search-top'))).map(n => n.text), ['활동 찾기']);
 });

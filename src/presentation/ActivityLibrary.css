@@ -33,8 +33,8 @@
 .flow.activity-tools-scope :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--forest-accent, #576c50);outline-offset:4px}
 @media(min-width:701px) and (max-width:1000px){.flow.activity-tools-scope .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.activity-tools-scope .flow-wrap{padding:0 21px 24px}.activity-tools-scope .flow-wrap>header{padding:20px 0;margin-bottom:27px}.activity-brand{font-size:19px}.activity-brand img{width:32px;height:38px}.flow.activity-tools-scope h1{font-size:29px;letter-spacing:-1px}.flow.activity-tools-scope h2{font-size:21px}.flow.activity-tools-scope .catalog-card{padding:23px;border-radius:20px}.activity-tools-scope .chips{gap:8px}.flow.activity-tools-scope .chips button{padding:9px 13px;font-size:13px}.activity-tools-scope .inline-title{gap:8px}}
-.phone-collection{display:flex;align-items:center;gap:24px;justify-content:space-between;padding:24px;border-radius:20px;background:#e4f4ec;color:#154b43;margin:24px 0}.phone-collection h2{margin:12px 0}.phone-collection button{flex-shrink:0;min-height:48px}.phone-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;border:1px solid var(--forest-line, #7faa9e);padding:20px;border-radius:16px;margin:20px 0}.phone-filter-grid legend{font-weight:800;padding:0 8px}.phone-filter-grid p{grid-column:1/-1}.phone-filter-grid label{min-width:0}.phone-filter-grid select{width:100%;min-height:48px}.phone-collection .pill{background:#c8e8da;color:#164b42}
-@media(max-width:650px){.phone-collection{display:block;padding:20px}.phone-collection button{width:100%;margin-top:16px}.phone-filter-grid{grid-template-columns:1fr 1fr;padding:16px}}
+.phone-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;border:1px solid var(--forest-line, #7faa9e);padding:20px;border-radius:16px;margin:20px 0}.phone-filter-grid legend{font-weight:800;padding:0 8px}.phone-filter-grid p{grid-column:1/-1}.phone-filter-grid label{min-width:0}.phone-filter-grid select{width:100%;min-height:48px}.phone-collection .pill{background:#c8e8da;color:#164b42}
+@media(max-width:650px){.phone-filter-grid{grid-template-columns:1fr 1fr;padding:16px}}
 
 /* 활동 카드의 선생님 안내 */
 .teacher-guide{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--forest-tint,#eef4ea);border:1px solid var(--forest-line,#d6e0d0)}
@@ -49,18 +49,9 @@
 .activity-library-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0 0 18px}
 .flow.activity-tools-scope .activity-library-head h1{font-size:28px;margin:0;line-height:1.3}
 .activity-library-head .forest-lead{flex:1 1 320px;margin:0;font-size:15px;color:var(--forest-muted,#687163)}
-.activity-library-head nav{display:flex;flex-wrap:wrap;gap:8px}.activity-library-head nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;border:1px solid var(--forest-line,#cbd1bf);text-decoration:none;font-weight:700;color:var(--forest-accent,#52634a);background:var(--forest-paper,#fffefa)}
-.activity-library-head nav a.primary{color:var(--forest-on,#fffefa);background:var(--forest-accent,#576c50)}
-/* 어디서 · 몇 명 · 몇 분: 늘 맨 위에 보이는 공통 조건 */
-.activity-fit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;border:2px solid var(--forest-accent,#576c50);border-radius:18px;padding:14px 16px 16px;margin:0 0 4px;background:var(--forest-paper,#fffefa)}
-.activity-fit legend{font-weight:800;padding:0 8px;font-size:15px;color:var(--forest-accent,#52634a)}
-.activity-fit label{display:flex;flex-direction:column;gap:6px;min-width:0}.activity-fit select,.activity-fit input{width:100%}
-.activity-more-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:0 0 12px}.activity-more-filters>label{display:flex;flex-direction:column;gap:6px;min-width:180px}.activity-more-filters>details{flex:1 1 260px}
-@media(max-width:700px){.activity-fit{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px}.activity-fit-search{grid-column:1/-1}.flow.activity-tools-scope .activity-library-head h1{font-size:24px}}
-@media(max-width:380px){.activity-fit{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.flow.activity-tools-scope .activity-library-head h1{font-size:24px}}
 /* 카드: 상황 배지 → 이름 → 끝나는 조건 → 설명 */
 .activity-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}.activity-tools-scope .activity-card-top .activity-card-icon{margin-bottom:0}
-@media(max-width:700px){.activity-library-head nav a{min-height:40px;padding:0 12px;font-size:14px}.activity-library-head .forest-lead{font-size:14px}}
 .activity-fav{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--forest-line,#dedfd2);background:var(--forest-paper,#fffefa);font-size:22px;line-height:1;color:#b7862b}
 .activity-situation{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.activity-situation span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--forest-tint,#eef2e5);color:var(--forest-ink,#354239)}
 .flow.activity-tools-scope .catalog-card .activity-finish{font-size:14px;line-height:1.7;margin:0 0 10px;color:var(--forest-ink,#354239)}
@@ -69,19 +60,26 @@
 .activity-detail h4{margin:10px 0 4px;font-size:14px;color:var(--forest-accent,#447565)}
 .activity-detail ol{list-style:decimal;padding-left:22px;margin:0}.activity-detail ul{list-style:disc;padding-left:22px;margin:0}
 .activity-adapt{margin:0}.activity-adapt div{display:grid;grid-template-columns:4.5em 1fr;gap:6px;font-size:14px;line-height:1.7}.activity-adapt dt{font-weight:800}.activity-adapt dd{margin:0}
-/* 대표 게임 · 보관함 표시 */
-.flow.activity-tools-scope .catalog-card .pill.activity-archive{background:var(--forest-line, #ece7db);color:var(--forest-muted, #5f6155)}
-.flow.activity-tools-scope .catalog-card .pill.activity-featured{background:#fff1c7;color:#6b4b00}
-html.dark-theme .flow.activity-tools-scope .catalog-card .pill.activity-featured{background:#4a3a10;color:#ffe7a3}
 .activity-merged{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--forest-tint, #eef2e5);font-weight:700}
 .activity-merged a{text-decoration:underline}
 .activity-view-toggle{min-height:48px}
-/* 조건 더 보기: 목적·영역·학년은 접어 두어 TV 첫 화면에 카드가 보이게 한다. */
-.activity-filter-more{margin:6px 0 0}.activity-filter-more>summary{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;cursor:pointer;font-weight:750;color:var(--forest-accent,#52634a)}
-.activity-filter-more .activity-filter-count{font-weight:800}
-.activity-filter-chosen{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px;padding:0}.activity-filter-chosen button{min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid var(--forest-accent,#52634a);background:var(--forest-tint,#eef3ea);color:inherit;font:inherit;font-weight:700;cursor:pointer}.activity-filter-chosen button span{margin-left:4px;opacity:.75}
-.activity-tools-scope .activity-filter-more .chips{margin:10px 0 14px}
-html[data-design] .flow.activity-tools-scope details.activity-filter-more{margin:8px 0 0;padding:2px 14px}
+/* 혼자 하기: 채운 단추는 '5분 코스 시작' 하나만 둔다. */
+html[data-design=forest] .solo-library .activity-library-head .forest-hero-actions a{background:var(--ui-paper);border-color:var(--ui-line);color:var(--ui-ink)}
+/* 조건: 늘 접어 둔다. 고른 조건은 같은 줄의 칩으로 보이고, 펼치면 칸이 줄 전체로 넓어진다. */
+.activity-conditions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 4px}
+.flow:is(.activity-tools-scope,.guided-classroom) .activity-conditions>details.activity-filter-more{flex:0 0 auto;margin:0;padding:0 16px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-pill)}
+.flow:is(.activity-tools-scope,.guided-classroom) .activity-conditions>details.activity-filter-more[open]{flex:1 1 100%;padding-bottom:14px;border-radius:var(--ui-radius-3)}
+.flow:is(.activity-tools-scope,.guided-classroom) .activity-conditions .activity-filter-more>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;font-size:15px;font-weight:700;color:var(--ui-ink);cursor:pointer}
+.activity-filter-more>summary::after{content:'▾'}.activity-filter-more[open]>summary::after{content:'▴'}
+.activity-filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 14px}
+.activity-filter-grid label{display:flex;flex-direction:column;gap:6px;min-width:0}.activity-filter-grid select{width:100%}
+@media(max-width:1000px){.activity-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:is(.activity-tools-scope,.guided-classroom) .activity-filter-more .chips{margin:0}
+.activity-list-title:focus{outline:none}
+.flow .activity-conditions .activity-filter-chosen{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.flow .activity-filter-chosen button{min-height:44px;padding:4px 14px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-pill);background:var(--ui-tint);color:var(--ui-ink);font-size:15px;font-weight:700}
+.activity-narrow{display:flex;width:fit-content;max-width:100%}
+.flow .activity-clear-all{min-height:44px;padding:4px 14px;font-size:15px}
 .flow.activity-tools-scope .catalog-card h3 .activity-name-link{color:inherit;text-decoration:none;display:inline-block;min-height:32px}
 .flow.activity-tools-scope .catalog-card h3 .activity-name-link:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
 
@@ -112,66 +110,39 @@ html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-oneli
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta{color:#c3cfc5}
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta-featured{color:#ffe7a3}
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more>summary{color:#b9d6ae}
-/* TV 첫 화면에 카드 두 줄이 들어오도록, 넓은 화면에서는 머리말·빠른 추천·조건 칸을 한 줄씩으로 낮춘다. */
+/* TV 첫 화면에 카드 두 줄이 들어오도록, 넓은 화면에서는 머리말·상황 단추·조건 칸을 한 줄씩으로 낮춘다. */
 @media(min-width:1001px){
  .flow.activity-tools-scope .flow-wrap>header{padding-block:14px;margin-bottom:10px}
  .flow.activity-tools-scope .activity-library-head{margin:0 0 8px}
  .flow.activity-tools-scope .activity-library-head h1{font-size:24px}
  .flow.activity-tools-scope .activity-library-head .forest-lead{font-size:14px}
  .flow.activity-tools-scope .grid.three{gap:12px}
- .flow.activity-tools-scope .hub-quick-picks{margin:0 0 8px;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
- .flow.activity-tools-scope .hub-quick-picks h2{margin:0;font-size:15px}
- /* 상황 버튼 일곱 개가 한 줄에 들어가게 조금 좁힌다(두 줄이 되면 첫 카드 줄이 TV 첫 화면 밖으로 밀린다). */
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{padding:6px 12px;font-size:15px}
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-result{flex:1 1 100%;margin-top:4px}
- .flow.activity-tools-scope .activity-fit{display:flex;align-items:center;gap:8px 16px;padding:8px 14px;margin:0}
- .flow.activity-tools-scope .activity-fit legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .flow.activity-tools-scope .activity-fit label{flex-direction:row;align-items:center;gap:8px;white-space:nowrap;flex:0 1 auto}
- .flow.activity-tools-scope .activity-fit label.activity-fit-search{flex:1 1 260px}
- .flow.activity-tools-scope .activity-fit :is(select,input){min-height:44px;margin:0}
- html[data-design] .flow.activity-tools-scope details.activity-filter-more{margin:6px 0 0;padding:0 14px}
- .flow.activity-tools-scope .activity-filter-more>summary{min-height:44px}
- .flow.activity-tools-scope .inline-title{margin:8px 0 8px !important}
  .flow.activity-tools-scope .inline-title h2{font-size:19px;margin:0}
  .flow.activity-tools-scope .inline-title{margin:4px 0 6px !important}
  .flow.activity-tools-scope .flow-wrap>header{padding-block:10px;margin-bottom:6px}
- .flow.activity-tools-scope .hub-quick-picks{padding:6px 12px;margin-bottom:6px}
  .flow.activity-tools-scope .catalog-card.catalog-card-compact{padding:10px 14px 8px}
  .flow.activity-tools-scope .catalog-card-compact .activity-card-top{margin-bottom:2px}
  .flow.activity-tools-scope .catalog-card-compact .activity-oneline{margin-bottom:4px}
  .flow.activity-tools-scope .catalog-card-compact .activity-meta{margin-bottom:6px}
 }
-/* 휴대폰: 빠른 추천 상황 버튼. */
-@media(max-width:700px){
- /* 상황 버튼은 옆으로 숨기지 않고 두 칸씩 모두 보이게(밀어야 더 있는 줄 몰랐다). */
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{justify-content:center;padding-inline:10px;white-space:nowrap}
-}
 /* 글씨를 크게·더 크게 하면 카드 폭이 상대적으로 좁아지니, 한 줄 규칙을 3줄까지 보여 준다. */
 html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-tools-scope .catalog-card-compact .activity-oneline{-webkit-line-clamp:3}
 /* 제목이 위쪽 구분선에 바로 붙지 않게 띄운다. */
 .flow.activity-tools-scope .activity-library-head{margin-top:16px}
-/* 누르는 칸은 44px 이상: 카드 제목 링크, 규칙 펼치기, 위쪽 바로가기. */
+/* 누르는 칸은 44px 이상: 카드 제목 링크, 규칙 펼치기. */
 .flow.activity-tools-scope .catalog-card h3 .activity-name-link{display:inline-flex;align-items:center;min-height:44px}
 .flow.activity-tools-scope .catalog-card details details>summary,.flow.activity-tools-scope .catalog-card>details>summary{min-height:44px;box-sizing:border-box;padding-block:10px;cursor:pointer}
-@media(max-width:700px){.activity-library-head nav a{min-height:44px}}
 /* 검색 바로가기: 활동 목록 밖의 수업 도구·안전 수업·연속 차시 */
 .activity-shortcuts{margin:12px 0;padding:12px;border-radius:var(--ui-radius-2);background:var(--ui-tint)}
 .activity-shortcuts>p{margin:0 0 8px;font-weight:700}
-.activity-shortcuts ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.flow .activity-shortcuts[data-search-shortcuts] ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
 .activity-shortcuts a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;min-height:48px;border-radius:12px;background:var(--ui-paper);border:2px solid var(--ui-line);color:var(--ui-ink);text-decoration:none}
 .activity-shortcuts a:hover,.activity-shortcuts a:focus-visible{border-color:var(--ui-action)}
 .activity-shortcuts span{font-size:.9rem;color:var(--ui-muted)}
-/* 검색칸은 맨 위, 조건 상자는 휴대폰에서 접어 둔다 */
-.activity-search-top{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;font-weight:700}
+/* 검색칸은 맨 위 */
+.activity-search-top{display:block;margin:0 0 8px}
 .activity-search-top input{width:100%;min-height:48px}
-.activity-fit-toggle{display:none}
-@media(max-width:700px){
- .activity-fit-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:48px;width:100%;margin:8px 0}
- .activity-fit[data-open="no"]{display:none}
-}
 /* 휴대폰: 활동 카드는 이름 · 한 줄 설명 · 인원·시간만(이름을 누르면 열린다). '활동 열기'와 나머지는 '자세히'를 펼쳤을 때만. */
-.hub-more-toggle{display:none}
 @media(max-width:640px){
  .flow.activity-tools-scope .catalog-card.catalog-card-compact{padding:8px 12px}
  .flow.activity-tools-scope .catalog-card-compact .activity-card-top{margin-bottom:0}
@@ -183,37 +154,12 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
  .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-card-top{grid-column:1/-1}
  .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-card-foot{margin:0}
- /* 맨 위 바로가기는 줄을 바꿔 모두 보이게(옆으로 숨기면 '내 활동 기…'처럼 잘려 더 있는 줄 몰랐다). 상황 버튼은 위 두 칸 배치를 그대로 쓴다. */
- html[data-design=forest] .activity-library-head .forest-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- html[data-design=forest] .activity-library-head .forest-hero-actions a{min-height:44px;padding:6px 8px;justify-content:center;white-space:nowrap}
- /* 상황 버튼은 한 줄 네 칸(그림 위, 글 아래). 상황 일곱 개 + '하나 뽑기'로 두 줄을 꽉 채운다(옆으로 숨기지 않는다).
-    글씨를 키웠거나 아주 좁은 화면(340px 이하)이면 칸이 낱말보다 좁아져 '남았어/요'처럼 끊기므로, 그때만 칸 수를 줄인다.
-    휴대폰에서는 '하나 뽑기'를 목록 제목 줄 대신 여기에 두어, 첫 추천 활동이 첫 화면 안에 남는다.
-    그림은 글 앞에 붙여 버튼마다 두 줄로 끝낸다(그림을 위에 따로 두면 세 줄이 되어 카드가 밀린다). */
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(auto-fit,minmax(max(64px,(100% - 18px)/4),1fr))}
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations .quick-picks-draw{display:block}
- /* 상황이 아니라 '뽑기'라는 것을 보이게: 테두리를 진하게(숲 테마 버튼 배경 규칙이 덮어써서 !important) */
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations .quick-picks-draw{border-color:var(--forest-accent) !important;background:var(--forest-tint) !important}
- .flow.activity-tools-scope .activity-list-tools{display:none}
- .flow.activity-tools-scope .hub-quick-picks .quick-picks-situations button{display:block;gap:2px;min-height:54px;padding:4px 0;border-radius:var(--ui-radius-2,14px);white-space:normal;line-height:1.2;font-size:14px;text-align:center;word-break:keep-all}
- /* 안내 글과 상황 제목은 화면에서 숨긴다(목록 제목과 버튼 이름으로 충분하다). 화면 낭독기에는 그대로 읽힌다. */
- .activity-library-head [data-library-lead],.flow.activity-tools-scope .hub-quick-picks h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- .flow.activity-tools-scope .hub-quick-picks{padding:6px 10px}
+ /* 혼자 하기의 안내 글은 화면에서 숨긴다(바로 아래 코스 단추와 목록 제목으로 충분하다). 화면 낭독기에는 그대로 읽힌다. */
+ .activity-library-head .forest-lead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  /* 목록 제목은 '추천 활동 42개'로 줄여 '42개 중 12개 표시'와 한 줄에 둔다. */
  .flow.activity-tools-scope .inline-title-long{display:none}
  .flow.activity-tools-scope .inline-title{margin:6px 0 8px !important}
- /* '더 찾기'는 접어 둔다 */
- .hub-more-toggle{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0}
- .hub-more[data-open="no"]>:not(h2,.hub-more-toggle){display:none}
 }
-@media(max-width:340px){.flow.activity-tools-scope .hub-quick-picks .quick-picks-situations{grid-template-columns:repeat(3,minmax(0,1fr))}}
-/* 활동 목록 밖의 세 곳(수업 도구·종목 교실·안전 교실)으로 가는 길을 맨 위에 둔다. 전에는 맨 아래 '더 찾기' 안에만 있었다. */
-.library-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
-.library-places a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-action);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none;text-align:center;line-height:1.25}
-.library-places a:hover,.library-places a:focus-visible{background:var(--ui-tint)}
-@media(max-width:420px){.library-places a{flex-direction:column;gap:2px;font-size:var(--ui-text-1,14px)}}
-
 /* 혼자 할 활동: 맨 위 오늘의 5분 코스 입구 */
 .solo-entry{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:center;margin:4px 0 14px;padding:16px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-action);background:var(--ui-tint);color:var(--ui-ink)}
 .solo-entry-text{display:flex;flex-direction:column;gap:8px}
@@ -224,20 +170,8 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
 @media (max-width:720px){.solo-entry{grid-template-columns:1fr}}
 .flow a.solo-entry-btn,.flow a.solo-entry-btn:visited{color:var(--ui-on-action)}
 
-/* 조건 버튼 줄: 넓은 화면에서는 묶음 없이 그대로, 휴대폰에서는 두 버튼을 한 줄에(첫 화면에 추천 활동이 보이게). */
-.activity-filter-row{display:contents}
-@media(max-width:700px){
- .activity-search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
- .activity-filter-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:4px 0 0}
- .activity-filter-row>.activity-fit-toggle{flex:1 1 0;min-width:0;margin:0}
- .activity-filter-row>.activity-fit{order:3;flex:1 1 100%}
- .activity-filter-row>details.activity-filter-more{flex:1 1 0;min-width:0;margin:0!important}
- .activity-filter-row>details.activity-filter-more[open]{order:4;flex-basis:100%}
- .activity-filter-row>details.activity-filter-more>summary{min-height:48px;justify-content:center}
- .activity-fit-toggle-more,.activity-filter-more-long{display:none}
-}
-/* 넓은 화면에서는 조건 상자가 늘 펼쳐져 있으므로 '고르기' 버튼은 숨긴다(테마의 버튼 규칙보다 앞서게). */
-@media(min-width:701px){.flow .activity-fit-toggle{display:none!important}}
+/* 목록 아래: 더 보기와 보관함 */
+.activity-list-more{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:20px}
 .activity-view-toggle{flex-direction:column;gap:2px}.activity-view-toggle .activity-view-toggle-note{font-size:14px;font-weight:600;opacity:.85}
 /* 가진 준비물로만: 체크 칸 목록 */
 .activity-gear{margin:12px 0;padding:14px 16px;border:1px solid var(--forest-line);border-radius:16px;background:var(--forest-paper)}
@@ -247,14 +181,9 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
 .activity-gear-list label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;border:1px solid var(--forest-line);border-radius:12px;font-size:15px;cursor:pointer}
 .activity-gear-list input{width:22px;height:22px;flex:none}
 .activity-gear-list label:has(input:checked){border-color:var(--forest-accent);background:var(--forest-tint)}
-/* 날씨·계절 상황으로 들어왔을 때 무엇을 골랐는지 */
+/* 검색어에서 알아들은 수업 단계·학년, 저학년 놀이터 안내 */
 .activity-situation-chosen{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:10px 14px;border-radius:14px;background:var(--forest-tint);color:var(--forest-ink);font-size:15px}
 .activity-situation-chosen button{min-height:44px}
-/* 목록 제목 줄의 '하나 뽑기'(따로 줄을 만들지 않아 첫 화면에 카드가 남는다). 휴대폰에서는 상황 버튼 칸에 둔다. */
-.flow.activity-tools-scope .inline-title:has(.activity-list-tools){flex-wrap:wrap;gap:6px 12px}
-.activity-list-tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
-.activity-list-tools button{min-height:44px;padding-block:6px}
-.flow.activity-tools-scope .hub-quick-picks .quick-picks-draw{display:none}
 .activity-picked{margin:0 0 16px;padding:16px 18px;border:2px solid var(--forest-accent);border-radius:18px;background:var(--forest-paper)}
 .activity-picked-label{margin:0;font-weight:700;font-size:15px}
 .activity-picked h3{margin:6px 0;font-size:clamp(20px,2.4vw,26px)}

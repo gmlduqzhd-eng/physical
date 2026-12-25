@@ -48,7 +48,7 @@ const files = [
   'src/presentation/components/minigames/expression/expressionGamesData.ts',
   'src/presentation/components/minigames/curriculum/curriculumGamesMeta.ts',
   // 머리말(화면·소리 설정)·교사 로그인·대표 게임 목록이 함께 쓰는 파일. scripts/r114-header-naming.test.ts가 빠진 파일이 없는지 확인한다.
-  'src/application/audience.ts', 'src/application/displayPrefs.ts', 'src/application/speechAnnouncer.ts',
+  'src/application/audience.ts', 'src/domain/glossary.ts', 'src/domain/moreLinks.ts', 'src/application/displayPrefs.ts', 'src/application/speechAnnouncer.ts',
   'src/application/speechText.ts', 'src/application/voiceLines.ts', 'src/application/soundEffects.ts', 'src/application/fxPrefs.ts', 'src/application/teacherLoginPrefs.ts', 'src/application/voicePrefs.ts',
   'src/data/supabase.ts', 'src/data/teacherAuthStorage.ts', 'src/domain/expeditionClarity.ts',
   'src/domain/funLoop.ts', 'src/domain/koreanParticle.ts', 'src/domain/peQuizBingo.ts',

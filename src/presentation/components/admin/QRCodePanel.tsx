@@ -5,6 +5,7 @@ import type { GameRoom, RoomGroup } from '../../../domain/types';
 import { joinAddress } from '../../../application/joinAddress';
 import { useModalDialog } from '../../../application/useModalDialog';
 import { ROSTER_LOADING, useClassroomRoster } from '../../../application/useClassroomRoster';
+import { SCREEN } from '../../../domain/glossary';
 import './QRCodePanel.css';
 
 interface Props {
@@ -85,13 +86,13 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
 
   return <section className="classroom-qr-panel bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] border border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-xl p-4">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-3 print:hidden">
-      <div><h2 className="font-bold text-lg">모둠별 입장 비밀번호 · QR</h2><p className="text-sm">학생에게 자기 모둠의 비밀번호(숫자 4개) 또는 QR을 보여 주세요.</p></div>
+      <div><h2 className="font-bold text-lg">모둠 비밀번호 · QR</h2><p className="text-sm">학생에게 자기 모둠의 비밀번호(숫자 4개) 또는 QR을 보여 주세요.</p></div>
       <div className="classroom-qr-toolbar flex gap-2"><button type="button" onClick={()=>void enterFullscreen()} className="border rounded-lg p-3 bg-white font-bold">크게 보여 주기</button><button type="button" onClick={()=>window.print()} className="border rounded-lg p-3 bg-white">인쇄하기</button></div>
     </div>
     {error&&<p role="alert" className="text-red-700">{error}</p>}
-    <div ref={setPresentation} tabIndex={isOverlay?-1:undefined} className={`classroom-presentation${presenting?' is-presenting':''}${isOverlay?' is-overlay':''}`} data-size={size} aria-label="학생 입장 발표 화면" role={isOverlay?'dialog':undefined} aria-modal={isOverlay||undefined}>
+    <div ref={setPresentation} tabIndex={isOverlay?-1:undefined} className={`classroom-presentation${presenting?' is-presenting':''}${isOverlay?' is-overlay':''}`} data-size={size} aria-label={`${SCREEN.join} 발표 화면`} role={isOverlay?'dialog':undefined} aria-modal={isOverlay||undefined}>
       <header className="classroom-presentation-head">
-        <div><p className="text-sm font-bold">땀방울 원정대 · 학생 참여</p><h2>{currentRoom.name}</h2><p className="classroom-presentation-guide">휴대폰으로 우리 모둠 QR을 찍어요.</p><p className="classroom-presentation-guide is-sub">또는 주소에 들어가 비밀번호를 눌러요: <strong className="classroom-join-address">{address}</strong></p></div>
+        <div><p className="text-sm font-bold">땀방울 원정대 · {SCREEN.join}</p><h2>{currentRoom.name}</h2><p className="classroom-presentation-guide">휴대폰으로 우리 모둠 QR을 찍어요.</p><p className="classroom-presentation-guide is-sub">또는 주소에 들어가 비밀번호를 눌러요: <strong className="classroom-join-address">{address}</strong></p></div>
         <div className="classroom-presentation-actions"><strong className="classroom-total-count" aria-live="polite">입장 완료 {roster.length}명</strong>{onStart&&<button type="button" className="primary classroom-presentation-start" disabled={startDisabled} onClick={onStart}>▶ {startLabel}</button>}<button type="button" onClick={()=>setShowRoster(value=>!value)} aria-expanded={showRoster}>{showRoster?'명단 접기':'명단 보기'}</button>{presenting&&<button type="button" onClick={()=>void leaveFullscreen()}>크게 보기 닫기</button>}</div>
       </header>
       {presenting&&notice&&<p role="status" className="classroom-presentation-notice">{notice}</p>}
@@ -103,12 +104,12 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
         return <article key={card.group_name} className="classroom-qr-card">
           <h3>{card.group_name}</h3>
           <strong className="classroom-group-count">입장 {members.length}명</strong>
-          <p className="classroom-group-pin" aria-label={card.group_name+' 입장 비밀번호 '+card.short_pin}>{card.short_pin||'발급 중'}</p>
+          <p className="classroom-group-pin" aria-label={card.group_name+' 비밀번호 '+card.short_pin}>{card.short_pin||'발급 중'}</p>
           <img src={card.image} alt={card.group_name+' 입장 QR'}/>
           {showRoster&&<div className="classroom-roster" aria-label={card.group_name+' 입장 명단'}>{members.length ? <ul>{members.map(member=><li key={member.student_number}><span>{member.student_number}번 {member.nickname}</span><button type="button" disabled={releasing} onClick={()=>void releaseNumber(member.student_number)}>번호 해제</button></li>)}</ul> : <p>{!rosterLoading?'아직 입장한 학생이 없어요.':rosterError?'':ROSTER_LOADING}</p>}</div>}
         </article>;
       })}</div>
     </div>
-    {deviceCodes&&<div className="mt-4 text-sm print:hidden"><p>TV 점수판 전용 코드 (읽기만 허용): <code>{deviceCodes.board_code}</code></p><details className="mt-3 rounded-xl bg-white border p-3"><summary className="font-bold cursor-pointer">교사 전용 복구 정보 · 학생에게 공유 금지</summary><p>수업 복구 PIN: <code>{currentRoom.pin_code}</code></p><p>복구키는 기기를 바꾸기 전에 따로 보관하세요.</p><code>{deviceCodes.recovery_code}</code></details></div>}
+    {deviceCodes&&<div className="mt-4 text-sm print:hidden"><p>TV 점수판 전용 코드 (읽기만 허용): <code>{deviceCodes.board_code}</code></p><details className="mt-3 rounded-xl bg-white border p-3"><summary className="font-bold cursor-pointer">교사 전용 복구 정보 · 학생에게 공유 금지</summary><p>수업 PIN: <code>{currentRoom.pin_code}</code></p><p>복구키는 기기를 바꾸기 전에 따로 보관하세요.</p><code>{deviceCodes.recovery_code}</code></details></div>}
   </section>;
 };

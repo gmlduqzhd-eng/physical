@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
 test('water-drop friends pictures exist and are small', () => {
-  for (const n of ['main', 'ball', 'jump']) assert.ok(existsSync(`public/images/mascot-${n}.webp`), n);
+  for (const n of ['main', 'ball']) assert.ok(existsSync(`public/images/mascot-${n}.webp`), n);
 });
-test('friends appear on the student entry, the empty favorites box and the unknown activity screen', () => {
-  assert.match(readFileSync('src/presentation/Lobby.tsx', 'utf8'), /<MascotHello name="jump">번호만 누르면 같이 출발!<\/MascotHello>/);
+// round 178: 학생 들어가기에서는 뺐다(비밀번호 칸 앞에는 제목만 둔다). 그 화면을 r178-tools가 본다.
+test('friends appear on the empty favorites box and the unknown activity screen', () => {
   assert.match(readFileSync('src/presentation/GameHub.tsx', 'utf8'), /<MascotBadge name="ball" className="mx-auto mb-3"\/>/);
   assert.match(readFileSync('src/presentation/GamePlayPage.tsx', 'utf8'), /<MascotBadge name="main" className="mb-4"\/>\s*<h1[^>]*data-game-not-found/);
 });

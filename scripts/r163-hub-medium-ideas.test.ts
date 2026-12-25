@@ -7,9 +7,7 @@ import {LESSON_STAGES,fitsStage,lessonStages,parseLessonStage} from '../src/doma
 import {COOLDOWN_IDS,WARMUP_IDS} from '../src/domain/todayLesson';
 import {activityVariations} from '../src/domain/activityVariations';
 import {WEEKLY_THEMES,inTheme,weeklyTheme} from '../src/domain/weeklyThemes';
-import {HOME_THEMES} from '../src/domain/homeIndex.generated';
-import {homeWeeklyTheme} from '../src/domain/homeCatalog';
-import {FEATURED_GAMES,featuredFirst,hubPool,includesArchive,libraryLead} from '../src/domain/featuredGames';
+import {FEATURED_GAMES,featuredFirst,hubPool,includesArchive} from '../src/domain/featuredGames';
 import {NOTE_MAX,NOTES_KEY,parseNotes,withNote} from '../src/application/activityNotes';
 import {createElement} from 'react';
 import {nodesOf,renderPage} from './home-for-test';
@@ -50,31 +48,35 @@ test('이번 주 테마: 월요일마다 바뀌고, 테마마다 고를 활동�
   assert.equal(seen.size,WEEKLY_THEMES.length,'여섯 주 동안 테마가 한 번씩 돈다');
   for(const t of WEEKLY_THEMES){
     const pool=featuredFirst(AVAILABLE_GAMES.filter(g=>inTheme(g,t.id))).map(g=>g.type);
-    assert.deepEqual([...HOME_THEMES[t.id]],pool,`${t.id}: 생성 목록이 inTheme과 같다(npm run gen:game-index)`);
     assert.ok(pool.length>=9,`${t.id}: ${pool.length}개`);
+    // 테마로 연 목록은 보관함까지 모두 보여 주고(추천 활동만으로는 한 개뿐인 테마도 있다), 추천 활동이 먼저다. 예전 주소(&view=all)도 같다.
+    const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+    for(const path of [`/hub?theme=${t.id}`,`/hub?theme=${t.id}&view=all`]){
+      const list=nodesOf(await renderPage(createElement(ActivityLibrary),path));
+      assert.equal(list.find(n=>n.tag==='h2')!.text,`조건에 맞는 활동 ${pool.length}개`,path);
+      assert.deepEqual(list.filter(n=>'data-game-card' in n.attrs).map(n=>n.attrs['data-game-card']),pool.slice(0,12),path);
+    }
   }
-  // round 176: 날마다 3개씩 보여 주던 처음 화면의 줄은 없어졌다. 카드에 적는 활동 수는 그 주 테마에 드는, 지금 쓸 수 있는 활동 수와 같다.
-  for(let w=0;w<WEEKLY_THEMES.length;w++){const day=new Date(2026,11,21+7*w),home=homeWeeklyTheme(day);assert.equal(home.theme.id,weeklyTheme(day).id);assert.equal(home.total,HOME_THEMES[home.theme.id].length);assert.ok(home.total>=9,home.theme.id);}
-  // round 176: 처음 화면의 테마 줄은 활동 찾기 아래 '더 찾기'의 카드로 옮겼다. 이번 주 테마의 이름과 활동 수를 말하고, 그 테마로 거른 목록을 연다.
-  const {HubMoreSections}=await import('../src/presentation/components/HubMoreSections');
-  const card=nodesOf(await renderPage(createElement(HubMoreSections),'/hub')).find(n=>n.attrs['data-hub-more-link']==='theme'),now=homeWeeklyTheme(new Date());
-  assert.ok(card);assert.equal(card.attrs.href,`/hub?theme=${now.theme.id}&view=all`);
-  assert.ok(card.text.includes(`이번 주 테마 · ${now.theme.label}`)&&card.text.includes(`활동 ${now.total}개`),card.text);
-  // 카드는 화면을 열 때의 날짜로 정한다(날짜를 박아 두지 않는다).
-  assert.match(read('src/presentation/components/HubMoreSections.tsx'),/useState\(\(\) => homeWeeklyTheme\(new Date\(\)\)\)/);
+  // round 178: '더 찾기'의 카드였던 이번 주 테마는 '조건' 안의 단추 하나다. 테마는 화면을 열 때의 날짜로 정한다(날짜를 박아 두지 않는다).
+  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary'),now=weeklyTheme(new Date());
+  const button=async(path:string)=>nodesOf(await renderPage(createElement(ActivityLibrary),path)).filter(n=>'data-theme-toggle' in n.attrs);
+  const [off,...more]=await button('/hub');assert.equal(more.length,0);
+  assert.ok(off.parents.some(p=>'data-conditions' in p.attrs));assert.equal(off.attrs['aria-pressed'],'false');
+  assert.ok(off.text.includes(`이번 주 테마 · ${now.label}`),off.text);
+  assert.equal((await button(`/hub?theme=${now.id}`))[0].attrs['aria-pressed'],'true');
+  assert.match(read('src/presentation/ActivityLibrary.tsx'),/useState\(\(\)=>weeklyTheme\(new Date\(\)\)\)/);
   // 첫 화면 가벼움: 홈은 gamesData를 직접 받지 않는다(테마 목록은 생성 파일에서).
   assert.doesNotMatch(read('src/domain/homeCatalog.ts'),/from '\.\/gamesData'/);
 });
 
-test('정렬·수업 단계·테마 조건: 활동 찾기 주소로 남고, 지우기·조건 개수에 들어간다', () => {
+test('정렬·수업 단계·테마 조건: 활동 찾기 주소로 남고, 지우기 칩에 들어간다', () => {
   const hub=read('src/presentation/ActivityLibrary.tsx');
   assert.match(hub,/\['short','짧은 것 먼저'\],\['long','긴 것 먼저'\]/);
   assert.match(hub,/order==='short' \? \[\.\.\.ordered\]\.sort\(\(a,b\)=>minutesOf\(a\)-minutesOf\(b\)\)/);
   assert.match(hub,/order==='long' \? \[\.\.\.ordered\]\.sort\(\(a,b\)=>minutesOf\(b\)-minutesOf\(a\)\)/);
   assert.match(hub,/data-stage-filter/);assert.match(hub,/data-sort/);
   assert.match(hub,/\(!stage \|\| fitsStage\(g,stage\)\) && \(!themeInfo \|\| inTheme\(g,themeInfo\.id\)\)/);
-  assert.match(hub,/'situation','gear','stage','theme',/);
-  assert.match(hub,/moreCount=\[phoneOnly,gearOnly,!!order,!!stage,/);
+  assert.match(hub,/const FILTER_KEYS=\[[^\]]*'situation'[^\]]*'gear'[^\]]*'stage','theme','order'\]/);
   assert.match(hub,/key:'stage',label:`수업 단계: /);
 });
 
@@ -100,7 +102,7 @@ test('선생님 메모: 이 기기에만, 길이·키 제한, 비우면 지움, 
   assert.match(read('src/presentation/PrivacyPage.tsx'),/선생님이 활동마다 적은 메모/);
 });
 
-test('수업 단계를 고르면 보관함까지 함께 찾는다(추천 목록만으로는 정리운동이 2개뿐)', () => {
+test('수업 단계를 고르면 보관함까지 함께 찾는다(추천 목록만으로는 정리운동이 2개뿐)', async () => {
   const base={viewAll:false,query:'',phoneOnly:false};
   assert.equal(includesArchive({...base,stage:null}),false,'단계를 고르지 않으면 추천 활동만');
   for(const {id} of LESSON_STAGES){
@@ -108,9 +110,10 @@ test('수업 단계를 고르면 보관함까지 함께 찾는다(추천 목록�
     assert.equal(found.length,AVAILABLE_GAMES.filter(g=>fitsStage(g,id)).length,id);
     assert.ok(found.length>FEATURED_GAMES.filter(g=>fitsStage(g,id)).length,id);
   }
-  // 머리말도 지금 보이는 범위를 말하고, 눌러도 목록이 바뀌지 않는 '보관함까지 모두 보기'는 숨긴다.
-  assert.match(libraryLead(false,false,0,{stage:'cooldown'}),/보관함까지 모두/);
-  const hub=read('src/presentation/ActivityLibrary.tsx');
-  assert.match(hub,/hubPool\(\{viewAll,query,phoneOnly,stage,grade\}\)/);
-  assert.match(hub,/!query && !phoneOnly && !stage && <button type="button" className="activity-view-toggle"/);
+  // 목록 제목도 지금 보이는 범위를 말하고, 눌러도 목록이 바뀌지 않는 '보관함까지 모두 보기'는 숨긴다.
+  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+  const show=async(path:string)=>nodesOf(await renderPage(createElement(ActivityLibrary),path)),toggles=(page:Awaited<ReturnType<typeof show>>)=>page.filter(n=>n.classes.includes('activity-view-toggle')).length;
+  const cooldown=await show('/hub?stage=cooldown');
+  assert.equal(cooldown.find(n=>n.tag==='h2')!.text,`조건에 맞는 활동 ${AVAILABLE_GAMES.filter(g=>fitsStage(g,'cooldown')).length}개`);
+  assert.equal(toggles(cooldown),0);assert.equal(toggles(await show('/hub')),1);
 });

@@ -9,6 +9,7 @@ import { CORE_ACTIVITIES } from '../domain/activityShelves';
 import { FLAGSHIP_SAFETY } from '../domain/flagship';
 import { LessonPlanGeneratorV2 } from './components/LessonPlanGeneratorV2';
 import { FlowShell } from './FlowShell';
+import {SCREEN} from '../domain/glossary';
 import './ActivityLibrary.css';
 import './Manual.css';
 
@@ -26,7 +27,7 @@ const MANUAL_SECTIONS: readonly (readonly [string, string])[] = [
   ['tips', '🏃 영역별 대표 활동 수업 팁'],
   ['expression', '🎭 표현 활동과 유튜브 영상'],
   ['safety', '⚠️ 교사·학생 필수 안전 수칙'],
-  ['player', '🏆 별명과 내 활동 기록'],
+  ['player', '🏆 별명과 내 기록'],
   ['settings', '⚙️ 상단 이용 설정'],
 ];
 /** 접었다 펴는 주제 칸. 제목은 여기 한 번만 보이고, 안쪽의 원래 제목(h3)은 CSS로 숨긴다. */
@@ -58,11 +59,11 @@ export const Manual = () => {
   return (
     <FlowShell utilities className="manual-page">
       <div className="manual-content space-y-6 relative">
-        <section className="manual-intro"><p className="eyebrow">땀방울 원정대 사용 안내</p><h1>이용 안내</h1><p className="muted">수업 준비부터 학생 참여까지, 필요한 내용을 차근차근 살펴보세요.</p><Link className="manual-print-link" to="/print">🖨 인쇄물 모음 · 표식, 카드, 기록 종이</Link></section>
-        <aside className="manual-ai-link" aria-label="처음 쓰는 선생님 안내"><div><strong>처음 쓰는 선생님</strong><p>TV에 띄우기 → 수업 시작 → 맨 위 막대로 다음 활동, 1분이면 돼요.</p><p>소개 영상에는 예전 처음 화면이 나와요. 지금은 학년을 고르고 ‘▶ 수업 시작’만 누르면 돼요.</p></div><div className="manual-first-links"><Link className="primary" to="/guide">처음 쓰는 선생님 1분 안내 다시 보기</Link><IntroVideo/><Link to="/demo" data-manual-demo>👋 예시 수업 둘러보기</Link></div></aside>
+        <section className="manual-intro"><h1>{SCREEN.manual}</h1><p className="muted">수업 준비부터 학생 참여까지, 필요한 내용을 차근차근 살펴보세요.</p><Link className="manual-print-link" to="/print">🖨 {SCREEN.print} · 표식, 카드, 기록 종이</Link></section>
+        <aside className="manual-ai-link" aria-label="처음 쓰는 선생님 안내"><div><strong>처음 쓰는 선생님</strong><p>TV에 띄우기 → 수업 시작 → 맨 위 막대로 다음 활동, 1분이면 돼요.</p><p>소개 영상에는 예전 처음 화면이 나와요. 지금은 학년을 고르고 ‘▶ 수업 시작’만 누르면 돼요.</p></div><div className="manual-first-links"><Link className="primary" to="/guide">처음 쓰는 선생님 1분 안내 다시 보기</Link><IntroVideo/><Link to="/demo" data-manual-demo>👋 예시 수업 둘러보기</Link><Link to="/about">앱 소개</Link></div></aside>
         <aside className="manual-ai-link" aria-label="AI 수업 준비 안내"><div><strong>AI로 수업을 준비하고 싶다면</strong><p>기존 지도안 생성기는 조건과 문구를 조합하는 일반 도구입니다. 생성형 AI는 별도의 수업 준비실에서 사용합니다.</p></div><button className="primary" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 열기</button></aside>
-        <nav className="manual-tabs" aria-label="안내 화면 선택"><button aria-pressed={activeTab === 'manual'} onClick={() => setActiveTab('manual')}><Sparkles aria-hidden="true"/>사용 설명서</button><button aria-pressed={activeTab === 'lesson'} onClick={() => setActiveTab('lesson')}><FileText aria-hidden="true"/>수업 지도안 생성기</button></nav>
-        {/* 사용 설명서 탭 */}
+        <nav className="manual-tabs" aria-label="안내 화면 선택"><button aria-pressed={activeTab === 'manual'} onClick={() => setActiveTab('manual')}><Sparkles aria-hidden="true"/>{SCREEN.manual}</button><button aria-pressed={activeTab === 'lesson'} onClick={() => setActiveTab('lesson')}><FileText aria-hidden="true"/>수업 지도안 생성기</button></nav>
+        {/* 이용 안내 탭 */}
         {activeTab === 'manual' && (
         <div className="bg-slate-900/90 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-10">
           
@@ -242,7 +243,7 @@ export const Manual = () => {
                 </div>
               ))}
             </div>
-            <button type="button" className="text-sm font-bold text-cyan-300 underline" onClick={() => navigate('/hub')}>활동 전체 둘러보기 →</button>
+            <button type="button" className="text-sm font-bold text-cyan-300 underline" onClick={() => navigate('/hub')}>{SCREEN.hub} →</button>
           </section>
           </ManualFold>
 
@@ -324,7 +325,7 @@ export const Manual = () => {
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">7</span>
-              🏆 별명과 내 활동 기록
+              🏆 별명과 내 기록
             </h3>
             <p className="text-sm sm:text-sm text-slate-300 leading-relaxed">
               개인 게임 결과는 현재 탭에서 임시로 확인할 수 있습니다. 별명과 개인 활동 기록은 이 탭의 세션 저장소에 최대 8시간 보관하며, 다음 접근 때 만료된 정보를 삭제합니다. 장기 저장하거나 다른 기기로 동기화하는 기록은 아닙니다.
@@ -335,7 +336,7 @@ export const Manual = () => {
                   <strong className="text-white">✏️ 닉네임 설정:</strong> 개인 활동 기록을 사용할 때는 실명이나 학번 대신 개인을 알아볼 수 없는 별명을 사용하세요. (예: "튼튼구름")
                 </li>
                 <li>
-                  <strong className="text-white">📊 내 활동 기록:</strong> 완료한 개인 게임의 점수와 참여 횟수 등을 확인할 수 있습니다. 이 기록은 학생의 신체 능력을 진단하거나 비교하는 자료가 아닙니다.
+                  <strong className="text-white">📊 {SCREEN.myRecords}:</strong> 완료한 개인 게임의 점수와 참여 횟수 등을 확인할 수 있습니다. 이 기록은 학생의 신체 능력을 진단하거나 비교하는 자료가 아닙니다.
                 </li>
                 <li>
                   <strong className="text-white">수업 참여 정보:</strong> 수업방 입장에 쓰는 번호와 별명은 수업방 명단에도 저장됩니다. 서버 명단과 기기 저장 정보는 보관 방식이 다르므로 개인정보 안내를 확인하세요.
@@ -356,7 +357,7 @@ export const Manual = () => {
               상단 이용 설정
             </h3>
             <p className="text-sm sm:text-sm text-slate-300 leading-relaxed">
-              화면 위쪽의 음악·링크 공유·앱 설치 버튼으로 이용 환경을 설정할 수 있습니다.
+              음악은 화면 맨 위 ‘화면·소리’에 있어요. 우리 반 기록·인쇄물처럼 가끔 쓰는 화면과 링크 공유, 앱 설치는 ‘더보기’에 있어요.
             </p>
             <div className="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-3">
               <ul className="text-sm text-slate-300 space-y-2 leading-relaxed">

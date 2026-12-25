@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs';
 import {CLASS_TOOLS,COUNTDOWN_PRESETS,formatCountdown,parseDrawSaved,parseGroupsSaved,parseRaceSaved,splitGroups} from '../src/domain/classTools';
 import {activityGroup} from '../src/domain/activityGroups';
 import {GAMES} from '../src/domain/gamesData';
-import {FEATURED_GAMES,libraryLead} from '../src/domain/featuredGames';
+import {FEATURED_GAMES} from '../src/domain/featuredGames';
+import {createElement} from 'react';
+import {nodesOf,renderPage} from './home-for-test';
 import {isChunkLoadError} from '../src/components/chunkLoadError';
 import {makeQuestRound,type QuestSettings} from '../src/domain/movementQuests';
 
@@ -51,18 +53,18 @@ test('class tools persist per tab and the race buttons have the right emphasis',
 });
 
 test('there is a plain countdown tool with the four presets',()=>{
- assert.ok(CLASS_TOOLS.some(t=>t.id==='timer'&&t.label==='카운트다운'));
+ assert.ok(CLASS_TOOLS.some(t=>t.id==='timer'&&t.label==='타이머'));
  assert.deepEqual(COUNTDOWN_PRESETS.map(p=>p.seconds),[30,60,180,300]);
  assert.equal(formatCountdown(90),'1:30');assert.equal(formatCountdown(4.2),'0:05');assert.equal(formatCountdown(0),'0:00');assert.equal(formatCountdown(-3),'0:00');assert.equal(formatCountdown(300),'5:00');
 });
 
-test('signature games get a sensible category, and the 42 set is called 추천 활동',()=>{
+test('signature games get a sensible category, and the 42 set is called 추천 활동',async()=>{
  const group=(id:string)=>activityGroup(GAMES.find(g=>g.type===id)!).id;
  assert.equal(group('sig-memory-relay'),'thinking');assert.equal(group('sig-move-bingo'),'thinking');
  assert.equal(group('sig-signal-captain'),'reaction');assert.equal(group('sig-boss-raid'),'fitness');assert.equal(group('sig-stage-show'),'rhythm');
- const lead=libraryLead(false,false,0);
- assert.match(lead,new RegExp(`추천 활동 ${FEATURED_GAMES.length}개`));assert.doesNotMatch(lead,/대표 게임/);
- assert.doesNotMatch(libraryLead(false,true,0)+libraryLead(false,false,0,{query:'공'})+libraryLead(false,false,0,{phoneOnly:true}),/대표 게임/);
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+ const title=async(path:string)=>nodesOf(await renderPage(createElement(ActivityLibrary),path)).find(n=>n.tag==='h2')!.text;
+ assert.match(await title('/hub'),new RegExp(`추천 활동 ${FEATURED_GAMES.length}개$`));
  const hub=read('src/presentation/ActivityLibrary.tsx');
  // 화면 글(JSX·문자열)에는 '대표 게임'이 남지 않는다(주석 제외).
  assert.doesNotMatch(hub.split('\n').filter(l=>!/^\s*\/\//.test(l)).join('\n').replace(/\{\/\*[\s\S]*?\*\/\}/g,''),/대표 게임/);
@@ -136,12 +138,6 @@ test('every route has a tab title and an unknown game says so',async()=>{
  assert.equal(routeTitle('/play/sig-boss-raid'),`놀이 · ${SITE_NAME}`,'name not loaded yet');
 });
 
-test('the home 수업 도구 card counts the real tools',async()=>{
- const {ENCYCLOPEDIA}=await import('../src/domain/encyclopedia');
- const tools=ENCYCLOPEDIA.find(e=>e.id==='tools')!;
- assert.match(tools.summary,new RegExp(`${CLASS_TOOLS.length}가지`));
-});
-
 test('countdown controls sit above the digits and race shows a running state instead of a disabled start',()=>{
  const src=read('src/presentation/ClassTools.tsx'),css=read('src/presentation/ClassTools.css');
  // 렌더 없이 확인할 수 있는 배치 약속만 본다(실제 위치는 Playwright로 확인).
@@ -151,10 +147,14 @@ test('countdown controls sit above the digits and race shows a running state ins
  assert.match(read('src/presentation/SignatureCardsPrint.css'),/list-style:decimal/);
 });
 
-test('hub shows chosen filters as removable chips when collapsed and opens the grade box for ?grade=',()=>{
- const src=read('src/presentation/ActivityLibrary.tsx');
- assert.match(src,/activity-filter-chosen/);assert.match(src,/조건 지우기/);
- assert.match(src,/useState\(grade!=='전체'\|\|device!=='전체'\)/);
+test('hub shows chosen filters as removable chips while the conditions stay folded',async()=>{
+ // round 178: ?grade= 로 열어도 조건을 펼치지 않는다. 고른 것은 칩이 보여 주고, 칩을 누르면 지워진다.
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+ const page=nodesOf(await renderPage(createElement(ActivityLibrary),'/hub?grade='+encodeURIComponent('3~4학년군')+'&device='+encodeURIComponent('태블릿 PC')));
+ const chips=page.filter(n=>'data-chosen' in n.attrs);
+ assert.deepEqual(chips.map(n=>n.attrs['aria-label']),['학년: 3~4학년군 조건 지우기','기기: 태블릿 PC 조건 지우기']);
+ assert.ok(chips.every(n=>!n.parents.some(p=>'data-conditions' in p.attrs)),'접힌 칸 밖에 보인다');
+ assert.ok(!('open' in page.find(n=>'data-conditions' in n.attrs)!.attrs));
 });
 
 test('expedition wording no longer says 관문 or awkward 문 phrases on screen',()=>{

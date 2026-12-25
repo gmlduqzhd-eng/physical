@@ -112,7 +112,7 @@ try {
 
   const kiosk = await teacherContext.newPage(); kiosk.on('pageerror', error => errors.push(error.message));
   await kiosk.goto(base + '/kiosk');
-  await kiosk.getByPlaceholder('PIN 번호').fill(classroom.room.pin_code);
+  await kiosk.getByPlaceholder('수업 PIN').fill(classroom.room.pin_code);
   await kiosk.getByRole('button', { name: '스테이션 시작' }).click();
   await kiosk.getByRole('button', { name: /1모둠/ }).click();
   await teacher.getByRole('button', { name: /일시 정지/ }).click();
@@ -198,7 +198,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/hub?battle=1');
     await page.getByPlaceholder('4자리 숫자 입력').fill(battle.room.pin_code);
-    await page.getByRole('button', { name: '방 입장하기', exact: true }).click();
+    await page.getByRole('button', { name: '들어가기', exact: true }).click();
     await page.getByText('#' + battle.room.pin_code, { exact: true }).waitFor();
   }
   await until(async () => (await battleA.locator('body').textContent()).includes('2명 참가중'), 'two remote battle participants');

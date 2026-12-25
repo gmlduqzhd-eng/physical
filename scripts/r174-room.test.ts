@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {createElement} from 'react';
 import {renderHtml,textOf} from './render-for-test';
+import * as glossary from '../src/domain/glossary';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const settle=async()=>{for(let i=0;i<60;i++)await Promise.resolve();};
@@ -21,7 +22,7 @@ const withClock=(name:string,run:()=>Promise<void>)=>test(name,async()=>{
 const load=(file:string,parts:Record<string,unknown>,globals:Record<string,unknown>={})=>{
  const out:Record<string,unknown>={};
  const code=ts.transpileModule(read(file),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText.replaceAll('import.meta.env','({})');
- vm.runInNewContext(code,{exports:out,require:(name:string)=>parts[name.split('/').at(-1)!]??{},Date:globalThis.Date,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,Error,Promise,...globals});
+ vm.runInNewContext(code,{exports:out,require:(name:string)=>name.endsWith('/glossary')?glossary:parts[name.split('/').at(-1)!]??{},Date:globalThis.Date,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,Error,Promise,...globals});
  return out;
 };
 /** 훅 하나를 화면 없이 돌리는 아주 작은 react. */

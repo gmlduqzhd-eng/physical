@@ -1,28 +1,33 @@
-.flow.classroom-setup .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0;margin:24px 0;max-width:720px}
-.flow.classroom-setup .steps li{display:flex;align-items:center;justify-content:center;min-height:48px;padding:11px 15px;background:var(--forest-tint, #f0ede3);border:1px solid var(--forest-line, #e4ded2);border-radius:14px;color:var(--forest-muted, #687163);font-size:14px}
-.flow.classroom-setup .steps li[aria-current=step]{background:var(--forest-accent, #576c50);color:var(--forest-on, #fffefa);border-color:var(--forest-line, #576c50);font-weight:700}
 .flow.classroom-setup .card:not(.catalog-card){background:var(--forest-paper, #fffefa);border:1px solid var(--forest-line, #e0dfd3);border-radius:20px;padding:28px;max-width:850px}
-.flow.classroom-setup .card>.pill{display:inline-block;background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #576c50);font-size:14px;padding:5px 12px;border-radius:20px}
 .flow.classroom-setup .card>h2{margin-bottom:24px}
 .flow.classroom-setup .card .grid{gap:24px;margin-top:25px}
 .flow.classroom-setup button:not(.primary){background:var(--forest-paper, #fffefa);border-color:var(--forest-line, #cbd1bf);color:var(--forest-accent, #52634a)}
 .flow.classroom-setup .primary{background:var(--forest-accent, #576c50);color:var(--forest-on, #fffefa);border-color:var(--forest-line, #576c50)}
 .flow.classroom-setup .notice{background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #52634a);border:1px solid var(--forest-line, #dfe5d3);line-height:1.85;border-radius:14px}
 .flow.classroom-setup .check{font-size:14px;line-height:1.8;margin:24px 0;align-items:flex-start}
-.flow.classroom-setup .check input{accent-color:#576c50;min-height:20px;margin-top:3px}
+.flow.classroom-setup .check input{accent-color:var(--ui-action);min-height:20px;margin-top:3px}
 .flow.classroom-setup .row{gap:12px}
-.flow.classroom-setup .lesson-presets{max-width:850px;margin:22px 0;padding:22px;border:1px solid var(--forest-line, #d6e0cb);border-radius:20px;background:var(--forest-tint, #f6f9f0)}
-.flow.classroom-setup .lesson-presets h2{margin:0 0 6px;font-size:20px}
-.flow.classroom-setup .lesson-presets p{margin:0 0 15px;color:var(--forest-accent, #52634a)}
-.flow.classroom-setup .lesson-preset-list{display:grid;gap:9px}
-.flow.classroom-setup .lesson-preset-list button{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 15px;text-align:left;min-height:54px}
-.flow.classroom-setup .lesson-preset-list span{color:var(--forest-accent, #52634a);font-size:14px}
-@media(max-width:700px){.flow.classroom-setup .steps{gap:7px}.flow.classroom-setup .steps li{font-size:14px;padding:10px 5px;min-height:46px}.flow.classroom-setup .card:not(.catalog-card){padding:22px}.flow.classroom-setup .card>.row>button{flex:1 1 100%}.flow.classroom-setup .card .grid{gap:12px}}
-
-.lesson-package-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-html[data-design=forest] .flow.classroom-setup .lesson-package-option,
-.flow.classroom-setup .lesson-package-option{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;padding:16px;min-width:0;max-width:100%;height:auto;border-radius:14px;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.lesson-package-option strong{font-size:16px}
-.lesson-package-option span{font-size:14px;line-height:1.8;font-weight:400;min-width:0}
-html[data-design=forest] .flow.classroom-setup .lesson-preset-list button{border-radius:14px;min-width:0;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:700px){.lesson-package-options{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.flow.classroom-setup .card:not(.catalog-card){padding:22px}.flow.classroom-setup .card>.row>button{flex:1 1 100%}.flow.classroom-setup .card .grid{gap:12px}}
+/* 지난 설정·내 수업: 있을 때만 활동 목록 위에 한 줄. 펼친 것은 줄을 다 쓴다. */
+.flow.classroom-setup .setup-again{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:0 0 20px}
+.flow.classroom-setup .setup-again>*{min-width:0;margin:0}
+.flow.classroom-setup .setup-again>button{display:block;max-width:100%;min-height:52px;padding:12px 18px;white-space:normal;text-align:left;font-size:var(--ui-text-2);font-weight:400;line-height:1.6;overflow-wrap:anywhere}
+.flow.classroom-setup :is(.setup-again>details,.setup-more){padding:0 18px;border-color:var(--ui-line);border-radius:26px;background:var(--ui-paper)}
+.flow.classroom-setup :is(.setup-again>details,.setup-more)>summary{min-height:50px;padding-block:12px;line-height:1.6;color:var(--ui-ink);font-size:var(--ui-text-2);cursor:pointer}
+.flow.classroom-setup :is(.setup-again>details,.setup-more)[open]{padding-bottom:18px;border-radius:var(--ui-radius-3)}
+.flow.classroom-setup .setup-again>details[open]{flex:1 1 100%}
+.flow.classroom-setup .setup-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.flow.classroom-setup .setup-list>*{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:10px 16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper);color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:600;line-height:1.5;text-align:left;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.flow.classroom-setup .setup-list small{font-size:var(--ui-text-1);font-weight:400;color:var(--ui-muted)}
+/* 숲 테마의 공통 단추 모서리(100px)가 이기면 여러 줄 글자가 둥근 테두리에 걸린다. */
+html[data-design=forest] .flow.classroom-setup .setup-list>button{border-radius:var(--ui-radius-2)}
+.flow.classroom-setup .activity-narrow{margin-top:20px}
+.flow.classroom-setup .setup-more{margin-top:20px}
+.flow.classroom-setup .setup-links{display:flex;flex-wrap:wrap;gap:0 24px}
+.flow.classroom-setup :is(.setup-links a,.setup-rules){display:inline-flex;align-items:center;min-height:44px;color:var(--ui-ink);font-weight:600;text-decoration:underline}
+.flow.classroom-setup .setup-card>details{margin-top:12px;padding:0;border:0;background:none}
+.flow.classroom-setup .setup-card>details>summary{width:fit-content;color:var(--ui-ink);font-size:var(--ui-text-2);cursor:pointer}
+.flow.classroom-setup .setup-card>details>.check{margin:12px 0}
+.flow.classroom-setup .setup-card>.check{margin:8px 0 20px}
+/* 내 수업 정리의 '수업 열기'도 손가락으로 누를 수 있는 높이로. */
+.flow.operations-page .card a{display:inline-flex;align-items:center;min-height:44px}

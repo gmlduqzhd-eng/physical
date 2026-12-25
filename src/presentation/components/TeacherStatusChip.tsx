@@ -51,7 +51,7 @@ export function TeacherStatusChip() {
     cached = null;
     const still = await loadStatus(true);
     setBusy(false); setOpen(false); setAuthenticated(still);
-    if (!still && /^\/(teacher|admin|remote)(\/|$)/.test(pathname)) location.assign('/teacher');
+    if (!still && /^\/(teacher|admin|remote)(\/|$)/.test(pathname)) location.assign('/teacher/setup');
   };
   return <div className="home-tools">
     <button ref={trigger} type="button" className="icon-toolbar-action teacher-status-chip" title="선생님 로그인됨" aria-label="선생님 로그인됨 (로그아웃 메뉴)" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>

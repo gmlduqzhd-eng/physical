@@ -26,11 +26,12 @@ import { GUIDED_REFLECTIONS } from '../domain/guidedReflection';
 import { readStorage, writeStorage, removeStorage } from '../application/browserStorage';
 import { sfxCoin, sfxPop, sfxStop, sfxSuccess, unlockAudio } from '../application/soundEffects';
 import { timeJustEnded } from './classroomSounds';
+import {SCREEN} from '../domain/glossary';
 import './StudentUi.css';
 import './MobileMissionView.css';
 
 function StudentRoomHeader() {
-  return <header className="student-classroom-header"><HeaderToolbar studentMode><Link className="icon-toolbar-action" to="/lobby" title="학생 입장으로"><ArrowLeft aria-hidden="true"/><span>학생 입장으로</span></Link></HeaderToolbar></header>;
+  return <header className="student-classroom-header"><HeaderToolbar studentMode><Link className="icon-toolbar-action" to="/lobby" title={SCREEN.join}><ArrowLeft aria-hidden="true"/><span>{SCREEN.join}</span></Link></HeaderToolbar></header>;
 }
 
 /** 수업방을 만들 때 서버가 적는 기본 설명. 점수 확인을 끈 방에서는 바로 아래 점수 안내와 어긋나서 보여 주지 않는다. */
@@ -620,7 +621,7 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
         )}
 
         {(syncWarning||queueLength>0)&&<p role="status" className="sui-body font-bold text-center relative z-10 mb-4" data-unsent-score>{finishedScoreNotice(queueLength,syncWarning)}</p>}
-        {guidedEntry&&<button disabled={queueLength>0} onClick={()=>navigate('/records?'+new URLSearchParams({returnTo:`/mobile/${roomId}/${groupId}`}))} className="ui-btn ui-btn--primary ui-btn--lg relative z-10">내 활동 기록 확인</button>}
+        {guidedEntry&&<button disabled={queueLength>0} onClick={()=>navigate('/records?'+new URLSearchParams({returnTo:`/mobile/${roomId}/${groupId}`}))} className="ui-btn ui-btn--primary ui-btn--lg relative z-10">{SCREEN.myRecords} 확인</button>}
         <button onClick={() => navigate('/')} className="ui-btn ui-btn--secondary ui-btn--lg mt-4 relative z-10">처음으로 돌아가기</button>
       </div>
     );
@@ -689,7 +690,7 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
         {helpError && <p role="alert" className="sui-small sui-danger-text font-bold mt-2">⚠️ {helpError}</p>}
         {guidedSubmission.receipt && !guidedSubmission.receipt.completed && <p role="status" className="sui-small sui-accent mt-2 text-center">{guidedSubmission.isOnline ? '완료 기록을 저장하고 있어요.' : '연결되면 완료 기록을 자동으로 저장할게요.'}</p>}
         {guidedSubmission.receipt?.completed && <fieldset className="sui-line mt-5 border-t pt-4"><legend className="sui-body font-bold">오늘 잘한 움직임 하나</legend><div className="grid gap-2 mt-2">{GUIDED_REFLECTIONS.map(choice => <button type="button" key={choice.value} aria-pressed={guidedSubmission.receipt?.reflection === choice.value} onClick={() => guidedSubmission.chooseReflection(choice.value)} className={`sui-body min-h-[48px] p-3 text-left ${guidedSubmission.receipt?.reflection === choice.value ? 'student-reflection-picked sui-picked rounded-[14px]' : 'ui-card'}`}>{choice.label}</button>)}</div><p role="status" className={`mt-2 ${guidedSubmission.receipt.saved ? 'student-saved sui-accent text-lg font-black' : 'sui-body sui-muted'}`}>{guidedSubmission.receipt.reflection ? guidedSubmission.receipt.saved ? <><span aria-hidden="true">✅ </span><span>선생님 화면에 저장했어요.</span></> : '선택을 저장하고 있어요.' : '한 가지만 골라요.'}</p></fieldset>}
-        <button type="button" disabled={queueLength>0} onClick={()=>navigate('/records?'+new URLSearchParams({returnTo:`/mobile/${roomId}/${groupId}`}))} className="ui-btn ui-btn--secondary sui-block mt-3">내 활동 기록 확인</button>
+        <button type="button" disabled={queueLength>0} onClick={()=>navigate('/records?'+new URLSearchParams({returnTo:`/mobile/${roomId}/${groupId}`}))} className="ui-btn ui-btn--secondary sui-block mt-3">{SCREEN.myRecords} 확인</button>
         <p className="sui-small sui-muted mt-4 text-center">활동 전 주변 공간과 기기를 확인하고, 신체 상태에 맞게 참여해요.</p>
       </div>
     </main>;

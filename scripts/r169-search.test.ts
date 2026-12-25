@@ -10,7 +10,6 @@ import {LESSON_STAGES,fitsStage,lessonStages,splitStageQuery} from '../src/domai
 import {fitsSituation} from '../src/domain/quickPicks';
 import {inTheme} from '../src/domain/weeklyThemes';
 import {activityFit} from '../src/domain/activityFit';
-import {HOME_THEMES} from '../src/domain/homeIndex.generated';
 import {EXPEDITION_BY_ID,EXPEDITION_GAMES} from '../src/domain/expeditionGames';
 import {EXPEDITION_CAUTION} from '../src/domain/expeditionClarity';
 import {SPORT_BY_ID,SPORT_EVENTS,filterSports} from '../src/domain/sportsClassroom';
@@ -32,7 +31,7 @@ test('종목 28개 이름을 치면 활동 결과 수와 상관없이 그 종목
  const hub=read('src/presentation/ActivityLibrary.tsx');
  assert.match(hub,/to=\{`\/sports\/\$\{s\.id\}`\} data-sport-hit=/);
  assert.ok(hub.indexOf('data-sport-hit')<hub.indexOf('data-shortcut={'),'종목 교실이 다른 바로가기보다 먼저');
- assert.ok(hub.indexOf('data-search-shortcuts')<hub.indexOf('className="activity-filter-row"'),'검색칸 바로 아래');
+ assert.ok(hub.indexOf('data-search-shortcuts')<hub.indexOf('<QuickPicks chosen='),'검색칸 바로 아래');
 });
 
 test("'준비운동'·'본활동'·'정리운동'은 수업 단계 조건과 같은 활동을 찾는다",()=>{
@@ -63,7 +62,7 @@ test("공·도구 묶음에는 준비물에 공이나 다루는 도구가 있는
  const TOOL=/공|풍선|콩주머니|스카프|손수건|셔틀|라켓/;
  for(const g of AVAILABLE_GAMES)if(activityGroup(g).id==='ball'){
   assert.match((g.equipment??[]).join(' / '),TOOL,`${g.type} ${g.name}`);
-  assert.ok(HOME_THEMES.ball.includes(g.type),g.type);
+  assert.ok(inTheme(g,'ball'),g.type);
  }
  for(const id of ['exp-phone-03','exp-phone-05','exp-phone-06','exp-phone-10','exp-phone-12','exp-phone-30','exp-tablet-01','exp-tablet-02','exp-tablet-06','exp-tablet-07'])assert.notEqual(activityGroup(game(id)).id,'ball',id);
  for(const id of ['exp-phone-31','exp-phone-32','exp-phone-35','exp-phone-38','exp-tablet-31','exp-tablet-37'])assert.equal(activityGroup(game(id)).id,'ball',id);
@@ -73,7 +72,7 @@ test("공·도구 묶음에는 준비물에 공이나 다루는 도구가 있는
 test('얼음 연극·감정 온도계는 리듬·표현, 편한 숨 쉼터는 정리·이완이다',()=>{
  for(const id of ['musical_freeze','emotion-thermometer']){assert.equal(activityGroup(game(id)).id,'rhythm',id);assert.ok(!lessonStages(game(id)).includes('cooldown'),id);}
  assert.equal(activityGroup(game('breath-pacer-478')).id,'calm');assert.deepEqual(lessonStages(game('breath-pacer-478')),['cooldown']);
- assert.equal(inTheme(game('musical_freeze'),'balance'),false);assert.ok(!HOME_THEMES.balance.includes('musical_freeze'));
+ assert.equal(inTheme(game('musical_freeze'),'balance'),false);
 });
 
 test('비 오는 날 목록에는 정리운동·버티기·유연성·습관 익히기 활동이 없다',()=>{

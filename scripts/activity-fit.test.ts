@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createElement} from 'react';
+import {nodesOf,renderPage} from './home-for-test';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {FIT_PEOPLE,FIT_SPACES,FIT_TIMES,activityFit,lessonMeta,matchesFit,situationBadges,timeBucket} from '../src/domain/activityFit';
 import {finishLine} from '../src/presentation/activityDetail';
 import {ACTIVITY_GROUPS,activityGroup,activityIcon} from '../src/domain/activityGroups';
 import {matchesActivitySearch} from '../src/domain/activitySearch';
-import {gradeLabel,placeLabel} from '../src/domain/glossary';
+import {SCREEN,gradeLabel,placeLabel} from '../src/domain/glossary';
 import {PHONE_PLAY_BY_ID} from '../src/domain/phonePlayCatalog';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
 import {generateLessonPlan,lessonFitWarning,supportsGroups} from '../src/domain/lessonPlan';
@@ -68,16 +70,22 @@ test('one glossary for grades and places',()=>{
  assert.equal(placeLabel('다목적실'),'체육관·강당');assert.equal(placeLabel('체육관'),'체육관·강당');assert.equal(placeLabel('좁은 실내 공간'),'교실');
 });
 
-test('the activity library puts the fit filter first, a one-line header and the fixed detail order',()=>{
+test('the activity library puts the fit filter first, a one-line header and the fixed detail order',async()=>{
  const src=read('src/presentation/ActivityLibrary.tsx');
- assert.match(src,/<legend>어디서 · 몇 명 · 몇 분<\/legend>/);
- assert(src.indexOf('className="activity-fit"')<src.indexOf('className="chips"'),'the fit filter comes before the purpose chips');
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+ const page=nodesOf(await renderPage(createElement(ActivityLibrary),'/hub'));
+ // round 178: 조건은 '조건' 하나에 접어 둔다. 그 안에서 어디서·몇 명·몇 분이 맨 앞이고, 목적 단추는 그 뒤다.
+ const fold=page.filter(n=>n.parents.some(p=>'data-conditions' in p.attrs));
+ assert.deepEqual(fold.filter(n=>n.tag==='select').slice(0,3).map(n=>n.attrs['aria-label']),['어디서','몇 명이','몇 분']);
+ assert(fold.findIndex(n=>n.tag==='select')<fold.findIndex(n=>n.classes.includes('chips')),'the fit filter comes before the purpose chips');
  assert.doesNotMatch(src,/<strong>활동 방법<\/strong>/,'the card description is not repeated in the details');
  assert.doesNotMatch(src,/완료 기준/);
  const order=['<h4>규칙</h4>','<h4>준비</h4>','<h4>안전</h4>','<h4>쉽게 · 어렵게 · 앉아서</h4>'].map(h=>src.indexOf(h));
  assert(order.every((v,i)=>v>0&&(i===0||v>order[i-1])),'rules → prepare → safety → adapt');
  assert.doesNotMatch(src,/ForestOrbit/,'the big hero art is gone from the list page');
- assert.match(src,/className="primary" to="\/today">📋 오늘 수업 40분<\/Link>}{!solo&&<Link to="\/teacher">수업 준비 시작/,'the primary button is lesson preparation (오늘 수업 40분 → 수업 준비), not records');
+ // round 178: 머리글 아래에는 제목 한 줄만 있다. 다른 화면으로 가는 단추(오늘 수업·수업 준비·기록)를 여기에 다시 두지 않는다.
+ const head=page.filter(n=>n.parents.some(p=>p.classes.includes('activity-library-head')));
+ assert.deepEqual(head.map(n=>[n.tag,n.text]),[['h1',SCREEN.hub]]);
 });
 
 test('seated alternatives leave the safety list and rules leave the tips',async()=>{
@@ -98,7 +106,8 @@ test('/hub/tools keeps favorites, roulette and records but no second full catalo
  assert.doesNotMatch(src,/게임 목록 페이지/,'no paginated duplicate catalog');
  assert.doesNotMatch(src,/id="game-search"/);
  assert.match(src,/⭐ 즐겨찾기·뽑기/);assert.match(src,/워밍업 룰렛/);assert.match(src,/RecentGameRecords/);
- assert.match(read('src/presentation/ActivityLibrary.tsx'),/to="\/hub\/tools">기록·즐겨찾기/);
+ // round 178: 즐겨찾기를 모아 보는 일은 활동 찾기의 조건 '즐겨찾기만'이 맡는다.
+ assert.match(read('src/presentation/ActivityLibrary.tsx'),/data-fav-toggle>⭐ 즐겨찾기만/);
 });
 
 test('the lesson plan does not put a solo-only activity into a group lesson and drops the placeholder place',()=>{

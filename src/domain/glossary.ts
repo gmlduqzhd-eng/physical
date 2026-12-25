@@ -18,23 +18,31 @@ export const placeLabels=(places:readonly string[])=>[...new Set(places.map(plac
  */
 export const SCREEN={
  home:'처음 화면',today:'오늘 수업',hub:'활동 찾기',tools:'수업 도구',
- teacher:'수업 준비',teacherAi:'수업 준비실',lessons:'수업 꾸러미',join:'수업 참여',
+ teacher:'모둠 폰 수업',teacherAi:'수업 준비실',lessons:'수업 꾸러미',join:'학생 들어가기',
+ records:'우리 반 기록',journey:'수업 도장 지도',week:'여러 차시 계획',sports:'종목 교실',safety:'안전 교실',low:'저학년 놀이터',
+ expeditions:'대표 원정',together:'공용 화면 수업',print:'인쇄물',checks:'수업 전 확인',more:'쉬는 시간·다른 앱',
  board:'TV 점수판',remote:'모둠 수업 리모컨',funRemote:'휴대폰 리모컨',kiosk:'공용 패드 화면',
  mobile:'모둠 기기',admin:'교사 제어 패널',manual:'이용 안내',
+ solo:'혼자 해보기',myRecords:'내 기록',
 } as const;
 const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/':SCREEN.home,'/start':SCREEN.home,'/today':SCREEN.today,'/hub':SCREEN.hub,'/games':SCREEN.hub,
- '/hub/low':'저학년 놀이터','/tools':SCREEN.tools,'/teacher':SCREEN.teacher,'/teacher-ai':SCREEN.teacherAi,'/lessons':SCREEN.lessons,
+ '/hub/low':SCREEN.low,'/tools':SCREEN.tools,'/teacher':SCREEN.teacher,'/teacher/setup':SCREEN.teacher,'/teacher-ai':SCREEN.teacherAi,'/lessons':SCREEN.lessons,
+ '/class-progress':SCREEN.records,'/journey':SCREEN.journey,'/week':SCREEN.week,'/sports':SCREEN.sports,'/safety':SCREEN.safety,
+ '/expeditions':SCREEN.expeditions,'/together':SCREEN.together,'/print':SCREEN.print,'/checks':SCREEN.checks,'/more':SCREEN.more,
  '/lobby':SCREEN.join,'/join':SCREEN.join,'/fun-remote':SCREEN.funRemote,'/remote':SCREEN.remote,
- '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,
+ '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,'/solo':SCREEN.solo,'/records':SCREEN.myRecords,
 };
 /** 주소의 화면 이름(뒤로 가기 단추 등). 모르는 주소면 undefined. */
 export function screenNameFor(path:string):string|undefined{
  const bare=path.split(/[?#]/)[0].replace(/\/+$/,'')||'/';
  return SCREEN_BY_PATH[bare];
 }
+/** 마지막 낱말만으로는 어디인지 모르는 이름('수업'·'지도'). */
+const SHORT_NAME:Readonly<Record<string,string>>={[SCREEN.teacher]:'모둠 폰',[SCREEN.together]:'공용 화면',[SCREEN.journey]:'도장 지도'};
 /** 좁은 휴대폰 머리글에 보일 짧은 이름. 늘 원래 이름의 한 부분이라, 보이는 글자로 단추를 부를 수 있다. */
 export function shortScreenName(name:string):string{
- const bare=name.replace(/ 돌아가기$/,'').replace(/ (고르기|찾기)$/,'');
+ const bare=name.replace(/ 돌아가기$/,'').replace(/ (고르기|찾기|해보기)$/,'');
+ if(SHORT_NAME[bare])return SHORT_NAME[bare];
  return bare.length>5?bare.split(' ').at(-1)!:bare;
 }

@@ -8,6 +8,7 @@ import { X, Users, Play, AlertCircle, Copy, Check, Crown, LogOut } from 'lucide-
 import { sfxPop, sfxTap } from '../../application/soundEffects';
 import { useModalDialog } from '../../application/useModalDialog';
 import { withParticle } from '../../domain/koreanParticle';
+import { SCREEN } from '../../domain/glossary';
 import '../StudentUi.css';
 
 interface QuickPinClassroomProps {
@@ -63,7 +64,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
         if (profile) setSelectedTeam(profile.group_id===white.id ? 'white' : 'blue');
         setCurrentRoom({ id: room.id, pin: room.pin_code, hostId: readStorage('pin_battle_host_' + room.id, 'session') === 'true' ? clientId : '', blueScore: blue.score, whiteScore: white.score, blueGroupId: blue.id, whiteGroupId: white.id, members: [clientId] });
         setInRoom(true);
-      } catch { /* A removed saved battle can be replaced by a new PIN. */ }
+      } catch { /* 지워진 배틀은 새 팀 비밀번호로 다시 들어온다. */ }
     };
     void restore();
     return () => { active = false; };
@@ -74,7 +75,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
     if (error) throw new Error('팀 정보를 불러오지 못했습니다. 연결 상태를 확인해주세요.');
     const blue = data?.find(group => group.group_name === '청팀');
     const white = data?.find(group => group.group_name === '백팀');
-    if (!blue || !white) throw new Error('청백 학급 배틀 방이 아닙니다. 수업에 들어가려면 처음 화면에서 ‘학생이에요’나 ‘학생 들어가기’를 눌러요.');
+    if (!blue || !white) throw new Error('청백 배틀 방이 아닙니다. 수업에 들어가려면 처음 화면에서 ‘학생이에요’나 ‘학생 들어가기’를 눌러요.');
     return { id, pin, hostId: readStorage('pin_battle_host_' + id, 'session') === 'true' ? clientId : '', blueScore: blue.score, whiteScore: white.score, blueGroupId: blue.id, whiteGroupId: white.id, members: [clientId] };
   };
 
@@ -84,7 +85,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
     if (!battleId || !ownsBattle) return;
     let active=true;
     void supabase.rpc('get_classroom_invites',{room_uuid:battleId}).then(({data,error})=>{
-      if(active) {setTeacherInvites(error?[]:data??[]);if(error)setErrorMsg('모둠 코드를 불러오지 못했습니다. 교사 관리 화면에서 다시 인증하세요.');}
+      if(active) {setTeacherInvites(error?[]:data??[]);if(error)setErrorMsg('팀 비밀번호를 불러오지 못했습니다. ' + SCREEN.admin + '에서 다시 인증하세요.');}
     });
     return()=>{active=false;};
   },[battleId,ownsBattle]);
@@ -183,9 +184,9 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
   const handleCopyPin = async () => {
     if (!currentRoom) return;
     const pin = teacherInvites.find(item=>item.group_name===(selectedTeam==='blue'?'청팀':'백팀'))?.short_pin;
-    if (!pin) { setErrorMsg('팀 PIN을 불러오는 중입니다.'); return; }
+    if (!pin) { setErrorMsg('팀 비밀번호를 불러오는 중입니다.'); return; }
     try { await navigator.clipboard.writeText(pin); setCopied(true); setTimeout(() => setCopied(false), 2000); }
-    catch { setErrorMsg(`PIN ${withParticle(pin,'을를')} 직접 복사해주세요.`); }
+    catch { setErrorMsg(`팀 비밀번호 ${withParticle(pin,'을를')} 직접 복사해주세요.`); }
   };
 
   const dialogRef = useModalDialog(isOpen, onClose);
@@ -200,7 +201,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
   const memberCount = currentRoom?.members.length ?? 0;
 
   return (
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="PIN 모둠 코드 학급대항전" tabIndex={-1} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="청백 배틀" tabIndex={-1} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
       <div className="sui ui-card ui-card--focus max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
         <button
           type="button"
@@ -212,13 +213,12 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
         </button>
 
         {!inRoom ? (
-          /* 방 생성 / PIN 번호 입장 뷰 */
+          /* 방 만들기 / 팀 비밀번호로 들어가기 */
           <div className="text-center py-2">
             <div className="w-14 h-14 bg-gradient-to-tr from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-blue-500/30">
               <Users className="w-7 h-7 text-white" />
             </div>
-            <h2 className="text-2xl font-black mb-1">4자리 PIN 학급 배틀룸</h2>
-            <p className="text-sm text-slate-400 mb-5">선생님이 알려준 팀 비밀번호(숫자 4개)를 적고, 내 번호를 눌러요.</p>
+            <h2 className="text-2xl font-black mb-4">청백 배틀</h2>
 
             {/* 에러 메시지 배너 */}
             {errorMsg && (
@@ -228,7 +228,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
               </div>
             )}
 
-            {/* PIN 입력 폼 */}
+            {/* 팀 비밀번호 적는 칸 */}
             <div className="bg-slate-800/80 p-5 rounded-2xl border border-slate-700/60 mb-5">
               <label className="text-sm font-bold text-slate-300 block mb-2">선생님이 알려 주신 팀 비밀번호 (숫자 4개)</label>
               <input
@@ -237,14 +237,14 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
                 value={inputPin}
                 onChange={e => {
                   setErrorMsg(null);
-                  // 다른 수업(PIN)에서 막힌 번호는 이 수업과 관계없으니 지운다.
+                  // 다른 수업에서 막힌 번호는 이 수업과 관계없으니 지운다.
                   setTaken(new Set()); setPadNotice('');
                   setInputPin(e.target.value.replace(/[^0-9]/g, '').slice(0,4));
                 }}
                 onKeyDown={e => {
                   if (e.key === 'Enter') handleJoinRoom();
                 }}
-                placeholder="4자리 팀 PIN"
+                placeholder="숫자 4개"
                 className="w-full py-3 text-center text-3xl font-mono font-black tracking-widest bg-slate-950 border border-slate-700 rounded-xl text-cyan-400 focus:outline-none focus:border-cyan-400 mb-3"
               />
               <div className="text-slate-900 bg-white rounded-xl p-2 text-left mb-3"><StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={value => { setStudentNumber(value); setPadNotice(''); }} onNicknameChange={setNickname} taken={taken} notice={padNotice}/></div>
@@ -253,7 +253,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
                 disabled={busy}
                 className="ui-btn ui-btn--primary ui-btn--lg sui-block"
               >
-                방 입장하기
+                들어가기
               </button>
             </div>
 
@@ -285,11 +285,11 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
                   )}
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <p className="text-lg font-bold text-white">청백 학급 배틀</p>
+                  <p className="text-lg font-bold text-white">청백 배틀</p>
                   {isHost && <button
                     onClick={handleCopyPin}
                     className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors"
-                    title="선택 팀 PIN 복사"
+                    title="고른 팀 비밀번호 복사"
                   >
                     {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                   </button>}
@@ -306,7 +306,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
             {/* 선생님용 가이드 배너 */}
             {isHost && (
               <div className="bg-blue-950/40 border border-blue-500/30 p-2.5 rounded-xl text-sm text-blue-200 mb-4 flex items-center gap-2">
-                <div><p>📢 학생에게 자기 팀의 4자리 PIN만 안내하세요.</p>{teacherInvites.map(v=><p key={v.group_name}>{v.group_name}: <code className="text-lg font-bold">{v.short_pin}</code></p>)}<a href="/admin" className="underline">교사 관리 화면에서 QR·복구키 확인</a></div>
+                <div><p>📢 학생에게 자기 팀 비밀번호만 안내하세요.</p>{teacherInvites.map(v=><p key={v.group_name}>{v.group_name}: <code className="text-lg font-bold">{v.short_pin}</code></p>)}<a href="/admin" className="underline">{SCREEN.admin}에서 QR·복구키 확인</a></div>
               </div>
             )}
 

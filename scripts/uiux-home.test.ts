@@ -1,32 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {QUICK_PICK_COUNT,QUICK_SITUATIONS,fitsSituation,quickPicks,situationPool} from '../src/domain/quickPicks';
+import {createElement} from 'react';
+import {fitsSituation} from '../src/domain/quickPicks';
+import {QUICK_SITUATIONS} from '../src/domain/quickSituations';
 import {FEATURED_GAMES} from '../src/domain/featuredGames';
 import {activityFit} from '../src/domain/activityFit';
 import {RECENT_ACTIVITIES_MAX,parseRecentActivities,withRecentActivity} from '../src/application/recentActivities';
 import {routeTitle} from '../src/domain/routeTitles';
-import {HOME_VARIANTS,homeNodes,shownIn} from './home-for-test';
+import {HOME_VARIANTS,homeNodes,nodesOf,renderPage,shownIn} from './home-for-test';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 
-test('each situation gives exactly three featured activities that really fit, and 다른 3개 changes them',()=>{
+test('each situation button leaves only featured activities that really fit, at least four of them',async()=>{
  // r162: 날씨·계절 상황(비 오는 날·추운 날·학기 초)을 더했다.
  assert.deepEqual(QUICK_SITUATIONS.map(s=>s.label),['5분 남았어요','교실에서','준비물 없이','강당·운동장에서','비 오는 날','추운 날 몸 데우기','학기 초 친해지기']);
+ // round 178: 세 개씩 보여 주던 상자 대신 누른 상황의 활동이 목록에 모두 나온다. 맨 앞 세 개는 그때 보여 주던 세 개와 같다.
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
  for(const s of QUICK_SITUATIONS){
-  const pool=situationPool(s.id);
-  assert.ok(pool.length>QUICK_PICK_COUNT,`${s.label} needs more than three featured activities`);
-  const first=quickPicks(s.id,0),second=quickPicks(s.id,1);
-  assert.equal(first.length,QUICK_PICK_COUNT);assert.equal(new Set(first.map(g=>g.type)).size,QUICK_PICK_COUNT);
-  for(const g of [...first,...second]){assert.ok(FEATURED_GAMES.includes(g),g.type);assert.ok(fitsSituation(g,s.id),`${g.type} fits ${s.label}`);}
-  assert.notDeepEqual(first.map(g=>g.type),second.map(g=>g.type));
-  // 같은 상황·같은 차례면 늘 같은 3개
-  assert.deepEqual(quickPicks(s.id,0).map(g=>g.type),first.map(g=>g.type));
+  const page=nodesOf(await renderPage(createElement(ActivityLibrary),`/hub?situation=${s.id}`));
+  const cards=page.filter(n=>'data-game-card' in n.attrs).map(n=>FEATURED_GAMES.find(g=>g.type===n.attrs['data-game-card']));
+  assert.ok(cards.length>3,`${s.label} needs more than three featured activities`);
+  for(const g of cards){assert.ok(g,'추천 활동만');assert.ok(fitsSituation(g,s.id),`${g.type} fits ${s.label}`);if(s.id==='five')assert.ok(activityFit(g).minutes<=5);}
+  assert.deepEqual(page.filter(n=>'data-quick-situation' in n.attrs&&n.attrs['aria-pressed']==='true').map(n=>n.attrs['data-quick-situation']),[s.id]);
  }
- for(const g of quickPicks('five'))assert.ok(activityFit(g).minutes<=5);
- // 맞는 활동이 3개보다 적으면 있는 만큼만
- assert.equal(quickPicks('five',0,FEATURED_GAMES.filter(g=>activityFit(g).minutes<=5).slice(0,2)).length,2);
- assert.deepEqual(quickPicks('five',3,[]),[]);
 });
 
 test('recent activities keep the newest first, without repeats, and ignore broken saved values',()=>{
@@ -50,15 +47,13 @@ test('home asks one question; recent activities, favourites and the other entrie
   assert.ok(links.some(n=>/^\/today\?/.test(n.attrs.href)),v);
   for(const attr of ['data-home-student','data-home-hub','data-home-tools'])assert.equal(links.filter(n=>attr in n.attrs).length,1,`${v} ${attr}`);
  }
- // 지난번에 한 활동과 즐겨찾기는 활동 찾기의 검색칸 바로 아래로 옮겼다. 넷까지만 보여 준다(보이는 모습은 r176-first-screen이 확인).
- const mine=read('src/presentation/components/MyActivities.tsx'),hub=read('src/presentation/ActivityLibrary.tsx');
- assert.match(mine,/label:'지난번에 한 활동',list:games\(readRecentActivities\(\)\)/);assert.match(mine,/label:'★ 즐겨찾기',list:games\(\[\.\.\.readFavorites\(\)\]\.reverse\(\)\)/);
- assert.match(mine,/const MAX=4;/);assert.match(mine,/\.slice\(0,MAX\)/);
- assert.ok(hub.indexOf('activity-search-top')<hub.indexOf('<MyActivities ')&&hub.indexOf('<MyActivities ')<hub.indexOf('<QuickPicks '));
- // round 116: 나머지 입구는 활동 찾기 아래 '더 찾기'에 있다(자리표 id는 그대로).
- const more=read('src/presentation/components/HubMoreSections.tsx');
- for(const part of ['더 찾기','id="library-title"','id="encyclopedia-title"','<FeaturedExperiences />'])assert.ok(more.includes(part),part);
- assert.match(home,/window\.location\.hash\.slice\(1\)/);
+ // round 178: 지난번에 한 활동은 정렬 '최근에 한 것 먼저', 즐겨찾기는 '⭐ 즐겨찾기만'으로 '조건' 안에 있다(보이는 모습은 r176-first-screen이 확인).
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+ const folded=nodesOf(await renderPage(createElement(ActivityLibrary),'/hub')).filter(n=>n.parents.some(p=>'data-conditions' in p.attrs));
+ assert.deepEqual(folded.filter(n=>n.tag==='option'&&n.attrs.value==='recent').map(n=>n.text),['최근에 한 것 먼저']);
+ assert.deepEqual(folded.filter(n=>'data-fav-toggle' in n.attrs).map(n=>n.text),['⭐ 즐겨찾기만']);
+ // 예전 자리표로 들어오면 활동 찾기로 가고, 거기서 머리글 '더보기'가 열린다(열리는 일은 r178-more가 확인).
+ assert.match(home,/isMoreAnchor\(hash\)/);
 });
 
 test('hub cards are compact: name, one-line rule, people and time, open button; the rest sits under 자세히',()=>{
@@ -70,9 +65,9 @@ test('hub cards are compact: name, one-line rule, people and time, open button; 
  for(const part of ['activity-name-link','data-card-rule','data-card-meta','card-open','activity-fav'])assert.ok(top.includes(part),`first screen: ${part}`);
  for(const part of ['data-situation','activity-finish','activity-tags','<ActivityDetails','/teacher/setup?game='])assert.ok(rest.includes(part)&&!top.includes(part),`folded: ${part}`);
  assert.match(rest,/<summary aria-label=\{`\$\{g\.name\} 자세히`\}>자세히<\/summary>/);
- // 카드마다 주황 주 버튼을 두지 않는다(고르는 화면의 '이 활동 선택'만 주 버튼).
+ // 카드마다 채운 주 버튼을 두지 않는다. round 178: 수업방에서 고를 때의 '이 활동 선택'도 같다(채운 단추는 '하나 뽑기'로 뽑힌 활동의 것 하나).
+ assert.doesNotMatch(top,/className="primary/);
  assert.match(top,/className="secondary button-wide card-open"/);
- assert.match(hub,/\{!solo&&!onSelect&&<QuickPicks /);
  const css=read('src/presentation/ActivityLibrary.css');
  assert.match(css,/\.catalog-card-compact \.activity-oneline\{[^}]*-webkit-line-clamp:2/);
 });

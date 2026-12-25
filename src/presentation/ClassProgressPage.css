@@ -1,5 +1,6 @@
 .class-progress{display:flex;flex-direction:column;gap:14px;max-width:960px;margin:0 auto}
-.class-progress h1{margin:0}
+/* 제목 위 여백을 다른 화면과 같게 */
+.class-progress h1{margin:20px 0 0}
 .cp-lead,.cp-hint{opacity:.85}
 .cp-hint{font-size:max(.85rem,14px);margin:0 0 6px}
 .cp-tabs{display:flex;gap:8px;flex-wrap:wrap}
@@ -96,9 +97,6 @@ html .class-progress .cp-tabs button:not([aria-current]){background:transparent}
 .cp-term-line{margin:8px 0;font-size:16px;line-height:1.6}
 .cp-term-line strong{margin-right:8px}
 @media print{.class-progress .cp-tabs,.class-progress .class-switcher,.class-progress .cp-share,.class-progress .cp-reset,.flow header,.flow footer{display:none!important}}
-/* 제목 위 여백과 작은 윗글을 다른 화면과 같게 */
-.class-progress>.eyebrow{margin:20px 0 4px;color:var(--ui-muted);font-size:var(--ui-text-1,14px);letter-spacing:.02em}
-.class-progress>.eyebrow+h1{margin-top:0}
 .cp-empty p{margin:0 0 10px}
 .cp-sample{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--ui-signal);background:var(--ui-tint);color:var(--ui-ink);line-height:1.55}
 /* 활동 발자국 안내 줄: 도장 지도로 가는 링크가 글과 구분되게 한다. */

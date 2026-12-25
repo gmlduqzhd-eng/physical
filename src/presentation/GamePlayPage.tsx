@@ -28,6 +28,7 @@ import { GUIDED_REFLECTIONS } from '../domain/guidedReflection';
 import { useGuidedSubmission } from '../application/useGuidedSubmission';
 import { earnsParticipationReward, classroomResultScore,canReportCompletion,normalizeGameResultDetails, type GameResultDetails } from '../domain/gameResultDetails';
 import { GameResultDetailsView } from './components/GameResultDetailsView';
+import {SCREEN} from '../domain/glossary';
 import './GamePlayPage.css';
 import './GameTheme.css';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
@@ -224,7 +225,7 @@ const GamePlaySession = () => {
   // 잠깐 기다리는 동안에는 위쪽 나가기 단추도 쉬게 한다(누르면 하던 놀이가 사라진다). 연결이 끊긴 때에는 나갈 길을 남긴다.
   const holdExit=classroomActivity.paused&&!pause.link&&!['checking','unavailable'].includes(classroomActivity.status);
   const variantId=searchParams.get('variant');
-  useEffect(()=>{if(!soloMode&&!hasBattle)recordRecentActivity(gameType);},[gameType,soloMode,hasBattle]); // 홈의 '지난번에 한 활동'
+  useEffect(()=>{if(!soloMode&&!hasBattle)recordRecentActivity(gameType);},[gameType,soloMode,hasBattle]); // 활동 찾기의 '최근에 한 것 먼저'
   const selectedVariant=useMemo(()=>variantsFor(gameType||'').find(v=>v.id===variantId),[gameType,variantId]);
   const scoreKey=selectedVariant?`${gameType}::variant::${selectedVariant.id}`:undefined;
   const catalogReturn=searchParams.get('returnTo');
@@ -752,7 +753,7 @@ const GamePlaySession = () => {
             {resultDetails && !fromCourse && <details className="game-result-more w-full mb-4"><summary className="game-result-more-summary cursor-pointer min-h-11 flex items-center justify-center rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 font-bold text-sm text-white">과제별 기록 자세히 보기</summary><div className="mt-3"><GameResultDetailsView details={resultDetails} /></div></details>}
             {/* 선생님 화면의 준비물 없는 놀이에는 끝난 뒤 '저장했어요'만 남아 있어 볼 것이 없다(과제별 기록은 바로 위에 있다). */}
             {!fromCourse&&!(teacherView&&isPhonePlay(gameType||''))&&<button onClick={() => setShowDetailedResult(true)} className="w-full mb-4 py-3 bg-slate-800 border border-slate-600 text-white rounded-xl font-bold text-sm">게임 상세 결과 보기</button>}
-            {!fromCourse&&!lessonStage&&<button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#566d4d)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">내 활동 기록 확인</button>}
+            {!fromCourse&&!lessonStage&&<button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#566d4d)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">{SCREEN.myRecords} 확인</button>}
             {teacherView&&!lessonStage&&<><ResultMapLink/>{codeChip}</>}
             </ResultFold>
             {fromCourse?<div className="w-full flex flex-col gap-3">

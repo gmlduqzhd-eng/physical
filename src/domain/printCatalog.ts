@@ -1,6 +1,7 @@
 import {AVAILABLE_GAMES} from './gamesData';
 import {PRINT_FOR_ACTIVITY,PRINT_SET_IDS} from './printSets';
 import {SAFETY_LESSON_IDS} from './safetyLessons';
+import {SCREEN} from './glossary';
 
 /**
  * 손으로 적는 빈 기록 종이(A4 세로 한 장, 1~30번). 이름 칸은 두지 않는다.
@@ -29,7 +30,7 @@ const setItem=(set:string):PrintItem=>({id:set,set,to:`/print?set=${set}`,icon:I
 const sheetItem=(id:string,icon:string,use:string):PrintItem=>({id,to:`/print?set=${id}`,icon,title:recordSheet(id)!.title,use,activities:[]});
 const page=(id:string,to:string,icon:string,title:string,use:string,how?:string):PrintItem=>({id,to,icon,title,use,how,activities:[]});
 
-/** 인쇄물 모음(/print). 앱에서 뽑을 수 있는 것은 모두 여기에 한 줄씩 둔다. 새 인쇄 화면을 만들면 여기에도 더한다. */
+/** 인쇄물(/print). 앱에서 뽑을 수 있는 것은 모두 여기에 한 줄씩 둔다. 새 인쇄 화면을 만들면 여기에도 더한다. */
 export const PRINT_GROUPS:readonly PrintGroup[]=[
  {id:'marks',title:'번호·모양 표식',hint:'점선을 따라 잘라 바닥에 테이프로 붙여요',items:PRINT_SET_IDS.map(setItem)},
  {id:'sheets',title:'손으로 적는 종이',hint:'이름 칸 없이 번호로 적어요',items:[
@@ -41,7 +42,7 @@ export const PRINT_GROUPS:readonly PrintGroup[]=[
   page('screen-rules','/hub','📋','활동 규칙 한 장','어떤 활동이든 규칙·준비물·안전 약속을 한 장으로 뽑아요.','활동 카드의 ‘자세히’에서 ‘📺 수업 화면으로 띄우기’를 누르고 ‘더보기’에서 ‘🖨 규칙 인쇄’를 눌러요.'),
   page('low-home','/hub/low/home','🏠','집에서 한 가지 카드','1~2학년이 집에서 준비물 없이 하는 놀이예요. 잘라서 나눠 줘요.'),
   page('station','/hub/extras','🏟️','네 구역 순환 안내문','체육관 네 모서리에 붙이는 구역 표지예요. A4 한 장을 네 조각으로 잘라 써요.','‘특별 활동’에서 ‘QR 스테이션 서킷’을 열어요. ‘인쇄용 안내’, ‘안내문 인쇄’를 차례로 눌러요.'),
-  page('together','/together','🖥️','TV 한 대 수업 진행 안내','학생 기기 없이 할 때 선생님이 들고 볼 진행 순서예요.','맨 아래 ‘진행 안내와 인쇄’를 펼쳐요.')]},
+  page('together','/together','🖥️',`${SCREEN.together} 진행 안내`,'학생 기기 없이 할 때 선생님이 들고 볼 진행 순서예요.','맨 아래 ‘진행 안내와 인쇄’를 펼쳐요.')]},
  {id:'safety',title:'안전 수업',hint:'역할극과 모둠 이야기에 써요',items:[
   ...SAFETY_LESSON_IDS.map(setItem),
   page('pool','/safety/pool','🏊','수영장 참관 과제','생존수영을 하는 날 물에 들어가지 않는 학생이 써요.','학교 안내를 적은 뒤 ‘3. 참관 과제 인쇄’를 눌러요.')]},
@@ -52,9 +53,9 @@ export const PRINT_GROUPS:readonly PrintGroup[]=[
   page('term','/class-progress?tab=term','📄','학기 정리','한 학기 동안 우리 반이 한 활동을 한 장으로 모아요.','이 기기에 활동 기록이 있어야 인쇄 단추가 나와요.'),
   page('tables','/tools','📊','모둠 명단 · 순위표 · 레이스 기록','모둠 나누기, 리그 대진표, 레이스 시계, 번호 뽑기의 결과표예요.','도구를 쓴 뒤 ‘내보내기’에서 ‘📕 PDF’를 누르면 인쇄 창이 열려요.')]},
  {id:'browser',title:'인쇄 단추가 없는 화면',hint:'화면을 연 뒤 브라우저 메뉴의 ‘인쇄’(컴퓨터는 Ctrl+P)를 눌러요',items:[
-  page('sports','/sports','🏅','종목 교실 수업','지금 연 단계의 내용이 한 장으로 나와요.'),
+  page('sports','/sports','🏅',`${SCREEN.sports} 수업`,'지금 연 단계의 내용이 한 장으로 나와요.'),
   page('stamps','/hub/low/board','🎨','우리 반 도장판','1~2학년이 채운 그림을 뽑아 교실에 붙여요.')]},
- {id:'room',title:'학생 휴대폰을 연결한 수업',hint:'선생님 로그인을 하고 수업방을 연 뒤에 뽑을 수 있어요',items:[
-  page('room','/teacher','🔐','참여 QR · 탐사 지점 안내판 · 수업 결과','수업방을 열면 그 수업의 QR과 안내판, 마친 뒤의 결과를 인쇄할 수 있어요.','선생님 Google 로그인이 필요해요.')]},
+ {id:'room',title:SCREEN.teacher,hint:'선생님 로그인을 하고 수업방을 연 뒤에 뽑을 수 있어요',items:[
+  page('room','/teacher/setup','🔐','참여 QR · 탐사 지점 안내판 · 수업 결과','수업방을 열면 그 수업의 QR과 안내판, 마친 뒤의 결과를 인쇄할 수 있어요.','선생님 Google 로그인이 필요해요.')]},
 ];
 export const PRINT_ITEMS:readonly PrintItem[]=PRINT_GROUPS.flatMap(g=>g.items);

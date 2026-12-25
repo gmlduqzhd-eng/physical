@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AVAILABLE_GAMES,type GameDef} from '../src/domain/gamesData';
 import {QUICK_SITUATIONS,orderedSituations,parseHubSituation,seasonalSituation} from '../src/domain/quickSituations';
-import {fitsSituation,situationPool,quickPicks,QUICK_PICK_COUNT} from '../src/domain/quickPicks';
+import {createElement} from 'react';
+import {nodesOf,renderPage} from './home-for-test';
+import {fitsSituation} from '../src/domain/quickPicks';
+import {FEATURED_GAMES} from '../src/domain/featuredGames';
 import {activityFit} from '../src/domain/activityFit';
 import {isMovementActivity} from '../src/domain/activityShelves';
-import {homeSituationPool} from '../src/domain/homeCatalog';
 import {GEAR_KINDS,gearNeeds,gearOptions,parseGear,playableWith} from '../src/domain/ownedGear';
 import {doneSet,parseDoneMarks,toggledMarks} from '../src/application/doneActivities';
 import {parseScreenScores,SCREEN_MINUTES} from '../src/domain/classScreen';
@@ -16,13 +18,17 @@ const read=(path:string)=>readFileSync(new URL('../'+path,import.meta.url),'utf8
 const game=(type:string)=>AVAILABLE_GAMES.find(g=>g.type===type)!;
 const fake=(equipment:string[]):Pick<GameDef,'equipment'>=>({equipment});
 
-test('날씨·계절 상황: 비 오는 날·추운 날·학기 초가 맞는 추천 활동을 3개씩 준다', () => {
+/** 상황 단추를 눌렀을 때 추천 활동 가운데 남는 것. */
+const situationPool=(id:'rain'|'cold'|'newterm')=>FEATURED_GAMES.filter(g=>fitsSituation(g,id));
+
+test('날씨·계절 상황: 비 오는 날·추운 날·학기 초에 맞는 추천 활동이 넉넉하다', async () => {
+  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
   for (const id of ['rain','cold','newterm'] as const) {
     const pool=situationPool(id);
-    assert.ok(pool.length>QUICK_PICK_COUNT,`${id}: 3개보다 많아야 다른 3개를 보여 줄 수 있다`);
-    assert.equal(quickPicks(id,0).length,QUICK_PICK_COUNT);
-    // 첫 화면의 가벼운 목록과 큰 활동 자료가 같은 결과를 낸다.
-    assert.deepEqual(homeSituationPool(id).map(g=>g.type),pool.map(g=>g.type));
+    assert.ok(pool.length>3,`${id}: ${pool.length}개`);
+    // 주소로 열어도(단추를 눌러도 같은 주소다) 그 상황의 활동만 나온다.
+    const cards=nodesOf(await renderPage(createElement(ActivityLibrary),`/hub?situation=${id}`)).filter(n=>'data-game-card' in n.attrs).map(n=>n.attrs['data-game-card']);
+    assert.deepEqual(cards,pool.slice(0,12).map(g=>g.type));
   }
   for (const g of situationPool('rain')) {
     assert.ok(activityFit(g).spaces.includes('교실'),`${g.name}: 비 오는 날은 교실에서`);
@@ -45,13 +51,14 @@ test('이맘때 상황을 맨 앞에 두고, 주소의 상황 값은 아는 것�
   assert.equal(orderedSituations(12)[0].id,'cold');
   assert.equal(orderedSituations(5),QUICK_SITUATIONS);
   assert.equal(orderedSituations(12).length,QUICK_SITUATIONS.length);
-  assert.equal(parseHubSituation('rain'),'rain');assert.equal(parseHubSituation('five'),null);assert.equal(parseHubSituation('<x>'),null);assert.equal(parseHubSituation(null),null);
-  for (const id of ['rain','cold','newterm']) assert.equal(QUICK_SITUATIONS.find(s=>s.id===id)!.hub,`/hub?situation=${id}`);
+  assert.equal(parseHubSituation('rain'),'rain');assert.equal(parseHubSituation('<x>'),null);assert.equal(parseHubSituation(null),null);
+  // round 178: 상황 단추 일곱 개가 모두 목록을 거르고 주소에 남는다.
+  for (const {id} of QUICK_SITUATIONS) assert.equal(parseHubSituation(id),id);
   const picks=read('src/presentation/components/QuickPicks.tsx');
   assert.match(picks,/orderedSituations\(new Date\(\)\.getMonth\(\) \+ 1\)/);
   const hub=read('src/presentation/ActivityLibrary.tsx');
   assert.match(hub,/!situation \|\| fitsSituation\(g,situation\)/);
-  assert.match(hub,/data-hub-situation=/);
+  assert.match(hub,/<QuickPicks chosen=\{situation\} onChoose=\{id=>updateFilter\('situation',id\?\?''\)\}/);
 });
 
 test('가진 준비물로만: 체크한 준비물(또는 준비물 없이)로 할 수 있는 활동만 남는다', () => {
@@ -88,28 +95,25 @@ test('해 봤어요: 반 기록 + 직접 표시, 끄면 기록이 있어도 숨�
   assert.deepEqual(parseDoneMarks('x'),{});
   const hub=read('src/presentation/ActivityLibrary.tsx');
   assert.match(hub,/data-done>✅ 해 봤어요/);
-  // r163: '안 해 본 것 먼저'는 조건 더 보기의 정렬 고르기(추천·짧은·긴·안 해 본) 하나가 됐다. 고르면 접혀 있어도 고른 조건 칩으로 보인다.
+  // r163: '안 해 본 것 먼저'는 조건의 정렬 고르기(추천·짧은·긴·안 해 본) 하나가 됐다. 고르면 접혀 있어도 고른 조건 칩으로 보인다.
   assert.match(hub,/\['fresh','안 해 본 것 먼저'\]/);
   assert.match(hub,/const freshFirst=order==='fresh'/);
-  assert.match(hub,/moreCount=\[phoneOnly,gearOnly,!!order,/);
   assert.match(hub,/key:'order',label:`정렬: /);
   assert.match(hub,/sort\(\(a,b\)=>Number\(isDone\(a\.type\)\)-Number\(isDone\(b\.type\)\)\)/);
   assert.match(read('src/application/doneActivities.ts'),/classKey\(DONE_KEY\)/);
   assert.match(read('src/presentation/PrivacyPage.tsx'),/"해 봤어요" 표시/);
 });
 
-test('조건에서 하나 뽑기: 지금 목록 안에서만 뽑고, 다른 활동 뽑기가 있다', () => {
+test('조건에서 하나 뽑기: 지금 목록 안에서만 뽑고, 다른 활동 뽑기가 있다', async () => {
   const hub=read('src/presentation/ActivityLibrary.tsx');
   assert.match(hub,/const drawOne=\(\)=>\{const others=games\.filter\(g=>g\.type!==picked\)/);
-  assert.match(hub,/data-draw-one/);assert.match(hub,/data-draw-again/);
+  assert.match(hub,/data-draw-again/);
   assert.match(hub,/aria-labelledby="activity-picked-title"/);
-  // 휴대폰: 목록 제목 줄 대신 상황 버튼 칸의 여덟째 칸(옆으로 숨기지 않는 두 줄)에 둔다.
-  assert.match(hub,/drawSlot=\{games\.length>0\?<button type="button" className="quick-picks-draw" onClick=\{drawOne\} data-draw-phone>/);
-  assert.match(read('src/presentation/components/QuickPicks.tsx'),/\{drawSlot\}\n {4}<\/div>/);
-  const css=read('src/presentation/ActivityLibrary.css'),phone=css.slice(css.lastIndexOf('@media(max-width:640px){'));
-  assert.match(phone,/\.quick-picks-situations \.quick-picks-draw\{display:block\}/);
-  assert.match(phone,/\.activity-list-tools\{display:none\}/);
-  assert.match(css,/\.hub-quick-picks \.quick-picks-draw\{display:none\}/);
+  // round 178: 넓은 화면과 휴대폰에 따로 있던 단추를 상황 단추 줄의 맨 끝 하나로 합쳤다(휴대폰에서는 여덟째 칸이라 두 줄이 꽉 찬다).
+  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+  const row=nodesOf(await renderPage(createElement(ActivityLibrary),'/hub')).filter(n=>n.tag==='button'&&n.parents.some(p=>p.classes.includes('quick-picks')));
+  assert.equal(row.length,8);assert.ok('data-draw-one' in row[7].attrs);assert.equal(row[7].text,'🎲 하나 뽑기');
+  assert.ok(!nodesOf(await renderPage(createElement(ActivityLibrary),'/hub?q='+encodeURIComponent('없는말없는말'))).some(n=>'data-draw-one' in n.attrs),'뽑을 활동이 없으면 단추도 없다');
 });
 
 test('수업 화면: 번호 붙인 규칙·1~15분 시간·청홍 점수를 한 화면에, 주소는 /hub/screen/:활동', () => {
