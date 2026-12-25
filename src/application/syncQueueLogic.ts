@@ -13,10 +13,12 @@ export interface SyncAction {
   retryCount?: number;
   nextRetryAt?: number;
 }
-export type ScoreSaveResult = 'saved' | 'pending' | 'obsolete' | 'retry';
+export type ScoreSaveResult = 'saved' | 'capped' | 'pending' | 'obsolete' | 'wait' | 'retry';
 
 export const SYNC_WARNING = {
   obsolete: '수업 상태·점수 한도·참여 권한 때문에 저장하지 못했습니다. 선생님께 확인해 주세요.',
+  capped: '잘 보냈어요! 모둠 점수에는 선생님이 정한 만큼까지만 들어가요.',
+  wait: '점수를 자주 보내서 잠깐 쉬고 있어요. 조금 뒤 저절로 보낼게요. 화면을 열어 두세요.',
   pending: '게임 점수를 제출했습니다. 선생님이 확인한 뒤 모둠 점수에 반영됩니다.',
   expired: (count: number) => `너무 오래 기다린 점수 ${count}개는 보내지 못했어요. 선생님께 말해요.`,
   leaving: '아직 선생님께 보내지 못한 점수가 있어요. 화면을 닫으면 사라져요.',
@@ -43,6 +45,12 @@ export function failedAction(action: SyncAction, now = Date.now()): SyncAction {
   return { ...action, retryCount: retries, nextRetryAt: now + retryDelayMs(retries) };
 }
 
+/** 서버가 '너무 자주 보냈다'고 하면 30초씩 쉬었다 보낸다. 처음부터 짧게 여러 번 두드리지 않는다. */
+export const WAIT_MS = 30000;
+export function waitingAction(action: SyncAction, now = Date.now()): SyncAction {
+  return { ...failedAction(action, now), nextRetryAt: now + WAIT_MS };
+}
+
 /** 지금 보낼 항목(다음 시도 시각이 가장 이른 것)과 기다릴 시간. */
 export function dueAction(queue: readonly SyncAction[], now = Date.now()): { action: SyncAction; delay: number } | null {
   if (!queue.length) return null;
@@ -60,16 +68,18 @@ export function splitExpired(queue: readonly SyncAction[], now = Date.now()): { 
 /**
  * 한 항목을 서버에 보낸 결과를 정리한다.
  * - saved: 대기열에서 빼고, 앞서 띄운 안내도 지운다.
- * - pending·obsolete: 대기열에서 빼고 안내를 띄운다(다시 보내도 결과가 같다).
+ * - capped·pending·obsolete: 대기열에서 빼고 안내를 띄운다(다시 보내도 결과가 같다).
+ * - wait: 대기열에 두고 30초 뒤 다시 보낸다. 연결 문제가 아니므로 까닭을 따로 알린다.
  * - retry(또는 오류): 대기열에 두고 다음 시도 시각을 적는다.
  */
 export async function settleSyncAction(
   action: SyncAction,
   save: (action: SyncAction) => Promise<ScoreSaveResult>,
   now: () => number = Date.now,
-): Promise<{ done: true; warning: string | null } | { done: false; failed: SyncAction }> {
+): Promise<{ done: true; warning: string | null } | { done: false; failed: SyncAction; warning?: string }> {
   let result: ScoreSaveResult;
   try { result = await save(action); } catch { result = 'retry'; }
+  if (result === 'wait') return { done: false, failed: waitingAction(action, now()), warning: SYNC_WARNING.wait };
   if (result === 'retry') return { done: false, failed: failedAction(action, now()) };
   return { done: true, warning: result === 'saved' ? null : SYNC_WARNING[result] };
 }

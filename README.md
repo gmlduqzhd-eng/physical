@@ -74,7 +74,7 @@ npm run test:journeys:local  # 가짜 주소로 빌드 → 4174에서 수업방 
 ## 서버(Supabase)를 바꿀 때
 
 - 변경은 `supabase/migrations/`에 새 파일로 만든다. 기존 migration을 다시 실행하거나 고치지 않는다.
-- 운영 DB에는 관리자가 SQL Editor에서 직접 적용한다. 적용 전에 내용을 검토하고, 적용 뒤 확인 쿼리로 검증한다.
+- 운영 DB에는 관리자가 SQL Editor에서 직접 적용한다. 적용 전에 내용을 검토하고, 적용 뒤 확인 쿼리로 검증한다. 가장 최근 것은 [수업방 서버에 새 규칙 넣기](docs/server-room-guard-20261225.md)이고, 되돌리는 SQL은 `supabase/rollback/`에 둔다.
 - 비밀 값(키·토큰)은 저장소나 대화에 적지 않는다.
 - `supabase_schema.sql`은 파괴적 구형 설치를 막는다. 빈 DB에는 `supabase/install_empty.psql`을 쓴다.
 
