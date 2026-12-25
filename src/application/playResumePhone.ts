@@ -1,6 +1,7 @@
 import {CLASS_TASK_SECONDS} from '../domain/phoneClassMode';
 import {phonePlayerRange,phoneRecordValid,type PhonePlay,type PhoneRecord} from '../domain/phonePlayCatalog';
 import {adaptClassicPlay} from '../domain/phonePlayClassicsMode';
+import {seatedPlay} from '../domain/phoneTaskRules';
 import {isCount,isPace,type PlayResume} from './playResume';
 
 const LEVELS=['쉬운 방법','기본 방법','추가 도전'];
@@ -20,11 +21,16 @@ export function parsePhoneResume({step,data:d}:PlayResume,play:PhonePlay,solo:bo
  const range=phonePlayerRange(play);
  if(d.mode!=='device'||!Array.isArray(d.records)||d.records.length!==step||step>2||!(solo?d.players===1:isCount(d.players,range.max,range.min)))return null;
  const players=d.players as number,p=adaptClassicPlay(play,d.level==='쉬운 방법',players),records=d.records as PhoneRecord[];
- return records.every((r,i)=>r.round===i&&phoneRecordValid(p,r,players)&&text(r.before)&&text(r.after)&&text(r.fill)&&texts(r.created)&&(r.strategy===undefined||['core','small','seated'].includes(r.strategy)))
+ // 앉아서 한 기록은 앉은 동작으로 확인한다. 예전 버전은 앉아서 해도 서서 하는 동작으로 적었으므로 그 기록도 버리지 않는다.
+ const plays=d.seated===true?[seatedPlay(p,true),p]:[p];
+ return records.every((r,i)=>r.round===i&&plays.some(x=>phoneRecordValid(x,r,players))&&text(r.before)&&text(r.after)&&text(r.fill)&&texts(r.created)&&(r.strategy===undefined||['core','small','seated'].includes(r.strategy)))
   ?{...common,mode:'device',records,players,compact:d.compact===true,voice:d.voice===true}:null;
 }
-/** 방금 마친 반 전체 진행의 설정(시간·방법·빠르기)만 남기고 첫 과제부터 새로 시작하게 만든다. 반 전체 진행이 아니었으면 null. */
-export function phoneAgain(last:PlayResume,play:PhonePlay,seed=Math.floor(Math.random()*1e9)):PhoneClassResume|null{
+/**
+ * 방금 마친 반 전체 진행의 설정(시간·방법·빠르기)만 남기고 첫 과제부터 새로 시작하게 만든다. 반 전체 진행이 아니었으면 null.
+ * 씨앗의 홀짝을 앞 판과 반대로 뽑아, 몸짓 전달(066)이 비교할 때 모두 본 순서를 다시 내지 않게 한다.
+ */
+export function phoneAgain(last:PlayResume,play:PhonePlay,seed=Math.floor(Math.random()*5e8)*2+(Number(last.data.seed)%2?0:1)):PhoneClassResume|null{
  const saved=parsePhoneResume(last,play,false);
  return saved?.mode==='class'?{...saved,round:0,movedMs:0,seed,bingo:Array(9).fill(false)}:null;
 }

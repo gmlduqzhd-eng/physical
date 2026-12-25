@@ -55,7 +55,10 @@ test('every phone activity exposes distinct round goals, concrete cues and bound
 });
 test('creative choices change active sequences; strategy choices select the actual smaller or seated alternative',()=>{
  for(const p of PHONE_PLAYS.filter(p=>p.kind==='create')){const chosen=[p.cues[1],p.cues[0]];assert.deepEqual(phoneRoundCues(p,0,'기본 방법',chosen),chosen);}
- for(const p of PHONE_PLAYS.filter(p=>p.kind==='decision')){assert.deepEqual(phoneRoundCues(p,1,'기본 방법',[],'seated'),[p.seated]);assert.equal(phoneRoundCues(p,1,'기본 방법',[],'small')[0],p.easy);assert.notEqual(phoneStrategies(p,0)[0].id,phoneStrategies(p,1)[0].id);}
+ for(const p of PHONE_PLAYS.filter(p=>p.kind==='decision')){
+  // 다음 동작 맞히기(085)만 앉아서도 과제를 그대로 한다: 한 문장으로 바꾸면 맞힐 '?'가 사라진다.
+  assert.equal(!!p.seatedWay,p.id==='phone-play-085',p.id);
+  assert.deepEqual(phoneRoundCues(p,1,'기본 방법',[],'seated'),p.seatedWay?['팔 펴기','손 모으기','팔 펴기','다음 동작은? 몸으로']:[p.seated]);assert.equal(phoneRoundCues(p,1,'기본 방법',[],'small')[0],p.easy);assert.notEqual(phoneStrategies(p,0)[0].id,phoneStrategies(p,1)[0].id);}
 });
 test('memory challenge uses four concrete items and validates the sequence shown before movement',()=>{
  for(const p of PHONE_PLAYS.filter(p=>p.kind==='memory')){const task=phoneMemoryTask(p,0,false,true),answer=task.expected;assert.equal(task.base.length,p.id==='phone-play-033'?3:4);const record={round:0,outcome:'complete' as const,elapsedMs:p.seconds*1000,count:0,participants:[1],answer,challenge:true};assert(phoneRecordValid(p,record,1));assert(!phoneRecordValid(p,{...record,answer:[]},1));}

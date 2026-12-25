@@ -81,9 +81,14 @@ test("준비물 없는 놀이의 '한 번 더'는 방금 고른 시간·방법�
  const next=phoneAgain(saved,play,77);
  assert(next,'진행 설정을 읽지 못했다');
  assert.deepEqual([next.round,next.movedMs,next.seed,next.taskSeconds,next.seated,next.level,next.pace,next.sound,next.bingo.some(Boolean)],[0,0,77,45,true,'추가 도전',1.3,false,false]);
+ // 판마다 씨앗의 홀짝이 바뀌고(몸짓 전달의 순서가 바뀐다), 다시 읽을 수 있는 크기다.
+ for(const seed of [0,1,12,999_999_999])for(let i=0;i<20;i++){const again=phoneAgain({...saved,data:{...saved.data,seed}},play)!;assert.equal(again.seed%2,seed%2?0:1);assert(phoneAgain({...saved,data:{...saved.data,seed:again.seed}},play));}
  assert.equal(phoneAgain({step:1,data:{...saved.data,mode:'device'}},play),null);assert.equal(phoneAgain({...saved,data:{...saved.data,taskSeconds:999}},play),null);
  // 결과 카드가 이 설정을 놀이 화면이 지우기 전에 읽어 두고, 다시 할 때 시작 화면을 건너뛴다.
  const page=read('src/presentation/GamePlayPage.tsx');assert.match(page,/lastPhone\.current=.*loadPlayResume/);assert.match(page,/if\(phone&&again\?\.phone\)return <PhonePlayAgain /);
+ // 방금 한 놀이와 같은 파일에서 가져온다: 따로 받으면 그사이 인터넷이 끊겼을 때 못 연다.
+ const lazy=read('src/presentation/components/minigames/lazyActivities.tsx'),from=(name:string)=>new RegExp(`const ${name} = lazyWithRetry\\(\\(\\) => import\\('([^']+)'\\)`).exec(lazy)?.[1];
+ assert.equal(from('PhonePlay'),'./common/PhonePlay');assert.equal(from('PhonePlayAgain'),from('PhonePlay'));
 });
 
 /* ── 종이 울려도 마치지 않은 앞 수업 ── */
@@ -209,9 +214,19 @@ test('스트레칭: 여덟 동작이 다리와 발목까지 풀고 숨쉬기로 
  for(const pid of ['calf','thigh','ankle'])assert.match(STRETCH_POSES.find(p=>p.id===pid)!.stand,/벽이나.*짝의 어깨를/,pid);
  for(const pid of ['side_stretch','calf','thigh','hamstring','ankle'])assert.match(STRETCH_POSES.find(p=>p.id===pid)!.half??'',/반대쪽/,pid);
  const calf=STRETCH_POSES[3];assert.equal(stretchFlipped(calf,11,20),false);assert.equal(stretchFlipped(calf,10,20),true);assert.equal(stretchFlipped(STRETCH_POSES[0],1,20),false);
- assert.deepEqual([20,17,16,13,12].map(l=>breathStep(l,20)),['들이쉬어요','들이쉬어요','내쉬어요','내쉬어요','들이쉬어요']);
+ // 숨쉬기: 어느 시간을 골라도 들이쉬기로 시작해, 더 길게 내쉬며 끝난다.
+ const breaths=(seconds:number)=>Array.from({length:seconds},(_,i)=>breathStep(seconds-i,seconds)==='들이쉬어요'?'들':'내').join('');
+ assert.deepEqual(STRETCH_SECONDS.map(breaths),['들들들들내내내내내내'.repeat(2),'들들내내내내'.repeat(2),'들들들내내내내']);
  // 기본 시간이면 하는 방법까지 모두 읽고, 짧은 시간이면 다 읽지 못할 말은 하지 않는다.
  for(const seated of [false,true])STRETCH_POSES.forEach((p,i)=>{assert(stretchSpeech(i,seated,20).includes(seated?p.seat:p.stand),p.id);assert(stretchSpeech(i,seated,7).length<=(STRETCH_LEAD_SECONDS+(p.half?4:7))*5,p.id);});
+});
+
+test("스트레칭: '글씨 크게'를 켜도 넓은 화면의 진행 그림은 확대하지 않아 발이 화면 아래로 잘리지 않는다",()=>{
+ const css=read('src/presentation/components/minigames/StretchTimer.css'),zoom=read('src/presentation/components/DisplayButtons.css');
+ // 확대는 .gameplay-content에 --play-zoom으로 건다. 그림을 화면 높이에 꽉 채우는 바로 그 넓은 화면에서만 끈다.
+ assert.match(zoom,/\.gameplay-content[^{]*\{zoom:var\(--play-zoom\)\}/);
+ const wide=/@media \(min-width:700px\),\(max-height:499px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/.exec(css)![1];
+ assert.match(wide,/\.stretch-figure-big\{width:min\(100%,var\(--stretch-room\)\)\}/);assert.match(wide,/\.gameplay-content:has\(\.stretch-stage\)\{--play-zoom:1\}/);
 });
 
 test('스트레칭 기록: 건너뛴 동작과 쉰 판은 한 것으로 적지 않는다',()=>{
