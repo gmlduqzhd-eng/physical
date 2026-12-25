@@ -9,6 +9,7 @@ import { useGameTimer } from '../application/useGameTimer';
 import { NoAnswerError, sendWithin } from '../application/sendWithin';
 import { studentHandover } from '../application/studentHandover';
 import { useSyncQueue } from '../application/useSyncQueue';
+import { finishedScoreNotice } from '../application/syncQueueLogic';
 import { useOutdoorMode } from '../application/useOutdoorMode';
 import { useWakeLock } from '../application/useWakeLock';
 import { GameIcons as LucideIcons } from './icons';
@@ -618,7 +619,7 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
           </div>
         )}
 
-        {(syncWarning||queueLength>0)&&<p role="status" className="sui-body font-bold text-center relative z-10 mb-4" data-unsent-score>{syncWarning||'아직 보내지 못한 점수가 있어요. 선생님께 말해요.'}</p>}
+        {(syncWarning||queueLength>0)&&<p role="status" className="sui-body font-bold text-center relative z-10 mb-4" data-unsent-score>{finishedScoreNotice(queueLength,syncWarning)}</p>}
         {guidedEntry&&<button disabled={queueLength>0} onClick={()=>navigate('/records?'+new URLSearchParams({returnTo:`/mobile/${roomId}/${groupId}`}))} className="ui-btn ui-btn--primary ui-btn--lg relative z-10">내 활동 기록 확인</button>}
         <button onClick={() => navigate('/')} className="ui-btn ui-btn--secondary ui-btn--lg mt-4 relative z-10">처음으로 돌아가기</button>
       </div>

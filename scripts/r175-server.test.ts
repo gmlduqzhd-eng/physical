@@ -4,8 +4,8 @@ import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import ts from 'typescript';
-import {ROOM_AUTO_CLOSE_APPLIED,roomKeepText,roomRetentionNotice,type ManagedRoom} from '../src/domain/roomAutoClose';
-import {SYNC_WARNING,WAIT_MS,settleSyncAction,type ScoreSaveResult,type SyncAction} from '../src/application/syncQueueLogic';
+import {ROOM_AUTO_CLOSE_APPLIED,autoClosedText,lessonTime,preparedRoomText,roomKeepText,roomRetentionNotice,type ManagedRoom} from '../src/domain/roomAutoClose';
+import {SYNC_WARNING,WAIT_MS,finishedScoreNotice,hasUnsentScore,settleSyncAction,splitExpired,type ScoreSaveResult,type SyncAction} from '../src/application/syncQueueLogic';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const NAME='20261225090000_guided_room_guard_and_auto_close.sql',MIGRATION=`supabase/migrations/${NAME}`,ROLLBACK=`supabase/rollback/${NAME}`,GUIDE='docs/server-room-guard-20261225.md';
@@ -105,21 +105,98 @@ test('저절로 종료된다는 말은 서버가 그때를 알려 줄 때만 한
  const after=bodies(migration);
  assert.match(after.get('physical_internal.managed_classrooms')!,/'autoCloseAt'/);assert.match(after.get('physical_internal.cleanup_classrooms')!,/'closingRooms',closing/);assert.match(after.get('physical_internal.classroom_maintenance_status')!,/closed_rooms,failed_rooms/);
 });
-test('개인정보 안내는 서버에 적용하기 전에는 저절로 종료된다고 약속하지 않는다',()=>{
+test('열려 있는 방에는 지워지는 날을 말하지 않고, 저절로 종료되는 때를 가리지도 않는다',()=>{
+ const now=Date.parse('2026-12-25T00:00:00Z'),reopened=room({status:'waiting',deleteAfter:'2026-12-30T00:00:00Z'});
+ assert.match(roomKeepText({...reopened,autoCloseAt:'2027-01-05T03:00:00Z'},now),/^쓰지 않으면 1월 [56]일 .+쯤 저절로 종료돼요/);
+ // 새 규칙이 없는 서버는 다시 종료해도 처음 종료한 때부터 센다. 7일을 새로 준다고 하지 않는다.
+ assert.match(roomKeepText(reopened,now),/^다시 연 방 · 종료하면 .+부터 지워질 수 있어요$/);
+});
+const DAY=86400000,END=Date.parse('2026-12-25T00:17:00Z'),iso=(days:number)=>new Date(END-days*DAY).toISOString();
+const lesson=(more:object={})=>({status:'finished' as const,created_at:iso(20),started_at:null,finished_at:iso(0),last_used_at:iso(0),...more});
+const group=(days:number,score=100)=>({score,completed_missions:score?['m']:[],updated_at:iso(days)});
+test('저절로 종료된 수업의 기록과 리포트에는 종료된 날이 아니라 수업한 날이 적힌다',async()=>{
+ assert.equal(lessonTime(lesson({started_at:iso(9)}),[]),iso(9),'종료를 잊은 방');
+ assert.equal(lessonTime(lesson({started_at:iso(9.02)}),[group(9),group(20,0)]),iso(9),'점수가 마지막으로 들어온 때');
+ assert.equal(lessonTime(lesson(),[group(6),group(20,0)]),iso(6),'멈춘 채 둔 방은 시작한 때가 비어 있다');
+ assert.equal(lessonTime(lesson({finished_at:'2026-12-10T02:40:00Z'}),[{...group(0),updated_at:'2026-12-10T02:30:00Z'}]),'2026-12-10T02:40:00Z','그날 바로 종료한 수업은 전과 같다');
+ assert.equal(lessonTime(lesson({started_at:iso(9)}),[group(-1)]),iso(9),'종료한 뒤에 고친 모둠은 세지 않는다');
+ assert.equal(lessonTime(lesson(),[group(20,0)]),iso(0),'한 것이 없으면 준비한 날을 수업한 날이라고 하지 않는다');
+ assert.equal(lessonTime(lesson({status:'waiting',started_at:null}),[]),null,'다시 연 방에 남은 예전 종료 시각');
+ const {buildComprehensiveReportText}=await import('../src/application/classReport'),day=new Date(iso(9)),text=`${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+ assert.ok(buildComprehensiveReportText({...lesson({started_at:iso(9)}),name:'방',pin_code:'1'} as never,[]).includes('수업 일시: '+text));
+ assert.match(read('src/presentation/GuidedClassroomControl.tsx'),/<CloseoutRecords [^>]*finishedAt=\{lessonTime\(room, scores\)\}/);
+});
+test('준비만 해 둔 방에는 언제 종료되는지, 저절로 종료된 방에는 까닭과 할 일을 말한다(새 규칙이 있는 서버에서만)',()=>{
+ const waiting=(days:number)=>lesson({status:'waiting',finished_at:null,last_used_at:iso(days)});
+ assert.match(preparedRoomText(waiting(3),END)!,/^시작하지 않고 두면 1월 5일쯤 저절로 종료돼요\./);assert.match(preparedRoomText(waiting(15),END)!,/곧 저절로 종료돼요/);
+ assert.equal(preparedRoomText({...waiting(3),last_used_at:null},END),null,'적용 전이거나 되돌린 서버');assert.equal(preparedRoomText(lesson(),END),null);
+ const text=(more:object,groups:ReturnType<typeof group>[]=[])=>autoClosedText(lesson(more),groups);
+ assert.match(text({})!.text,/14일 넘게 쓰지 않은 방은 저절로 종료돼요.*새 QR/);assert.equal(text({})!.renew,true);
+ assert.match(text({started_at:iso(9)})!.text,/하루 넘게 쓰지 않으면 저절로 종료돼요.*7일/);assert.equal(text({started_at:iso(9)})!.renew,false);assert.ok(text({},[group(6)]),'멈춘 채 둔 방');
+ assert.equal(text({created_at:iso(1)}),null,'시작하지 않고 직접 종료한 새 방');assert.equal(text({},[group(0.01)]),null,'방금 직접 종료한 수업');
+ for(const more of [{},{started_at:iso(9)}])assert.equal(text({...more,last_used_at:null}),null,'적용 전이거나 되돌린 서버');
+ // 이 칸은 새 규칙만 적고, 되돌리면 비운다. 14일·24시간은 서버와 같다.
+ assert.match(bodies(migration).get('physical_internal.stamp_classroom_finished')!,/NEW\.last_used_at:=clock_timestamp\(\)/);assert.match(rollback,/SET last_used_at=NULL/);assert.doesNotMatch(bodies(rollback).get('physical_internal.stamp_classroom_finished')!,/last_used_at/);
+ assert.match(bodies(migration).get('physical_internal.classroom_idle')!,/'waiting' THEN interval '14 days' ELSE interval '24 hours'/);
+ const control=read('src/presentation/GuidedClassroomControl.tsx');assert.match(control,/\{closed\.text\}[\s\S]{0,60}closed\.renew && <Link [^>]*to="\/teacher\/setup"/);assert.match(control,/data-prepared-room>\{prepared\}/);
+});
+test('끝난 수업에서 이미 보낸 점수를 못 보냈다고 하지 않고, 남은 점수가 있으면 보냈다고 하지 않는다',()=>{
+ for(const sent of [SYNC_WARNING.capped,SYNC_WARNING.pending]){assert.equal(hasUnsentScore(0,sent),false);assert.equal(hasUnsentScore(1,sent),true);assert.equal(finishedScoreNotice(0,sent),sent);}
+ for(const lost of [SYNC_WARNING.obsolete,SYNC_WARNING.expired(2)]){assert.equal(hasUnsentScore(0,lost),true);assert.equal(finishedScoreNotice(0,lost),lost);}
+ assert.equal(hasUnsentScore(0,null),false);assert.equal(finishedScoreNotice(0,null),null);
+ for(const warning of [null,SYNC_WARNING.wait,SYNC_WARNING.capped])assert.equal(finishedScoreNotice(1,warning),SYNC_WARNING.unsent,'끝난 방에는 저절로 들어가지 않는다');
+ assert.match(read('src/presentation/GamePlayPage.tsx'),/status==='finished'&&hasUnsentScore\(queueLength,syncWarning\)\?\{detail:SYNC_WARNING\.unsent\}/);
+ assert.match(read('src/presentation/MobileMissionView.tsx'),/data-unsent-score>\{finishedScoreNotice\(queueLength,syncWarning\)\}/);
+ assert.match(read('src/application/useSyncQueue.ts'),/if \(isSentNotice\(outcome\.warning\) && queueRef\.current\.some\(item => item\.id !== action\.id\)\) setSyncWarning\(shown => shown === SYNC_WARNING\.wait \? shown : null\);/);
+});
+test('점수 확인을 켠 방의 네 번째 점수는 버리지 않고 기다리며, 끝난 방·나간 학생·8시간이 지난 점수에서 멈춘다',async()=>{
+ const refused=bodies(migration).get('physical_internal.submit_classroom_score')!;
+ assert.match(refused,/>=3 THEN RAISE EXCEPTION 'Submission limit' USING ERRCODE='22023'/,'서버의 글과 같아야 알아듣는다');assert.match(before.get('physical_internal.submit_classroom_score')!,/RAISE EXCEPTION 'Submission limit' USING ERRCODE='22023'/,'적용하기 전의 서버도');
+ assert.equal(await send({error:{code:'22023',message:'Submission limit'},status:400}),'wait');
+ for(const message of ['Pending submissions full','Score outside teacher limit','Score action conflict','Invalid action'])assert.equal(await send({error:{code:'22023',message},status:400}),'obsolete',message);
+ assert.match(refused,/NOT physical_internal\.can_write_group\(row_id\) OR room\.status IN \('finished'[^)]*\) THEN RAISE EXCEPTION 'Classroom access denied' USING ERRCODE='42501'/);
+ let action=item(),now=1000,tries=0;
+ for(;;){const {fresh}=splitExpired([action],now);if(!fresh.length)break;const next=await settleSyncAction(action,async()=>{tries++;return send({error:{code:'22023',message:'Submission limit'},status:400});},()=>now);assert.equal(next.done,false);if(next.done)break;assert.equal(next.failed.nextRetryAt,now+WAIT_MS);action=next.failed;now=next.failed.nextRetryAt!;}
+ assert.ok(tries>900&&tries<=960,'30초마다 8시간까지만: '+tries);
+ assert.deepEqual(await settleSyncAction(action,()=>send({error:{code:'42501',message:'Classroom access denied'},status:403})),{done:true,warning:SYNC_WARNING.obsolete});
+});
+test('개인정보 안내는 서버에 적용하기 전에도 뒤에도 맞는 말만 한다',()=>{
  assert.equal(ROOM_AUTO_CLOSE_APPLIED,false,'서버 적용을 확인하면 true로 바꾸고 이 줄도 함께 바꾼다');
  assert.equal(roomRetentionNotice(),roomRetentionNotice(ROOM_AUTO_CLOSE_APPLIED));
- assert.match(roomRetentionNotice(false),/저절로 삭제되지 않으므로 수업이 끝나면 꼭 종료해 주세요/);assert.doesNotMatch(roomRetentionNotice(false),/저절로 종료/);
+ const either=roomRetentionNotice(false);
+ assert.match(either,/꼭 ‘수업 종료’를 눌러 주세요/);assert.match(either,/더 오래 남아 있을 수 있어요/);assert.match(either,/저절로 종료되고, 그때부터 7일 뒤에 지워질 수도 있어요/);assert.match(either,/횟수와 점수 합계를 하루쯤 보관할 수도 있어요/);
+ assert.doesNotMatch(either,/저절로 삭제되지 않|24시간|14일/,'서버마다 다른 것을 잘라 말하지 않는다');
  assert.match(roomRetentionNotice(true),/24시간\(준비만 하고 시작하지 않은 방은 14일\)이 지나면 저절로 종료되고, 그때부터 7일 뒤에 삭제됩니다/);
  for(const applied of [true,false])assert.match(roomRetentionNotice(applied),/^종료한 수업방과 모둠 결과는 7일 보관 후/);
  assert.match(read('src/presentation/PrivacyPage.tsx'),/\{roomRetentionNotice\(\)\}/);
 });
+const queries=[...guide.matchAll(/```sql\n([\s\S]*?)```/g)].map(m=>m[1]);
 test('선생님용 적용 안내: 읽기만 하는 질의 두 개, 있는 파일, 비밀 없음',()=>{
- const queries=[...guide.matchAll(/```sql\n([\s\S]*?)```/g)].map(m=>m[1]);assert.equal(queries.length,2);
+ assert.equal(queries.length,2);
  for(const query of queries){assert.doesNotMatch(query,/\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|GRANT|TRUNCATE)\b/i);assert.doesNotMatch(query,/\br\.name\b|nickname|student_number/,'이름을 보여 주지 않는다');}
  for(const path of guide.match(/supabase\/[\w./-]+\.sql/g)!)assert.ok(existsSync(path),path);
  // 미리 보기의 기준이 실제 규칙과 같다.
  for(const text of ["interval '14 days'","interval '24 hours'"]){assert.ok(queries[0].includes(text));assert.ok(migration.includes(text));}
- assert.match(guide,/7일 뒤에 지워져요/);assert.doesNotMatch(guide+migration+rollback,/supabase\.co|https?:\/\/|eyJ|service_role|sb_(secret|publishable)/);
+ assert.match(guide,/7일 뒤에 점수와 결과가 모두 지워져요/);assert.doesNotMatch(guide+migration+rollback,/supabase\.co|https?:\/\/|eyJ|service_role|sb_(secret|publishable)/);
+});
+test('적용 안내는 모든 선생님의 결과가 지워진다는 말로 시작하고, 저장하는 길과 알리는 글을 붙여넣기보다 앞에 둔다',()=>{
+ const top=guide.slice(0,guide.indexOf('\n## 1.')),at=(text:string)=>{const i=guide.indexOf(text);assert.ok(i>=0,text);return i;};
+ for(const text of ['수업 결과가 지워지는 일이에요','한꺼번에 종료','이 앱을 쓰는 모든 선생님의 방','되살릴 수 없어요','며칠 전에 ‘3. 저장하고 알리기’를 먼저'])assert.ok(top.includes(text),text);
+ assert.ok(at('## 2. 미리 보기')<at('다른 선생님의 방도 들어 있어요')&&at('다른 선생님의 방도 들어 있어요')<at('## 3. 저장하고 알리기')&&at('## 3. 저장하고 알리기')<at('## 4. 붙여넣기'));
+ assert.match(queries[0],/count\(DISTINCT teacher_id\) AS "만든 계정 수"/);
+ // 안내에 적은 단추·화면 이름이 앱에 그대로 있다.
+ for(const [name,file] of [['선생님 로그인 · 내 수업','UnifiedHomePage'],['결과 내려받기','ClassroomOperations'],['이 수업 즉시 삭제','ClassroomOperations'],['관리자 운영실','ClassroomOperations'],['내 수업 정리','ClassroomOperations'],['지난 수업 설정으로 빠르게 준비','GuidedClassroom'],['수업 준비 시작','TeacherHome'],['교사 제어 패널(예전 화면)','TeacherHome'],['게임 점수 확인','components/ClassroomScoreReview'],['수업 종료','GuidedClassroomControl']]){at(name);assert.ok(read(`src/presentation/${file}.tsx`).includes(name),name);}
+ assert.ok(read('src/App.tsx').includes('path="/teacher/manage"')&&guide.includes('`/teacher/manage`'));assert.match(read('src/presentation/UnifiedHomePage.tsx'),/<Link to="\/teacher\/manage">선생님 로그인 · 내 수업</);
+ // 결과 내려받기는 내가 만든 방에만 있고, 방을 바꾸지 않는다.
+ const page=read('src/presentation/ClassroomOperations.tsx'),save=page.slice(page.indexOf('const saveReport'),page.indexOf('return <FlowShell'));
+ assert.match(page,/\{room\.owned&&<><Link to=\{'\/teacher\/room\/'\+room\.id\}>수업 열기<\/Link><button [\s\S]{0,60}?saveReport\(room\.id\)\}>결과 내려받기/);assert.match(save,/buildComprehensiveReportText\(/);assert.doesNotMatch(save,/\.(update|delete|rpc|insert)\(/);
+});
+test('끝부분이 빠지거나 아직 적용하지 않은 서버에서도 안내가 맞다',()=>{
+ assert.doesNotMatch(guide,/일부만 복사하면 스스로 멈춰요/);assert.match(guide,/끝부분이 빠지면 빨간 글 없이 일부만 들어갈 수 있어요/);assert.match(guide,/‘적용했어요’ 표가 안 보이면\*\* 끝부분이 빠진 거예요/);
+ assert.ok(migration.trimEnd().endsWith('AS "매시간 정리 예약";')&&guide.includes('`AS "매시간 정리 예약";`'),'붙여넣은 글의 끝을 알아보는 줄');
+ // 새로 생기는 칸을 바로 부르면 적용하지 않은 서버에서 우리말 답 대신 영어 오류가 난다.
+ assert.doesNotMatch(queries[1],/m\.(closed_rooms|failed_rooms)/);assert.match(queries[1],/to_jsonb\(m\)->>'closed_rooms'/);assert.match(queries[1],/아니요\. ‘4\. 붙여넣기’를 다시 해 주세요\./);
+ assert.match(guide,/되돌렸으면 개발 담당에게도 알려 주세요/);
 });
 
 test('수업 준비에서 고르는 모둠 수는 서버가 받는 수를 넘지 않는다',()=>{

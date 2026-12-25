@@ -34,6 +34,8 @@ export interface GameRoom {
   goal_percent?: number;
   started_at: string | null;
   finished_at?: string | null;
+  /** 방을 마지막으로 조작한 때. '종료를 잊은 방 닫기'를 적용한 서버만 적는다. */
+  last_used_at?: string | null;
   /** 게임 점수를 선생님이 확인한 뒤 올리는지. 모르면 undefined. */
   score_review_enabled?: boolean;
   announcement: string | null;

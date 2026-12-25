@@ -2,7 +2,7 @@ import { cleanClassroomStorage, isFreshClassroomRecord } from './storageRetentio
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ScoreRepository } from '../data/scoreRepository';
 import { readStorage, readJsonStorage, writeStorage, removeStorage, deviceStorageGeneration } from './browserStorage';
-import { SYNC_WARNING, canEnqueue, dueAction, parseSyncQueue, settleSyncAction, splitExpired, type SyncAction } from './syncQueueLogic';
+import { SYNC_WARNING, canEnqueue, dueAction, isSentNotice, parseSyncQueue, settleSyncAction, splitExpired, type SyncAction } from './syncQueueLogic';
 export { parseSyncQueue, type SyncAction } from './syncQueueLogic';
 
 const LEGACY_KEY = 'bomb_defusal_sync_queue';
@@ -104,7 +104,9 @@ export const useSyncQueue = (enabled = true) => {
             return;
           }
           // 잘 보냈으면 앞서 띄운 안내를 지우고, 확인 대기·저장 불가면 그 안내를 띄운다.
-          setSyncWarning(outcome.warning);
+          // 아직 못 보낸 점수가 남았으면 '보냈다'는 말은 마지막 점수까지 미룬다.
+          if (isSentNotice(outcome.warning) && queueRef.current.some(item => item.id !== action.id)) setSyncWarning(shown => shown === SYNC_WARNING.wait ? shown : null);
+          else setSyncWarning(outcome.warning);
           removeStorage(PREFIX + action.id);
           volatileActions.delete(action.id); storageFailures.delete(action.id);
           setStorageAvailable(storageFailures.size === 0);
