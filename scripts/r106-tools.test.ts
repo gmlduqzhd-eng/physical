@@ -91,14 +91,14 @@ test('tab titles name the tool, the print page and the admin panel', () => {
   assert.equal(routeTitle('/tools', undefined, '?tool=nope'), '수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/tools'), '수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/print/signature-cards'), '대표 게임 규칙 카드 인쇄 · 땀방울 원정대');
-  assert.equal(routeTitle('/print'), '인쇄 자료 · 땀방울 원정대');
+  assert.equal(routeTitle('/print'), '인쇄물 모음 · 땀방울 원정대');
   assert.equal(routeTitle('/admin'), '교사 제어 패널 · 땀방울 원정대');
   assert.match(read('src/presentation/components/RouteTitle.tsx'), /routeTitle\(pathname,undefined,search\)/);
 });
 
 test('the two number-marker print sets say what each one is for', () => {
   assert.match(printSet('numbers9')!.title, /^번호 표식 1~9 · 막힌 길 피해 가기용/);
-  assert.match(printSet('numbers6')!.title, /^번호 표식 1~6 · 숫자 암호 우편·빈 섬 탐사대용/);
+  assert.match(printSet('numbers6')!.title, /^번호 표식 1~6 · 숫자 암호 우편·서로 다른 섬에 서기용/);
   assert.match(read('src/presentation/PrintCards.tsx'), /printSet\(id\)!\.note/);
 });
 

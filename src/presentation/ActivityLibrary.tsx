@@ -166,7 +166,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
   const games = matched;
   const suggestions = !games.length && query ? similarSuggestions(query, exclude ? source : pool) : {games:[],sports:[],reason:'',length:0};
   // 종목 이름을 찾으면 활동이 몇 개 나오든 종목 교실을 맨 위에 보여 준다(혼자 하기 제외).
-  const sportHits = !solo && query ? matchSports(query) : [], shortcuts = !solo && query ? matchShortcuts(query) : [];
+  const sportHits = !solo && query ? matchSports(query) : [], shortcuts = !solo && query ? matchShortcuts(query,4,games.length>0) : [];
   const moreSports = suggestions.sports.filter(s=>!sportHits.some(e=>e.id===s.id));
   // '준비운동'·'본활동'·'정리운동'을 적으면 수업 단계로 찾은 결과를 보여 주고, 수업 단계 조건으로 바꿀 수 있게 한다.
   const stageQuery = query ? splitStageQuery(query) : null, stageHit = stageQuery?.stage ? LESSON_STAGES.find(x=>x.id===stageQuery.stage) : undefined;
@@ -247,7 +247,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude }: { onSelect?:
     {!games.length && <div role="status" className="notice">
       {gradeClash?<><p data-grade-clash>맞는 활동이 없어요. 학년 조건은 ‘{gradeLabel(grade)}’인데 검색칸의 학년은 ‘{askedLabel}’이에요. 둘이 달라서 함께 찾을 수 없어요.</p><button type="button" className="primary" onClick={clearGrade} data-grade-clash-fix>{askedLabel}으로 찾기</button> </>
        :<p>{archiveMore>0?'추천 활동 가운데 맞는 활동이 없어요.':'맞는 활동이 없어요.'} {fitActive?'‘어디서 · 몇 명 · 몇 분’ 가운데 하나를 ‘전체’로 바꿔 보세요.':asked.length>0&&gradeQuery.rest?`‘${gradeQuery.rest}’ 말을 빼고 찾아보세요.`:'검색어나 조건을 바꿔 보세요.'}{query&&grade==='전체'&&!asked.length?' 학년은 검색칸 아래 ‘목적 · 영역 · 학년’에서도 고를 수 있어요.':''}</p>}
-      {query&&!gradeClash&&<><p>{sportHits.length>0&&!suggestions.games.length?'검색칸 아래 종목 교실에서 바로 열 수 있어요.':suggestions.reason}</p>{suggestions.games.length+moreSports.length>0&&<ul className="activity-suggestions" aria-label="비슷한 활동">{suggestions.games.map(s=><li key={s.type}><Link to={playHref(s.type)}>{s.name}</Link></li>)}{!solo&&moreSports.map(s=><li key={s.id}><Link to={`/sports/${s.id}`}>{s.name}</Link></li>)}</ul>}</>}
+      {query&&!gradeClash&&<><p>{sportHits.length>0&&!suggestions.games.length?'검색칸 아래 종목 교실에서 바로 열 수 있어요.':shortcuts.length>0&&!suggestions.games.length?'검색칸 아래 바로가기에서 열 수 있어요.':suggestions.reason}</p>{!solo&&!shortcuts.length&&!sportHits.length&&<p data-feature-hint>‘점수판’, ‘지도안’, ‘인쇄’처럼 기능 이름으로도 찾을 수 있어요.</p>}{suggestions.games.length+moreSports.length>0&&<ul className="activity-suggestions" aria-label="비슷한 활동">{suggestions.games.map(s=><li key={s.type}><Link to={playHref(s.type)}>{s.name}</Link></li>)}{!solo&&moreSports.map(s=><li key={s.id}><Link to={`/sports/${s.id}`}>{s.name}</Link></li>)}</ul>}</>}
       {isFiltered&&<button type="button" onClick={clearFilters}>조건 모두 지우기</button>}</div>}
     {/* 조건을 고르지 않았을 때는 아래 '보관함까지 모두 보기' 단추 하나로 충분하다(같은 일을 하는 단추가 두 개 겹쳐 헷갈렸다). */}
     {archiveMore>0&&isFiltered&&<p className="notice activity-archive-more" style={{marginTop:20}}>조건에 맞는 활동이 보관함에 {archiveMore}개 더 있어요. <button type="button" onClick={()=>setViewAll(true)}>보관함까지 보기</button></p>}

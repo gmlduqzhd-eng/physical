@@ -13,7 +13,7 @@ export const QUICK_SITUATIONS: readonly QuickSituation[] = [
   { id: 'noprep', label: '준비물 없이', emoji: '🙌', note: '준비물 없이 바로 하는 활동이에요.', hub: '/hub?collection=phone' },
   { id: 'big', label: '강당·운동장에서', emoji: '🏟', note: '넓은 곳에서 하는 활동이에요.', hub: `/hub?where=${encodeURIComponent(GYM)}` },
   // 날씨·계절 상황: 밖에 못 나가는 날, 몸이 굳은 날, 서로 낯선 학기 초에 고를 활동.
-  { id: 'rain', label: '비 오는 날', emoji: '🌧', note: '교실에서 몸을 크게 움직이는 활동이에요.', hub: '/hub?situation=rain' },
+  { id: 'rain', label: '비 오는 날', emoji: '🌧', note: '교실에서 몸을 움직이는 활동이에요. 앉아서 하는 것도 있어요.', hub: '/hub?situation=rain' },
   { id: 'cold', label: '추운 날 몸 데우기', emoji: '🧣', note: '10분 안에 몸을 데우는 움직임 활동이에요.', hub: '/hub?situation=cold' },
   { id: 'newterm', label: '학기 초 친해지기', emoji: '🤝', note: '짝·모둠이 함께 하며 서로 알아 가는 활동이에요.', hub: '/hub?situation=newterm' },
 ];

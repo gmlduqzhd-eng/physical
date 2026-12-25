@@ -120,7 +120,7 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
 
     await scene(browser, 'ways in: tools, manual, today', wide, async p => {
       await p.goto(base + '/tools', { waitUntil: 'networkidle' });
-      assert.deepEqual(await p.$$eval('[data-tools-records] a', links => links.map(a => a.getAttribute('href'))), ['/class-progress', '/class-progress?tab=term', '/journey', '/week']);
+      assert.deepEqual(await p.$$eval('[data-tools-records] a', links => links.map(a => a.getAttribute('href'))), ['/class-progress', '/class-progress?tab=term', '/journey', '/week', '/print']);
       await p.goto(base + '/manual', { waitUntil: 'networkidle' });
       assert.equal(await p.locator('[data-manual-records] h4').count(), 4);
       await p.goto(base + '/today', { waitUntil: 'networkidle' });

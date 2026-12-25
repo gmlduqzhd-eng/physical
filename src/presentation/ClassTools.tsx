@@ -12,6 +12,7 @@ import './PlayExperiences.css';
 import './SportsClassroom.css';
 import './ClassTools.css';
 import {PeQuizBingo} from './components/PeQuizBingo';
+import {PapsHelper} from './components/PapsHelper';
 import {ROPE_GROUPS,ROPE_MEMBERS,ROPE_MOTIONS,ROPE_ROLE_EMOJI,ROPE_TARGETS,completeTurn,finishedCount,isFinished,newRopeState,parseRopeState,remaining,roleOf,setGroupTarget,started,stopAt,turnLine,type RopeMotion,type RopeState} from '../domain/ropeRelay';
 import {SWAP_GROUPS,SWAP_ROLE_TEXT,SWAP_SECONDS,everyoneChallenged,newSwapState,parseSwapState,roleOfGroup,swap,type SwapState} from '../domain/roleSwap';
 import {BEAT_CARDS,BEAT_GROUPS,BEAT_REFLECTION,BEAT_TEMPOS,beatMs,cycleBeat,hasMove,newBeatState,parseBeatState,showAt,type BeatState} from '../domain/beatMoves';
@@ -401,7 +402,7 @@ function BeatMaker(){
  </>;
 }
 
-const TOOL_VIEW:Record<ClassToolId,()=>React.ReactElement>={'rope-relay':RopeRelay,'role-swap':RoleSwap,'beat-moves':BeatMaker,league:League,timer:Countdown,race:Race,ladder:LadderTool,draw:Draw,groups:Groups,dice:Dice,'quiz-bingo':PeQuizBingo};
+const TOOL_VIEW:Record<ClassToolId,()=>React.ReactElement>={'rope-relay':RopeRelay,'role-swap':RoleSwap,'beat-moves':BeatMaker,league:League,timer:Countdown,race:Race,ladder:LadderTool,draw:Draw,groups:Groups,dice:Dice,paps:PapsHelper,'quiz-bingo':PeQuizBingo};
 
 /** 수업 도구 모음. 도구들을 늘 붙여 두고 보이는 것만 바꿔, 도구를 오가도 시계·뽑기 기록이 남는다. */
 export function ClassTools(){
@@ -412,11 +413,12 @@ export function ClassTools(){
   {!tool&&<section className="play-experiences sports-classroom" aria-label="수업 도구">
    <p className="eyebrow">체육수업 대백과 · 수업 도구</p><h1>수업을 돕는 도구</h1><p>대진표, 시계, 뽑기를 교사 화면 한 대로 써요. 학생 이름은 넣지 않고 번호와 팀만 써요.</p>
    {/* 우리 반 기록으로 가는 길을 도구들 위에 둔다(예전에는 맨 아래 작은 링크라 찾기 어려웠다). */}
-   <nav className="tools-records" aria-label="우리 반 기록" data-tools-records>
+   <nav className="tools-records" aria-label="우리 반 기록과 인쇄물" data-tools-records>
     <Link to="/class-progress"><strong>👍 우리 반 반응</strong><span>반 관리 · 기록 보관</span></Link>
     <Link to="/class-progress?tab=term"><strong>📄 학기 정리</strong><span>한 장으로 인쇄·내보내기</span></Link>
     <Link to="/journey"><strong>🗺 우리 반 원정 지도</strong><span>선생님이 직접 도장 찍기</span></Link>
     <Link to="/week"><strong>📅 여러 차시 계획</strong><span>반응을 보고 한 번에 짜기</span></Link>
+    <Link to="/print"><strong>🖨 인쇄물 모음</strong><span>표식·카드·기록 종이 뽑기</span></Link>
    </nav>
    {TOOL_GROUPS.map(g=><section key={g.id} className="tools-group" aria-labelledby={`tools-group-${g.id}`} data-tools-group={g.id}>
     <h2 id={`tools-group-${g.id}`}>{g.label} <small>{g.hint}</small></h2>

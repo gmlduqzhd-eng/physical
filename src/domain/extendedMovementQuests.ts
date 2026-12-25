@@ -4,7 +4,9 @@ export const EXTENDED_QUEST_IDS = ['jump','squat','run','plank','one_leg','fitne
 export type ExtendedQuestId = typeof EXTENDED_QUEST_IDS[number];
 export interface QuestMetadata {
   name: string; emoji: string; description: string; setup: string; rules: string[]; alternative: string;
-  equipment?: string[]; team?: boolean; maxPlayers?: number; sources?: {label:string;url:string}[];
+  equipment?: string[]; team?: boolean; maxPlayers?: number; /** 함께할 때 가장 적은 인원. 없으면 2명부터 고른다. */ minPlayers?: number; /** 처음 골라 두는 인원이자 활동 자료에 권하는 가장 적은 인원. 이보다 적어도 minPlayers까지는 고를 수 있다. */ startPlayers?: number; sources?: {label:string;url:string}[];
+  /** 이 활동만의 안전 약속(풍선 조각·책상 간격 등). 시작 화면에도 모두 보여 준다. 없으면 공통 문장을 쓴다. */ safety?: string[];
+  /** 몸이 불편할 때 고르는 참여 방법의 이름. 없으면 '앉아서 팔 동작으로'다. */ easyLabel?: string;
 }
 const fixed = '기기는 내려놓고 내 자리에서 해요.';
 const seated = '앉아서 표식을 짚거나 팔을 움직이는 대체 동작을 선택할 수 있어요.';

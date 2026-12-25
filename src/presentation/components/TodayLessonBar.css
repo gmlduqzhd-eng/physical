@@ -30,3 +30,32 @@
 @media (max-width:520px){.today-bar-dots{display:none}}
 /* 결과를 기록한 뒤: 결과 카드의 버튼이 주 버튼이므로 막대의 '다음 단계'는 보조 모양으로 둔다(주 버튼이 하나만 보이게). */
 .today-bar[data-quiet] .today-bar-next{background:transparent;color:#f8fafc;border:1px solid #94a3b8;font-weight:700}
+
+/* 수업 끝까지 남은 시간: 단계 이름 옆에 늘 둔다. 단계 이름은 자리가 모자라면 줄이고, 남은 시간은 줄이지 않는다. */
+.today-bar-info{display:flex;align-items:center;gap:8px;min-width:0}
+.today-bar-left{flex:none;display:inline-flex;align-items:center;gap:8px;font-weight:800;line-height:1.25;white-space:nowrap}
+/* 정리할 때와 끝난 때는 색과 말을 함께 바꾼다. */
+.today-bar-left:is([data-pace="wrap"],[data-pace="over"]){padding:3px 12px;border-radius:var(--ui-radius-pill);background:var(--ui-signal);color:var(--ui-stage)}
+/* 묻는 동안에는 물음이 한 줄에 들어가게 색과 남은 시간만 둔다. */
+.today-bar[data-asking] [data-pace="wrap"] b{display:none}
+@media (min-width:1280px){html[data-tv-mode="on"] .today-bar-left{font-size:clamp(20px,1.3vw,26px)}}
+/* 휴대폰: 단추를 밀어내지 않게 단계 이름 아랫줄에 둔다. 알릴 말이 있으면 그동안 단계 이름을 비운다. */
+@media (max-width:520px){
+ .today-bar-info{flex-direction:column;align-items:flex-start;gap:0}
+ .today-bar-info .today-bar-label{max-width:100%}
+ .today-bar-info:has([data-pace="wrap"]) .today-bar-label{display:none}
+ .today-bar-left{flex-direction:column;align-items:flex-start;gap:0}
+ .today-bar-left:is([data-pace="wrap"],[data-pace="over"]){padding:2px 8px;border-radius:var(--ui-radius-1)}
+ .today-bar[data-asking]{flex-wrap:wrap}
+}
+/* 수업 시간을 바로잡는 단추('지금부터 40분'·'5분 더'): 고칠 것이 있을 때만 남은 시간 옆에 나온다. 남은 시간과 이어진 말로 보이게 같은 주황 테두리를 쓴다. */
+.today-bar .today-bar-fix{border:2px solid var(--ui-signal);background:transparent;color:var(--ui-on-stage)}
+.today-bar .today-bar-fix:disabled{opacity:.55;cursor:default}
+.today-bar-left:focus{outline:none}
+/* 단추가 셋이 되면 좁은 화면에서는 단계 이름과 남은 시간이 밀려난다. 막대를 한 줄 늘려 아랫줄에 둔다(활동 화면도 그만큼 내려간다). 눕힌 휴대폰은 높이가 모자라므로 한 줄 그대로 두고, 점과 '오늘 수업'·'이번엔'을 뺀다. */
+@media (max-width:1023px) and (min-height:481px),(max-width:639px){
+ body:has(.today-bar .today-bar-fix){--today-bar-h:104px}
+ .today-bar:has(.today-bar-fix){padding-bottom:52px}
+ .today-bar .today-bar-fix{position:absolute;left:8px;right:8px;bottom:4px}
+}
+@media (min-width:640px) and (max-width:1023px) and (max-height:480px){.today-bar:has(.today-bar-fix) :is(.today-bar-dots,.today-bar-word){display:none}}

@@ -17,6 +17,7 @@ export const GEAR_KINDS: readonly GearKind[] = [
   { id: 'card', label: '카드·종이(인쇄)', emoji: '🃏', pattern: /카드|QR|그림/ },
   { id: 'furniture', label: '의자·책상·벽', emoji: '🪑', pattern: /의자|탁자|책상|벽(?! 앞| 테이프)/ },
   { id: 'racket', label: '라켓·셔틀', emoji: '🏸', pattern: /라켓|셔틀/ },
+  { id: 'cup', label: '종이컵', emoji: '🥤', pattern: /종이컵/ },
 ];
 export const GEAR_IDS = GEAR_KINDS.map(kind => kind.id);
 export const GEAR_KEY = 'physical_owned_gear_v1';

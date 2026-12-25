@@ -194,7 +194,7 @@ function questCalls(make:(round:number,s:typeof SETTINGS[number],choice?:string)
  return [...out];
 }
 test('신체 미션과 그 안에 합친 놀이도 준비한 색·번호·자리만 부른다',()=>{
- const bad:string[]=[],quests=QUEST_IDS.filter(id=>isAvailableGame(id));assert.equal(quests.length,21);
+ const bad:string[]=[],quests=QUEST_IDS.filter(id=>isAvailableGame(id));assert.equal(quests.length,25);
  for(const id of quests){
   const called=questCalls((round,s,choice)=>makeQuestRound(id,round,s,choice)),gear=QUEST_META[id].equipment!.join(' / '),screenOnly=!!SCREEN_SIGNALS[id];
   for(const why of [...missing({id,gear,called,screenOnly}),...notDrawn(id,called,screenOnly)])bad.push(`${id}: ${why}`);

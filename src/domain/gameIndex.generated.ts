@@ -402,4 +402,8 @@ export const GAME_INDEX: readonly (readonly [type: string, name: string])[] = [
   ["ribbon-wave-stream", "리듬체조 리본 나선형 궤적"],
   ["emotion-freeze-mime", "희로애락 감정 마임 정지 포즈"],
   ["partner-mirror-duet", "거울 짝 듀엣 무용 타이밍 매칭"],
+  ["desk-balloon-volley", "앉아서 하는 풍선 배구"],
+  ["desk-beanbag-curling", "콩주머니 컬링"],
+  ["desk-balloon-relay", "풍선 이어 치기"],
+  ["desk-paper-ball-gate", "종이공 컵 문 지키기"],
 ];

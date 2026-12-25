@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useLocation} from 'react-router-dom';
 import {useFxPrefs} from '../application/fxPrefs';
 import {useTvVoice} from '../application/useTvVoice';
 import {sfxChange,sfxCheer,sfxCoin,sfxCountdown,sfxFail,sfxFanfare,sfxGather,sfxGo,sfxStop,sfxSuccess,sfxSurprise,sfxTimerTick,unlockAudio} from '../application/soundEffects';
@@ -41,6 +41,9 @@ export function SoundCheckPage(){
  const blocked=voice.status==='unsupported'||voice.status==='no-korean';
  const quiet=()=>{timers.current.forEach(clearTimeout);timers.current=[];};
  useEffect(()=>quiet,[]);
+ // 활동 검색에서 '녹음'을 고르면(#teacher-voice-title) 한참 아래에 있는 녹음 칸으로 바로 내려간다.
+ const {hash}=useLocation();
+ useEffect(()=>{if(hash==='#teacher-voice-title')document.getElementById('teacher-voice-title')?.scrollIntoView({block:'start'});},[hash]);
  const play=({play:sound,every=[0]}:typeof SOUNDS[number])=>{
   quiet();voice.stop();unlockAudio();
   // 첫 소리는 누른 순간에 낸다(iOS는 손동작 안에서만 소리를 깨운다).

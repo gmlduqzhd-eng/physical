@@ -44,7 +44,7 @@ export const KioskRelayView = () => {
       const action = prior && prior.groupId === selectedGroup.id && prior.amount === amount ? prior : { groupId: selectedGroup.id, amount, id: crypto.randomUUID() };
       pendingAction.current = action;
       const result = await ScoreRepository.saveScoreAction(selectedGroup.id, amount, action.id);
-      if (result === 'retry') throw new Error('점수를 저장하지 못했습니다. 다시 시도해주세요.');
+      if (result === 'retry' || result === 'wait') throw new Error('점수를 저장하지 못했습니다. 다시 시도해주세요.');
       pendingAction.current = null;
       if (result === 'obsolete') throw new Error('이 수업방에는 더 이상 점수를 줄 수 없어요. 수업 상태를 확인해 주세요.');
       setSuccessMsg(result === 'pending'

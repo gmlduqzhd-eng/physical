@@ -80,8 +80,8 @@ test('every step of the available expression activities has its own line, also f
  });
  for(const game of EXPRESSION_GAMES)game.steps.forEach((step,i)=>assert(expressionSay(game.id,i,step,true).length<=SPOKEN_MAX));
 });
-test('every signal of the 21 quests is a natural line in every setting; the rhythm quest stays wordless',()=>{
- const ids=QUEST_IDS.filter(id=>isAvailableGame(id));assert.equal(ids.length,21);
+test('every signal of the 25 quests is a natural line in every setting; the rhythm quest stays wordless',()=>{
+ const ids=QUEST_IDS.filter(id=>isAvailableGame(id));assert.equal(ids.length,25);
  const settings=[false,true].flatMap(seated=>[false,true].flatMap(practice=>[2,3,4].flatMap(players=>[1,2,7].map(seed=>({seated,practice,players,seed,gentle:true})))));
  for(const id of ids)for(const s of settings)for(let round=0;round<3;round++){
   const first=makeQuestRound(id,round,s);

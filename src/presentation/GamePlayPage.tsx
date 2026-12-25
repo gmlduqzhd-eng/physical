@@ -12,6 +12,7 @@ import {getRemovedGame,mergedGameUrl,variantsFor} from '../domain/gameLifecycle'
 import {Link,Navigate} from 'react-router-dom';
 import {ForestBrand} from './components/ForestIdentity';
 import {isSafetyLessonId,SAFETY_LESSONS,SAFETY_LESSON_IDS} from '../domain/safetyLessons';
+import {DESK_QUEST_IDS,DESK_QUEST_META} from '../domain/deskBallQuests';
 import { EXPEDITION_BY_ID } from '../domain/expeditionGames';
 import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 // 활동 화면은 지금 여는 것 하나만 받는다(놀이 화면 첫 묶음을 가볍게).
@@ -36,6 +37,7 @@ import { BackLabel } from './components/BackLabel';
 import { CircleHelp } from 'lucide-react';
 import { useBackgroundMusic } from '../application/BackgroundMusicContext';
 import { useSyncQueue } from '../application/useSyncQueue';
+import { SYNC_WARNING, hasUnsentScore } from '../application/syncQueueLogic';
 import { useVoiceCoach } from '../application/useVoiceCoach';
 import { useBgmHold } from '../application/useTvVoice';
 import { useTamagotchi } from '../application/useTamagotchi';
@@ -65,7 +67,7 @@ import { readJsonStorage, readStorage, writeStorage, isRecord, nonnegativeNumber
 import { getPhysicalActivityPlan } from '../domain/physicalActivityPlans';
 import {MOTION_SENSOR_GAMES,countdownDeviceHint} from '../domain/countdownHint';
 import {useTodayRun,saveTodayRun} from '../application/todayLessonStore';
-import {advanceRun,currentStage,isPacedStage,lowStageRounds,stagePath} from '../domain/todayLesson';
+import {advanceRun,currentStage,isPacedStage,lessonPath,lowLessonPace} from '../domain/todayLesson';
 
 interface GameMeta {
   name: string;
@@ -176,6 +178,7 @@ Object.values(CURRICULUM_GAMES_META).forEach(cm => {
   };
 });
 
+DESK_QUEST_IDS.forEach(id => { const {emoji,name,description,achievement}=DESK_QUEST_META[id]; GAME_TITLES[id] = { name, emoji, domain: '스포츠', code: achievement.code, target: description }; });
 QUEST_IDS.forEach(id => { GAME_TITLES[id] = { ...GAME_TITLES[id], name: QUEST_META[id].name, emoji: QUEST_META[id].emoji, target: QUEST_META[id].description }; });
 FLAGSHIP_GAMES.forEach(g=>{GAME_TITLES[g.type]={name:g.name,emoji:g.emoji,domain:g.domain,code:g.achievement.code,target:g.achievement.title};});
 ALL_PHONE_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:p.category==='리듬·표현'?'표현':'운동',code:'연계 확인 필요',target:p.goal};});
@@ -222,12 +225,11 @@ const GamePlaySession = () => {
   // 오늘 수업 중에 그 단계의 활동을 하고 있으면, 결과 화면에서 바로 다음 단계로 이어 준다.
   const todayRun=useTodayRun();
   const lessonStage=todayRun&&!hasBattle&&!soloMode&&currentStage(todayRun)?.gameId===gameType?currentStage(todayRun):undefined;
-  const lowLesson=useMemo(()=>lessonStage&&todayRun?{rounds:lowStageRounds(lessonStage),minutes:lessonStage.minutes,startedAt:todayRun.stageStartedAt}:undefined,[lessonStage,todayRun]);
+  const lowLesson=useMemo(()=>lessonStage&&todayRun?lowLessonPace(todayRun):undefined,[lessonStage,todayRun]);
   const handleLessonNext=()=>{
     if(!todayRun)return;
     const next=advanceRun(todayRun,'done',Date.now());saveTodayRun(next);
-    const ns=currentStage(next);const path=ns&&stagePath(ns,next.plan.settings.teams);
-    navigate(path||'/today');
+    navigate(lessonPath(next));
   };
   // 3분쯤 걸리는 준비·정리운동은 계획한 시간이 남으면 결과 카드가 '한 번 더'를 먼저 권한다.
   const pacedLesson=!!lessonStage&&isPacedStage(lessonStage);
@@ -539,7 +541,7 @@ const GamePlaySession = () => {
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
       <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><BackLabel name={returnLabel}/></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
-      <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause} {...(classroomActivity.status==='finished'&&(queueLength>0||syncWarning)?{detail:'아직 보내지 못한 점수가 있어요. 선생님께 말해요.'}:{})}>
+      <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause} {...(classroomActivity.status==='finished'&&hasUnsentScore(queueLength,syncWarning)?{detail:SYNC_WARNING.unsent}:{})}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
       {!hasStarted && !gameFinished && (

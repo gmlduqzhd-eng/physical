@@ -5,14 +5,18 @@
 .class-screen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 .class-screen-actions{justify-content:flex-end}
 .class-screen-actions :is(button,a){min-height:48px;font-size:17px}
-.class-screen-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:18px;align-items:start}
-@media(max-width:900px){.class-screen-grid{grid-template-columns:1fr}}
+.class-screen-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 .class-screen-box{background:var(--forest-paper);border:2px solid var(--forest-line,var(--ui-border));border-radius:20px;padding:18px 20px}
-.class-screen-box h2{margin:0 0 12px;font-size:clamp(20px,2.4vw,28px)}
+.class-screen-box h2{margin:0 0 12px;font-size:clamp(20px,2.4vw,28px)}.class-screen-rules h2:focus{outline:none}
 .class-screen-rules ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .class-screen-rules li{display:flex;gap:14px;align-items:flex-start;font-size:clamp(20px,2.6vw,34px);line-height:1.4;font-weight:700;color:var(--forest-ink)}
 .class-screen-num{flex:none;display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:999px;background:var(--forest-accent);color:var(--forest-on);font-size:.9em}
 .class-screen-safety{margin:16px 0 0;font-size:clamp(17px,1.8vw,22px);color:var(--forest-ink)}
+.class-screen-rounds{margin-top:16px;font-size:clamp(17px,1.8vw,22px);color:var(--forest-ink)}.class-screen-rounds h3{margin:0 0 6px;font-size:1.05em}
+.class-screen-rounds ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.class-screen-rules .class-screen-rounds li{gap:8px;font-size:inherit;font-weight:500}
+.class-screen-page .lesson-round-idea{font-size:clamp(16px,1.4vw,20px);line-height:1.4}
+/* 기록하기 옆 빈자리에 두 줄로 넣어, 바꿔 볼 것이 생겨도 아래 규칙이 밀려 내려가지 않게 한다. */
+@media(min-width:601px){.class-screen-page .lesson-round[data-lesson-round=playing]:has(.lesson-round-idea){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.class-screen-page .lesson-round[data-lesson-round=playing]:has(.lesson-round-idea)>button{grid-area:1/2/span 2}}
 .class-screen-side{display:grid;gap:18px}
 .class-screen-box-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-bottom:8px}.class-screen-box-head h2{margin:0}
 .class-screen-presets{display:flex;flex-wrap:wrap;gap:6px}
@@ -27,7 +31,10 @@
 .class-screen-score{display:block;font-size:clamp(56px,8vw,112px);line-height:1.15;font-variant-numeric:tabular-nums;color:var(--forest-ink)}
 .class-screen-team .class-screen-row button{min-width:72px;font-size:22px}
 /* 넓은 화면: 머리 줄과 상자 안쪽을 낮춰 시계·두 팀 점수·+1이 첫 화면에 함께 들어오게 한다. 규칙이 길어 내려 읽는 동안에도 시계와 점수는 따라온다. */
-@media(min-width:901px){
+@media(min-width:901px) and (min-height:501px){
+ /* 왼쪽은 (수업 중이면) 기록하기와 규칙, 오른쪽은 시간·점수. 기록하기가 없으면 첫 줄은 저절로 접힌다. */
+ .class-screen-grid{grid-template:auto 1fr/minmax(0,3fr) minmax(300px,2fr);gap:0 18px}
+ .class-screen-grid>.lesson-round{grid-area:1/1;scroll-margin-top:100vh}.class-screen-rules{grid-area:2/1}.class-screen-side{grid-area:1/2/span 2}
  html[data-design=forest] .flow.class-screen-page .flow-wrap>header{padding-block:8px;margin-bottom:6px}
  .class-screen-head{margin-bottom:8px}
  html[data-design=forest] .flow.class-screen-page .class-screen-head h1{font-size:clamp(28px,2.8vw,40px)}
@@ -38,14 +45,48 @@
  .class-screen-score{font-size:clamp(52px,min(8vw,12vh),120px);line-height:1.05;margin-bottom:2px}
 }
 /* '오늘 수업' 중에는 위에 단계 막대가 있어 그만큼 낮은 화면이 된다. 시계와 점수를 조금 줄여 +1까지 첫 화면에 둔다. */
-@media(min-width:901px){
+@media(min-width:901px) and (min-height:501px){
  body:has(.today-bar) .class-screen-side{top:calc(var(--today-bar-h) + 8px)}
  body:has(.today-bar) .class-screen-clock{font-size:clamp(52px,min(8vw,11vh),130px)}
  body:has(.today-bar) .class-screen-score{font-size:clamp(44px,min(7vw,10vh),110px)}
 }
+/* 휴대폰(세로, 눕힌 화면)과 세로로 세운 태블릿: 시간·점수와 두 팀 +1이 첫 화면에 들어오게 줄을 합치고 낮춘다. 그리는 차례는 screenOrder가 정한다. */
+@media(max-width:900px),(max-height:500px){
+ html[data-design=forest] .flow.class-screen-page .flow-wrap>header{padding-block:10px;margin-bottom:8px}
+ .class-screen-head{flex-wrap:nowrap;gap:8px;margin-bottom:8px}
+ html[data-design=forest] .flow.class-screen-page .class-screen-head h1{font-size:clamp(20px,5.6vw,30px);line-height:1.25;min-width:0}
+ .flow .class-screen-jump{flex:none;min-height:44px;padding:6px 12px;font-size:16px;white-space:nowrap}
+ .class-screen-grid{gap:10px}
+ .class-screen-grid>.lesson-round,.class-screen-rules{scroll-margin-top:calc(var(--today-bar-h,0px) + 8px)}.class-screen-grid>.lesson-round{margin-bottom:0}
+ .class-screen-side{gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+ .class-screen-side .class-screen-box{padding:8px 12px 10px}.class-screen-side h2{font-size:18px}.class-screen-side .class-screen-box-head{margin-bottom:4px}
+ .class-screen-timer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}.class-screen-timer .class-screen-box-head{grid-column:1/-1;gap:4px}
+ .class-screen-presets{gap:4px}.flow .class-screen-presets button{min-width:44px;min-height:44px;padding:4px 5px;font-size:16px}
+ /* 왼쪽에 시계와 안내, 오른쪽에 시작과 '처음으로'. */
+ .class-screen-run{display:contents}
+ /* 시계 칸은 화면 폭에서 시작 단추와 여백을 뺀 만큼이다. 15:00이 단추 밑으로 들어가지 않게 그 폭에 맞춘다. */
+ .class-screen-clock{grid-area:2/1;font-size:clamp(44px,calc(26vw - 37px),76px);line-height:1;white-space:nowrap}
+ /* '글씨 크게'는 화면을 통째로 키우므로 시작 단추도 함께 커진다. 남는 폭에 15:00이 한 줄로 들어오게 시계 글자만 낮춘다. */
+ html[data-text-scale=large] .class-screen-clock{font-size:clamp(33px,calc(23vw - 39px),76px)}html[data-text-scale=xlarge] .class-screen-clock{font-size:clamp(24px,calc(27vw - 62px),64px)}
+ .class-screen-status{grid-area:3/1;font-size:16px;text-align:center}
+ .flow .class-screen-run button{grid-column:2;min-height:48px;min-width:104px;padding:6px 12px}
+ .class-screen-team{padding:4px 6px 8px}.class-screen-team h3{font-size:18px;line-height:1.3}
+ .class-screen-score{font-size:clamp(44px,14vw,64px);line-height:1.05}
+ .class-screen-team .class-screen-row{gap:6px;flex-wrap:nowrap}.flow .class-screen-team .class-screen-row button{flex:1 1 0;min-width:0;min-height:52px;padding:4px}
+ .flow .class-screen-reset{min-height:44px;padding:4px 12px;font-size:15px}
+ .class-screen-actions{justify-content:center}
+}
+/* 눕힌 휴대폰과 세로로 세운 태블릿은 시간과 점수가 나란히 서서 시계 칸이 절반이 된다. */
+@media(min-width:601px) and (max-width:900px),(min-width:601px) and (max-height:500px){
+ .class-screen-clock{font-size:clamp(48px,8vw,76px)}
+ html[data-text-scale=large] .class-screen-clock{font-size:clamp(40px,6.5vw,76px)}html[data-text-scale=xlarge] .class-screen-clock{font-size:clamp(40px,5.5vw,76px)}
+}
+/* '글씨 크게'에서는 이 폭까지 시간과 점수가 위아래로 놓여 시계가 한 줄을 다 쓴다. 보통 글씨보다 작아지지 않게 키운다. */
+@media(min-width:601px) and (max-width:680px){html[data-text-scale=large] .class-screen-clock{font-size:64px}}
+@media(min-width:601px) and (max-width:800px){html[data-text-scale=xlarge] .class-screen-clock{font-size:64px}}
 /* 인쇄: 규칙·안전·메모만 한 장에 남기고 시간·점수와 머리 단추는 뺀다. */
 @media print{
- .class-screen-page header,.class-screen-actions,.class-screen-side,.lesson-round,.class-screen-page footer{display:none!important}
+ .class-screen-page header,.class-screen-jump,.class-screen-rounds,.class-screen-more,.class-screen-side,.lesson-round,.class-screen-page footer{display:none!important}
  .class-screen-grid{display:block}
  .class-screen-box{border:1px solid currentColor}
 }

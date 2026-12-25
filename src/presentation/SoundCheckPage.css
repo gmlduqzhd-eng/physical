@@ -17,3 +17,5 @@
 .sound-check-list button{padding:4px 18px;font-size:var(--ui-text-2);white-space:nowrap}
 .sound-check-voice-name{font-weight:800}
 .sound-check-links{margin-top:32px}
+/* 붙어 있는 위쪽 갈래 줄에 제목이 가리지 않게 한다. */
+#teacher-voice-title{scroll-margin-top:120px}

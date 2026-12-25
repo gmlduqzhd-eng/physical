@@ -1,9 +1,9 @@
 import {MARK_COLOR} from './printSets.js';
 // 위에서 본 배치 그림의 틀과 활동별 설정. 준비물 목록만으로는 알기 어려운 자리·거리를 그림으로 보여 준다.
-export type LayoutKind='row'|'grid'|'cross'|'star'|'targets'|'wall'|'lanes'|'pair'|'zones'|'carry';
+export type LayoutKind='row'|'grid'|'cross'|'star'|'targets'|'wall'|'lanes'|'pair'|'zones'|'carry'|'desk'|'rings';
 export interface LayoutSpec {kind:LayoutKind;labels:string[];caption:string;distance?:string;note?:string;cols?:number;
  /** 표적을 같은 거리에 나란히 그린다(없으면 뒤로 갈수록 먼 자리). */ level?:boolean;
- /** 이름표마다 표식 두 개로 문을 그린다. */ gates?:boolean;
+ /** 이름표마다 표식 두 개로 문을 그린다. 책상 그림에서는 양쪽 끝에 컵 문을 그린다. */ gates?:boolean;
  /** 따로 모아 두는 색 콘. 자리 표식과 다른 준비물이라 위에 작게 그린다. */ pile?:string[]}
 const L=(kind:LayoutKind,labels:string[],caption:string,extra:Partial<LayoutSpec>={}):LayoutSpec=>({kind,labels,caption,...extra});
 /**
@@ -55,6 +55,11 @@ export const LAYOUTS:Record<string,LayoutSpec>={
  'sound-goalball':L('pair',['왼','가','오'],'짝이 마주 보고, 받는 쪽에 표식 3개',{distance:'3m'}),
  'base-running-decide':L('carry',['선생님이 공을 들고 수비'],'출발·다음 베이스 표식 2개',{distance:'4~5m'}),
  'badminton-drop-clear':L('targets',['앞','뒤'],'앞·뒤 표적을 놓아요'),
+ // 책상에 앉아 하는 활동: 책상 양쪽에 앉은 자리, 가운데 선이나 컵 문.
+ 'desk-balloon-volley':L('desk',['첫','둘'],'책상을 붙이고 가운데에 테이프 선, 양쪽에 두세 명씩 앉아요',{note:'테이프 선'}),
+ 'desk-beanbag-curling':L('rings',[],'미는 선에서 세 걸음 앞에 테이프 과녁을 만들어요',{distance:'세 걸음',note:'미는 선 · 앞에 사람 없음'}),
+ 'desk-balloon-relay':L('star',NUM(5),'4~6명이 둥글게 앉고, 치는 차례를 정해요',{note:'풍선'}),
+ 'desk-paper-ball-gate':L('desk',['나'],'책상 양쪽 끝에 컵을 두 개씩 세워 문을 만들어요',{gates:true,note:'종이공은 책상 위로만'}),
  squat:L('row',['바닥','의자','벽'],'높이가 다른 자리 3곳',{distance:'가까이'}),
 };
 export const layoutFor=(activity:string)=>LAYOUTS[activity];

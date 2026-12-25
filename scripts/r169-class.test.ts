@@ -104,5 +104,5 @@ test('반이 여럿이면 먼저 묻고, 이미 다른 반에 있는 판은 찾�
 test('학생 화면: 서버 기본 설명과 점수 안내가 어긋나지 않고, 못 보낸 점수가 있으면 끝난 뒤에도 말해 준다',()=>{
  const mobile=read('src/presentation/MobileMissionView.tsx'),stock=/STOCK_GUIDED_DESC='([^']+)'/.exec(mobile)?.[1];
  assert.ok(stock&&read('supabase/migrations/20261020120828_atomic_guided_classroom_creation.sql').includes(stock),'서버가 적는 문장과 똑같아야 가려진다');
- assert.match(mobile,/data-unsent-score/);assert.match(read('src/presentation/GamePlayPage.tsx'),/status==='finished'&&\(queueLength>0\|\|syncWarning\)\?\{detail:'아직 보내지 못한 점수가 있어요/);
+ assert.match(mobile,/data-unsent-score/);assert.match(read('src/presentation/GamePlayPage.tsx'),/status==='finished'&&hasUnsentScore\(queueLength,syncWarning\)\?\{detail:SYNC_WARNING\.unsent/);
 });

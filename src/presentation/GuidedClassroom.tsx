@@ -20,8 +20,8 @@ import { classroomError } from '../data/classroomRepository';
 import { RecoverClassroom } from './components/admin/RecoverClassroom';
 import type { GameRoom, MissionTemplate } from '../domain/types';
 
-// One teacher can keep track of this many groups in a lesson; a shared setup with more is brought down to it.
-const MAX_LESSON_GROUPS = 10;
+// 서버(create_guided_classroom)가 받는 모둠 수는 1~8이다. 더 많은 모둠으로 만든 공유 수업은 여기에 맞춰 줄인다.
+const MAX_LESSON_GROUPS = 8;
 export function ClassroomSetup() {
   const [params]=useSearchParams();
   const [transfer]=useState(()=>parseLessonTransfer(window.location.hash));
@@ -64,11 +64,11 @@ export function ClassroomSetup() {
     // "지난 설정으로 빠르게 준비": load the most recent setup and go straight to the last confirmation step.
     const latest=list[0];
     if(latest&&reuseLatest.current){reuseLatest.current=false;
-      setPackageMinutes(null);setSharedSettings(null);setGame(latest.game);setGroups(latest.groups);setMinutes(latest.minutes??40);setChecked(false);setStep(current=>current===1?(latest.minutes===null?2:3):current);
+      setPackageMinutes(null);setSharedSettings(null);setGame(latest.game);setGroups(Math.min(MAX_LESSON_GROUPS,latest.groups));setMinutes(latest.minutes??40);setChecked(false);setStep(current=>current===1?(latest.minutes===null?2:3):current);
     }
   })().catch(cause=>{if(active)setError(classroomError(cause,'목록 확인 실패'));});return()=>{active=false;};}, []);
   const choosePreset = (preset: LessonPreset) => {
-    setPackageMinutes(null);setSharedSettings(null);setGame(preset.game); setGroups(preset.groups); setMinutes(preset.minutes ?? 40);
+    setPackageMinutes(null);setSharedSettings(null);setGame(preset.game); setGroups(Math.min(MAX_LESSON_GROUPS,preset.groups)); setMinutes(preset.minutes ?? 40);
     setChecked(false); setStep(preset.minutes === null ? 2 : 3); window.scrollTo({top:0,behavior:'smooth'});
   };
   const create = async () => {

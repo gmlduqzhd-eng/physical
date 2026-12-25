@@ -287,7 +287,7 @@ withClock('명령은 한 번만 보내고, 답이 없으면 거두고 말해 준
  assert.equal((student.match(/if \(notNow\) return notify\(NOT_NOW\);/g)??[]).length,4,'학생의 미션·보물·상점·백신도 못 보내면 말해 준다');
 });
 
-const domain=async()=>Object.fromEntries(await Promise.all((['domain/koreanParticle','domain/flagship','domain/signatureGames','domain/guidedMission','domain/guidedReflection','domain/roomTime','domain/ranking','application/sendWithin'] as const).map(async path=>[path.split('/')[1],await import(`../src/${path}.ts`)])));
+const domain=async()=>Object.fromEntries(await Promise.all((['domain/koreanParticle','domain/flagship','domain/signatureGames','domain/guidedMission','domain/guidedReflection','domain/roomTime','domain/roomAutoClose','domain/ranking','application/sendWithin'] as const).map(async path=>[path.split('/')[1],await import(`../src/${path}.ts`)])));
 withClock('+1분이 닿았는데 답만 끊기면 못 보냈다고 하지 않고, 시간이 늘어난 것이 보이면 다시 누르라는 말을 거둔다',async()=>{
  const online={onLine:true},room={id:'r1',name:'지그재그 달리기',status:'playing',started_at:new Date(now-60_000).toISOString(),global_time_modifier:0};let sent=0;
  const lesson={gameRoom:room,scores:[{id:'g1',group_name:'1모둠',score:0,help_requested_at:null}],template:null,loading:false,error:null,gone:false,reconnecting:false,refresh(){}};
