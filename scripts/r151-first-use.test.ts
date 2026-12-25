@@ -1,19 +1,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
 import { SOLO_WARMUP } from '../src/domain/soloCourse';
+import { isControl, nodesOf, renderPage } from './home-for-test';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
-test('오늘 수업 시작 버튼은 실제로 먼저 열리는 단계(준비운동) 이름을 말한다', () => {
-  const today = read('src/presentation/TodayLesson.tsx');
-  assert.match(today, /▶ 오늘 수업 시작 · \{plan\.stages\[0\]\?\.title\?\?'준비운동'\}부터<\/button>/);
-  assert.doesNotMatch(today, /▶ 오늘 수업 시작 · \{plan\.stages\[1\]/);
+test("'▶ 수업 시작'은 본게임이 열릴 것처럼 말하지 않고, 바로 아래 순서의 첫 줄이 실제로 먼저 열리는 준비운동이다", async () => {
+  // round 176: 버튼 글을 '▶ 수업 시작'으로 줄였다. 무엇부터 열리는지는 버튼 바로 아래 순서가 말한다.
+  const { TodayLesson } = await import('../src/presentation/TodayLesson');
+  const page = nodesOf(await renderPage(createElement(TodayLesson), '/today'));
+  const starts = page.filter(n => isControl(n) && n.classes.includes('primary'));
+  assert.deepEqual(starts.map(n => n.text), ['▶ 수업 시작']);
+  const stages = page.filter(n => n.tag === 'li' && n.parents.at(-1)?.classes.includes('today-stages'));
+  assert.equal(stages.length, 4);
+  assert.match(stages[0].text, /^1 준비운동 · /);
+  assert.ok(page.indexOf(starts[0]) < page.indexOf(stages[0]));
+  assert.ok(!stages[0].parents.some(p => p.tag === 'details'), '순서는 접어 두지 않는다');
+  // 누르면 그 첫 단계를 연다.
+  const today = read('src/presentation/TodayLesson.tsx'), start = today.slice(today.indexOf(' const start=('));
+  assert.match(start.slice(0, start.indexOf('\n };')), /const first=r\.plan\.stages\[0\];const path=first&&stagePath\(first,settings\.teams\);\n {2}if\(path\)navigate\(path\);/);
 });
 
-test('교실 PC·TV처럼 낮은 넓은 화면에서는 처음 화면 배너를 낮춰 세 갈래 버튼이 첫 화면에 들어온다', () => {
-  const css = read('src/presentation/HomeSkyBanner.css');
-  assert.match(css, /@media\(min-width:901px\) and \(max-height:860px\)\{[^}]*\.entry-head\.home-sky\{min-height:190px/);
+test('교실 PC·TV처럼 낮은 넓은 화면에서도 처음 화면의 배너와 단추가 모두 첫 화면에 들어온다', () => {
+  // round 176: 배너와 단추 높이를 화면 높이(vh)에 맞춰 함께 줄인다. 실제로 더해서 화면보다 작은지 본다.
+  const css = read('src/presentation/HomeDoors.css').split('/* 폰·세로 태블릿')[0];
+  const height = (rule: RegExp, screen: number) => { const m = css.match(rule); assert.ok(m, String(rule)); const [lo, vh, hi] = m.slice(1).map(Number); return Math.min(hi, Math.max(lo, vh * screen / 100)); };
+  const [, gap, top, bottom] = css.match(/main\.home-doors\{display:grid;gap:(\d+)px;padding:(\d+)px 0 (\d+)px\}/)!.map(Number);
+  const HEADER = 95; // 머리글 줄의 높이(브라우저에서 잰 값)
+  for (const screen of [600, 720, 768, 860, 1080]) {
+    const all = HEADER + top + height(/\.home-sky\{[^}]*min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + gap
+      + height(/\.home-door--main\{min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + gap
+      + height(/\.home-door\{[^}]*min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + bottom;
+    assert.ok(all <= screen, `${screen}px 화면에서 ${Math.round(all)}px`);
+  }
 });
 
 test('선생님 첫 화면: 로그인이 필요하다는 것을 미리 알리고, 처음 온 선생님에게는 지난 설정 단추를 숨긴다', () => {
@@ -97,7 +118,9 @@ test('낯선 말 바꾸기: 접속·개설방·API·서버 점수 대신 쉬운 
   assert.match(intro, /수업 시작하기 <ArrowRight/);
   assert.match(intro, /학생 참여하기/);
   for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/GameHub.tsx', 'src/presentation/components/AccessQrDialog.tsx']) assert.doesNotMatch(read(file), /접속 QR/, file);
-  assert.match(read('src/presentation/UnifiedHomePage.tsx'), /<span>참여 QR<\/span>/);
+  // round 176: 수업방의 '참여 QR'과 헷갈리지 않게 '앱 주소 QR'이라고 부른다(머리글 '더보기' 안).
+  assert.match(read('src/presentation/UnifiedHomePage.tsx'), /label: '앱 주소 QR'/);
+  assert.doesNotMatch(read('src/presentation/UnifiedHomePage.tsx'), /참여 QR/);
   const device = read('src/presentation/DeviceCheck.tsx');
   assert.doesNotMatch(device, /API:|서버 연결 시험/);
   assert.match(device, /카메라로 QR 읽기: \{/);
@@ -105,5 +128,5 @@ test('낯선 말 바꾸기: 접속·개설방·API·서버 점수 대신 쉬운 
   assert.doesNotMatch(read('src/presentation/LessonRecipes.tsx'), /서버 점수|수업 묶음/);
   assert.match(read('src/presentation/SportsClassroom.tsx'), /쉬운 변형 경기\(리드업 게임\)/);
   assert.doesNotMatch(read('src/domain/encyclopedia.ts'), /리드업/);
-  assert.match(read('src/presentation/components/HubMoreSections.tsx'), /'수업 도구 · 체육수업 대백과 · 원리 체험 펼치기'/);
+  assert.match(read('src/presentation/components/HubMoreSections.tsx'), /'저학년 놀이터 · 이번 주 테마 · 체육수업 대백과 펼치기'/);
 });

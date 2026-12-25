@@ -18,6 +18,8 @@
 .tqg-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:14px calc(-1*var(--tqg-pad)) 0;padding:12px var(--tqg-pad);background:inherit;border-top:1px solid var(--tqg-line)}
 .tqg-primary{min-height:48px;padding:0 24px;border-radius:var(--ui-radius-pill,999px);border:0;background:var(--ui-action,#566d4d);color:var(--ui-on-action,#fff);font:inherit;font-size:var(--ui-text-3,18px);font-weight:700;cursor:pointer}
 .tqg-actions a{display:inline-flex;align-items:center;min-height:44px;color:#fde68a;font-weight:700}
+/* 글씨 크게: 창은 본문 밖에 떠서 저절로 커지지 않는다. 고른 글씨 크기만큼 창도 키운다. */
+@media (max-width:1599px){html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .tqg-dialog{zoom:var(--play-zoom);max-height:calc((100dvh - 32px)/var(--play-zoom))}}
 /* 넓은 화면은 창을 키워 보여 준다(Readability.css의 zoom). 키운 만큼 높이 한도를 줄여 화면 밖으로 나가지 않게 한다. */
 @media (min-width:1600px){.tqg-dialog{max-height:calc((100dvh - 32px)/1.3)}}
 @media (min-width:2300px){.tqg-dialog{max-height:calc((100dvh - 32px)/1.6)}}
@@ -25,4 +27,4 @@
 @media (max-width:520px){.tqg-steps{gap:10px}.tqg-step{grid-template-columns:84px 1fr;gap:6px 10px;padding:10px 12px}.tqg-art{width:84px;height:56px;grid-row:auto}.tqg-head{flex-direction:column;align-self:center}.tqg-text{grid-column:1 / -1}}
 @media (prefers-reduced-motion:reduce){.tqg-dialog{transition:none}}
 /* 안내 페이지의 '대표 게임'·'도구와 안내' 칸: 바로 위 칸과 붙어 보이지 않게 띄운다. */
-.today-page .today-card:is([data-guide-game],[data-guide-helpers]){margin-top:28px}
+.today-page .today-card:is([data-guide-game],[data-guide-moments],[data-guide-helpers]){margin-top:28px}

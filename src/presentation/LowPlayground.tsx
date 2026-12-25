@@ -116,7 +116,7 @@ export function LowPlayground(){
   undoneFirst&&(left===pool.length?'아직 해 본 놀이가 없어요. 놀이를 마치면 도장이 찍혀요.':left?`안 해 본 놀이 ${left}가지를 앞에 두었어요.`:'모두 해 봤어요! 좋았던 놀이를 또 해 봐요.')].filter(Boolean).join(' ');
  const rules:ListRules={noGear,undoneFirst,isDone,onAll:()=>showGear(false)};
  const count=(cards:readonly GroundCard[])=>cards.filter(c=>!noGear||!c.needsGear).length;
- return <FlowShell back="/hub" backLabel="활동 고르기" className="low-ground">
+ return <FlowShell back="/hub" backLabel="활동 찾기" className="low-ground">
   <section className="low-ground-head"><h1><span aria-hidden="true">🐣</span> 저학년 놀이터</h1><p>1~2학년 놀이예요. 그림을 누르고, 화면의 어린이를 따라 해요.</p>
    <div className="low-ground-choose" role="group" aria-label="놀이 쉽게 고르기">
     <button type="button" aria-pressed={noGear} onClick={()=>showGear(!noGear)} data-low-ground-nogear><span aria-hidden="true">{noGear?'✅':'🙌'}</span><span>준비물 없이</span></button>

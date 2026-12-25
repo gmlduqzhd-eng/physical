@@ -7,6 +7,7 @@ import {
  COOLDOWN_IDS,DEFAULT_TODAY,STAGE_MINUTES,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,WARMUP_IDS,
  advanceRun,isShortLesson,buildTodayPlan,currentStage,mainCandidates,mainPath,parseRun,stagePath,startRun,type TodaySettings,
 } from '../src/domain/todayLesson';
+import {NEW_LESSON_PATH,gradeLessonPath} from '../src/domain/todayGrades';
 
 const BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
 const ALL:TodaySettings[]=TODAY_GRADES.flatMap(g=>TODAY_SPACES.flatMap(space=>TODAY_MINUTES.map(minutes=>({...DEFAULT_TODAY,grade:g.id,space,minutes}))));
@@ -100,9 +101,16 @@ test('저장된 값이 이상하면 이어 하지 않는다', ()=>{
 test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허용·팀 수 이어 받기', ()=>{
  const app=readFileSync('src/App.tsx','utf8');
  for(const p of ['/today','/guide','/print/signature-cards'])assert.ok(app.includes(`path="${p}"`),p);
- // round 116: 홈의 '수업 시작'은 수업 방식 고르기(또는 지난번 방식)로 가고, 거기서 오늘 수업으로 온다.
- assert.match(readFileSync('src/presentation/UnifiedHomePage.tsx','utf8'),/to=\{startTo\} data-home-start data-today-link/);
- assert.match(readFileSync('src/application/lessonStartPrefs.ts','utf8'),/tv:'\/today'/);
+ // round 176: 홈의 학년 단추와 '선생님이에요'가 오늘 수업을 바로 연다. 수업 방식 고르기 화면은 없애고 주소만 이어 준다.
+ const home=readFileSync('src/presentation/UnifiedHomePage.tsx','utf8');
+ assert.match(home,/TODAY_GRADES\.map\(g => <Link [^>]*to=\{gradeLessonPath\(g\.id\)\}[^>]*>\{g\.label\}<\/Link>\)/);
+ assert.match(home,/<Link [^>]*to=\{NEW_LESSON_PATH\}[^>]*>선생님이에요<\/Link>/);
+ for(const g of TODAY_GRADES){const to=new URL(gradeLessonPath(g.id),'https://physical.test');assert.equal(to.pathname,'/today',g.id);assert.equal(to.searchParams.get('grade'),g.id);}
+ assert.equal(new URL(NEW_LESSON_PATH,'https://physical.test').pathname,'/today');
+ assert.ok(app.includes('<Route path="/start-lesson" element={<MovedTo to="/today"/>} />'));
+ // 모둠 폰 수업은 오늘 수업에서 갈라지고(어디서 왔는지 함께 넘겨 로그인 화면에서도 돌아온다), 그 준비 화면에서 TV 한 대 수업으로 돌아온다.
+ assert.match(readFileSync('src/presentation/TodayLesson.tsx','utf8'),/to="\/teacher\/setup" state=\{\{from\}\} data-today-room>📱 모둠 폰으로 하기</);
+ assert.match(readFileSync('src/presentation/GuidedClassroom.tsx','utf8'),/to=\{today\?\?'\/today'\} data-room-to-tv>📺 TV 한 대로 하기</);
  assert.match(readFileSync('src/presentation/ActivityLibrary.tsx','utf8'),/to="\/today"/);
  assert.match(readFileSync('src/presentation/Manual.tsx','utf8'),/to="\/guide"/);
  assert.match(readFileSync('src/presentation/GamePlayPage.tsx','utf8'),/solo\(\?:\\\/today\)\?\|hub\|today/);

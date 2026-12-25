@@ -103,12 +103,15 @@ test('놀이 화면 틀: TV 모드에서 위쪽 도구 막대를 숨기고, 결�
  assert.equal((page.match(/<ClassFeedbackSlot /g)||[]).length,1);
 });
 
-test('오늘 수업 막대가 있으면 반 전체 진행 화면과 결과 덮개를 막대 높이만큼 내리고, 기록 뒤 막대의 다음 단계는 보조 모양이다',()=>{
+test('오늘 수업 막대가 있으면 반 전체 진행 화면과 결과 덮개를 막대 높이만큼 내리고, 시작 전과 기록 뒤 막대의 다음 단계는 보조 모양이다',()=>{
  const pp=read('src/presentation/components/minigames/common/PhonePlay.css'),gp=read('src/presentation/GamePlayPage.css');
  const bar=read('src/presentation/components/TodayLessonBar.tsx'),barCss=read('src/presentation/components/TodayLessonBar.css');
  assert.match(pp,/body:has\(\.today-bar\) \.phone-play\.phone-class\{top:var\(--today-bar-h,48px\)\}/);
  assert.match(gp,/body:has\(\.today-bar\) \.game-result-overlay\{top:var\(--today-bar-h,48px\)\}/);
- assert.match(bar,/const quiet=mine\?\.phase==='recorded';/);
+ // round 176: 시작하기 전에도 낮춘다(아무것도 하지 않았는데 '했어요'가 가장 밝았다). 하는 중이거나 기록만 남았을 때는 낮추지 않는다.
+ assert.match(bar,/const playing=mine\?\.phase==='playing';\n const unrecorded=mine\?\.phase==='result';/);
+ assert.match(bar,/const started=playing\|\|unrecorded;/);
+ assert.match(bar,/const quiet=!started;/);
  assert.match(bar,/data-quiet=\{quiet\|\|undefined\}/);
  assert.match(barCss,/\.today-bar\[data-quiet\] \.today-bar-next\{background:transparent/);
 });

@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AVAILABLE_GAMES,GAMES} from '../src/domain/gamesData';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
-import {LOW_MOVES,LOW_PACKS,LOW_PLAYS,LOW_PLAY_BY_ID,lowPlayMinutes,lowPlayNeedsGear,lowPlaySeconds} from '../src/domain/lowPlays';
+import {LOW_MOVES,LOW_PLAYS,LOW_PLAY_BY_ID,lowPlayMinutes,lowPlayNeedsGear,lowPlaySeconds} from '../src/domain/lowPlays';
 import {LOW_GRADE,LOW_RULES,NOT_FOR_LOW} from '../src/domain/lowGradeReview';
 import {lowPlayResult} from '../src/domain/lowPlayResult';
 import {KID_MOVES,seatedPose,type KidPose} from '../src/presentation/components/low/kidPoses';
-import {HOME_LOW_PACKS,homeWeeklyTheme} from '../src/domain/homeCatalog';
 import {hubPool,isLowOnly,libraryLead,lowOnlyFirst} from '../src/domain/featuredGames';
 import {activityDetail} from '../src/presentation/activityDetail';
 import {activityFit} from '../src/domain/activityFit';
@@ -76,10 +75,6 @@ test('상세 자료·수업 단계: 동물 걸음은 준비운동, 아기 동물
  assert.deepEqual(lessonStages(game('low-animal-sleep')),['cooldown']);
  const d=activityDetail(game('low-ball-roll'));
  assert.deepEqual(d.rules,LOW_PLAY_BY_ID.get('low-ball-roll')!.rules);assert.deepEqual(d.adapt.map(a=>a.label),['쉽게','어렵게','앉아서']);
-});
-test('첫 화면: 묶음 이름은 놀이 자료와 같고, 오늘의 활동에는 1~2학년만 하는 놀이를 섞지 않는다',()=>{
- assert.deepEqual(HOME_LOW_PACKS.map(({id,label,emoji})=>({id,label,emoji})),LOW_PACKS.map(({id,label,emoji})=>({id,label,emoji})));
- for(let day=0;day<84;day++)assert(homeWeeklyTheme(new Date(2026,11,1+day)).picks.every(p=>!p.type.startsWith('low-')&&p));
 });
 test('참여 기록: 해 본 동작 수만 남기고, 하나도 안 했으면 지켜봤다고 적는다',()=>{
  const play=LOW_PLAYS[0],all=lowPlayResult(play,{done:play.steps.length,seated:false,movedMs:90_400});

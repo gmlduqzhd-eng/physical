@@ -6,6 +6,7 @@ import {FEATURED_GAMES} from '../src/domain/featuredGames';
 import {activityFit} from '../src/domain/activityFit';
 import {RECENT_ACTIVITIES_MAX,parseRecentActivities,withRecentActivity} from '../src/application/recentActivities';
 import {routeTitle} from '../src/domain/routeTitles';
+import {HOME_VARIANTS,homeNodes,shownIn} from './home-for-test';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 
@@ -40,17 +41,24 @@ test('recent activities keep the newest first, without repeats, and ignore broke
  assert.match(read('src/presentation/GamePlayPage.tsx'),/if\(!soloMode&&!hasBattle\)recordRecentActivity\(gameType\)/);
 });
 
-test('home shows three entries and a recent-or-featured shelf; the rest lives under the hub',()=>{
+test('home asks one question; recent activities, favourites and the other entries live in the hub',async()=>{
  const home=read('src/presentation/UnifiedHomePage.tsx');
- assert.match(home,/data-today-link/);assert.match(home,/data-home-hub/);
- assert.match(home,/지난번에 한 활동/);assert.match(home,/★ 즐겨찾기/);
- assert.match(home,/data-home-student/);
- // round 116: 나머지 입구는 활동 고르기 아래 '더 찾기'에 있다(자리표 id는 그대로).
+ // round 176: 어느 폭에서나 수업(오늘 수업)·학생·활동 찾기·수업 도구 네 길은 보인다.
+ const nodes=await homeNodes();
+ for(const v of HOME_VARIANTS){
+  const links=shownIn(nodes,v).filter(n=>n.tag==='a');
+  assert.ok(links.some(n=>/^\/today\?/.test(n.attrs.href)),v);
+  for(const attr of ['data-home-student','data-home-hub','data-home-tools'])assert.equal(links.filter(n=>attr in n.attrs).length,1,`${v} ${attr}`);
+ }
+ // 지난번에 한 활동과 즐겨찾기는 활동 찾기의 검색칸 바로 아래로 옮겼다. 넷까지만 보여 준다(보이는 모습은 r176-first-screen이 확인).
+ const mine=read('src/presentation/components/MyActivities.tsx'),hub=read('src/presentation/ActivityLibrary.tsx');
+ assert.match(mine,/label:'지난번에 한 활동',list:games\(readRecentActivities\(\)\)/);assert.match(mine,/label:'★ 즐겨찾기',list:games\(\[\.\.\.readFavorites\(\)\]\.reverse\(\)\)/);
+ assert.match(mine,/const MAX=4;/);assert.match(mine,/\.slice\(0,MAX\)/);
+ assert.ok(hub.indexOf('activity-search-top')<hub.indexOf('<MyActivities ')&&hub.indexOf('<MyActivities ')<hub.indexOf('<QuickPicks '));
+ // round 116: 나머지 입구는 활동 찾기 아래 '더 찾기'에 있다(자리표 id는 그대로).
  const more=read('src/presentation/components/HubMoreSections.tsx');
  for(const part of ['더 찾기','id="library-title"','id="encyclopedia-title"','<FeaturedExperiences />'])assert.ok(more.includes(part),part);
  assert.match(home,/window\.location\.hash\.slice\(1\)/);
- // 첫 화면 선반은 4개까지만
- assert.match(home,/FEATURED_GAMES\.slice\(0, 4\)/);assert.match(home,/readRecentActivities\(\)\)\.slice\(0, 4\)/);
 });
 
 test('hub cards are compact: name, one-line rule, people and time, open button; the rest sits under 자세히',()=>{

@@ -59,5 +59,5 @@ test('TV board entry names both codes and says where to find them', () => {
 
 test('not-found page offers home first, then the activity list', () => {
   const app = read('src/App.tsx');
-  assert.match(app, /data-not-found-actions>\n\s*<a href="\/" [^>]*>처음으로<\/a>\n\s*<a href="\/hub" [^>]*>활동 고르기<\/a>/);
+  assert.match(app, /data-not-found-actions>\n\s*<a href="\/" [^>]*>처음으로<\/a>\n\s*<a href="\/hub" [^>]*>활동 찾기<\/a>/); // round 176: '활동 고르기'에서 이름을 바꿈
 });

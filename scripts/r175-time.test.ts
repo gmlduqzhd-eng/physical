@@ -166,6 +166,8 @@ type Fn=(...a:unknown[])=>unknown;
 type Node={type:unknown;props:Record<string,unknown>};
 type Drawn={tag:string;props:Record<string,unknown>;kids:(Drawn|string)[]};
 type Shown={all:Drawn[];text:string;find:(q:RegExp)=>Drawn[];has:(attr:string)=>boolean;big:()=>string[]};
+/** 마우스로 한 번 누름. '▶ 수업 시작'은 몇 번째 누름인지와 무엇으로 눌렀는지를 본다. */
+const CLICK={detail:1,nativeEvent:{pointerType:'mouse'}};
 const domain=new Map<string,unknown>();
 /** 화면 파일과 저장소는 새로 읽어 돌리고, 순수 함수는 그대로 쓴다. 여기서 보지 않는 조각은 빈칸으로 둔다. */
 async function app(start:TodayRun|null,now:number,{cls='a',path='/today'}:{cls?:string;path?:string}={}){
@@ -220,7 +222,7 @@ async function app(start:TodayRun|null,now:number,{cls='a',path='/today'}:{cls?:
  const show=(v=view,p=props):Shown=>{if(v!==view||p!==props){for(const id of [...cells.keys()])leave(id);view=v;props=p;}dirty=true;const all=walk(draw(view,props));return last={all,text:tree.map(text).join(''),find:(q:RegExp)=>all.filter(n=>n.tag==='button'&&q.test(text(n))),has:(attr:string)=>all.some(n=>attr in n.props),big:()=>all.filter(n=>n.tag==='button'&&String(n.props.className).includes('today-big')).map(text)};};
  const run=()=>{const raw=sessionStorage.getItem('physical_today_run_v1');return raw?JSON.parse(raw) as TodayRun:null;};
  return {env,show,run,save:(r:TodayRun|null)=>{(load(resolve(import.meta.dirname,'../src/application/todayLessonStore.ts')).saveTodayRun as Fn)(r);},
-  click:(q:RegExp)=>{const b=show().find(q);assert.equal(b.length,1,`단추 ${q}`);assert.ok(!b[0].props.disabled,`막힌 단추 ${q}`);(b[0].props.onClick as Fn)();return show();},
+  click:(q:RegExp)=>{const b=show().find(q);assert.equal(b.length,1,`단추 ${q}`);assert.ok(!b[0].props.disabled,`막힌 단추 ${q}`);(b[0].props.onClick as Fn)(CLICK);return show();},
   /** 시간만 흐른다: 타이머가 바꾼 것이 없으면 화면도 그대로다. */ wait:(ms:number)=>{env.now+=ms;for(const [id,t] of [...timers])if(t.at<=env.now){timers.delete(id);t.fn();}return dirty?show():last;}};
 }
 
@@ -288,12 +290,13 @@ test('되돌리기는 30초 뒤에 사라지고, 다른 화면에 다녀와도 �
 });
 
 test('그사이 새 수업을 시작했거나 반을 바꿨으면 되돌리기를 감추고, 새 수업을 덮어쓰지 않는다',async()=>{
- const a=await app({...after(lesson(),6),cls:'a'},at(20));a.click(/그만하고 새로 짜기/);a.click(/오늘 수업 시작/);
- const fresh=a.run()!;assert.equal(fresh.startedAt,at(20));a.env.path='/today';assert.ok(!a.show().has('data-undo-notice'));
+ // 치우자마자 누른 것은 두 번 누름으로 보아 시작하지 않는다(round 176). 1초쯤 뒤에 누른다.
+ const a=await app({...after(lesson(),6),cls:'a'},at(20));a.click(/그만하고 새로 짜기/);assert.ok(a.click(/^▶ 수업 시작$/).has('data-undo-notice'));assert.equal(a.run(),null);a.wait(1000);a.click(/^▶ 수업 시작$/);
+ const fresh=a.run()!;assert.equal(fresh.startedAt,at(20)+1000);a.env.path='/today';assert.ok(!a.show().has('data-undo-notice'));
  // 새 수업을 곧바로 치워도 되돌아오는 것은 앞 수업이 아니라 방금 치운 수업이다.
  a.env.now+=5000;a.click(/그만하고 새로 짜기/);a.click(/되돌리기/);assert.deepEqual(a.run(),fresh);
  // 새 수업을 시작한 뒤에는 그 수업이 끝나 계획 화면으로 돌아와도 예전 되돌리기가 다시 나오지 않는다.
- const d=await app({...after(lesson(),6),cls:'a'},at(20));d.click(/그만하고 새로 짜기/);d.click(/오늘 수업 시작/);d.save(null);d.env.path='/today';assert.ok(!d.show().has('data-undo-notice'));
+ const d=await app({...after(lesson(),6),cls:'a'},at(20));d.click(/그만하고 새로 짜기/);d.wait(1000);d.click(/^▶ 수업 시작$/);assert.ok(d.run());d.save(null);d.env.path='/today';assert.ok(!d.show().has('data-undo-notice'));
  const b=await app({...after(lesson(),6),cls:'a'},at(20));b.click(/그만하고 새로 짜기/);b.env.cls='b';assert.ok(!b.show().has('data-undo-notice'));
  b.env.cls='a';assert.ok(!b.show().has('data-undo-notice'),'반을 되돌려도 다시 나타나지 않는다');assert.equal(b.run(),null);
 });
@@ -471,7 +474,7 @@ test('시간 단추를 두 번 눌러도 단계가 넘어가지 않고, 단추 �
   const path=a.env.path,s=a.click(press),end=lessonEndAt(a.run()!);
   // 두 번째로 누른 손가락 아래에는 눌리지 않는 같은 단추가 그대로 있다.
   const kept=s.all.filter(n=>'data-time-held' in n.props);assert.equal(kept.length,1);assert.equal(kept[0].props.disabled,true);assert.equal(kept[0].props.className,'today-bar-fix');assert.match(kept[0].kids.join(''),press);
-  a.env.now+=150;const next=a.show().all.find(n=>n.props.className==='today-bar-next')!;(next.props.onClick as Fn)();const skip=a.show().all.find(n=>n.props.className==='today-bar-skip');if(skip)(skip.props.onClick as Fn)();
+  a.env.now+=150;const next=a.show().all.find(n=>n.props.className==='today-bar-next')!;(next.props.onClick as Fn)(CLICK);const skip=a.show().all.find(n=>n.props.className==='today-bar-skip');if(skip)(skip.props.onClick as Fn)(CLICK);
   assert.ok(!a.show().all.some(n=>n.props.role==='alertdialog'),'묻지도 않는다');assert.equal(a.run()!.index,run.index);assert.equal(recorded,0);assert.equal(a.env.path,path);assert.equal(lessonEndAt(a.run()!),end);
   // 잠시 뒤에는 자리가 비고, 다음 단계도 눌린다.
   const later=a.wait(900);assert.equal(later.all.filter(n=>n.props.className==='today-bar-fix').length,0);

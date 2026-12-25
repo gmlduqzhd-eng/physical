@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createElement} from 'react';
+import {homeNodes,linksOf,nodesOf,renderPage} from './home-for-test';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {FEATURED_GAME_IDS,FEATURED_GAMES,MERGED_INTO,featuredFirst,hubPool,includesArchive,isFeatured,mergedInto} from '../src/domain/featuredGames';
 import {matchesActivitySearch} from '../src/domain/activitySearch';
@@ -48,14 +50,20 @@ test('search covers the archive and ranks featured games first',()=>{
  assert.deepEqual(featuredFirst([...FEATURED_GAMES].reverse()).map(g=>g.type),FEATURED_GAMES.map(g=>g.type));
 });
 
-test('the hub wires the view toggle, archive badge and merged link, and home/hub picks use featured games',()=>{
+test('the hub wires the view toggle, archive badge and merged link, and the list behind the home button starts with featured games',async()=>{
  const src=readFileSync('src/presentation/ActivityLibrary.tsx','utf8');
  assert.match(src,/params\.get\('view'\)==='all'/);
  assert.match(src,/next\.set\('view','all'\)/);
  assert.match(src,/data-archive/);
  assert.match(src,/data-merged-into/);
  assert.match(src,/보관함까지 모두 보기/);
- assert.match(readFileSync('src/presentation/UnifiedHomePage.tsx','utf8'),/FEATURED_GAMES/);
+ // round 176: 처음 화면은 활동을 골라 보여 주지 않는다. 그 대신 '활동 찾기' 단추가 여는 목록이 추천 활동부터 추천 순서대로 보여 준다.
+ const door=(await homeNodes()).filter(n=>'data-home-hub' in n.attrs);
+ assert.deepEqual(door.map(n=>n.attrs.href),['/hub'],'조건 없는 활동 찾기로 간다');
+ assert.ok(!linksOf(await homeNodes()).some(to=>to.startsWith('/play/')),'처음 화면에는 활동 이름을 두지 않는다');
+ const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
+ const cards=nodesOf(await renderPage(createElement(ActivityLibrary),door[0].attrs.href)).filter(n=>'data-game-card' in n.attrs).map(n=>n.attrs['data-game-card']);
+ assert.ok(cards.length>=12);assert.deepEqual(cards,FEATURED_GAMES.slice(0,cards.length).map(g=>g.type));
  assert.match(readFileSync('src/presentation/GameHub.tsx','utf8'),/FEATURED_GAMES/);
 });
 

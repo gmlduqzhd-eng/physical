@@ -3,21 +3,22 @@ import {activityFit,FIT_SPACES,type FitSpace} from './activityFit';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,lowPlayNeedsGear,lowPlaySeconds,type LowPackId,type LowPlayDef} from './lowPlays';
 import {hashText,isMainId,mainCandidates,mainFits,mainOf,mainOrder,type TodayMain} from './todayMains';
 
+import {TODAY_GRADES,type TodayGrade} from './todayGrades';
 export {MAIN_KIND,mainCandidates,mainOf,type MainKind,type TodayMain} from './todayMains';
 
 /**
  * '오늘 수업' 40분 묶음: 준비운동 → 본게임(화면 게임 또는 공·도구 활동) → 정리운동 → 돌아보기를 학년·공간·시간에 맞춰 한 번에 짠다.
  * 화면과 상관없는 순수 함수만 둔다. 같은 설정과 같은 seed면 늘 같은 묶음이 나온다.
  */
-export type TodayGrade='1~2학년'|'3~4학년군'|'5~6학년군';
-export const TODAY_GRADES:readonly {id:TodayGrade;label:string}[]=[{id:'1~2학년',label:'1~2학년'},{id:'3~4학년군',label:'3~4학년'},{id:'5~6학년군',label:'5~6학년'}];
+export {TODAY_GRADES,type TodayGrade} from './todayGrades';
 export const TODAY_SPACES:readonly FitSpace[]=FIT_SPACES;
 export const TODAY_MINUTES=[30,40,45] as const;
 export type TodayMinutes=typeof TODAY_MINUTES[number];
 export const TODAY_TEAMS=[2,3,4] as const;
 
 export interface TodaySettings {grade:TodayGrade;space:FitSpace;minutes:TodayMinutes;teams:number;mainId?:string;
- /** 따로 챙길 준비물이 없는 놀이로만 짠다(1~2학년은 짧은 놀이, 3~6학년은 화면 게임). */ noGear?:boolean}
+ /** 따로 챙길 준비물이 없는 놀이로만 짠다(1~2학년은 짧은 놀이, 3~6학년은 화면 게임). */ noGear?:boolean;
+ /** 준비물을 쓸지 아직 고르지 않은 처음 쓰는 기기. 준비물 없는 수업부터 권하되 운동장에서는 권하지 않는다(autoGear). */ gearAuto?:true}
 export const DEFAULT_TODAY:TodaySettings={grade:'3~4학년군',space:FIT_SPACES[0],minutes:40,teams:2};
 
 /** play: 1~2학년 수업에서 이어 하는 짧은 놀이. */
@@ -172,7 +173,16 @@ export function parseTodaySettings(raw:unknown):TodaySettings{
  const space=(TODAY_SPACES as readonly unknown[]).includes(v.space)?v.space as FitSpace:DEFAULT_TODAY.space;
  const minutes=(TODAY_MINUTES as readonly unknown[]).includes(v.minutes)?v.minutes as TodayMinutes:DEFAULT_TODAY.minutes;
  const teams=(TODAY_TEAMS as readonly unknown[]).includes(v.teams)?v.teams as number:DEFAULT_TODAY.teams;
- return {grade,space,minutes,teams,...(v.noGear===true?{noGear:true}:{})};
+ return {grade,space,minutes,teams,...(v.noGear===true?{noGear:true}:{}),...(v.gearAuto===true?{gearAuto:true as const}:{})};
+}
+/**
+ * 처음 쓰는 기기의 준비물 기본값: 공이 없어 첫 수업을 못 하는 일이 없게 준비물 없는 수업부터 권한다.
+ * 다만 3~6학년의 준비물 없는 본게임은 모두 화면 게임이라, TV가 없는 운동장에서는 공·도구 활동을 권한다. 선생님이 한 번이라도 고르면 그대로 따른다.
+ */
+export function autoGear(s:TodaySettings):TodaySettings{
+ if(!s.gearAuto)return s;
+ const {noGear:_,...rest}=s;
+ return s.space===FIELD_SPACE&&s.grade!=='1~2학년'?rest:{...rest,noGear:true};
 }
 
 /**
@@ -215,7 +225,8 @@ export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageSta
  /** '앞 수업이 남아 있어요'에서 '이어 하기'를 누른 시각. 같은 까닭으로 곧바로 다시 묻지 않는다. */ keptAt?:number;
  /** 계획한 시간이 지난 수업을 이어 할 때 새로 정한 끝나는 시각. 없으면 시작한 때에 계획한 시간을 더한다. */ keptEndAt?:number;
  /** 끝난 수업을 다시 이어서 지금 단계의 시간을 새로 세기 시작한 때. stageStartedAt은 그대로 두어 앞서 기록한 판도 함께 센다. 다음 단계로 가면 쓰이지 않는다. */ clockAt?:number;
- /** 선생님이 학교 종에 맞춰 끝나는 시각을 옮긴 만큼(분, 앞당기면 음수). 예전에 저장한 수업에는 없다. */ endShift?:number}
+ /** 선생님이 학교 종에 맞춰 끝나는 시각을 옮긴 만큼(분, 앞당기면 음수). 예전에 저장한 수업에는 없다. */ endShift?:number;
+ /** 마친 뒤 새 수업 계획을 이미 본 수업. 다른 화면에 다녀와도 끝 화면 대신 새 계획을 보여 준다('방금 마친 수업 다시 보기'를 누르면 지운다). */ aside?:true}
 /** 이 수업의 판·반응을 찾는 시작 시각. */
 export const recordsSince=(run:TodayRun)=>run.recordsSince??run.startedAt;
 
@@ -324,6 +335,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(r.cls!==undefined&&(typeof r.cls!=='string'||!r.cls||r.cls.length>100))return null;
  if(r.playedAt!==undefined&&!isTime(r.playedAt)||r.keptAt!==undefined&&!isTime(r.keptAt)||r.clockAt!==undefined&&!isTime(r.clockAt))return null;
  if(r.keptEndAt!==undefined&&!isTime(r.keptEndAt)||r.endShift!==undefined&&(!Number.isInteger(r.endShift)||Math.abs(r.endShift)>MAX_END_SHIFT))return null;
+ if(r.aside!==undefined&&r.aside!==true)return null;
  if((r.index===p.stages.length)!==(r.finishedAt!==undefined))return null;
  const st=p.settings as Partial<TodaySettings>;
  if(!TODAY_GRADES.some(g=>g.id===st.grade)||!TODAY_SPACES.includes(st.space as FitSpace)||!(TODAY_MINUTES as readonly number[]).includes(st.minutes as number))return null;
@@ -580,6 +592,7 @@ export function swapMainKind(run:TodayRun,history:readonly string[]=[]):TodayRun
 /* ── 비 오는 날: 진행 중인 수업을 실내로 ── */
 export const CLASSROOM_SPACE:FitSpace=FIT_SPACES[0];
 export const GYM_SPACE:FitSpace=FIT_SPACES[1];
+export const FIELD_SPACE:FitSpace=FIT_SPACES[2];
 const mainIndexOf=(run:TodayRun)=>run.plan.stages.findIndex(s=>s.kind==='main');
 /** 옮겨 갈 수 있는 실내: 운동장이면 체육관·강당 또는 교실, 체육관이면 교실. 본게임을 마쳤으면 없다. */
 export function rainTargets(run:TodayRun):FitSpace[]{

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {routeTitle,playIdOf} from '../src/domain/routeTitles';
+import {HOME_VARIANTS,homeNodes,isControl,linksOf,shownIn} from './home-for-test';
 
 const read=(p:string)=>readFileSync(p,'utf8');
 const cssFiles=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?cssFiles(join(dir,e.name)):e.name.endsWith('.css')?[join(dir,e.name)]:[]);
@@ -43,7 +44,7 @@ test('home does not pull Supabase unless this tab is signed in',()=>{
 
 test('page titles follow the route',()=>{
  assert.equal(routeTitle('/'),'땀방울 원정대');
- assert.equal(routeTitle('/hub'),'활동 고르기 · 땀방울 원정대');
+ assert.equal(routeTitle('/hub'),'활동 찾기 · 땀방울 원정대');
  assert.equal(routeTitle('/today'),'오늘 수업 · 땀방울 원정대');
  assert.equal(routeTitle('/tools'),'수업 도구 · 땀방울 원정대');
  assert.equal(routeTitle('/sports/volleyball'),'종목 교실 · 땀방울 원정대');
@@ -82,13 +83,18 @@ test('music stays off until asked, and the chosen brightness is remembered (firs
  assert.match(theme,/localStorage\.getItem\(themeKey\)\) \?\? \(window\.sessionStorage\.getItem\(legacyTabKey\) === 'dark' \? 'dark' : null\)/);
 });
 
-test('home keeps one clear start and does not repeat the same doors',()=>{
- const home=read('src/presentation/UnifiedHomePage.tsx');
- const count=(to:string)=>home.split(`to="${to}"`).length-1;
- // round 116: 처음 화면의 입구는 세 개(수업 시작 · 학생 참여 · 활동·도구 찾기)뿐이다.
- assert.equal(count('/today'),0);assert.ok(count('/hub')<=2);assert.equal(count('/lobby'),1);
- assert.match(home,/to=\{startTo\} data-home-start/);assert.match(home,/수업 시작하기/);assert.match(home,/활동·도구 찾기/);assert.match(home,/추천 활동 \{FEATURED_GAMES\.length\}개/);
- // 줄였어도 닿는 곳은 그대로다: 나머지 입구는 활동 고르기 아래 '더 찾기'로 옮겼다.
+test('home keeps one clear start and does not repeat the same doors',async()=>{
+ // round 176: 처음 화면은 질문 하나와 그 답만 둔다. 넓은 화면은 학년(오늘 수업), 좁은 화면은 학생·선생님이 첫 답이다.
+ const home=await homeNodes();
+ for(const v of HOME_VARIANTS){
+  const shown=shownIn(home,v),links=linksOf(shown);
+  assert.equal(new Set(links).size,links.length,`${v}: 같은 곳으로 가는 단추가 두 개다`);
+  const answers=shown.filter(n=>isControl(n)&&n.parents.some(p=>p.tag==='main')).map(n=>n.text);
+  assert.deepEqual(answers,v==='wide'?['1~2학년','3~4학년','5~6학년','학생 들어가기','활동 찾기','수업 도구']:['학생이에요','선생님이에요','활동 찾기','수업 도구']);
+ }
+ // 추천 활동 개수는 활동 찾기의 목록 제목이 말한다.
+ assert.match(read('src/presentation/ActivityLibrary.tsx'),/추천 활동 \$\{source\.length\}개/);
+ // 줄였어도 닿는 곳은 그대로다: 나머지 입구는 활동 찾기 아래 '더 찾기'로 옮겼다(하나하나는 r176-first-screen이 확인).
  const more=read('src/presentation/components/HubMoreSections.tsx');
  for(const to of ['/tools','/solo','/expeditions','/hub?collection=phone','/together'])assert.ok(more.includes(`"${to}"`),to);
  assert.match(more,/<FeaturedExperiences \/>/);

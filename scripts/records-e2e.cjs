@@ -14,6 +14,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'records-e2e-'));
 const JOURNEY = 'physical_class_journey_v1', PROGRESS = 'physical_class_progress_v1', MARK = 'physical_class_backup_mark_v1';
 // 반을 바꾸면 화면이 그 반으로 다시 그려지며 관리 칸이 닫힌다. 닫혀 있을 때만 연다.
 const openPanel = async page => { if (!(await page.locator('.class-switcher-panel').count())) await page.click('.class-switcher-toggle'); await page.waitForSelector('.class-switcher-panel'); };
+// round 176: 오늘 수업 계획 화면에서 여러 차시 계획 입구는 '바꾸기' 안에 접혀 있다(전에는 없앤 /start-lesson과 펼쳐진 줄에 있었다).
+const openWeekFromToday = async page => { await page.goto(base + '/today', { waitUntil: 'networkidle' }); await page.click('[data-today-change] > summary'); await page.click('[data-week-link]'); await page.waitForURL(/\/week$/); };
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 async function scene(browser, name, viewport, run) {
@@ -81,8 +83,7 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
     });
 
     await scene(browser, 'week plan: build, pin, keep order, mark done, unpin follows reactions', wide, async p => {
-      await p.goto(base + '/start-lesson', { waitUntil: 'networkidle' });
-      await p.click('[data-start-week]'); await p.waitForURL(/\/week$/); await p.waitForSelector('.week-lesson');
+      await openWeekFromToday(p); await p.waitForSelector('.week-lesson');
       assert.equal(await p.locator('.week-lesson').count(), 3);
       await p.click('[data-week-count="6"]'); assert.equal(await p.locator('.week-lesson').count(), 6);
       await p.click('[data-week-count="3"]');
@@ -126,6 +127,7 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
       await p.goto(base + '/today', { waitUntil: 'networkidle' });
       assert.equal(await p.locator('[data-class-switcher]').count(), 0, 'class picker hidden with a single class');
       assert.equal(await p.locator('[data-week-link]').count(), 1);
+      await openWeekFromToday(p); await p.waitForSelector('.week-lesson');
     });
 
     await scene(browser, 'phone width: no sideways overflow', phone, async p => {

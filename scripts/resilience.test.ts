@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { chunkUrlFrom, retryableLoad, retryUrl, setRetryImporterForTest } from '../src/application/lazyWithRetry';
 import { forgetLastEntry, lastEntryFor, rememberLastEntry, RESUME_WINDOW_MS, resumeLabel } from '../src/application/lastStudentEntry';
 import { rememberStudentIdentity } from '../src/application/studentIdentity';
-import { playErrorActive, playErrorCleared, playErrorShown } from '../src/application/playErrorSignal';
 
 const read = (file: string) => readFileSync(file, 'utf8');
 const chunkError = (url: string) => new TypeError(`Failed to fetch dynamically imported module: ${url}`);
@@ -53,14 +52,19 @@ test('retries happen only when asked, never while drawing (no endless reload loo
   assert.match(read('src/main.tsx'), /vite:preloadError/, 'the one-time reload after a deploy stays');
 });
 
-test('the first-visit guide waits while the game shows an error screen', () => {
-  assert.equal(playErrorActive(), false);
-  playErrorShown(); assert.equal(playErrorActive(), true);
-  playErrorCleared(); assert.equal(playErrorActive(), false);
-  playErrorCleared(); assert.equal(playErrorActive(), false, 'never goes below zero');
-  const guide = read('src/presentation/components/TeacherQuickGuide.tsx');
-  assert.match(guide, /useSyncExternalStore\(subscribePlayError,playErrorActive/);
-  assert.match(guide, /const open=wanted&&\(force\|\|!playError\)/);
+test('nothing can open the one-minute guide over a game or its error screen', () => {
+  // Round 176: the guide no longer opens by itself, so the signal that held it back behind an error screen is gone.
+  // What it protected still holds: on a play screen the error card (and its retry button) is never covered.
+  assert.equal(existsSync('src/application/playErrorSignal.ts'), false);
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(file => /\.tsx?$/.test(file)).map(file => `src/${file.replaceAll('\\', '/')}`);
+  assert.ok(files.length > 100);
+  assert.deepEqual(files.filter(file => /playError(Active|Shown|Cleared|Signal)|guideSeen|markGuideSeen|['"`]physical_teacher_guide_seen/.test(read(file))), []);
+  assert.deepEqual(files.filter(file => /<TeacherQuickGuide[\s/>]/.test(read(file))), ['src/presentation/TodayLesson.tsx'], 'the dialog is drawn only by the lesson screen');
+  const today = read('src/presentation/TodayLesson.tsx');
+  assert.match(today, /const forceGuide=params\.get\('guide'\)==='1'\|\|guideAgain>0;/, 'only the address or the button asks for it');
+  assert.equal((today.match(/<TeacherQuickGuide/g) ?? []).length, 1);
+  assert.match(today, /\{forceGuide&&<TeacherQuickGuide key=\{guideAgain\}\/>\}/);
+  assert.match(read('src/App.tsx'), /<Route path="\/today" element=\{<TodayLesson\/>\} \/>/, 'and that screen is not a play screen');
 });
 
 test('resume names the student, and is offered only for the same class within 4 hours', () => {

@@ -1,4 +1,4 @@
-.today-page .today-card{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.today-page .today-card{max-width:880px;margin:18px auto 0;display:flex;flex-direction:column;gap:14px}
 .today-card h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.25}
 .today-lead{margin:0;color:var(--muted,#4b5563);font-size:clamp(16px,1.6vw,19px);line-height:1.6}
 .today-primary,.today-page .today-primary,.sig-print-page .today-primary{min-height:48px;padding:0 24px;border-radius:var(--ui-radius-pill,999px);border:0;background:var(--ui-action,var(--forest-accent,#566d4d));color:var(--ui-on-action,var(--forest-on,#fff));font:inherit;font-size:var(--ui-text-3,18px);font-weight:700;cursor:pointer}
@@ -28,7 +28,8 @@ html .today-page .today-choice button[aria-pressed=true],html[data-design] .flow
 .today-select select{min-height:44px;font:inherit;border-radius:8px;padding:0 10px}
 .today-settings .today-secondary{margin-top:10px}
 .today-more{margin:0;color:var(--muted,#57534e)}
-.today-more a{font-weight:700}
+.today-more a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.today-last a{display:inline-flex;align-items:center;min-height:44px}
 .today-question{margin:0;font-size:clamp(22px,3vw,34px);font-weight:800;line-height:1.4}
 .today-reflection{padding:16px;border-radius:14px;background:#eff6ff;border:1px solid #bfdbfe}
 .today-reflection-label{margin:0 0 4px;font-weight:700;color:#1d4ed8}
@@ -109,6 +110,8 @@ html.dark-theme .today-map-moment-skip{background:#1c1917;color:#fefce8;border-c
 .today-quick{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .today-page .today-quick .today-choice button{min-height:44px;padding:0 14px}
 .today-plan-row{gap:8px 14px}
+/* 아주 좁은 휴대폰: 두 단추를 같은 너비로 나란히 둔다(두 줄로 쌓이면 수업 순서가 첫 화면 밖으로 밀린다). */
+@media(max-width:380px){.today-plan-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}html[data-design] body .today-page .today-plan-row .today-secondary{padding:4px 6px;justify-content:center;text-align:center}.today-plan-row .today-plan-note{grid-column:1/-1}}
 .today-plan-note{color:var(--muted,#57534e);font-size:15px}
 .today-settings summary small{font-weight:600;margin-left:6px;color:var(--muted,#57534e)}
 @media (max-width:480px){.today-page .today-quick .today-choice{gap:6px}.today-page .today-quick .today-choice button{padding:0 11px}}
@@ -134,6 +137,7 @@ html.dark-theme .today-map-moment-skip{background:#1c1917;color:#fefce8;border-c
 /* 오늘 본게임: 화면 게임인지 공·도구 활동인지, 무엇을 챙길지 한눈에 */
 .today-kind{display:inline-block;padding:2px 10px;border-radius:var(--ui-radius-pill,999px);border:1px solid var(--ui-line);background:var(--ui-tint);color:var(--ui-ink);font-size:14px;font-weight:700;white-space:nowrap}
 .today-stage-min .today-kind{display:block;width:fit-content;margin:0 0 4px auto}
+@media(min-width:700px){.today-stage-min .today-kind{display:inline-block;margin:0 8px 0 0;vertical-align:middle}}
 .today-stage-gear{grid-column:2/-1;font-size:15px}.today-stage-gear p{margin:0}
 .today-main-name{font-size:20px;font-weight:800}
 .today-sport a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
@@ -165,3 +169,12 @@ html[data-tv-mode="on"] .fun-result .lesson-more-list button{min-height:clamp(56
 /* 남은 시간에 맞춰 달라진 단계의 까닭. 좁은 칸에서는 아랫줄에 둔다. */
 .today-stage-min{text-align:right}
 .today-stage-pace{display:block;color:var(--ui-ink);font-size:15px}
+/* 계획 화면: 시작 버튼 말고는 모두 같은 옅은 테두리로 둔다(고를 것이 시작 하나로 보이게). 접은 '바꾸기'는 한 줄 높이. */
+html[data-design] body .today-page .today-plan-row .today-secondary{min-height:48px;border-color:var(--ui-line);background:var(--ui-paper);font-weight:700}
+.today-page .today-settings{margin:0;padding:4px 16px}
+.today-page .today-settings[open]{padding-bottom:14px}
+/* 펼쳐도 채운 초록 단추는 '▶ 수업 시작' 하나만 남게, 안쪽의 '인터넷 없이 쓰기 준비'는 테두리만 둔다. */
+html[data-design] body .today-page .today-settings .offline-ready .primary{border-color:var(--ui-line);background:var(--ui-paper);color:var(--ui-ink);font-weight:700}
+.today-page .today-settings summary{min-height:48px;padding:0}
+.today-page .today-settings summary::after{content:"▾";margin-left:auto;font-size:20px;line-height:1}
+.today-page .today-settings[open] summary::after{transform:rotate(180deg)}

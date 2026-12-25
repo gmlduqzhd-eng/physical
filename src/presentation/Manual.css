@@ -25,6 +25,8 @@
 .manual-page .manual-content button[class*="bg-cyan-6"],.manual-page .manual-content button[class*="bg-purple-6"],.manual-page .manual-content button[class*="bg-emerald-6"],.manual-page .manual-content button[class*="bg-blue-6"],.manual-page .manual-content button[class*="bg-amber-6"]{background:var(--forest-accent, #576c50)!important;color:var(--forest-on, #fffefa)!important;border-color:var(--forest-line, #576c50)!important;background-image:none!important}
 .manual-page .manual-content button[class*="bg-cyan-6"] *,.manual-page .manual-content button[class*="bg-purple-6"] *,.manual-page .manual-content button[class*="bg-emerald-6"] *{color:inherit!important}
 @media(max-width:700px){.flow.manual-page .manual-ai-link{align-items:stretch;flex-direction:column;gap:16px;padding:20px}.manual-ai-link button{width:100%}.flow.manual-page .manual-tabs{gap:8px}.flow.manual-page .manual-tabs button{font-size:14px;padding:10px}.manual-page .manual-content>.rounded-3xl{padding:20px!important}.manual-page .manual-content .text-sm{font-size:14px}}
+/* 소개 영상 창은 이 칸 안에 있지만, 닫기 단추는 칸의 단추 너비를 따르지 않는다. */
+.flow.manual-page .manual-ai-link .intro-video-close{width:44px;min-width:0;padding:0;border-radius:50%}
 .manual-print-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .manual-tabs{scroll-margin-top:12px}
 /* 지도안이나 설명서를 뽑을 때 안내 단추와 화면 제목은 빼고 내용만 남긴다. */
@@ -50,3 +52,7 @@ html[data-design=forest] .flow.manual-page button.lesson-game-option,
 .manual-fold>summary h3{margin:0;font-size:var(--ui-text-3,18px);font-weight:800;color:var(--ui-ink)}
 .manual-fold-body{padding:4px 16px 16px}
 .manual-fold-body h3{display:none}
+/* 처음 쓰는 선생님 칸: 1분 안내 · 소개 영상 · 예시 수업을 한자리에 둔다. */
+.flow.manual-page .manual-first-links{display:flex;flex-direction:column;gap:8px;flex:none}
+.flow.manual-page .manual-first-links :is(a,button):not(.primary){display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper);color:var(--ui-ink);font-size:16px;font-weight:700;text-decoration:none}
+.flow.manual-page .manual-first-links .intro-video-dialog button{min-height:44px;padding:0;border:0}

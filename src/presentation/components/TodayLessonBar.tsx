@@ -3,9 +3,7 @@ import {createPortal} from 'react-dom';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {loadTodayRun,saveTodayRun,useTodayRun} from '../../application/todayLessonStore';
 import {STAGE_LABEL,advanceRun,currentStage,isStageGame,lessonPace,lessonPath,mainGameLabel,remainingMinutes,type TodayRun} from '../../domain/todayLesson';
-import {isSignatureId} from '../../domain/signatureGames';
 import {LessonTimeFix} from './LessonTimeFix';
-import {TeacherQuickGuide} from './TeacherQuickGuide';
 import {getLessonActivity,setLessonConfirming,useLessonActivity} from './todayLessonActivity';
 import {useModalDialog} from '../../application/useModalDialog';
 import {useNow} from '../../application/useNow';
@@ -33,7 +31,6 @@ const JUST_MOVED_MS=900;
  * 게임이 진행 중이면 '다음 단계'를 낮추고, 누르면 결과 발표로 갈지 그냥 넘어갈지 묻는다.
  * 묻는 동안에는 게임 시간을 멈추고, 게임 단축키를 받지 않고, 초점을 창 안에 둔다(Esc는 취소).
  * 다른 활동 화면이나 활동 목록(/hub)에 가 있으면 '오늘 수업 진행 중'과 돌아갈 길만 보여 준다.
- * 대표 게임 화면을 처음 열면 '처음 쓰는 선생님' 안내도 한 번 띄운다.
  */
 export function TodayLessonBar(){
  const {pathname}=useLocation();
@@ -67,8 +64,7 @@ export function TodayLessonBar(){
  // 이 단계의 게임이 시작하거나 끝난 때를 적어 둔다. 한 판이 길어도 '오늘 수업' 화면이 멈춘 수업으로 보지 않게.
  const phase=mine?.phase;
  useEffect(()=>{const now=loadTodayRun();if(phase&&now&&now.finishedAt===undefined)saveTodayRun({...now,playedAt:Date.now()});},[phase,playId]);
- const guide=playId&&isSignatureId(playId)?<TeacherQuickGuide/>:null;
- if(!run||!stage)return guide;
+ if(!run||!stage)return null;
  const portal=(node:ReactNode)=>typeof document==='undefined'?node:createPortal(node,document.body);
  const total=run.plan.stages.length;
  // 진행 표시: 단계마다 점 하나(지난 단계 ●, 지금 단계는 강조한 ●, 남은 단계 ○). 뜻은 막대의 이름(aria-label)이 읽어 준다.
@@ -76,11 +72,11 @@ export function TodayLessonBar(){
  if(!onStage){
   // 다른 활동 화면이나 활동 목록에 가 있는 경우: 수업 중이라는 것과 돌아갈 길만 보여 준다.
   const now=`오늘 수업 ${run.index+1}/${total} 진행 중 · 지금 단계는 ${stage.title}`;
-  return <>{guide}{portal(<div className="today-bar" data-mode="away" role="region" aria-label={now}>
+  return portal(<div className="today-bar" data-mode="away" role="region" aria-label={now}>
    {dots}<span className="today-bar-info"><span className="today-bar-label" title={now}>📋<span className="today-bar-word"> 오늘 수업</span> {run.index+1}/{total} 진행 중<span className="today-bar-title"> · 지금 단계: {stage.title}</span></span><LessonLeft run={run}/></span>
    <button type="button" className="today-bar-next" onClick={()=>navigate(lessonPath(run))}>지금 단계로 돌아가기</button>
    <button type="button" className="today-bar-skip" onClick={()=>navigate('/today')}>오늘 수업 보기</button>
-  </div>)}</>;
+  </div>);
  }
  const playing=mine?.phase==='playing';
  const unrecorded=mine?.phase==='result';
@@ -112,8 +108,9 @@ export function TodayLessonBar(){
  const started=playing||unrecorded;
  const canStamp=playing&&!!mine?.record;
  const askText=canStamp?'해 본 만큼 기록하고 도장을 찍을까요?':!playing?'결과를 아직 기록하지 않았어요.':finish?'아직 게임 중이에요. 결과를 보고 갈까요?':'아직 활동 중이에요. 기록 없이 넘어갈까요?';
- // 결과를 기록한 뒤에는 화면 안 결과 카드가 주 버튼(다음 단계로·오늘 수업으로)을 가진다. 막대의 '다음 단계'는 보조 모양으로 낮춘다.
- const quiet=mine?.phase==='recorded';
+ // 시작하기 전에는 활동 화면의 '시작'이, 기록한 뒤에는 결과 카드의 버튼이 주 버튼이다. 막대의 '다음 단계'는 테두리만 두어 낮춘다
+ // (아무것도 하지 않았는데 '했어요'가 가장 밝아 먼저 눌렸다). 한 번을 다 하고 기록이 남았을 때만 채운다.
+ const quiet=!started;
  const bar=<div className="today-bar" data-mode={playing?'playing':undefined} data-quiet={quiet||undefined} data-asking={ask?true:undefined} role="region" aria-label={label}>
   {dots}<span className="today-bar-info"><span className="today-bar-label" title={label}>📋<span className="today-bar-word"> 오늘 수업</span> {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}<span className="today-bar-title"> · {title}{extra?' · 한 판 더':''}</span></span><LessonLeft run={run}/></span>
   {ask?<div ref={dialogRef} tabIndex={-1} className="today-bar-ask" role="alertdialog" aria-modal="true" aria-label="다음 활동으로 갈까요?" aria-describedby="today-bar-ask-text">
@@ -128,5 +125,5 @@ export function TodayLessonBar(){
    {!started&&<button type="button" className="today-bar-skip" onClick={()=>step('skipped')}><span className="today-bar-word">이번엔 </span>건너뛰기</button>}
   </>}
  </div>;
- return <>{guide}{portal(bar)}</>;
+ return portal(bar);
 }

@@ -69,8 +69,8 @@ function readGameInventory() {
     const device = mobile ? devices[engine === 'webkit' ? 'iPhone 13' : 'Pixel 7'] : {};
     // The offline cache has its own tests; without the service worker a slow first load cannot be mistaken for a broken game.
     const context = await browser.newContext({ ...device, viewport, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
-    // The first-visit teacher guide is checked in signature-e2e; here every game starts as if it was already seen.
-    await context.addInitScript(() => { try { localStorage.setItem('physical_teacher_guide_seen_v1', '1'); } catch { /* ignore */ } });
+    // Round 176: the teacher guide no longer opens by itself (signature-e2e checks that), so nothing is switched off here;
+    // a dialog that covered an activity again would block the first press below.
     const page = await context.newPage();
     const activate = (locator, timeout = 8000) => mobile ? locator.tap({ timeout }) : locator.click({ timeout });
     const touchGameControl = async locator => {

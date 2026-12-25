@@ -1,67 +1,83 @@
+// r116: 처음 화면과 수업 시작. round 176에 '수업 방식 고르기' 화면(/start-lesson)을 없애고,
+// 처음 화면에서 바로 오늘 수업으로 들어가게 바꿨다. 여기서는 그 길이 끊기지 않았는지 본다(처음 화면의 개수는 r176-first-screen).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { CHANGE_METHOD_PATH, LESSON_METHOD_PATH, START_LESSON_PATH, lessonStartPath, parseLessonMethod } from '../src/application/lessonStartPrefs';
-import { SCREEN, screenNameFor } from '../src/domain/glossary';
+import { createElement } from 'react';
+import { appRoutes, homeNodes, linksOf, nodesOf, openPart, renderPage, shownIn, type HtmlNode } from './home-for-test';
+import { errorId } from '../src/domain/errorCounts';
+import { screenNameFor } from '../src/domain/glossary';
 import { routeTitle } from '../src/domain/routeTitles';
 
 const read = (path: string) => readFileSync(path, 'utf8');
+const sources = (readdirSync('src', { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f)).map(f => `src/${f}`);
 
-test('수업 시작: 지난번 방식이 있으면 그 화면으로, 없으면 방식 고르기로', () => {
-  assert.equal(lessonStartPath(null), START_LESSON_PATH);
-  assert.equal(lessonStartPath('tv'), '/today');
-  assert.equal(lessonStartPath('room'), '/teacher/setup');
-  assert.equal(parseLessonMethod('tv'), 'tv');
-  assert.equal(parseLessonMethod('room'), 'room');
-  for (const bad of [null, undefined, '', 'TV', 'phone', 1]) assert.equal(parseLessonMethod(bad), null);
-  assert.equal(CHANGE_METHOD_PATH, '/start-lesson?choose=1');
-  // '기기 정보 지우기'가 지우는 이름(physical_ 로 시작)이어야 한다.
-  assert.match(read('src/application/lessonStartPrefs.ts'), /const KEY='physical_lesson_method_v1'/);
+test('수업 시작: 방식을 묻지 않고 바로 오늘 수업으로. 예전 주소와 이 기기에 남은 예전 설정도 문제없다', async () => {
+  // 처음 화면의 답이 곧 수업 시작이다(넓은 화면은 학년, 좁은 화면은 '선생님이에요').
+  const home = await homeNodes();
+  const starts = (v: 'wide' | 'narrow') => linksOf(shownIn(home, v)).filter(to => /^\/today(\?|$)/.test(to));
+  assert.equal(starts('wide').length, 3);
+  assert.equal(starts('narrow').length, 1);
+  // 즐겨찾기해 둔 예전 주소(/start-lesson, /start-lesson?choose=1)는 오늘 수업으로 이어진다.
+  assert.equal(appRoutes().find(r => r.path === '/start-lesson')?.element, '<MovedTo to="/today"/>');
+  // 없앤 화면과 그 화면만 쓰던 파일은 남아 있지 않고, 앱 안에서 예전 주소로 보내는 곳도 없다.
+  for (const gone of ['src/presentation/StartLesson.tsx', 'src/presentation/components/LessonMethodLink.tsx', 'src/application/lessonStartPrefs.ts']) assert.equal(existsSync(gone), false, gone);
+  for (const file of sources) assert.doesNotMatch(read(file), /to[=:]\s*\{?["'`]\/start-lesson|navigate\(["'`]\/start-lesson|\bStartLesson\b|LessonMethodLink|lessonStartPrefs|lesson_method/, file);
+  // 예전에 기억해 둔 방식(physical_lesson_method_v1)은 이제 아무 일도 하지 않고, '기기 정보 지우기'가 함께 지운다(physical_ 로 시작).
   assert.match(read('src/application/browserStorage.ts'), /\^\(physical_\|/);
 });
 
-test('처음 화면: 입구는 세 개, 주 버튼은 화면에 하나(넓은 화면 수업 시작 · 폰 학생 참여)', () => {
-  const home = read('src/presentation/UnifiedHomePage.tsx');
-  assert.equal(home.split('className="entry-card"').length - 1, 3);
-  for (const entry of ['lesson', 'student', 'find']) assert.match(home, new RegExp(`data-entry="${entry}"`));
-  assert.ok(home.indexOf('data-entry="lesson"') < home.indexOf('data-entry="student"'));
-  assert.ok(home.indexOf('data-entry="student"') < home.indexOf('data-entry="find"'));
-  for (const gone of ['<QuickPicks', 'ENCYCLOPEDIA', 'className="roles"', '<details', '<picture']) assert.ok(!home.includes(gone), gone);
-  assert.match(home, /지난번에 한 활동/);
-  const css = read('src/presentation/EntryCards.css');
-  assert.match(css, /\.home-entries \.entry-card\[data-entry="lesson"\] \.entry-btn\{background:var\(--e-action\);color:var\(--e-on-action\)\}/);
-  // 폰: 학생 참여가 맨 위로 올라와 주 버튼이 되고, 수업 시작은 보조 버튼으로 돌아간다.
-  const phone = css.slice(css.indexOf('.home-entries .entry-card[data-entry="student"]{order:-1'));
-  assert.match(phone, /\[data-entry="student"\] \.entry-btn\{background:var\(--e-action\)/);
-  assert.match(phone, /\[data-entry="lesson"\] \.entry-btn\{background:var\(--e-paper\)/);
-  // 공용 토큰 이름을 쓰되(없으면 숲 테마 값), 여기서 다시 정하지는 않는다. 14px보다 작은 글씨는 없다.
-  assert.match(css, /--e-action:var\(--ui-action,var\(--forest-action,#566d4d\)\)/);
-  assert.doesNotMatch(css, /(^|[;{\s])--ui-[a-z0-9-]+\s*:/m);
-  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[0-3])px/);
-  assert.match(css, /\.entry-btn\{[^}]*min-height:64px/);
+test('TV 한 대 수업과 모둠 폰 수업은 서로 한 번에 오간다', async () => {
+  const { TodayLesson } = await import('../src/presentation/TodayLesson');
+  const { ClassroomSetup } = await import('../src/presentation/GuidedClassroom');
+  const today = nodesOf(await renderPage(createElement(TodayLesson), '/today')), setup = nodesOf(await renderPage(createElement(ClassroomSetup), '/teacher/setup'));
+  const link = (nodes: typeof today, attr: string) => nodes.filter(n => attr in n.attrs).map(n => [n.tag, n.attrs.href, n.text]);
+  assert.deepEqual(link(today, 'data-today-room'), [['a', '/teacher/setup', '📱 모둠 폰으로 하기']]);
+  assert.ok(!today.find(n => 'data-today-room' in n.attrs)!.parents.some(p => p.tag === 'details'), "접힌 '바꾸기' 안이 아니라 바로 보인다");
+  assert.deepEqual(link(setup, 'data-room-to-tv'), [['a', '/today', '📺 TV 한 대로 하기']]);
+  // '오늘 수업'에서 왔으면 보던 계획(학년·계획표의 차시)의 주소로 돌아간다. 오늘 수업이 아닌 주소는 따르지 않는다.
+  for (const [from, tv, back] of [['/today?lesson=2&seed=7', '/today?lesson=2&seed=7', '/today?lesson=2&seed=7'], ['/hub', '/today', '/teacher']]) {
+    const page = await (await openPart('src/presentation/GuidedClassroom.tsx', 'ClassroomSetup', { path: '/teacher/setup', state: { from } })).page();
+    const href = (n?: HtmlNode) => n?.attrs.href.replaceAll('&amp;', '&');
+    assert.deepEqual([href(page.find(n => 'data-room-to-tv' in n.attrs)), href(page.find(n => n.classes.includes('icon-toolbar-action') && n.tag === 'a'))], [tv, back]);
+  }
+  // 처음 화면 아래에 있던 '선생님 로그인 · 내 수업'은 모둠 폰 수업 준비 화면으로 옮겼다.
+  assert.deepEqual(link(setup, 'data-room-manage'), [['a', '/teacher/manage', '🗂 내 수업 보기']]);
 });
 
-test('수업 시작 화면: 두 방식 · 3단계 안내 · 다른 준비 방법 · 고른 방식 기억', () => {
-  const page = read('src/presentation/StartLesson.tsx');
-  assert.match(read('src/App.tsx'), /<Route path="\/start-lesson" element=\{<StartLesson \/>\} \/>/);
-  for (const text of ['TV 한 대로 해요', '모둠마다 폰을 써요', '다른 준비 방법', '지난번에 고른 방식', '하던 수업 이어가기']) assert.ok(page.includes(text), text);
-  assert.equal(page.split('<ol className="entry-steps">').length - 1, 2);
-  for (const to of ['/lessons', '/teacher-ai', '/manual?tab=lesson', '/teacher/setup?resume=1']) assert.ok(page.includes(`to="${to}"`), to);
-  assert.match(page, /to=\{LESSON_METHOD_PATH\.tv\} onClick=\{pick\('tv'\)\}/);
-  assert.match(page, /to=\{LESSON_METHOD_PATH\.room\} onClick=\{pick\('room'\)\}/);
-  assert.equal(LESSON_METHOD_PATH.tv, '/today');
-  // 주 버튼은 하나: 지난번 방식(처음이면 TV 한 대) 카드만 강조한다.
-  assert.match(page, /const focus: LessonMethod = last \?\? 'tv'/);
-  // 바로 들어온 화면에는 '수업 방식 바꾸기'가 있다(그 방식을 기억하고 있을 때만).
-  assert.match(read('src/presentation/TodayLesson.tsx'), /<LessonMethodLink method="tv"\/>/);
-  assert.match(read('src/presentation/GuidedClassroom.tsx'), /<LessonMethodLink method="room"\/>/);
-  assert.match(read('src/presentation/components/LessonMethodLink.tsx'), /if\(loadLessonMethod\(\)!==method\)return null/);
+test('처음 화면 단추: 공용 색만 쓰고, 멀리서도 읽히는 크기에 손가락으로 누르기 쉬운 높이', () => {
+  const css = read('src/presentation/HomeDoors.css');
+  // 공용 토큰 이름을 쓰되 여기서 다시 정하지는 않는다. 14px보다 작은 글씨는 없다.
+  assert.match(css, /\.home-door--main\{[^}]*background:var\(--ui-action\);color:var\(--ui-on-action\)/);
+  for (const file of ['src/presentation/HomeDoors.css', 'src/presentation/EntryCards.css']) {
+    assert.doesNotMatch(read(file), /(^|[;{\s])--ui-[a-z0-9-]+\s*:/m, file);
+    assert.doesNotMatch(read(file), /font-size:(?:[0-9]|1[0-3])px/, file);
+  }
+  const heights = [...css.matchAll(/\.home-door[^{}]*\{[^{}]*min-height:(?:clamp\()?(\d+)px/g)].map(m => Number(m[1]));
+  assert.ok(heights.length >= 4);
+  assert.ok(heights.every(h => h >= 56), `단추 높이: ${heights}`);
+  // 어디에 초점이 있는지 테두리로 보인다.
+  assert.match(css, /\.home-door:focus-visible\{outline:4px solid var\(--ui-signal\)/);
 });
 
-test('이름: 수업 시작 화면은 어디서나 같은 이름', () => {
-  assert.equal(SCREEN.startLesson, '수업 시작');
-  assert.equal(screenNameFor('/start-lesson?choose=1'), '수업 시작');
-  assert.equal(routeTitle('/start-lesson'), '수업 시작 · 땀방울 원정대');
+test("없앤 화면에 있던 '다른 준비 방법'과 '하던 수업 이어가기'는 수업 준비 화면에 있다", async () => {
+  const { TeacherHome } = await import('../src/presentation/TeacherHome');
+  const page = nodesOf(await renderPage(createElement(TeacherHome), '/teacher')), links = linksOf(page);
+  for (const to of ['/today', '/lessons', '/teacher-ai', '/teacher/setup', '/teacher/setup?resume=1']) assert.ok(links.includes(to), to);
+  // 모둠 폰 수업에는 로그인이 필요하고 TV 한 대 수업에는 필요 없다는 것을 고르기 전에 알려 준다.
+  assert.match(page.find(n => 'data-login-note' in n.attrs)!.text, /Google 로그인.*TV 한 대로 바로 수업/);
+  // 지도안 만들기는 이용 안내의 갈래이고, 예전 링크(?tab=lesson)로도 바로 열린다.
+  const { Manual } = await import('../src/presentation/Manual');
+  const tab = async (path: string) => nodesOf(await renderPage(createElement(Manual), path)).filter(n => n.tag === 'button' && n.attrs['aria-pressed'] === 'true' && n.parents.some(p => p.classes.includes('manual-tabs'))).map(n => n.text);
+  assert.deepEqual(await tab('/manual'), ['사용 설명서']);
+  assert.deepEqual(await tab('/manual?tab=lesson'), ['수업 지도안 생성기']);
+});
+
+test('이름: 없앤 화면의 이름은 어디에도 남지 않고, 문제 알림에서는 오늘 수업으로 센다', () => {
+  assert.equal(screenNameFor('/start-lesson?choose=1'), undefined);
+  assert.equal(routeTitle('/start-lesson'), '땀방울 원정대');
+  assert.equal(screenNameFor('/today'), '오늘 수업');
+  assert.equal(errorId('crash', '/start-lesson', () => false), errorId('crash', '/today', () => false));
   assert.equal(routeTitle('/'), '땀방울 원정대');
   assert.equal(routeTitle('/start'), '땀방울 원정대');
 });

@@ -189,8 +189,11 @@ test('적용 안내는 모든 선생님의 결과가 지워진다는 말로 시�
  assert.ok(at('## 2. 미리 보기')<at('다른 선생님의 방도 들어 있어요')&&at('다른 선생님의 방도 들어 있어요')<at('## 3. 저장하고 알리기')&&at('## 3. 저장하고 알리기')<at('## 4. 붙여넣기'));
  assert.match(queries[0],/count\(DISTINCT teacher_id\) AS "만든 계정 수"/);
  // 안내에 적은 단추·화면 이름이 앱에 그대로 있다.
- for(const [name,file] of [['선생님 로그인 · 내 수업','UnifiedHomePage'],['결과 내려받기','ClassroomOperations'],['이 수업 즉시 삭제','ClassroomOperations'],['관리자 운영실','ClassroomOperations'],['내 수업 정리','ClassroomOperations'],['지난 수업 설정으로 빠르게 준비','GuidedClassroom'],['수업 준비 시작','TeacherHome'],['교사 제어 패널(예전 화면)','TeacherHome'],['게임 점수 확인','components/ClassroomScoreReview'],['수업 종료','GuidedClassroomControl']]){at(name);assert.ok(read(`src/presentation/${file}.tsx`).includes(name),name);}
- assert.ok(read('src/App.tsx').includes('path="/teacher/manage"')&&guide.includes('`/teacher/manage`'));assert.match(read('src/presentation/UnifiedHomePage.tsx'),/<Link to="\/teacher\/manage">선생님 로그인 · 내 수업</);
+ for(const [name,file] of [['선생님이에요','UnifiedHomePage'],['📱 모둠 폰으로 하기','TodayLesson'],['🗂 내 수업 보기','GuidedClassroom'],['결과 내려받기','ClassroomOperations'],['이 수업 즉시 삭제','ClassroomOperations'],['관리자 운영실','ClassroomOperations'],['내 수업 정리','ClassroomOperations'],['지난 수업 설정으로 빠르게 준비','GuidedClassroom'],['수업 준비 시작','TeacherHome'],['교사 제어 패널(예전 화면)','TeacherHome'],['게임 점수 확인','components/ClassroomScoreReview'],['수업 종료','GuidedClassroomControl']]){at(name);assert.ok(read(`src/presentation/${file}.tsx`).includes(name),name);}
+ assert.ok(read('src/App.tsx').includes('path="/teacher/manage"')&&guide.includes('`/teacher/manage`'));
+ // round 176: 처음 화면 맨 아래의 '선생님 로그인 · 내 수업'이 없어졌다. 안내에 적은 대로 오늘 수업 → 모둠 폰으로 하기 → 내 수업 보기를 누르면 그 주소에 닿는다.
+ assert.doesNotMatch(guide,/선생님 로그인 · 내 수업/);assert.match(read('src/presentation/TodayLesson.tsx'),/<Link [^>]*to="\/teacher\/setup"[^>]*>📱 모둠 폰으로 하기<\/Link>/);assert.match(read('src/presentation/GuidedClassroom.tsx'),/<Link to="\/teacher\/manage"[^>]*>🗂 내 수업 보기<\/Link>/);
+ for(const way of ['앱 첫 화면에서 학년(휴대폰은 **선생님이에요**)을 누르고','**📱 모둠 폰으로 하기** → 위쪽 **🗂 내 수업 보기**','‘모둠 폰으로 하기’ → ‘내 수업 보기’'])at(way);
  // 결과 내려받기는 내가 만든 방에만 있고, 방을 바꾸지 않는다.
  const page=read('src/presentation/ClassroomOperations.tsx'),save=page.slice(page.indexOf('const saveReport'),page.indexOf('return <FlowShell'));
  assert.match(page,/\{room\.owned&&<><Link to=\{'\/teacher\/room\/'\+room\.id\}>수업 열기<\/Link><button [\s\S]{0,60}?saveReport\(room\.id\)\}>결과 내려받기/);assert.match(save,/buildComprehensiveReportText\(/);assert.doesNotMatch(save,/\.(update|delete|rpc|insert)\(/);

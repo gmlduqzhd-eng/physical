@@ -480,7 +480,7 @@ const GamePlaySession = () => {
         <h1 className="text-3xl font-black mb-3 text-center" data-game-not-found>이 활동을 찾을 수 없어요</h1>
         <p className="mb-6 text-center text-slate-300 break-keep">주소가 바뀌었거나 정리된 활동일 수 있어요. 아래에서 다른 활동을 골라 보세요.</p>
         <div className="flex flex-wrap justify-center gap-3 mb-6">
-          <button type="button" onClick={() => navigate('/hub')} className="px-6 py-3 min-h-[48px] bg-[var(--ui-action,#566d4d)] rounded-full text-white font-bold">활동 고르기에서 찾기</button>
+          <button type="button" onClick={() => navigate('/hub')} className="px-6 py-3 min-h-[48px] bg-[var(--ui-action,#566d4d)] rounded-full text-white font-bold">활동 찾기로 가기</button>
           <button type="button" onClick={handleReturnToCatalog} className="px-6 py-3 min-h-[48px] border-2 border-white/60 rounded-full text-white font-bold">처음으로</button>
         </div>
         <p className="mb-3 font-bold">먼저 해 볼 활동</p>

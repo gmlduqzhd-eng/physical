@@ -85,6 +85,6 @@ export function SoundCheckPage(){
    <p className="sound-check-note">징과 꽹과리 소리는 국립국악원이 공공누리 제1유형(출처표시)으로 개방한 ‘국악기 디지털 음원’을 짧게 자르고 크기를 맞춰 썼어요. 원래 소리는 <a href={GUGAK_SOUNDS_URL} target="_blank" rel="noopener noreferrer">국립국악원 누리집(www.gugak.go.kr, 새 창) ↗</a>에서 무료로 받을 수 있어요.</p>
    <p className="sound-check-note">다른 악기 소리와 손뼉, 호루라기 소리는 누구나 쓸 수 있게 공개된 녹음 모음(VCSL, CC0)으로 만들었어요. 바람·비·천둥·물방울 소리는 녹음이 아니라 앱이 직접 만들어 내요.</p>
   </section>
-  <p className="sound-check-links"><Link to="/guide">← 1분 안내로</Link> · <Link to="/hub">활동 고르기</Link></p>
+  <p className="sound-check-links"><Link to="/guide">← 1분 안내로</Link> · <Link to="/hub">활동 찾기</Link></p>
  </main>;
 }

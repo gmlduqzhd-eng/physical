@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {studentResultMessage} from '../src/domain/studentResultMessage';
+import {homeNodes,isControl,shownIn} from './home-for-test';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const base={quiet:false,partial:false,queue:0,online:true,warning:'',score:300};
@@ -49,14 +50,17 @@ test('group phone: start is the biggest first button, help is secondary below it
  assert.doesNotMatch(view,/게임 결과를 제출하면/);
 });
 
-test('lobby uses plain words and a big number-only password box',()=>{
+test('lobby uses plain words and a big number-only password box, and home sends students straight to it',async()=>{
  const lobby=read('src/presentation/Lobby.tsx');
  assert.match(lobby,/모둠 비밀번호 \(숫자 4개\)<input className="student-pin-input" type="text" inputMode="numeric"/);
  assert.doesNotMatch(lobby,/모둠 PIN/);
  assert.match(read('src/presentation/Lobby.css'),/input\.student-pin-input\{[^}]*font-size:2\.25rem/);
  assert.match(read('src/presentation/components/StudentNumberPad.css'),/\.snp \.snp-tools :is\(button,input\)\{scroll-margin-bottom:104px\}/);
- const home=read('src/presentation/UnifiedHomePage.tsx');
- assert.match(home,/<Link to="\/lobby" className="entry-btn[^"]* home-student-join" data-home-student>학생 참여하기/);
+ // round 176: 폰에서는 '학생이에요'가 처음 화면의 첫 번째이자 유일한 채운 단추다. 넓은 화면에는 '학생 들어가기'가 있다.
+ const home=await homeNodes(),main=shownIn(home,'narrow').filter(n=>isControl(n)&&n.parents.some(p=>p.tag==='main'));
+ assert.deepEqual([main[0].text,main[0].attrs.href],['학생이에요','/lobby']);
+ assert.deepEqual(main.filter(n=>n.classes.includes('home-door--main')).map(n=>n.text),['학생이에요']);
+ assert.deepEqual(shownIn(home,'wide').filter(n=>'data-home-student' in n.attrs).map(n=>[n.text,n.attrs.href]),[['학생 들어가기','/lobby']]);
 });
 
 test('class progress: countdown ring, one step label, lone button spans the row',()=>{

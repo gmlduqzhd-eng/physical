@@ -85,7 +85,7 @@ export function ClassScreenPage(){
  const canFull=typeof document!=='undefined'&&!!document.documentElement.requestFullscreen;
  useEffect(()=>{const on=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',on);return()=>document.removeEventListener('fullscreenchange',on);},[]);
  const toggleFull=()=>{if(document.fullscreenElement)void document.exitFullscreen?.().catch(()=>{});else void document.documentElement.requestFullscreen?.().catch(()=>{});};
- if(!game)return <FlowShell back={back} backLabel={backLabel}><div role="status" className="notice"><p>이 활동을 찾을 수 없어요.</p><Link to="/hub">활동 고르기로</Link></div></FlowShell>;
+ if(!game)return <FlowShell back={back} backLabel={backLabel}><div role="status" className="notice"><p>이 활동을 찾을 수 없어요.</p><Link to="/hub">활동 찾기로</Link></div></FlowShell>;
  const d=activityDetail(game),kid=game.grades.includes(LOW_GRADE)?lowRules(game.type):undefined,main=mainOf(game.type),rules=kid&&low?kid:main?.rules??d.rules,how=main?.how;
  // 활동만의 안전 약속(풍선 조각·책상 간격)이 있으면 모두, 없으면 공통 문장 하나만 보여 준다.
  const safety=(isQuestId(game.type)?QUEST_META[game.type].safety:undefined)??d.safety.slice(0,1);

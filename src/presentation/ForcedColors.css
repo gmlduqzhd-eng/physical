@@ -5,7 +5,7 @@
  */
 @media (forced-colors:active){
  /* 단추와 단추 모양 링크: 배경만 있던 것도 테두리로 자리를 보인다(머리글 단추는 이미 테두리가 있고 폰에서 자리가 빠듯해 뺀다). */
- :is(button,[role=button],[role=tab],a.primary,a.secondary,a[class*="-primary"],a.ui-btn,a.entry-btn):not(.icon-toolbar *){border:2px solid ButtonBorder!important}
+ :is(button,[role=button],[role=tab],a.primary,a.secondary,a[class*="-primary"],a.ui-btn):not(.icon-toolbar *){border:2px solid ButtonBorder!important}
  :is(button,[role=button],a):is(:disabled,[aria-disabled=true]){border-color:GrayText!important;color:GrayText!important;opacity:1!important}
 
  /*
