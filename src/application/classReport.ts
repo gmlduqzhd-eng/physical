@@ -81,7 +81,9 @@ export function buildComprehensiveReportText(
   groups: RoomGroup[],
   gradeGroup: GradeGroupKey = '3~4학년군',
   domain: DomainKey = 'all',
-  missions?: readonly MissionButton[] | null
+  missions?: readonly MissionButton[] | null,
+  /** 선생님이 고르고 고친 목록. 없으면 처음 초안을 만든다. */
+  finalizedComments?: readonly NeisCommentResult[]
 ): string {
   const ranked = rankGroups(groups);
   const scored = anyoneScored(groups);
@@ -89,7 +91,7 @@ export function buildComprehensiveReportText(
   const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   
   const generalNeis = generateClassGeneralComment(groups, missions);
-  const neisItems = generateNeisGroupComments(groups, { gradeGroup, domain, missions });
+  const neisItems = finalizedComments ?? generateNeisGroupComments(groups, { gradeGroup, domain, missions });
 
   let out = `${DRAFT_NOTICE}\n`;
   out += `==========================================================\n`;

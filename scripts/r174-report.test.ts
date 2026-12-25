@@ -108,6 +108,22 @@ test('복사·표·글 파일은 초안 알림으로 시작하고, 등수가 없
  const rows=csv.split('\r\n').slice(1),column=rows[0].split(',').findIndex(cell=>cell.includes('성취수준'));
  assert.deepEqual(rows.slice(1).map(row=>row.split(',')[column]),['""','"중"','""']);
 });
+test('글 파일에도 창에서 고른 수준·적은 이름·고친 문장이 그대로 들어간다',async()=>{
+ const {draftComments,keepDraft,keptDraft}=await import('../src/application/reportDraft');
+ const {ClassReportModal}=await import('../src/presentation/components/ClassReportModal');
+ const before=keptDraft(),groups=[group('1모둠',300,['m1']),group('2모둠',10),group('3모둠',10)];
+ const file=()=>buildComprehensiveReportText(room,groups,undefined,undefined,single,draftComments(groups,single)).split('[3]')[1];
+ try{
+  assert.equal(file(),buildComprehensiveReportText(room,groups,undefined,undefined,single).split('[3]')[1],'아무것도 고르지 않았으면 처음 초안');
+  keepDraft({...before,grade:'5~6학년군',domain:'sports',levels:{'id-1모둠':'high'},names:{'id-1모둠':'가나다'},edits:{'id-2모둠':'공을 굴리는 방향을 정함.','id-3모둠':' '}});
+  const text=file(),csv=buildClassReportCsv(groups,{finalizedComments:draftComments(groups,single)}),screen=textOf(await renderHtml(createElement(ClassReportModal,{isOpen:true,onClose:()=>{},gameRoom:room,scores:groups,missions:single})));
+  for(const part of ["가나다 학생은 '1모둠'에서 '콩 주머니 옮기기' 활동에 참여함. 모둠이 함께 미션 1개를 완료함. 게임 전략을 알고 상황에 맞게 활용하는 능력이 돋보임.",'공을 굴리는 방향을 정함.'])for(const out of [text,csv,screen])assert.ok(out.includes(part),part);
+  assert.match(text,/▶ 가나다 \(1모둠\) · 성취수준 상\n/);assert.match(text,/▶ 3모둠\n\[빈칸\] 적은 글이 없어요/);assert.ok(text.includes(NOTICE));
+ }finally{keepDraft(before);}
+ // 관리자 화면의 글 파일 단추가 그 목록을 넘긴다. 이름이 들어 있으므로 저장소에는 쓰지 않는다.
+ assert.match(readFileSync('src/presentation/AdminControlPanel.tsx','utf8'),/buildComprehensiveReportText\([^\n]*draftComments\(roomGroups, missions\)\)/);
+ assert.doesNotMatch(readFileSync('src/application/reportDraft.ts','utf8'),/(?:local|session)Storage|writeStorage/);
+});
 test('창을 처음 열면 모든 모둠이 고르기 전이고, 알림과 빈칸 안내가 보인다',async()=>{
  const {ClassReportModal}=await import('../src/presentation/components/ClassReportModal');
  const html=await renderHtml(createElement(ClassReportModal,{isOpen:true,onClose:()=>{},gameRoom:room,scores:[group('1모둠'),group('2모둠',900,['a'])]})),text=textOf(html);

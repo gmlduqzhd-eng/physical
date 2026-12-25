@@ -11,13 +11,13 @@ import {
   draftListText,
   draftOrBlank,
   emptyDraftText,
-  generateNeisGroupComments,
   generateClassGeneralComment,
   withDraftNotice,
   type GradeGroupKey,
   type DomainKey,
   type AchievementLevel
 } from '../../application/neisGenerator';
+import { draftComments, keepDraft, keptDraft, type ReportDraft } from '../../application/reportDraft';
 import { gradeLabel } from '../../domain/glossary';
 import type { GameRoom, MissionButton, RoomGroup } from '../../domain/types';
 import { 
@@ -39,18 +39,6 @@ import {
 } from 'lucide-react';
 import './ClassReportModal.css';
 
-interface DraftState {
-  grade: GradeGroupKey;
-  domain: DomainKey;
-  levels: Record<string, AchievementLevel>;
-  edits: Record<string, string>;
-  names: Record<string, string>;
-  /** 글을 고치고 있는 모둠. */
-  editing: string | null;
-}
-// 수업이 끝나 TV가 결과 화면으로 바뀌면 이 창이 새로 만들어진다. 고친 글이 사라지지 않게 창 밖에 둔다.
-// 학생 이름이 들어갈 수 있어 저장소에는 남기지 않는다(새로 고치면 지워진다).
-let keptDraft: DraftState = { grade: '3~4학년군', domain: 'all', levels: {}, edits: {}, names: {}, editing: null };
 const without = <T,>(record: Record<string, T>, id: string) => Object.fromEntries(Object.entries(record).filter(([key]) => key !== id));
 const LEVEL_CHOICES: [AchievementLevel | null, string][] = [[null, '고르기 전'], ['high', LEVEL_LABEL.high], ['mid', LEVEL_LABEL.mid], ['low', LEVEL_LABEL.low]];
 const DOMAIN_CHOICES: [DomainKey, string][] = [['all', '종합'], ['exercise', '🏃 운동·체력'], ['sports', '⚽ 스포츠·도전'], ['expression', '💃 표현']];
@@ -79,8 +67,8 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
 
   // 문장 초안에서 선생님이 고르고 적은 것
   const [draft, setDraft] = useState(keptDraft);
-  useEffect(() => { keptDraft = draft; }, [draft]);
-  const patchDraft = (change: (before: DraftState) => Partial<DraftState>) => setDraft(before => ({ ...before, ...change(before) }));
+  useEffect(() => { keepDraft(draft); }, [draft]);
+  const patchDraft = (change: (before: ReportDraft) => Partial<ReportDraft>) => setDraft(before => ({ ...before, ...change(before) }));
 
   const dialogRef = useModalDialog(isOpen, onClose);
   const activeRef = useRef(isOpen);
@@ -134,14 +122,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
   const placeName = (index: number) => scored ? `${ranked[index]?.rank ?? index + 1}위` : '함께했어요';
 
   const generalNeis = useMemo(() => generateClassGeneralComment(normalizedScores, missions), [normalizedScores, missions]);
-  const neisCommentList = useMemo(() => generateNeisGroupComments(normalizedScores, {
-    gradeGroup: draft.grade,
-    domain: draft.domain,
-    missions,
-    levels: draft.levels,
-    names: draft.names,
-    edits: draft.edits,
-  }), [normalizedScores, missions, draft]);
+  const neisCommentList = useMemo(() => draftComments(normalizedScores, missions, draft), [normalizedScores, missions, draft]);
 
   if (!isOpen) return null;
 
