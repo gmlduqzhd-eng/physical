@@ -121,3 +121,12 @@ test('선생님용 적용 안내: 읽기만 하는 질의 두 개, 있는 파일
  for(const text of ["interval '14 days'","interval '24 hours'"]){assert.ok(queries[0].includes(text));assert.ok(migration.includes(text));}
  assert.match(guide,/7일 뒤에 지워져요/);assert.doesNotMatch(guide+migration+rollback,/supabase\.co|https?:\/\/|eyJ|service_role|sb_(secret|publishable)/);
 });
+
+test('수업 준비에서 고르는 모둠 수는 서버가 받는 수를 넘지 않는다',()=>{
+ const sql=readFileSync('supabase/migrations/20261020120828_atomic_guided_classroom_creation.sql','utf8');
+ const limit=Number(/group_count NOT BETWEEN 1 AND (\d+)/.exec(sql)?.[1]);
+ const screen=readFileSync('src/presentation/GuidedClassroom.tsx','utf8');
+ assert.equal(Number(/const MAX_LESSON_GROUPS = (\d+);/.exec(screen)?.[1]),limit);
+ // 지난 수업·공유 수업에서 불러온 모둠 수도 같은 한도로 줄인다.
+ for(const [,value] of screen.matchAll(/setGroups\(((?:[^()]|\([^()]*\))*)\)/g))assert.match(value,/MAX_LESSON_GROUPS|e\.target\.value/);
+});

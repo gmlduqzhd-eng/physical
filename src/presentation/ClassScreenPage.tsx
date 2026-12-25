@@ -16,6 +16,7 @@ import {mainOf} from '../domain/todayMains';
 import {QUEST_META,isQuestId} from '../domain/movementQuests';
 import {currentStage,isStageGame} from '../domain/todayLesson';
 import {useTodayRun} from '../application/todayLessonStore';
+import {printHref} from '../domain/printSets';
 import {ActivityNoteView} from './components/ActivityNote';
 import {softDisabled} from './softDisabled';
 import {SaveFailed} from './components/SaveFailed';
@@ -91,9 +92,12 @@ export function ClassScreenPage(){
  // 수업 중에는 '한 판 끝' 줄이 이번 판에 바꿔 볼 것 하나를 알려 주므로, 목록은 따로 열었을 때만 보여 준다.
  const inLesson=!!run&&currentStage(run)?.kind==='main'&&isStageGame(run,game.type),rounds=inLesson?[]:main?.rounds??[];
  const showRules=()=>{const title=rulesTitle.current;title?.focus({preventScroll:true});title?.closest('section')?.scrollIntoView({block:'start'});};
+ // 이 활동에 쓰는 번호·모양 표식이나 카드가 있으면 여기서 바로 인쇄하러 간다.
+ const sheet=printHref(game.type);
  const actions=<div key="actions" className="class-screen-more"><div className="class-screen-row class-screen-actions">
    {canFull&&<button type="button" onClick={toggleFull} aria-pressed={full}>{full?'전체 화면 끝내기':'⛶ 전체 화면'}</button>}
    <button type="button" onClick={()=>window.print()} data-print>🖨 규칙 인쇄</button>
+   {sheet&&<Link className="secondary" to={sheet} data-print-set>🖨 인쇄용 표식·카드</Link>}
    <button type="button" aria-pressed={isDone(game.type)} onClick={()=>toggleDone(game.type)} data-done-toggle>{isDone(game.type)?'✅ 해 봤어요':'해 봤어요 표시'}</button>
    <Link className="secondary" to={`/play/${game.type}?${new URLSearchParams({returnTo:fromToday?back:`/hub/screen/${game.type}?${new URLSearchParams({returnTo:back})}`})}`}>앱으로 활동 열기</Link>
   </div><SaveFailed keys={[doneKey]} what="‘해 봤어요’ 표시를"/></div>;

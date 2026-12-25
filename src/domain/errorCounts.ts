@@ -27,7 +27,7 @@ export const ERROR_SCREENS:readonly (readonly [id:string,name:string,routes:read
  ['journey','우리 반 원정 지도',['/journey']],
  ['safety','안전 교실',['/safety','/safety/crowd','/safety/pool']],
  ['checks','수업 전 확인',['/checks','/sound-check','/display-check','/device-check']],
- ['print','인쇄 자료',['/print','/print/signature-cards']],
+ ['print','인쇄물 모음',['/print','/print/signature-cards']],
  ['together','함께 보는 화면 수업',['/together']],
  ['try','놀이 체험',['/try','/try/:kind','/demo']],
  ['expeditions','원정 모음',['/expeditions']],

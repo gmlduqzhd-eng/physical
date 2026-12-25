@@ -144,3 +144,9 @@ test('인쇄물 모음은 수업 도구와 이용 안내에서도 열린다',()=
  assert.match(read('src/presentation/ClassTools.tsx'),/<Link to="\/print"><strong>🖨 인쇄물 모음<\/strong>/);
  assert.match(read('src/presentation/Manual.tsx'),/<Link className="manual-print-link" to="\/print">/);
 });
+
+test('수업 화면에도 그 활동에 쓰는 표식·카드 인쇄 링크가 있다',()=>{
+ const screen=readFileSync('src/presentation/ClassScreenPage.tsx','utf8');
+ assert.match(screen,/const sheet=printHref\(game\.type\)/);
+ assert.match(screen,/\{sheet&&<Link className="secondary" to=\{sheet\} data-print-set>/);
+});
