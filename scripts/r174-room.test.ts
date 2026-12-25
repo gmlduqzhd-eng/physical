@@ -20,7 +20,7 @@ const withClock=(name:string,run:()=>Promise<void>)=>test(name,async()=>{
 /** src 파일 하나를 가짜 부품으로 돌린다(진짜 서버·브라우저 없이). */
 const load=(file:string,parts:Record<string,unknown>,globals:Record<string,unknown>={})=>{
  const out:Record<string,unknown>={};
- const code=ts.transpileModule(read(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const code=ts.transpileModule(read(file),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  vm.runInNewContext(code,{exports:out,require:(name:string)=>parts[name.split('/').at(-1)!]??{},Date:globalThis.Date,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,Error,Promise,...globals});
  return out;
 };
@@ -31,9 +31,30 @@ const hooks=()=>{
  return {start(){at=0;eff=0;},stop(){effects.forEach(e=>e.stop?.());},react:{
   useState(first:unknown){const i=cell(()=>typeof first==='function'?(first as()=>unknown)():first);return [cells[i],(v:unknown)=>{cells[i]=typeof v==='function'?(v as(x:unknown)=>unknown)(cells[i]):v;}];},
   useRef(first:unknown){return cells[cell(()=>({current:first}))];},useCallback:(fn:unknown)=>fn,
-  useEffect(fn:()=>void|(()=>void),deps:unknown[]){const i=eff++,old=effects[i];if(!old||deps.some((d,j)=>typeof d!=='function'&&d!==old.deps[j])){old?.stop?.();effects[i]={deps,stop:fn()||undefined};}},
+  useEffect(fn:()=>void|(()=>void),deps:unknown[]=[NaN]){const i=eff++,old=effects[i];if(!old||deps.some((d,j)=>typeof d!=='function'&&d!==old.deps[j])){old?.stop?.();effects[i]={deps,stop:fn()||undefined};}},
  }};
 };
+
+/** 화면 하나를 가짜 부품으로 그려 놓고 단추를 누른다. 화면 안에서 만든 부품만 펼치고, 가져온 부품은 자리만 남긴다. */
+type Node={type:unknown;props:Record<string,unknown>};
+const screen=(file:string,name:string,parts:Record<string,unknown>,online:{onLine:boolean})=>{
+ const h=hooks(),jsx=(type:unknown,props:Record<string,unknown>)=>({type,props}),el={addEventListener(){},removeEventListener(){}};
+ const mod=load(file,{react:{...h.react,default:h.react},'jsx-runtime':{jsx,jsxs:jsx,Fragment:'f'},'react-dom':{createPortal:(node:unknown)=>node},...parts},
+  {navigator:online,crypto:globalThis.crypto,document:{...el,body:null},window:{...el,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval,requestAnimationFrame(){}}});
+ const nodes=(node:unknown):Node[]=>{
+  if(Array.isArray(node))return node.flatMap(nodes);if(!node||typeof node!=='object'||!('type' in node))return [];
+  const n=node as Node;return [n,...(typeof n.type==='function'?nodes((n.type as(p:unknown)=>unknown)(n.props)):Object.values(n.props??{}).flatMap(nodes))];
+ };
+ const words=(node:unknown):string=>Array.isArray(node)?node.map(words).join(''):typeof node==='string'||typeof node==='number'?String(node):node&&typeof node==='object'&&'props' in node?words((node as Node).props.children):'';
+ const draw=()=>{h.start();return nodes((mod[name] as(p:object)=>unknown)({}));};
+ return {
+  press(label:string){const button=draw().find(n=>n.type==='button'&&words(n)===label);assert.ok(button,`‘${label}’ 단추`);(button.props.onClick as()=>void)();},
+  /** 화면에 지금 보이는 알림 글(효과가 돈 뒤 다시 그린 것까지). */
+  said(role:string){draw();return draw().filter(n=>n.props?.role===role).map(words).filter(Boolean).join(' ');},
+  labels:()=>draw().filter(n=>n.type==='button').map(words),stop:h.stop,
+ };
+};
+const answers=(give:()=>unknown)=>{const q:Record<string,unknown>={};for(const step of ['from','update','eq','select','rpc','channel','on','subscribe','removeChannel'])q[step]=()=>q;q.abortSignal=give;return q;};
 
 // ── 1) 이미 있는 번호: 표시는 하되 다시 누를 수 있다 ──
 test('이미 있는 번호도 다시 누를 수 있고, 무엇을 하면 되는지 알려 준다',async()=>{
@@ -196,9 +217,43 @@ withClock('명령은 한 번만 보내고, 답이 없으면 거두고 말해 준
  assert.ok(caught instanceof NoAnswerError);assert.equal(signal?.aborted,true);await pass(60000);assert.equal(sent,1);
  assert.equal(await sendWithin(async()=>'ok'),'ok');
  const teacher=read('src/presentation/GuidedClassroomControl.tsx'),student=read('src/presentation/MobileMissionView.tsx');
+ assert.doesNotMatch((caught as Error).message,/[A-Za-z]/,'이 글이 그대로 화면에 나와도 우리말이다');assert.match((caught as Error).message,/^아직 답이 오지 않았어요\./);
  assert.match(teacher,/if \(!navigator\.onLine\) throw new Error\(NOT_SENT\)/);assert.match(teacher,/보내지 못했어요\. 연결이 돌아오면 다시 눌러 주세요\./);
  assert.equal((teacher.match(/supabase\.(?:from|rpc)\(/g)??[]).length,(teacher.match(/\.abortSignal\(signal\)/g)??[]).length,'선생님 명령은 모두 같은 길로 보낸다');
  assert.equal((student.match(/if \(notNow\) return notify\(NOT_NOW\);/g)??[]).length,4,'학생의 미션·보물·상점·백신도 못 보내면 말해 준다');
+});
+
+const domain=async()=>Object.fromEntries(await Promise.all((['domain/koreanParticle','domain/flagship','domain/signatureGames','domain/guidedMission','domain/guidedReflection','domain/roomTime','domain/ranking','application/sendWithin'] as const).map(async path=>[path.split('/')[1],await import(`../src/${path}.ts`)])));
+withClock('+1분이 닿았는데 답만 끊기면 못 보냈다고 하지 않고, 시간이 늘어난 것이 보이면 다시 누르라는 말을 거둔다',async()=>{
+ const online={onLine:true},room={id:'r1',name:'지그재그 달리기',status:'playing',started_at:new Date(now-60_000).toISOString(),global_time_modifier:0};let sent=0;
+ const lesson={gameRoom:room,scores:[{id:'g1',group_name:'1모둠',score:0,help_requested_at:null}],template:null,loading:false,error:null,gone:false,reconnecting:false,refresh(){}};
+ const teacher=screen('src/presentation/GuidedClassroomControl.tsx','GuidedClassroom',{...await domain(),useGameLogic:{useGameLogic:()=>lesson},useGameTimer:{useGameTimer:()=>({mins:'04',secs:'00',timeLeft:240})},timeSync:{timeOffset:0},gamesData:{GAMES:[]},
+  'react-router-dom':{useParams:()=>({roomId:'r1'}),useNavigate:()=>()=>{},useLocation:()=>({state:null,pathname:'/',search:''})},classroomRepository:{classroomError:(e:Error)=>e.message},
+  supabase:{supabase:answers(async()=>{sent++;return {error:{message:'Failed to fetch'},status:0,data:null};})}},online);
+ teacher.press('+1분');await settle();assert.equal(sent,1);
+ assert.match(teacher.said('status'),/아직 답이 오지 않았어요\. 화면이 바뀌지 않으면 다시 눌러 주세요\./);assert.doesNotMatch(teacher.said('status'),/보내지 못했어요/);
+ Object.assign(lesson,{gameRoom:{...room}});assert.match(teacher.said('status'),/아직 답이/,'다시 읽어도 그대로면 말을 남겨 둔다');
+ Object.assign(lesson,{gameRoom:{...room,global_time_modifier:60}});assert.equal(teacher.said('status'),'','1분이 늘어난 것이 보이면 거둔다');
+ teacher.press('일시정지');await settle();assert.match(teacher.said('status'),/아직 답이/);
+ Object.assign(lesson,{gameRoom:{...room,status:'paused',started_at:null,global_time_modifier:-60}});assert.equal(teacher.said('status'),'','멈춘 것이 보이면 거둔다(그때 다시 누르면 도로 이어진다)');
+ online.onLine=false;teacher.press('+1분');await settle();assert.equal(sent,2,'오프라인이면 보내지 않는다');assert.match(teacher.said('status'),/보내지 못했어요\. 연결이 돌아오면 다시 눌러 주세요\./);teacher.stop();
+ const {alreadyApplied}=await import('../src/application/sendWithin');
+ assert.equal(alreadyApplied({status:'playing',started_at:'2026-12-25T01:02:03.000Z'},{status:'playing',started_at:'2026-12-25T01:02:03+00:00'}),true,'서버가 적는 시각 모양이 달라도 같은 때');
+ assert.equal(alreadyApplied({status:'playing',started_at:'2026-12-25T01:02:03.000Z'},{status:'playing',started_at:null}),false);
+});
+withClock('학생의 도움 단추: 답이 늦으면 우리말로 말하고, 요청이 화면에 보이면 다시 누르라고 하지 않는다',async()=>{
+ const mine={id:'g1',group_name:'1모둠',score:0,help_requested_at:null as string|null,completed_missions:[]},quiet=()=>({});let reread=0,reply:()=>unknown=()=>new Promise(()=>{});
+ const room={scores:[mine],gameRoom:{id:'r1',name:'x',status:'playing'},template:{id:'t',name:'x',buttons:[{id:'m',title:'x',requires_approval:true,gameType:'zigzag'}]},loading:false,error:null,gone:false,reconnecting:false,refresh(){reread++;}};
+ const phone=screen('src/presentation/MobileMissionView.tsx','MobileMissionView',{...await domain(),useGameLogic:{useGameLogic:()=>room},'react-router-dom':{useParams:()=>({roomId:'r1',groupId:'g1'}),useNavigate:()=>()=>{}},studentHandover:{studentHandover:{listen(){}}},
+  useGameTimer:{useGameTimer:()=>({timeLeft:200,isTimeUp:false,mins:'03',secs:'20'})},useGuidedSubmission:{useGuidedSubmission:()=>({enqueueCompletion(){},chooseReflection(){},retry(){},receipt:null,storageAvailable:true,isOnline:true,syncing:false,error:''})},
+  useSyncQueue:{useSyncQueue:()=>({enqueueAction(){},isOnline:true,queueLength:0,isSyncing:false,storageAvailable:true,syncWarning:null})},useOutdoorMode:{useOutdoorMode:()=>({isOutdoorMode:false,toggleOutdoorMode(){}})},useWakeLock:{useWakeLock:()=>({isActive:false})},useModalDialog:{useModalDialog:quiet},
+  browserStorage:{readStorage:()=>null},classroomSounds:{timeJustEnded:()=>false},icons:{GameIcons:{}},supabase:{supabase:answers(()=>reply())}},{onLine:true});
+ const HELP='🙋 선생님, 도움이 필요해요';phone.press(HELP);await pass(8100);
+ assert.equal(phone.said('alert'),'⚠️ 아직 답이 오지 않았어요. 화면이 바뀌지 않으면 다시 눌러 주세요.');assert.ok(reread>0,'닿았는지 다시 읽어 본다');
+ mine.help_requested_at='2026-12-25T00:00:00Z';assert.equal(phone.said('alert'),'','요청이 보이면 거둔다');
+ mine.help_requested_at=null;phone.said('alert');phone.press(HELP);await pass(1000);mine.help_requested_at='2026-12-25T00:00:01Z';phone.said('alert');await pass(7500);assert.equal(phone.said('alert'),'','답이 끊기기 전에 이미 보였으면 말하지 않는다');
+ mine.help_requested_at=null;phone.said('alert');reply=async()=>({error:{message:'TypeError: Failed to fetch'},status:0,data:null});phone.press(HELP);await settle();assert.match(phone.said('alert'),/아직 답이 오지 않았어요/);
+ reread=0;reply=async()=>({error:null,status:200,data:false});phone.press(HELP);await settle();assert.match(phone.said('alert'),/도움 요청을 전달하지 못했어요/);assert.equal(reread,1,'번호가 풀려 거절당했으면 바로 다시 읽는다');phone.stop();
 });
 
 test('전체화면으로 크게 띄운 비밀번호를 QR이 가리지 않는다: 칸 수는 한 곳(QRCodePanel.css)에서만 정한다', () => {

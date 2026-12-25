@@ -6,7 +6,7 @@ import { ArrowLeft, MonitorSmartphone, Sun } from 'lucide-react';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { useGameLogic } from '../application/useGameLogic';
 import { useGameTimer } from '../application/useGameTimer';
-import { sendWithin } from '../application/sendWithin';
+import { NoAnswerError, sendWithin } from '../application/sendWithin';
 import { studentHandover } from '../application/studentHandover';
 import { useSyncQueue } from '../application/useSyncQueue';
 import { useOutdoorMode } from '../application/useOutdoorMode';
@@ -55,6 +55,7 @@ export const MobileMissionView = () => {
 };
 
 const NOT_NOW = '연결이 잠깐 끊겼어요. 다시 이어지면 눌러 주세요.';
+const HELP_FAILED = '도움 요청을 전달하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';
 function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
   const { roomId, groupId } = useParams<{ roomId: string, groupId: string }>();
   const navigate = useNavigate();
@@ -91,16 +92,22 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
     reflectionSavedBefore.current = reflectionSaved;
   }, [reflectionSaved, notify]);
 
+  // 도움 요청이 화면에 들어왔거나 풀렸으면 '다시 눌러 주세요'라고 하지 않는다(그때 다시 누르면 도로 취소되므로).
+  const helpShown = Boolean(scores.find(group => group.id === groupId)?.help_requested_at);
+  const helpShownNow = useRef(helpShown);
+  useEffect(() => { helpShownNow.current = helpShown; setHelpError(''); }, [helpShown]);
   const isWhistleActive = gameRoom?.announcement === 'WHISTLE';
   const toggleHelp = async (requesting: boolean) => {
     if (!groupId || helpBusy) return;
     setHelpBusy(true); setHelpError('');
     try {
       const result = await sendWithin(signal => supabase.rpc('set_classroom_help', { row_id: groupId, requesting }).abortSignal(signal));
-      if (result.error || result.data !== true) throw Error('도움 요청을 전달하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
-      refreshRoom();
-    } catch (cause) { setHelpError(cause instanceof Error ? cause.message : '도움 요청에 실패했어요.'); }
-    finally { setHelpBusy(false); }
+      // 보낸 뒤에 끊긴 것은 선생님께 닿았을 수 있으므로 '전달하지 못했다'고 하지 않는다.
+      if (result.error && result.status === 0 && navigator.onLine) throw new NoAnswerError();
+      if (result.error || result.data !== true) throw Error(HELP_FAILED);
+    } catch (cause) { if (helpShownNow.current !== requesting) setHelpError(cause instanceof NoAnswerError ? cause.message : HELP_FAILED); }
+    // 답을 못 받았어도, 거절당했어도(번호가 풀린 때) 지금 수업을 다시 읽어 본다.
+    finally { setHelpBusy(false); refreshRoom(); }
   };
   const whistlePlayedRef = useRef(false);
 
