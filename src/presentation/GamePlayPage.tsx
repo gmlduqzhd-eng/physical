@@ -65,7 +65,7 @@ import { readJsonStorage, readStorage, writeStorage, isRecord, nonnegativeNumber
 import { getPhysicalActivityPlan } from '../domain/physicalActivityPlans';
 import {MOTION_SENSOR_GAMES,countdownDeviceHint} from '../domain/countdownHint';
 import {useTodayRun,saveTodayRun} from '../application/todayLessonStore';
-import {advanceRun,currentStage,isPacedStage,lowStageRounds,stagePath} from '../domain/todayLesson';
+import {advanceRun,currentStage,isPacedStage,lowLessonPace,stagePath} from '../domain/todayLesson';
 
 interface GameMeta {
   name: string;
@@ -222,7 +222,7 @@ const GamePlaySession = () => {
   // 오늘 수업 중에 그 단계의 활동을 하고 있으면, 결과 화면에서 바로 다음 단계로 이어 준다.
   const todayRun=useTodayRun();
   const lessonStage=todayRun&&!hasBattle&&!soloMode&&currentStage(todayRun)?.gameId===gameType?currentStage(todayRun):undefined;
-  const lowLesson=useMemo(()=>lessonStage&&todayRun?{rounds:lowStageRounds(lessonStage),minutes:lessonStage.minutes,startedAt:todayRun.stageStartedAt}:undefined,[lessonStage,todayRun]);
+  const lowLesson=useMemo(()=>lessonStage&&todayRun?lowLessonPace(todayRun):undefined,[lessonStage,todayRun]);
   const handleLessonNext=()=>{
     if(!todayRun)return;
     const next=advanceRun(todayRun,'done',Date.now());saveTodayRun(next);

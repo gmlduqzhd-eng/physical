@@ -2,13 +2,27 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {loadTodayRun,saveTodayRun,useTodayRun} from '../../application/todayLessonStore';
-import {STAGE_LABEL,advanceRun,currentStage,isStageGame,mainGameLabel,stagePath} from '../../domain/todayLesson';
+import {STAGE_LABEL,advanceRun,currentStage,isStageGame,lessonPace,mainGameLabel,remainingMinutes,stagePath,type TodayRun} from '../../domain/todayLesson';
 import {isSignatureId} from '../../domain/signatureGames';
 import {TeacherQuickGuide} from './TeacherQuickGuide';
 import {getLessonActivity,setLessonConfirming,useLessonActivity} from './todayLessonActivity';
 import {useModalDialog} from '../../application/useModalDialog';
+import {useNow} from '../../application/useNow';
 import '../TodayLesson.css';
 import './TodayLessonBar.css';
+
+/**
+ * 수업 끝까지 남은 시간. 본게임에 쓸 시간을 다 쓰면 색과 말로 알리기만 하고, 넘어가는 것은 선생님이 한다.
+ * 15초마다 이 조각만 다시 그리므로 게임에는 영향이 없고, timer라서 숫자가 바뀔 때마다 읽어 주지 않는다.
+ */
+function LessonLeft({run}:{run:TodayRun}){
+ const now=useNow(15000),left=remainingMinutes(run,now),pace=lessonPace(run,now);
+ const name=pace==='over'?'수업 시간이 끝났어요':`${pace==='wrap'?'이제 정리할 시간이에요. ':''}수업 끝까지 ${left}분 남았어요`;
+ return <span className="today-bar-left" role="timer" aria-live="off" aria-label={name} data-pace={pace}>
+  {pace==='over'?<b>수업 시간<span className="today-bar-word">이</span> 끝<span className="today-bar-word">났어요</span></b>:<span>⏳ {left}분 남음</span>}
+  {pace==='wrap'&&<b>이제 정리할 시간<span className="today-bar-word">이에요</span></b>}
+ </span>;
+}
 
 /** 다음 단계로 넘어온 직후 이 시간 안의 누름은 '두 번 누름'으로 본다. */
 const JUST_MOVED_MS=900;
@@ -62,7 +76,7 @@ export function TodayLessonBar(){
   // 다른 활동 화면이나 활동 목록에 가 있는 경우: 수업 중이라는 것과 돌아갈 길만 보여 준다.
   const now=`오늘 수업 ${run.index+1}/${total} 진행 중 · 지금 단계는 ${stage.title}`;
   return <>{guide}{portal(<div className="today-bar" data-mode="away" role="region" aria-label={now}>
-   {dots}<span className="today-bar-label" title={now}>📋<span className="today-bar-word"> 오늘 수업</span> {run.index+1}/{total} 진행 중<span className="today-bar-title"> · 지금 단계: {stage.title}</span></span>
+   {dots}<span className="today-bar-info"><span className="today-bar-label" title={now}>📋<span className="today-bar-word"> 오늘 수업</span> {run.index+1}/{total} 진행 중<span className="today-bar-title"> · 지금 단계: {stage.title}</span></span><LessonLeft run={run}/></span>
    <button type="button" className="today-bar-next" onClick={()=>{const p=stagePath(stage,run.plan.settings.teams);navigate(p??'/today');}}>지금 단계로 돌아가기</button>
    <button type="button" className="today-bar-skip" onClick={()=>navigate('/today')}>오늘 수업 보기</button>
   </div>)}</>;
@@ -99,7 +113,7 @@ export function TodayLessonBar(){
  // 결과를 기록한 뒤에는 화면 안 결과 카드가 주 버튼(다음 단계로·오늘 수업으로)을 가진다. 막대의 '다음 단계'는 보조 모양으로 낮춘다.
  const quiet=mine?.phase==='recorded';
  const bar=<div className="today-bar" data-mode={playing?'playing':undefined} data-quiet={quiet||undefined} data-asking={ask?true:undefined} role="region" aria-label={label}>
-  {dots}<span className="today-bar-label" title={label}>📋<span className="today-bar-word"> 오늘 수업</span> {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}<span className="today-bar-title"> · {title}{extra?' · 한 판 더':''}</span></span>
+  {dots}<span className="today-bar-info"><span className="today-bar-label" title={label}>📋<span className="today-bar-word"> 오늘 수업</span> {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}<span className="today-bar-title"> · {title}{extra?' · 한 판 더':''}</span></span><LessonLeft run={run}/></span>
   {ask?<div ref={dialogRef} tabIndex={-1} className="today-bar-ask" role="alertdialog" aria-modal="true" aria-label="다음 활동으로 갈까요?" aria-describedby="today-bar-ask-text">
    <span id="today-bar-ask-text" className="today-bar-ask-text">{askText}</span>
    {playing&&finish&&<button type="button" className="today-bar-next" onClick={()=>{held.current=false;setAsking(null);finish();}}>결과 발표 보기</button>}

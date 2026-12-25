@@ -152,3 +152,13 @@ html.dark-theme .today-map-moment-skip{background:#1c1917;color:#fefce8;border-c
 .fun-result-side:has(.lesson-more) .fun-result-actions>p{grid-column:1/-1}
 .fun-result-side:has(.lesson-more) .fun-result-actions>button{padding-inline:10px}
 html[data-tv-mode="on"] .fun-result .lesson-more-list button{min-height:clamp(56px,7vh,80px);font-size:clamp(20px,1.8vw,30px)}
+/* 끝나는 시각 맞추기: 지금 몇 분째 줄 옆(좁으면 아래)에 둔다. */
+.today-times{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.today-times .today-clock{align-self:center}
+.today-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.today-end p{margin:0;font-size:clamp(16px,1.5vw,18px)}
+.today-page .today-end .today-choice button:disabled{opacity:.5;cursor:default}
+.today-card h1:focus{outline:none}
+/* 남은 시간에 맞춰 달라진 단계의 까닭. 좁은 칸에서는 아랫줄에 둔다. */
+.today-stage-min{text-align:right}
+.today-stage-pace{display:block;color:var(--ui-ink);font-size:15px}
