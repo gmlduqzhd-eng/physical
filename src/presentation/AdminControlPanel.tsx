@@ -13,6 +13,7 @@ import { HeaderToolbar } from './components/HeaderToolbar';
 import { BackLabel } from './components/BackLabel';
 import { TemplateBuilder } from './TemplateBuilder';
 import { useGameTimer } from '../application/useGameTimer';
+import { useWakeLock } from '../application/useWakeLock';
 import { extendedTimeModifier } from '../domain/roomTime';
 import { QRCodePanel } from './components/admin/QRCodePanel';
 import { QuickStart } from './components/admin/QuickStart';
@@ -46,6 +47,7 @@ export const AdminControlPanel = () => {
   const isWhistling = currentRoom?.announcement === 'WHISTLE';
 
   const { mins, secs, isDanger, timeLeft } = useGameTimer(currentRoom);
+  useWakeLock(activeTab === 'rooms' && !!selectedRoomId); // 수업방 하나를 진행하는 동안만 켜 둔다
 
   const fetchTemplates = async () => {
     const { data } = await supabase.from('mission_templates').select('*').order('created_at', { ascending: false });

@@ -23,6 +23,31 @@ export function markServiceWorker(source: string, files: readonly (readonly [str
   for (const [name, content] of [...files].sort((a, b) => a[0] < b[0] ? -1 : 1)) hash.update(name).update('\0').update(content).update('\0')
   return `${source.trimEnd()}\n// build ${hash.digest('hex').slice(0, 16)}\n`
 }
+/** 열려야 하는 가장 오래된 브라우저(아이폰·아이패드 15.4, 2023년형 TV의 크롬 94). 정규식 뒤보기는 이 설정이 바꿔 주지 못해 scripts/r173-compat.test.ts가 막는다. */
+export const OLDEST_BROWSERS = ['safari15.4', 'ios15.4', 'chrome94', 'edge94', 'firefox100']
+/** 나중에 받는 화면 파일의 주소를 './파일'에서 '/assets/파일'로 바꾼다. */
+export const absoluteImports = (code: string, folder: string) => code.replace(/\bimport\((["'`])\.\//g, (_found, quote: string) => `import(${quote}${folder}`)
+/**
+ * 크롬 94는 저장해 둔 스크립트를 다시 쓸 때 './파일'을 스크립트가 아니라 페이지 주소에서 찾는다.
+ * 그래서 두 번째로 열 때부터 모든 화면이 '화면을 열다가 멈췄어요'가 되었다. '/'로 시작하는 주소면 괜찮다.
+ */
+function absoluteDynamicImports(): Plugin {
+  let base = '/'
+  return {
+    name: 'absolute-dynamic-imports',
+    apply: 'build',
+    configResolved(config) { base = config.base },
+    // 내용이 달라지므로 파일 이름(해시)도 달라지게 한다. 이름이 같으면 이미 저장된 옛 파일을 계속 쓴다.
+    augmentChunkHash: () => 'absolute-dynamic-imports',
+    // 맨 나중에 바꾼다. Vite가 './파일'을 보고 함께 받을 CSS 목록을 만들기 때문에, 먼저 바꾸면 화면이 CSS 없이 열린다.
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        for (const item of Object.values(bundle)) if (item.type === 'chunk') item.code = absoluteImports(item.code, base + item.fileName.slice(0, item.fileName.lastIndexOf('/') + 1))
+      },
+    },
+  }
+}
 function swPrecacheList(): Plugin {
   let publicDir = 'public'
   return {
@@ -64,8 +89,9 @@ export default defineConfig({
   // Main and teacher dev servers must never overwrite each other's dep cache.
   cacheDir: 'node_modules/.vite-main',
   optimizeDeps: { include: ['qrcode'] },
-  plugins: [react(), swPrecacheList()],
+  plugins: [react(), absoluteDynamicImports(), swPrecacheList()],
   build: {
+    target: OLDEST_BROWSERS,
     // 작은 녹음도 글자(data:)로 스크립트에 넣지 않고 파일로 둔다: 스크립트가 커지지 않고, 미리 받기 목록에 들어간다.
     assetsInlineLimit: (file: string) => file.endsWith('.mp3') ? false : undefined,
     rolldownOptions: { output: { assetFileNames: (asset: { originalFileNames: string[] }) => asset.originalFileNames.some(name => name.includes('assets/sfx/')) ? 'assets/sfx-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]' } },

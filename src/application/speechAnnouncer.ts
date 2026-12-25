@@ -57,6 +57,9 @@ const QUOTES=/[「」『』《》〈〉“”‘’"'`]/g;
 const QUIET=/[*_#~|\\^<>[\]{}]/g;
 const PAUSE=/[·•→←↔⇒➜▶▷◀◁■□●○▲△▼▽◆◇★☆✔✓✘✗※…/]+/g;
 
+/** 앞 글자가 영문자면 배수가 아니다. 뒤보기(lookbehind)는 iOS 16.3까지 앱 전체를 못 열게 해서, 찾은 뒤에 앞 글자를 본다(띄어 쓴 'a ×2'는 배수). */
+const timesWord=(word:string)=>(found:string,at:number,all:string)=>!/[A-Za-z]/.test(all.charAt(at-1))?word:/^\s/.test(found)?found[0]+word:found;
+
 /** TV 신호 문장을 읽기 좋은 말로 바꾼다. 읽을 것이 없으면 빈 문자열. */
 export function speechText(raw:string|undefined|null,maxChars=MAX_SPEECH_CHARS):string{
  if(!raw)return '';
@@ -64,7 +67,7 @@ export function speechText(raw:string|undefined|null,maxChars=MAX_SPEECH_CHARS):
  t=t.replace(PICTOGRAPH,' ');
  // 점수·배수: '×2'·'x2' → '두 배', '+1점'·'+1' → '1점 더'
  // 영어 낱말 안의 x는 배수가 아니다('Max 3회'). 앞이 영문자가 아닐 때만 '두 배·세 배'로 읽는다.
- t=t.replace(/(?<![A-Za-z])\s*[×xX]\s*2(?!\d)/g,' 두 배').replace(/(?<![A-Za-z])\s*[×xX]\s*3(?!\d)/g,' 세 배');
+ t=t.replace(/\s*[×xX]\s*2(?!\d)/g,timesWord(' 두 배')).replace(/\s*[×xX]\s*3(?!\d)/g,timesWord(' 세 배'));
  // 범위 '3~5명' → '3에서 5명'(뒤쪽 수를 고유어로 바꾸지 않는다)
  t=t.replace(/(\d+)\s*[~～]\s*(?=\d)/g,'$1에서 ');
  t=t.replace(/(^|\s)\+(\d+)\s*점?/g,(_m,pre:string,n:string)=>`${pre}${n}점 더`);

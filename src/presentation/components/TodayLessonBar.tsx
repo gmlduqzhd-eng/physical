@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation,useNavigate} from 'react-router-dom';
-import {saveTodayRun,useTodayRun} from '../../application/todayLessonStore';
+import {loadTodayRun,saveTodayRun,useTodayRun} from '../../application/todayLessonStore';
 import {STAGE_LABEL,advanceRun,currentStage,isStageGame,mainGameLabel,stagePath} from '../../domain/todayLesson';
 import {isSignatureId} from '../../domain/signatureGames';
 import {TeacherQuickGuide} from './TeacherQuickGuide';
@@ -49,6 +49,9 @@ export function TodayLessonBar(){
  useEffect(()=>{setLessonConfirming(asked);return ()=>setLessonConfirming(false);},[asked]);
  // 취소하면 초점을 '다음 단계' 버튼으로 돌려준다(창이 사라지며 초점을 잃지 않게).
  useEffect(()=>{if(ask)return;held.current=false;if(refocus.current){refocus.current=false;nextRef.current?.focus();}},[ask]);
+ // 이 단계의 게임이 시작하거나 끝난 때를 적어 둔다. 한 판이 길어도 '오늘 수업' 화면이 멈춘 수업으로 보지 않게.
+ const phase=mine?.phase;
+ useEffect(()=>{const now=loadTodayRun();if(phase&&now&&now.finishedAt===undefined)saveTodayRun({...now,playedAt:Date.now()});},[phase,playId]);
  const guide=playId&&isSignatureId(playId)?<TeacherQuickGuide/>:null;
  if(!run||!stage)return guide;
  const portal=(node:ReactNode)=>typeof document==='undefined'?node:createPortal(node,document.body);

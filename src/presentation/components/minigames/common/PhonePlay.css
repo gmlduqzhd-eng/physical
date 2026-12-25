@@ -194,6 +194,29 @@ html[data-tv-mode="on"] .phone-play:has(>.pc-ladder) .pp-signal>p{font-size:clam
  html:not([data-tv-mode="on"]) .phone-class .pc-head .pc-timebar{order:8}
 }
 
+/* 답을 가리는 놀이(몸짓 전달·신체 암호): 처음 순서와 암호 표는 큰 그림 카드로, 가린 동안에는 큰 그림 하나와 할 일만 보여 준다. */
+.phone-play .pc-order{list-style:none;padding:0;margin:0 auto clamp(6px,1.4vh,16px);width:min(100%,1500px);display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(8px,1.2vw,20px)}
+.phone-play .pc-order li{margin:0;padding:6px 14px;border-radius:var(--ui-radius-2,14px);background:var(--forest-paper,#fff);color:var(--forest-ink,#303d35);border:2px solid var(--forest-line,#b9c4b1);display:flex;align-items:center;gap:12px;text-align:left;line-height:1.3;word-break:keep-all;font-size:clamp(20px,5.6vw,26px);font-weight:850}
+.phone-play .pc-order b{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--forest-accent,#566d4d);color:var(--forest-on,#fff);font-size:.8em;font-weight:900}
+.phone-play .pc-order em{font-style:normal;white-space:nowrap;color:var(--forest-accent,#566d4d)}
+.phone-play .pc-order .move-figures{flex:none;margin:0}.phone-play .pc-order .move-figure{width:clamp(56px,9vh,84px);height:auto}
+.phone-play .pc-code-table{grid-template-columns:repeat(3,minmax(0,1fr))}.phone-play .pc-code-table li{flex-direction:column;justify-content:flex-start;gap:2px;padding:6px;text-align:center;font-size:clamp(15px,4vw,18px)}
+.phone-class .pc-sign{font-size:clamp(56px,15vh,170px);line-height:1.15}
+.phone-play:not(.phone-class) .pc-sign{display:block;font-size:64px;line-height:1.2}
+.phone-class .pc-cue[data-lines]{font-size:clamp(28px,min(5.4vw,9.4vh),92px);line-height:1.3}.phone-class .pc-cue[data-lines] span{display:block}
+.phone-play .pp-secret-ready{display:grid;gap:4px;font-size:clamp(20px,5.4vw,26px);line-height:1.4}
+.phone-play[data-focus] .pp-signal strong[data-secret-cue]{font-size:clamp(28px,8vw,64px)}
+@media(min-width:700px){
+ .phone-class .pc-order{grid-template-columns:repeat(3,minmax(0,1fr))}.phone-class .pc-order[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1100px}.phone-class .pc-order[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1720px}
+ .phone-class .pc-order li{flex-direction:column;justify-content:flex-start;gap:clamp(2px,.8vh,10px);padding:clamp(6px,1.4vh,18px) 10px;text-align:center;font-size:clamp(24px,min(3vw,5.4vh),58px);line-height:1.25}
+ .phone-class .pc-order .move-figure{width:clamp(96px,min(14vw,24vh),270px)}
+ .phone-class[data-phase=look] .pc-order .move-figure{width:clamp(110px,min(17vw,32vh),360px)}
+ .phone-class .pc-code-table{max-width:1200px}.phone-class .pc-code-table li{font-size:clamp(18px,min(2vw,3.6vh),38px);padding:clamp(4px,1vh,12px) 8px}
+ .phone-class .pc-code-table .move-figure{width:clamp(64px,13vh,150px)}
+ .phone-class .pc-controls[data-three]{grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(220px,2fr)}
+}
+@media(max-width:699px){.phone-class .pc-controls[data-three]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.phone-class .pc-controls[data-three]>:last-child{grid-column:1/-1}}
+html[data-tv-mode="on"] .phone-class:not([data-board]) .pc-cue[data-lines]{font-size:clamp(32px,min(6vw,10.4vh),110px)}
 /* 그래도 넘치면 useFitSignal이 정한 비율로 칸 안의 글씨·그림을 함께 줄인다. */
 .phone-class .pc-signal>*{zoom:var(--pc-fit,1)}
 /* 높이가 낮은 화면(노트북 1366×650·1280×600, 창을 줄인 TV): 큰 신호가 잘리지 않게 여백·그림·보조 글씨를 화면 높이에 맞춘다. */

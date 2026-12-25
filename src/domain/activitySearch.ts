@@ -8,6 +8,7 @@ import {activityFit,lessonMeta,minutesQueryBucket,timeBucket} from './activityFi
 import {SPORT_EVENTS,type SportEvent} from './sportsClassroom';
 import {activityGroup} from './activityGroups';
 import {fitsStage,splitStageQuery} from './lessonStage';
+import {fitsGrade,splitGradeQuery} from './gradeQuery';
 import {placeLabels} from './glossary';
 import {LOW_PACKS,LOW_PLAY_BY_ID} from './lowPlays';
 import {getSignatureGame} from './signatureGames';
@@ -25,11 +26,26 @@ const signatureWords=(id:string)=>{const g=getSignatureGame(id);return g?[...g.r
 /** 저학년 놀이는 묶음 이름과 동작 이름(예: '펭귄')으로도 찾는다. */
 const lowWords=(id:string)=>{const p=LOW_PLAY_BY_ID.get(id);return p?['저학년 놀이터',LOW_PACKS.find(x=>x.id===p.pack)!.label,...p.steps.map(s=>s.cue)]:[];};
 const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
-export function matchesActivitySearch(game:GameDef,query:string):boolean {
- // '준비운동'·'본활동'·'정리운동'은 수업 단계 조건과 같은 답을 준다. 나머지 낱말은 그대로 찾는다.
- const {stage,rest}=splitStageQuery(normalize(query));
- if(stage&&!fitsStage(game,stage))return false;
- const words=rest.split(' ').filter(Boolean);
+/** 장소·인원·표현 말 뒤에 '활동'·'체육' 같은 말을 붙여 적은 것만 띄어 쓴 것과 같게 읽는다('짝활동' → '짝 활동', '교실체육' → '교실 체육'). */
+const HEAD='교실|체육관|강당|운동장|다목적실|실내|혼자|개인|짝|모둠|반전체|전체|표현|협동';
+const JOINED=new RegExp(`^(${HEAD})(활동|체육|놀이|게임|수업|운동)$`),HEAD_ONLY=new RegExp(`^(?:${HEAD})$`);
+const unjoin=(word:string):string[]=>{const [,head,tail]=JOINED.exec(word)??[];return head?[...unjoin(head),tail]:word==='반전체'?['반','전체']:[word];};
+/** 검색어를 학년 · 수업 단계 · 나머지 낱말로 나눈다. 학년은 '학년' 조건, 단계는 '수업 단계' 조건과 같은 답을 준다. */
+function readQuery(query:string){
+ const {grades,rest}=splitGradeQuery(normalize(query)),{stage,rest:left}=splitStageQuery(rest);
+ const words=left.split(' ').filter(Boolean).flatMap(unjoin);
+ // '수업'은 활동 글에 없는 말이라, 학년·단계·장소·인원과 함께 적으면 빼고 찾는다('교실 수업' → '교실').
+ const drop=grades.length>0||!!stage||words.some(w=>HEAD_ONLY.test(w));
+ return {grades,stage,words:drop?words.filter(w=>w!=='수업'):words};
+}
+type ReadQuery=ReturnType<typeof readQuery>;
+const fitsConditions=(game:GameDef,{grades,stage}:ReadQuery)=>grades.every(g=>fitsGrade(game,g))&&(!stage||fitsStage(game,stage));
+/** 검색어를 한 번만 읽어 두고 활동마다 맞는지 답한다. 목록 전체를 거를 때는 이것을 쓴다. */
+export function activitySearch(query:string):(game:GameDef)=>boolean {const asked=readQuery(query);return game=>fitsQuery(game,asked);}
+export const matchesActivitySearch=(game:GameDef,query:string):boolean=>fitsQuery(game,readQuery(query));
+function fitsQuery(game:GameDef,asked:ReadQuery):boolean {
+ const {words}=asked;
+ if(!fitsConditions(game,asked))return false;
  const phone=PHONE_PLAY_BY_ID.get(game.type);
  // 장소 낱말은 '어디서' 조건과 같은 자료(활동의 공간, 없으면 수업 자료의 공간)에서 읽어 검색과 조건이 서로 다르게 답하지 않게 한다.
  const fit=activityFit(game),spaces=game.spaces??lessonMeta(game.type)?.space??[];
@@ -62,10 +78,11 @@ export function matchSports(query:string):SportEvent[]{
 export interface SearchSuggestions {games:GameDef[];sports:{id:string;name:string}[];reason:string;length:number}
 /** 검색어로 찾은 활동이 없을 때: 비슷한 낱말의 활동과, 같은 이름의 종목 교실을 추천한다. */
 export function similarSuggestions(query:string,pool:readonly GameDef[],limit=4):SearchSuggestions{
- const q=normalize(query);if(!q)return {games:[],sports:[],reason:'',length:0};
+ // 학년·수업 단계 말은 빼고 견주되, 추천하는 활동은 그 학년·단계에 맞는 것만 고른다('3학년 피구' → 3~4학년군의 던지기 활동).
+ const asked=readQuery(query),q=asked.words.join(' ');if(!q)return {games:[],sports:[],reason:'',length:0};
  const sports=SPORT_EVENTS.filter(e=>normalize(`${e.name} ${e.sub}`).includes(q)||q.includes(normalize(e.name))).slice(0,3).map(e=>({id:e.id,name:`종목 교실 · ${e.name}`}));
  const rule=RELATED.find(([re])=>re.test(q));
- const games=rule?pool.filter(g=>rule[1].some(w=>matchesActivitySearch(g,w))).slice(0,limit):[];
- const reason=rule?rule[2]:sports.length?'종목 교실에서 찾아보세요.':'다른 낱말로 찾아보세요. 예: 걷기, 던지기, 표현, 교실, 5분';
+ const near=rule?.[1].map(activitySearch),games=near?pool.filter(g=>fitsConditions(g,asked)&&near.some(hasWord=>hasWord(g))).slice(0,limit):[];
+ const reason=rule?rule[2]:sports.length?'종목 교실에서 찾아보세요.':'다른 낱말로 찾아보세요. 예: 걷기, 던지기, 표현, 교실, 5분, 3학년';
  return {games,sports,reason,length:games.length+sports.length};
 }

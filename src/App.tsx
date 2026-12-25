@@ -10,6 +10,7 @@ import { ThemeProvider } from './application/ThemeContext';
 import { KakaoInAppNotice } from './presentation/components/KakaoInAppNotice';
 import { RouteTitle } from './presentation/components/RouteTitle';
 import { FocusKeeper } from './presentation/components/FocusKeeper';
+import { KeepAwake } from './application/KeepAwake';
 import { BackgroundMusicProvider } from './application/BackgroundMusicContext';
 
 // 교사 인증·구글 로그인 화면은 필요할 때만 받는다(Supabase·zod가 첫 화면 묶음에 들어가지 않게).
@@ -113,6 +114,7 @@ function App() {
       <RouteScrollReset />
       <RouteTitle />
       <FocusKeeper />
+      <KeepAwake />
       <BackgroundMusicProvider>
       <KakaoInAppNotice />
       <Suspense fallback={<RouteLoading />}>

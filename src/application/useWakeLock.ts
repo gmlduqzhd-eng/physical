@@ -80,10 +80,17 @@ export function useWakeLock(autoAcquire: boolean = true): WakeLockState {
       }
     };
 
+    // 첫 손길 전이거나 배터리가 적어 거절당했으면(또는 기기가 도중에 껐으면) 다음에 누를 때 한 번 더 청한다.
+    const handleTap = () => {
+      if (autoAcquire && !sentinelRef.current) void requestWakeLock();
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('click', handleTap, true);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('click', handleTap, true);
       void releaseWakeLock();
     };
   }, [autoAcquire, requestWakeLock, releaseWakeLock]);

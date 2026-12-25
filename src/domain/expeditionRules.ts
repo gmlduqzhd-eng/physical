@@ -53,7 +53,8 @@ export function makeBoard(round:number,random:()=>number=Math.random):Expedition
  */
 export function stepHeadline(instruction:string):string{
   const colon=instruction.indexOf(': ');
-  let text=(colon>=0?instruction.slice(colon+2):instruction).split(/(?<=[.!?])\s/)[0].replace(/[.]$/,'').replaceAll(': ',' · ').trim();
+  const body=colon>=0?instruction.slice(colon+2):instruction;
+  let text=(/^[\s\S]*?[.!?](?=\s)/.exec(body)?.[0]??body).replace(/[.]$/,'').replaceAll(': ',' · ').trim();
   if(text.length>26){const cut=text.lastIndexOf(' ',25);text=text.slice(0,cut>8?cut:25)+'…';}
   return text;
 }

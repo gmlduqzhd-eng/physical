@@ -9,13 +9,14 @@ import {fxAudible,sfxChange,sfxCountdown,sfxGo,sfxStop,unlockAudio} from '../../
 import './PhonePlay.css';
 import {ActivityProgress} from './ActivityProgress';
 import {phoneTeamMotion,phoneRoles,phoneRoundCues,phoneStrategies,phoneNextHint,type PhoneStrategy} from '../../../../domain/phonePlayProgression';
-import {phoneFillOptions,phoneMemoryTask,phoneRoundCheck,phoneObservation,phoneScenario,phoneBundle,withSeatedRound} from '../../../../domain/phoneTaskRules';
+import {phoneFillOptions,phoneMemoryTask,phoneRoundCheck,phoneObservation,phoneScenario,phoneBundle,seatedPlay,withSeatedRound} from '../../../../domain/phoneTaskRules';
 import {PhonePlayIcon} from '../../PhonePlayIcon';
 import {PhonePlayClass} from './PhonePlayClass';
 import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,deviceMemorySignals,deviceRuleLine} from '../../../../domain/phoneClassMode';
+import {codeTable,deviceSecretRound} from '../../../../domain/phonePlaySecret';
 import {moveHint} from '../../../../domain/moveFigures';
 import {MoveFigures} from '../../MoveFigure';
-import {EvolutionLadder,MovementBingoBoard,PhoneRuleCard} from './PhonePlayClass';
+import {EvolutionLadder,MoveOrder,MovementBingoBoard,PhoneRuleCard} from './PhonePlayClass';
 import {useReportLessonActivity} from '../../todayLessonActivity';
 import {clearPlayResume,loadPlay,savePlayResume} from '../../../../application/playResume';
 import {parsePhoneResume,type PhoneClassResume} from '../../../../application/playResumePhone';
@@ -26,6 +27,8 @@ import {setVoiceOn} from '../../../../application/voicePrefs';
 import {phoneCueMoment} from '../../../../domain/phonePlaySpeech';
 import {PlayResumeCard} from '../../PlayResumeCard';
 import {adaptClassicPlay,CLASSIC_LADDER,fitGroupCues,isClassicPlay,ladderTop} from '../../../../domain/phonePlayClassicsMode';
+// '한 번 더'를 이 파일과 한 묶음으로 둔다(lazyActivities 참고).
+export {PhonePlayAgain} from '../PhonePlayAgain';
 type Phase='intro'|'plan'|'countdown'|'active'|'record'|'done';
 interface Props {play:Play;solo:boolean;groupId:string;onExit:()=>void;/** 돌아가기 버튼 글(오늘의 5분 코스에서 왔으면 '코스로 돌아가기'). */exitLabel?:string;/** 첫 화면(규칙 세 줄)을 건너뛰고 과제 준비부터(코스 미션 카드가 규칙을 이미 보여 줬다). */skipIntro?:boolean;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
 export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skipIntro=false,enqueueAction}:Props){
@@ -35,7 +38,9 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  const [phase,setPhase]=useState<Phase>(skipIntro?'plan':'intro'),[round,setRound]=useState(0),[practice,setPractice]=useState(true),[rehearsed,setRehearsed]=useState(false);
  const [players,setPlayers]=useState(solo?1:range.min),[seated,setSeated]=useState(false),[level,setLevel]=useState('기본 방법'),[voice,setVoice]=useState(false),[sound,setSound]=useState(true);
  // 숫자 모둠 만들기는 쉬운 방법·함께하는 인원에 맞춰 과제 제목·자리별 동작·신호가 같은 모둠 크기를 말한다.
- const p=useMemo(()=>withSeatedRound(adaptClassicPlay(play,level==='쉬운 방법',players),round),[play,level,players,round]);
+ const p=useMemo(()=>withSeatedRound(seatedPlay(adaptClassicPlay(play,level==='쉬운 방법',players),seated),round),[play,level,players,round,seated]);
+ // 앉은 방법 한 문장이 신호를 대신하는지. 앉은 동작을 따로 정해 둔 놀이(seatedWay)는 앉아서도 과제를 그대로 한다.
+ const sitting=seated&&!p.seatedWay;
  const [elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false),[moved,setMoved]=useState(false),[checked,setChecked]=useState(false);
  // 고를 것은 기본값을 미리 골라 두어, 시작 버튼을 한 번만 눌러도 바로 시작된다(바꾸고 싶으면 다른 것을 누르면 된다).
  const [participants,setParticipants]=useState<number[]>([]),[count,setCount]=useState(''),[answer,setAnswer]=useState<string[]>([]),[choice,setChoice]=useState('core'),[feeling,setFeeling]=useState('');
@@ -81,19 +86,28 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  // 숫자 모둠 만들기는 함께하는 인원보다 큰 모둠 신호를 내지 않는다.
  const sequence=fitGroupCues(p,p.kind==='memory'?(p.id==='phone-play-033'?memory.expected:memory.base):phoneSequence(p,round,level==='쉬운 방법',level==='추가 도전'),players);
  // 기억 놀이는 반 전체 진행과 같은 신호를 쓴다(기본·쉬운 방법은 동작을 크게 보여 주고, 추가 도전만 '1번째 동작!'처럼 가린다).
- const memorySignals=p.kind==='memory'&&p.id!=='phone-play-003'&&!seated&&strategy!=='seated'?deviceMemorySignals(p,round,level):null;
- const activeCues=memorySignals?memorySignals.cues:fitGroupCues(p,phoneRoundCues(p,round,level,created,strategy),players);
- const duration=phase==='countdown'?4000:practice?8000:p.kind==='estimate'?60000:Math.max(p.seconds*1000,activeCues.length*6000*pace);
+ const memorySignals=p.kind==='memory'&&p.id!=='phone-play-003'&&!sitting&&strategy!=='seated'?deviceMemorySignals(p,round,level):null;
+ // 답이 보이면 놀이가 되지 않는 과제(몸짓 전달·신체 암호): 폰은 첫 친구(보내는 친구)만 보고, 하는 동안에는 순서를 가린다.
+ const secret=solo?null:deviceSecretRound(p,round,level,players,seated),hidden=!!secret,[peek,setPeek]=useState(false);
+ const secretMoves=(secret?.order??[]).map(move=>({move,meaning:p.meanings?.[move]}));
+ // 쉬운 방법은 첫 과제에서 암호를 두 개만 익힌다. 다음 과제에 나올 나머지 뜻도 미리 알려 준다.
+ const newCodes=p.secret?.kind==='code'&&round===0?codeTable(p).filter(m=>!sequence.includes(m.move)):[];
+ useEffect(()=>{setPeek(false);},[phase,round,paused,level,players,seated]);
+ // 휴대폰에서는 펼친 순서가 단추 아래 화면 밖에 그려지므로, 누르자마자 보이게 끌어온다.
+ const lookRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(peek&&phase==='plan')lookRef.current?.scrollIntoView({block:'center'});},[peek,phase]);
+ const activeCues=secret?secret.cues:memorySignals?memorySignals.cues:fitGroupCues(p,phoneRoundCues(p,round,level,created,strategy),players);
+ const duration=phase==='countdown'?4000:practice?8000:p.kind==='estimate'?60000:Math.max(p.seconds*1000,(secret?secret.order.length:activeCues.length)*6000*pace);
  const cueIndex=Math.floor(elapsed/(6000*pace)),cue=activeCues[cueIndex%activeCues.length];
- const leader=(round+cueIndex)%players+1;
+ const leader=secret?secret.seat:(round+cueIndex)%players+1;
  // 2026-11에 더한 놀이(101~106)는 모둠 놀이여도 과제 신호를 차례로 보여 준다.
- const displayCue=seated?p.seated:p.kind==='team'&&!isClassicPlay(p.id)?(p.id==='phone-play-008'?phoneRoles(p,players,round).map(r=>`${r.seat}번 ${r.role}`).join(' · '):phoneTeamMotion(p,round)):cue;
+ const displayCue=sitting?p.seated:p.kind==='team'&&!isClassicPlay(p.id)?(p.id==='phone-play-008'?phoneRoles(p,players,round).map(r=>`${r.seat}번 ${r.role}`).join(' · '):phoneTeamMotion(p,round)):cue;
  // 큰 신호: 기억 놀이는 지금 할 동작(또는 가린 차례), 006 빠진 동작·003 메아리는 놀이 규칙대로.
- const bigCue=seated?p.seated:memorySignals?memorySignals.cues[cueIndex%memorySignals.cues.length]:p.kind==='memory'?'새 신호: '+sequence[cueIndex%sequence.length]+' · 앞 신호의 동작을 해요':p.kind==='estimate'?'걸음으로 시간을 가늠해요':displayCue;
- const ruleLine=memorySignals?memorySignals.rules[cueIndex%memorySignals.rules.length]:deviceRuleLine(p,round,activeCues,cueIndex,level);
+ const bigCue=secret?cue:sitting?p.seated:memorySignals?memorySignals.cues[cueIndex%memorySignals.cues.length]:p.kind==='memory'?'새 신호: '+sequence[cueIndex%sequence.length]+' · 앞 신호의 동작을 해요':p.kind==='estimate'?'걸음으로 시간을 가늠해요':displayCue;
+ const ruleLine=secret?secret.rules[0]:memorySignals?memorySignals.rules[cueIndex%memorySignals.rules.length]:deviceRuleLine(p,round,activeCues,cueIndex,level);
  const hint=moveHint(bigCue);
  const options=phoneStrategies(p,round);
- const roles=phoneRoles(p,players,round,created,seated);
+ const roles=phoneRoles(p,players,round,created,sitting);
  // 관찰 놀이의 '활동 전 느낌'은 고르지 않아도 시작할 수 있다. 빈 박자는 고르지 않으면 첫 동작을 쓴다.
  const decisionReady=(p.kind!=='decision'||!!choice)&&(p.kind!=='create'||created.length>=2)&&(p.id!=='phone-play-033'||fill===''||validPhoneFill(fill,phoneFillOptions(round)))&&(p.id!=='phone-play-061'||Array.from({length:players},(_,i)=>goals[i]).every(v=>v!==undefined&&/^\d{1,2}$/.test(v)));
  // 시작 버튼이 꺼져 있으면 그 까닭을 바로 옆에 알려 준다.
@@ -136,7 +150,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   knock.current=countLeft;if(sound)sfxCountdown();
  },[phase,paused,classroomPaused,countLeft,sound]);
  // 시간 어림 놀이는 읽지 않고, 기억 놀이는 순서를 보여 주는 신호가 있을 때(또는 앉아서 할 때)만 읽는다.
- const readable=p.kind!=='estimate'&&(p.kind!=='memory'||seated||!!memorySignals),readAll=tv.prefs.talk==='all';
+ const readable=p.kind!=='estimate'&&(p.kind!=='memory'||sitting||!!memorySignals||!!secret),readAll=tv.prefs.talk==='all';
  const heard=useRef(new Set<string>()),turn=useRef<{index:number;cue:string;running:boolean}|null>(null);
  // 시간이 다 된 순간에 새 신호 차례가 겹치면, 끝 호루라기만 내고 그 신호는 읽지 않는다.
  const over=elapsed>=duration;
@@ -150,10 +164,10 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   turn.current={index:cueIndex,cue:bigCue,running:true};
   // 시작과 이어 하기는 짧은 호루라기로 알린다. 손뼉은 '동작 바꾸기'라서 시작에는 쓰지 않는다.
   if(started&&sound)sfxGo();
-  const moment=phoneCueMoment({play:p,cue:bigCue,seated,previous:last?.cue,started,resumed,voiceOn:speaking&&readable,sound:sound&&fxAudible(),all:readAll,heard:text=>heard.current.has(text)});
+  const moment=phoneCueMoment({play:p,cue:bigCue,seated:sitting,previous:last?.cue,started,resumed,voiceOn:speaking&&readable,sound:sound&&fxAudible(),all:readAll,heard:text=>heard.current.has(text)});
   if(moment.say){if(say(moment.say,moment.cue?{cue:true}:{}))heard.current.add(moment.say);}
   else if(moment.clap)sfxChange();
- },[phase,paused,classroomPaused,over,cueIndex,bigCue,p,seated,speaking,readable,sound,readAll,say]);
+ },[phase,paused,classroomPaused,over,cueIndex,bigCue,p,sitting,speaking,readable,sound,readAll,say]);
  const title=useRef<HTMLHeadingElement>(null);
  useStepFocus(title,classRun?'class':`${run?'run':phase}|${round}|${!!resume}`);
  // 낭독기에는 신호가 바뀔 때 한 번만 알린다. 앱이 신호를 읽어 주는 동안에는 겹쳐 알리지 않는다.
@@ -188,7 +202,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
  // 과제 준비 화면의 고를 것(상황 판단·동작 문장·빈 박자·목표·관찰 전 느낌).
  const hasPlanChoices=p.kind==='decision'||p.kind==='create'||p.kind==='observe'||p.id==='phone-play-033'||p.id==='phone-play-061'||p.id==='phone-play-009';
  const planChoices=<>
-   {p.kind==='decision'&&<><p className="pp-notice">가상 상황 카드 · {phoneScenario(p,round)} · 실제 교실과 다르면 교사가 참여 방법을 조정해요.</p><fieldset><legend>‘{p.rounds[round]}’을 어떤 방법으로 실행할까요?</legend>{options.map(option=><button key={option.id} aria-pressed={choice===option.id} onClick={()=>{setChoice(option.id);setStrategy(option.id);}}><strong>{option.label}</strong><p>{option.guide}</p></button>)}<p>상황에 맞는 방법을 직접 고르고 몸으로 비교해요. 선택 결과가 활동 중 안내에 반영돼요.</p>{p.options&&<details><summary>원래 상황의 안전 계획 살펴보기</summary><p>{p.options[0]} · {p.check}</p></details>}</fieldset></>}
+   {p.kind==='decision'&&<><p className="pp-notice">가상 상황 카드 · {phoneScenario(p,round)} · 실제 교실과 다르면 교사가 참여 방법을 조정해요.</p><fieldset><legend>‘{p.rounds[round]}’ · 어떤 방법으로 할까요?</legend>{options.map(option=><button key={option.id} aria-pressed={choice===option.id} onClick={()=>{setChoice(option.id);setStrategy(option.id);}}><strong>{option.label}</strong><p>{option.guide}</p></button>)}<p>상황에 맞는 방법을 직접 고르고 몸으로 비교해요. 선택 결과가 활동 중 안내에 반영돼요.</p>{p.options&&p.secret?.kind!=='guess'&&<details><summary>원래 상황의 안전 계획 살펴보기</summary><p>{p.options[0]} · {p.check}</p></details>}</fieldset></>}
    {p.kind==='create'&&<fieldset><legend>우리 동작 문장 만들기 · 두 개 이상 순서대로 선택</legend><p>{created.join(' → ')||'선택한 동작이 활동 중 순서대로 나타나요.'}</p>{p.cues.map(c=><button key={c} disabled={created.includes(c)} onClick={()=>setCreated(old=>[...old,c])}>{c}</button>)}<button onClick={()=>setCreated([])}>동작 문장 다시 만들기</button><p>다음 과제에서는 앞서 만든 문장을 거꾸로 받아 바꾸어 볼 수 있어요.</p></fieldset>}
    {p.id==='phone-play-033'&&<label>네 번째 빈 박자에 넣을 동작<select value={fill} onChange={e=>setFill(e.target.value)}><option value="">{phoneFillOptions(round)[0]} (기본)</option>{phoneFillOptions(round).map(c=><option key={c}>{c}</option>)}</select></label>}{p.id==='phone-play-061'&&<fieldset><legend>자리별 스스로 고른 목표 (0~99묶음 · 운동 처방 아님)</legend>{Array.from({length:players},(_,i)=><label key={i}>{i+1}번 목표<input type="number" min="0" max="99" value={goals[i]??''} onChange={e=>setGoals(old=>Array.from({length:players},(_,j)=>j===i?e.target.value:old[j]??''))}/></label>)}</fieldset>}{p.id==='phone-play-009'&&<p>앞 묶음에서 남은 동작: {carry}회. 두 동작이 모여야 한 묶음이에요.</p>}{p.kind==='observe'&&<label>{observation.label} · 활동 전 (고르지 않아도 돼요)<select value={before} onChange={e=>setBefore(e.target.value)}><option value="">고르지 않음</option><option value="응답 생략 · 관찰 방법 익히기">느낌 응답 없이 관찰 방법만 익혀요</option>{observation.options.map(v=><option key={v}>{v}</option>)}</select></label>}
   </>;
@@ -224,9 +238,14 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    </details>
   </>}
   {phase==='plan'&&<>
-   <h2 ref={title} tabIndex={-1} data-play-title>{p.rounds[round]}</h2>{!solo&&nextHint&&<p className="pp-notice">앞 과제에서 이어가기 · {nextHint}</p>}{/* 혼자일 때는 규칙을 첫 화면(또는 코스 미션 카드)에서 이미 읽었다: 방법을 바꿨을 때만 다시 보여 준다. */}{!compact&&!(solo&&!seated&&level==='기본 방법')&&<p>{seated?p.seated:level==='쉬운 방법'?p.easy:level==='추가 도전'?p.hard:p.rules.join(' ')}</p>}
-   <section className="pp-panel"><h3>{p.kind==='memory'?'기억할 동작 순서':'이번에 할 동작'}</h3><ol className="pp-move-list" data-move-list>{sequence.map((c,i)=><li key={i}><span className="pp-move-no" aria-hidden="true">{i+1}.</span><MoveFigures text={c} size={36}/><span>{c}</span></li>)}</ol>{(!solo||p.kind==='memory')&&<p>{p.kind==='memory'?memory.rule:roundCheck}</p>}{p.kind==='estimate'&&<strong>목표: {phoneTarget(round)}초 · 먼저 멈춘 뒤 버튼을 눌러요.</strong>}{players>1&&<p>함께할 {players}명 모두 실제로 움직여요. 먼저 이끄는 사람은 {round%players+1}번이며, {(6*pace).toFixed(1)}초마다 이끄는 사람이 다음 번호로 바뀌어요. 마지막 번호 다음에는 1번으로 돌아와요.</p>}</section>
-   {players>1&&<section className="pp-panel"><h3>이번 과제의 자리별 동작·신호</h3><div className="activity-role-cards">{roles.map(r=><p key={r.seat}><strong>{r.seat}번 자리</strong>{r.role}</p>)}</div><p>실명 대신 이 놀이 안의 자리 번호예요. 과제가 바뀌면 담당도 바뀌며 모두 몸으로 참여해요.</p></section>}
+   <h2 ref={title} tabIndex={-1} data-play-title>{p.rounds[round]}</h2>{!hidden&&<>{!solo&&nextHint&&<p className="pp-notice">앞 과제에서 이어가기 · {nextHint}</p>}</>}{/* 혼자일 때는 규칙을 첫 화면(또는 코스 미션 카드)에서 이미 읽었다: 방법을 바꿨을 때만 다시 보여 준다. */}{/* 순서를 가리는 과제도 규칙·이어가기 안내를 줄여, 첫 친구가 누를 '순서 보기'가 첫 화면에 오게 한다. */}{!compact&&!((solo||hidden)&&!seated&&level==='기본 방법')&&<p>{seated?p.seated:level==='쉬운 방법'?p.easy:level==='추가 도전'?p.hard:p.rules.join(' ')}</p>}
+   {secret?<section className="pp-panel" data-secret-plan={secret.kind}><h3>이번 {secret.who}: {secret.seat}번</h3>
+    <p className="pp-secret-ready">{secret.ready.map(line=><strong key={line}>{line}</strong>)}</p>
+    <button type="button" aria-expanded={peek} onClick={()=>setPeek(!peek)}>{peek?'순서 가리기':`${secret.who}만 순서 보기`}</button>
+    {peek&&<div ref={lookRef}><MoveOrder moves={secretMoves} label="기억할 순서"/><p>외웠으면 바로 시작해요. 시작하면 순서는 저절로 가려져요.</p></div>}
+    <p>함께할 {players}명 모두 실제로 움직여요. 과제마다 {secret.who}가 다음 번호로 바뀌어요.</p>{nextHint&&<p>앞 과제에서 이어가기 · {nextHint}</p>}</section>
+   :<section className="pp-panel"><h3>{p.kind==='memory'?'기억할 동작 순서':'이번에 할 동작'}</h3><ol className="pp-move-list" data-move-list>{sequence.map((c,i)=><li key={i}><span className="pp-move-no" aria-hidden="true">{i+1}.</span><MoveFigures text={c} size={36}/><span>{c}{p.meanings?.[c]&&` = ${p.meanings[c]}`}</span></li>)}</ol>{newCodes.length>0&&<p>다음 과제에는 ‘{newCodes.map(m=>`${m.move} = ${m.meaning}`).join(', ')}’도 나와요.</p>}{(!solo||p.kind==='memory')&&<p>{p.kind==='memory'?memory.rule:roundCheck}</p>}{p.kind==='estimate'&&<strong>목표: {phoneTarget(round)}초 · 먼저 멈춘 뒤 버튼을 눌러요.</strong>}{players>1&&<p>함께할 {players}명 모두 실제로 움직여요. 먼저 이끄는 사람은 {round%players+1}번이며, {(6*pace).toFixed(1)}초마다 이끄는 사람이 다음 번호로 바뀌어요. 마지막 번호 다음에는 1번으로 돌아와요.</p>}</section>}
+   {players>1&&!hidden&&<section className="pp-panel"><h3>이번 과제의 자리별 동작·신호</h3><div className="activity-role-cards">{roles.map(r=><p key={r.seat}><strong>{r.seat}번 자리</strong>{r.role}</p>)}</div><p>실명 대신 이 놀이 안의 자리 번호예요. 과제가 바뀌면 담당도 바뀌며 모두 몸으로 참여해요.</p></section>}
    {!solo&&planChoices}
    {!solo&&<p>기기는 활동 구역 밖에 놓고 시작해요.{!rehearsed&&' 처음이면 8초 연습(점수 없음)을 먼저 해도 돼요.'}</p>}
    {blockReason&&<p className="pp-notice" role="note">시작하려면 · {blockReason}</p>}
@@ -240,14 +259,18 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   {(phase==='countdown'||phase==='active')&&<>
    <div className="pp-signal">
     <p role="heading" aria-level={2} ref={title} tabIndex={-1} data-play-title>{paused?'잠깐 쉬고 있어요':phase==='countdown'?'기기를 내려놓고 주변을 확인해요':p.rounds[round]}</p>
-    {phase==='active'&&!paused&&!seated&&<MoveFigures text={bigCue} size={compact?96:132} className="pp-move-figure"/>}
-    <strong>{paused?'일시정지':phase==='countdown'?countLeft:bigCue}</strong>
+    {phase==='active'&&!paused&&!sitting&&<MoveFigures text={bigCue} size={compact?96:132} className="pp-move-figure"/>}
+    {phase==='active'&&!paused&&secret&&!peek&&!secret.table.length&&<span className="pc-sign" aria-hidden="true">{secret.sign}</span>}
+    <strong data-secret-cue={hidden&&phase==='active'||undefined}>{paused?'일시정지':phase==='countdown'?countLeft:bigCue}</strong>
     <p>{phase==='active'&&p.kind!=='estimate'?`${Math.ceil((duration-elapsed)/1000)}초 남음`:phase==='active'?'시간 표시는 가렸어요.':'4초 뒤 시작해요.'}</p>
-   {phase==='active'&&!seated&&hint&&hint!==ruleLine&&<p className="pp-move-hint" data-move-hint>몸으로: {hint}</p>}
-   {phase==='active'&&!seated&&<p className="pp-rule-line">{ruleLine}</p>}
-   </div>{phase==='active'&&p.id==='phone-play-105'&&!seated&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}{phase==='active'&&p.id==='phone-play-104'&&!seated&&<EvolutionLadder top={ladderTop(round,level==='쉬운 방법')} now={CLASSIC_LADDER.findIndex(step=>bigCue.startsWith(step.name+':'))} nowText="지금 자세"/>}{!compact&&<p>{seated?p.seated:p.goal}</p>}
-   {phase==='active'&&players>1&&<p data-phone-leader={leader}>지금 이끄는 사람: {leader}번 · 다른 친구도 자기 공간에서 함께 움직여요.</p>}
+   {phase==='active'&&!sitting&&hint&&hint!==ruleLine&&<p className="pp-move-hint" data-move-hint>몸으로: {hint}</p>}
+   {phase==='active'&&!sitting&&<p className="pp-rule-line">{ruleLine}</p>}
+   {phase==='active'&&!paused&&secret&&peek&&<MoveOrder moves={secretMoves} label="처음 순서"/>}
+   {phase==='active'&&!paused&&secret&&!peek&&secret.table.length>0&&<MoveOrder moves={secret.table} label="암호 표" table/>}
+   </div>{phase==='active'&&p.id==='phone-play-105'&&!seated&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}{phase==='active'&&p.id==='phone-play-104'&&!seated&&<EvolutionLadder top={ladderTop(round,level==='쉬운 방법')} now={CLASSIC_LADDER.findIndex(step=>bigCue.startsWith(step.name+':'))} nowText="지금 자세"/>}{!compact&&<p>{sitting?p.seated:p.goal}</p>}
+   {phase==='active'&&players>1&&<p data-phone-leader={leader}>{secret?secret.turn:`지금 이끄는 사람: ${leader}번 · 다른 친구도 자기 공간에서 함께 움직여요.`}</p>}
    {phase==='active'&&p.kind==='estimate'&&!practice&&<button className="pp-primary" disabled={paused||elapsed<1000} onClick={()=>{setPhase('record');stopVoice();}}>멈췄어요 · 시간 확인</button>}
+   {phase==='active'&&secret&&<button type="button" aria-expanded={peek&&!paused} disabled={paused} onClick={()=>setPeek(!peek)}>{peek&&!paused?'정답 가리기':'정답 보기'}</button>}
    <button onClick={()=>{if(paused)unlockAudio();setPaused(v=>!v);stopVoice();}}>{paused?'이어서 하기':'잠깐 쉬기'}</button>
   </>}
   {phase==='record'&&(practice?<section className="pp-panel"><h2 ref={title} tabIndex={-1} data-play-title>연습을 마쳤어요</h2><p>동작과 공간을 확인했나요? 연습은 기록과 점수에 포함되지 않아요.</p><button className="pp-primary" onClick={()=>{setRehearsed(true);setPractice(false);setElapsed(0);setPhase('plan');}}>연습 마치고 현재 과제로</button></section>:<>
@@ -257,7 +280,10 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    <fieldset><legend>실제로 참여한 사람</legend>{Array.from({length:players},(_,i)=>i+1).map(n=><label key={n}><input type="checkbox" checked={participants.includes(n)} onChange={e=>{setQuick(false);setParticipants(list=>e.target.checked?[...list,n].sort((a,b)=>a-b):list.filter(v=>v!==n));}}/>{players===1?'나':`${n}번 친구`}</label>)}</fieldset>
    </details></>}
    {p.id==='phone-play-009'?<label>이번 실제 동작 수 (0~99회)<input type="number" min="0" max="99" value={rawCount} onChange={e=>{setRawCount(e.target.value);setCount(String(phoneBundle(Number(e.target.value),carry).count));}}/><p>앞서 남긴 {carry}회와 합쳐 {phoneBundle(Number(rawCount),carry).count}묶음 · 남는 {phoneBundle(Number(rawCount),carry).remainder}회는 다음 과제로 이어져요.</p></label>:p.id==='phone-play-061'?<fieldset><legend>자리별 실제 완성 묶음</legend>{Array.from({length:players},(_,i)=><label key={i}>{i+1}번 실제<input type="number" min="0" max="99" value={individual[i]??''} onChange={e=>{const values=Array.from({length:players},(_,j)=>j===i?e.target.value:individual[j]??'');setIndividual(values);setCount(String(values.reduce((n,v)=>n+(Number(v)||0),0)));}}/></label>)}<p>모둠 합계: {count||0}묶음 · 목표 합계: {goals.reduce((n,v)=>n+(Number(v)||0),0)}묶음. 목표와 다른 결과도 정직하게 기록해요.</p></fieldset>:p.kind==='count'&&<label>완성한 묶음 수 (0~99)<input type="number" inputMode="numeric" min="0" max="99" value={count} onChange={e=>setCount(e.target.value)}/>{!validCount&&<span role="alert"> 0부터 99까지만 적을 수 있어요.</span>}</label>}
-   {p.kind==='memory'&&<fieldset><legend>{memory.prompt}</legend><p aria-live="polite">{answer.length?answer.join(' → '):'동작 순서대로 선택해요.'}</p>{[...p.cues,...(p.id==='phone-play-033'?phoneFillOptions(round):[])].map(c=><button key={c} disabled={answer.length>=memory.expected.length} onClick={()=>setAnswer(a=>[...a,c])}>{c}</button>)}<button onClick={()=>setAnswer([])}>순서 지우기</button>{answer.length===memory.expected.length&&!accurate&&<p role="alert">기억 순서를 다시 확인하거나 도전 기록으로 남겨요.</p>}</fieldset>}
+   {p.kind==='memory'&&<fieldset><legend>{secret?.prompt??memory.prompt}</legend><p aria-live="polite">{answer.length?answer.join(' → '):'동작 순서대로 선택해요.'}</p>{[...p.cues,...(p.id==='phone-play-033'?phoneFillOptions(round):[])].map(c=><button key={c} disabled={answer.length>=memory.expected.length} onClick={()=>setAnswer(a=>[...a,c])}>{c}</button>)}<button onClick={()=>setAnswer([])}>순서 지우기</button>{answer.length===memory.expected.length&&!accurate&&<p role="alert">{secret?'처음 순서와 달라요. 도전한 만큼 기록해도 좋아요.':'기억 순서를 다시 확인하거나 도전 기록으로 남겨요.'}</p>}
+    {/* 가리고 했던 순서는 여기서 보여 준다: 받은 순서를 다 고르면 저절로, 고르지 않아도 단추로. */}
+    {secret&&answer.length<memory.expected.length&&<button type="button" aria-expanded={peek} onClick={()=>setPeek(!peek)}>{peek?'처음 순서 가리기':'처음 순서 보기'}</button>}
+    {secret&&(peek||answer.length===memory.expected.length)&&<><p>처음 순서와 같은지 비교해요.</p><MoveOrder moves={secretMoves} label="처음 순서"/></>}</fieldset>}
    {p.kind==='estimate'&&<p>실행 시간: {(elapsed/1000).toFixed(1)}초 · 목표: {phoneTarget(round)}초 · 오차: {(Math.abs(elapsed-phoneTarget(round)*1000)/1000).toFixed(1)}초{!accurate?' · 다시 해 보거나 도전 기록으로 남겨요.':''}</p>}
    {!quick&&<label><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>{roundCheck}</label>}
    {p.kind==='observe'&&<><label>{observation.label} · 활동 뒤<select value={after} onChange={e=>setAfter(e.target.value)}><option value="">선택하지 않음</option>{observation.options.map(v=><option key={v}>{v}</option>)}</select><p>앞: {before||'고르지 않음'} · 뒤: {after||'고르지 않음'} · 좋고 나쁨의 순위를 매기지 않아요.</p></label><label>비교 과정 확인 (느낌 응답은 선택)<select value={comparison} onChange={e=>setComparison(e.target.value)}><option value="">과정을 골라요</option><option value="compared" disabled={!before||!after}>앞뒤를 비교했어요{!before||!after?' (활동 전·뒤를 모두 골라야 해요)':''}</option><option value="uncertain">살펴봤지만 차이를 모르겠어요</option><option value="skip">느낌 응답은 생략하고 관찰 방법을 익혔어요</option></select></label></>}

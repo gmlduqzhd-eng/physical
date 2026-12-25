@@ -29,6 +29,8 @@ export function ActivityLoading({ children }: { children?: ReactNode }) {
 export const SignaturePlay = lazyWithRetry(() => import('./signature/SignaturePlay'), m => m.SignaturePlay);
 export const LowPlay = lazyWithRetry(() => import('../low/LowPlay'), m => m.LowPlay);
 export const PhonePlay = lazyWithRetry(() => import('./common/PhonePlay'), m => m.PhonePlay);
+// '한 번 더'는 방금 한 놀이와 같은 파일에서 가져온다. 따로 받으면 그사이 인터넷이 끊기거나 새 버전이 나왔을 때 못 연다.
+export const PhonePlayAgain = lazyWithRetry(() => import('./common/PhonePlay'), m => m.PhonePlayAgain);
 export const StretchTimer = lazyWithRetry(() => import('./StretchTimer'), m => m.StretchTimer);
 export const EmotionThermometer = lazyWithRetry(() => import('./EmotionThermometer'), m => m.EmotionThermometer);
 export const PartnerRobotLab = lazyWithRetry(() => import('./PartnerRobotLab'), m => m.PartnerRobotLab);

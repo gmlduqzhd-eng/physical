@@ -29,6 +29,8 @@ test('memory plays keep the order on screen and point at the current step',()=>{
  assert(memory.length>=7);
  for(const p of memory)for(const level of ['쉬운 방법','기본 방법'])for(let r=0;r<3;r++){
   const v=classRoundView(p,r,level,false);
+  // 몸짓 전달(066)과 신체 암호(077)의 2·3번 과제는 순서가 보이면 놀이가 되지 않아 일부러 가린다(r173-memory.test.ts). 다른 기억 놀이는 그대로 보여 준다.
+  if(v.secret){assert(['phone-play-066','phone-play-077'].includes(p.id),p.id);assert.deepEqual(v.sequence,[],p.id);continue;}
   assert(v.sequence.length>=2,`${p.id} shows the sequence`);
   assert.equal(v.steps.length,v.cues.length,`${p.id} every signal points at a step`);
   assert(v.steps.every(i=>i>=0&&i<v.sequence.length),p.id);
@@ -54,7 +56,9 @@ test('the current rule stays under the signal, and swap signals show the new mea
 test('decision plays never put the wrong choices on the class screen',()=>{
  for(const p of PHONE_PLAYS.filter(p=>p.kind==='decision')){
   const v=classRoundView(p,0,'기본 방법',false);
-  assert.deepEqual(v.choices,[],p.id);assert.equal(v.plan,p.options?.[0],p.id);
+  assert.deepEqual(v.choices,[],p.id);
+  // 다음 동작 맞히기(085)는 좋은 방법이 곧 답이라 띄우지 않는다.
+  assert.equal(v.plan,p.id==='phone-play-085'?undefined:p.options?.[0],p.id);
   for(const wrong of p.options?.slice(1)??[])assert(!v.cues.includes(wrong)&&v.brief!==wrong,p.id);
  }
  assert(classPhaseMs('brief',45,true)>classPhaseMs('brief',45,false),'a plan or a sequence gets a longer brief');

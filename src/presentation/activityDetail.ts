@@ -14,7 +14,8 @@ import {getSignatureGame} from '../domain/signatureGames';
  */
 export interface ActivityDetail {rules:string[];prepare:string[];safety:string[];adapt:{label:'쉽게'|'어렵게'|'앉아서';text:string}[]}
 const EXPRESSION_BY_ID=new Map(EXPRESSION_GAMES.map(g=>[g.id,g]));
-const sentences=(text:string)=>text.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+// 뒤보기(lookbehind)로 나누지 않는다: iOS 16.3까지는 정규식 하나 때문에 묶음 파일 전체가 열리지 않는다(r173).
+const sentences=(text:string)=>text.match(/[\s\S]*?(?:[.!?](?=\s)|$)/g)!.map(s=>s.trim()).filter(Boolean);
 
 /** 카드의 '이렇게 하면 끝나요' 한 줄. 활동 자료에 있는 과제·작전·단계·라운드 수로 만든다. */
 export function finishLine(game:GameDef):string{

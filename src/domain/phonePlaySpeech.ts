@@ -172,7 +172,10 @@ const CUES:SpeechMap={
 /** 같은 글이라도 이 놀이에서는 뜻까지 읽어야 하는 신호. */
 const CUES_IN:Readonly<Record<string,SpeechMap>>={
  // 암호 놀이: 동작마다 뜻이 있다.
- 'phone-play-077':{'손 모으기':'손을 모아요. 안녕!','팔 옆으로':'팔을 옆으로 펴요. 좋아!','작은 발 디딤':'작게 발을 디뎌요. 가자!'},
+ 'phone-play-077':{'손 모으기':'손을 모아요. 안녕!','팔 옆으로':'팔을 옆으로 펴요. 좋아!','작은 발 디딤':'작게 발을 디뎌요. 가자!','팔 올리기':'팔을 올려요. 가자!'},
+ // 몸짓 전달: 하는 동안에는 동작 이름을 읽지 않고 전하는 방법만 말한다.
+ 'phone-play-066':{'말없이 몸으로 전해요':'말없이 몸으로 전해요.','말없이 하나씩 천천히 전해요':'말없이 하나씩 천천히 전해요.','말없이 더 크고 또렷하게 전해요':'말없이 더 크고 또렷하게 전해요.',
+  '몸으로 전해요 · 이름을 말해도 돼요':'몸으로 전해요. 이름을 말해도 돼요.','하나씩 천천히 전해요 · 이름을 말해도 돼요':'하나씩 천천히 전해요. 이름을 말해도 돼요.','더 크고 또렷하게 전해요 · 이름을 말해도 돼요':'더 크고 또렷하게 전해요. 이름을 말해도 돼요.'},
 };
 
 /** 과제 이름(화면) → 읽는 말. 표에 없는 이름은 이미 해요체라 그대로 읽는다. */
@@ -266,8 +269,8 @@ const SEATED:SpeechMap={
  'phone-play-001':'앉아서 손바닥을 번갈아 펴요','phone-play-004':'앉아서 팔과 손 높이만 바꾸며 해요','phone-play-006':'앉아서 팔을 올리고, 무릎을 짚고, 손을 모아요','phone-play-007':'앉아서 손 신호를 보고 팔을 움직여요','phone-play-008':'앉아서 해요. 걷기 대신 두 손으로 무릎을 번갈아 짚어요','phone-play-011':'앉아서 두 손 모양만 번갈아 바꿔요','phone-play-014':'앉아서 손 위치 세 가지를 차례로, 거꾸로 해요','phone-play-015':'앉아서 오른손을 내밀고, 왼손을 내밀고, 두 손을 무릎에 둬요','phone-play-016':'앉아서 발끝이나 손끝으로 작은 모양을 그려요','phone-play-017':'앉아서 팔 높이를 맞춰요. 몸은 앞을 봐요','phone-play-018':'앉아서 양발 뒤꿈치를 살짝 들었다 내려요','phone-play-019':'앉아서 팔로 방향을 작게 가리켜요','phone-play-020':'앉아서 팔과 발끝을 따로따로 움직여요',
  'phone-play-024':'앉아서 한 명은 팔로, 한 명은 두 손 간격으로 해요','phone-play-027':'앉아서 양발이 바닥에 닿는 느낌을 살펴요','phone-play-028':'앉아서 짝과 반대 손으로 해요','phone-play-029':'앉아서 팔과 표정, 작은 움직임으로 보여 줘요','phone-play-030':'앉아서 손으로 작게 그리고 멈춰요','phone-play-031':'앉아서 손뼉과 팔 움직임으로 합주해요','phone-play-032':'앉아서 표정과 팔을 느리게, 보통으로 움직여요','phone-play-033':'앉아서 무릎을 짚고, 손뼉을 치고, 팔을 펴고, 새 손 모양을 만들어요','phone-play-034':'앉아서 팔은 다르게, 끝은 같은 손 모양으로 해요','phone-play-035':'앉아서 두 손으로 물건을 작게 주고받아요','phone-play-036':'앉아서 손과 팔을 작게, 크게 움직여요','phone-play-037':'앉아서 팔과 손, 표정으로 이야기해요','phone-play-038':'앉아서 무릎에 손을 두었다 펴고, 한 박자 쉬어요','phone-play-039':'앉아서 손끝과 팔로 선을 작게 그려요',
  'phone-play-042':'앉아서 무릎 위 손을 내밀었다가 되돌려요','phone-play-044':'앉아서 손을 앞, 옆, 가운데로 보냈다 되돌려요','phone-play-045':'앉아서 친구와 닿지 않게 팔을 작게 움직여요','phone-play-047':'앉아서 두 손 사이를 좁게, 편하게 움직여요','phone-play-053':'앉아서 양손으로 무릎을 두 번 짚고, 양팔을 벌려요','phone-play-056':'앉아서 팔과 발끝을 차례로 움직여요','phone-play-057':'앉아서 무릎을 짚고 팔을 펴요. 짝이 세어 줘요','phone-play-059':'앉아서 작은 손 동작을 같은 속도로 해요','phone-play-060':'앉아서 손, 팔, 발끝 중에 두 동작을 이어요',
- 'phone-play-065':'앉아서 손바닥을 펴고 팔을 내리며 맞춰요','phone-play-066':'앉아서 손과 팔 모양을 전해요','phone-play-067':'앉아서 손과 팔로 상상 기계를 만들어요','phone-play-069':'앉아서 손 신호에 맞춰 팔 빠르기를 바꿔요','phone-play-070':'앉아서 모두 손 동작으로 신호를 주고받아요','phone-play-076':'앉아서 짝과 번갈아 손을 펴고 모아요','phone-play-077':'앉아서 손과 팔 동작에 함께 뜻을 붙여요','phone-play-078':'둘 다 앉아서 할 수 있는 손과 팔 동작을 골라요',
- 'phone-play-079':'앉아서 서로 겹치지 않는 길을 손으로 그려요','phone-play-080':'앉아서 손을 옮기고 멈춰요. 둘레를 보고 팔을 펴요','phone-play-081':'앉은 채로, 친구와 닿지 않게 팔로 모양을 만들어요','phone-play-085':'앉아서 손을 폈다 모았다 번갈아 해요','phone-play-087':'앉아서 손 높이와 손바닥 방향을 맞춰요','phone-play-089':'앉아서 할 수 있는 손 동작을 해요. 쉬어도 좋아요','phone-play-090':'앉아서 말한 대로 손과 팔을 움직여요',
+ 'phone-play-065':'앉아서 손바닥을 펴고 팔을 내리며 맞춰요','phone-play-066':'앉아서 손과 팔 모양을 전해요','phone-play-067':'앉아서 손과 팔로 상상 기계를 만들어요','phone-play-069':'앉아서 손 신호에 맞춰 팔 빠르기를 바꿔요','phone-play-070':'앉아서 모두 손 동작으로 신호를 주고받아요','phone-play-076':'앉아서 짝과 번갈아 손을 펴고 모아요','phone-play-077':'앉아서 손과 팔 동작으로 암호를 보내고 풀어요','phone-play-078':'둘 다 앉아서 할 수 있는 손과 팔 동작을 골라요',
+ 'phone-play-079':'앉아서 서로 겹치지 않는 길을 손으로 그려요','phone-play-080':'앉아서 손을 옮기고 멈춰요. 둘레를 보고 팔을 펴요','phone-play-081':'앉은 채로, 친구와 닿지 않게 팔로 모양을 만들어요','phone-play-085':'앉아서 팔을 폈다가 손을 모았다가 번갈아 해요','phone-play-087':'앉아서 손 높이와 손바닥 방향을 맞춰요','phone-play-089':'앉아서 할 수 있는 손 동작을 해요. 쉬어도 좋아요','phone-play-090':'앉아서 말한 대로 손과 팔을 움직여요',
  'phone-play-091':'앉아서 손바닥을 펴기 전과 뒤의 느낌을 살펴요','phone-play-093':'앉아서 팔, 손, 손끝 순서로 점점 작게 해요','phone-play-094':'앉아서 편하게 숨 쉬며 손을 작게 움직여요','phone-play-097':'앉아서 손과 표정으로 작게 인사해요','phone-play-098':'앉아서 앞에 보이는 모양을 작게 가리켜요','phone-play-099':'앉아서 손바닥을 펴며 물결을 전해요','phone-play-100':'앉아서 손과 팔로 약속을 나타내요',
  'phone-play-101':'앉아서 숫자만큼 손가락을 펴고, 옆 친구와 맞춰요','phone-play-102':'앉아서 숫자만큼 손뼉을 쳐요. 밥 먹을 시간에는 두 손을 무릎에!','phone-play-103':'앉아서 해요. 술래가 이름을 부르면 얼음! 옆 친구가 손을 흔들면 풀려요','phone-play-104':'앉아서 손 모양만 바꾸고, 옆 친구와 가위바위보해요','phone-play-105':'앉아서 손과 발끝으로 작게 해요. 한 발 서기는 한 발 들기로!','phone-play-106':'앉아서 손가락으로 구석 번호를 골라요. 뽑히면 팔 동작!',
 };
@@ -323,6 +326,9 @@ export function handWrittenCue(id:string,cue:string):string|null{
  const known=CUES_IN[id]?.[cue]??CUES[cue]??(MOVES[cue]?`${MOVES[cue][1]}.`:undefined);
  if(known)return known;
  if(id==='phone-play-008')return roleSpeech(cue);
+ // 신체 암호: 무엇을 보내는지는 말하지 않고 누구 차례인지만 알린다.
+ if(/번째 친구가 (헷갈리는 )?암호를 보내요$/.test(cue))return `${cue}.`;
+ if(cue==='몸으로 암호를 보내요 · 모두 뜻을 맞혀요')return '몸으로 암호를 보내요. 모두 뜻을 맞혀요.';
  let m=/^거꾸로: (.+)$/.exec(cue);if(m){const move=handWrittenCue(id,m[1]);return move&&`거꾸로! ${move}`;}
  m=/^(\d)번째 동작!$/.exec(cue);if(m)return `${nth(Number(m[1]))} 동작!`;
  m=/^거꾸로 (\d)번째!$/.exec(cue);if(m)return `거꾸로, ${nth(Number(m[1]))} 동작!`;
@@ -350,7 +356,7 @@ export function phoneRuleSpeech(play:SpokenPlay,{all=false,seated=false}:{all?:b
  const core=RULES[play.id]??play.rule3[1];
  if(seated)return `${head} 오늘은 앉아서 해요.${STANDING_RULES.has(play.id)?'':` ${end(core)}`}`;
  if(!all)return `${head} ${end(core)}`;
- return `${head} ${play.rule3.map(line=>end((RULE_LINES[line]??naturalize(line).replace(/[.]$/,'')).replace(/한 과제 끝$/,'한 과제가 끝나요').replace(/과제 3개를 하면 끝$/,'과제 세 개를 하면 끝나요').replace(/(?<!\d)([1-5])번(?=[ 하]*하면)/,(_m,n:string)=>`${NATIVE[Number(n)]} 번`).replace(/끝$/,'끝나요'))).join(' ')}`;
+ return `${head} ${play.rule3.map(line=>end((RULE_LINES[line]??naturalize(line).replace(/[.]$/,'')).replace(/한 과제 끝$/,'한 과제가 끝나요').replace(/과제 3개를 하면 끝$/,'과제 세 개를 하면 끝나요').replace(/(^|\D)([1-5])번(?=[ 하]*하면)/,(_m,before:string,n:string)=>`${before}${NATIVE[Number(n)]} 번`).replace(/끝$/,'끝나요'))).join(' ')}`;
 }
 /** 역할·번호를 정하라는 말(교사가 누를 때까지 기다리는 화면에서만). */
 export const phoneSetupSpeech=(setup:string)=>SETUPS[setup]??setup.split(' · ').map(end).join(' ');
@@ -368,9 +374,11 @@ export const SPEECH_MAX=60;
 /**
  * 과제가 시작되기 전에 읽는 말: '첫 번째! …'. 앉아서 할 때는 첫 과제에서 앉은 방법을 한 번 읽는다.
  * 기억 놀이는 순서를 함께 읽는다(길면 과제 이름을 빼고 순서를 남긴다).
+ * 답을 가려야 하는 과제(secret)는 정해 둔 말만 읽는다: 순서를 읽으면 돌아선 친구들도 다 듣는다.
  */
-export function phoneBriefSpeech(play:SpokenPlay,round:number,{seated=false,order=[],plan=false}:{seated?:boolean;order?:readonly string[];plan?:boolean}={}):string{
+export function phoneBriefSpeech(play:SpokenPlay,round:number,{seated=false,order=[],plan=false,secret=''}:{seated?:boolean;order?:readonly string[];plan?:boolean;secret?:string}={}):string{
  const r=Math.max(0,Math.min(2,round)),nthWord=ORDINAL[r],title=end(phoneRoundSpeech(play.rounds[Math.min(r,play.rounds.length-1)]));
+ if(secret)return `${nthWord} ${secret}`;
  if(seated)return r===0?`${nthWord} ${phoneSeatedSpeech(withSeatedRound(play,r))}`:ON_FEET.test(title)?`${nthWord} ${r===1?'앉은 채로 이어서 해요.':'마지막 과제예요. 편한 크기로 해요.'}`:`${nthWord} ${title}`;
  if(order.length){
   const sequence=phoneSequenceSpeech(play.id,order);

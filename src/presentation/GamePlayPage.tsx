@@ -18,7 +18,7 @@ import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, us
 import {countsForStamp} from '../domain/lowStamps';
 import {LowStampBoard} from './components/low/LowStampBoard';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,isLowPlay,lowPlayDomain} from '../domain/lowPlays';
-import {ActivityLoading,ConsolidatedActivity,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
+import {ActivityLoading,ConsolidatedActivity,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
 import { GAMES } from '../domain/gamesData';
 import { FEATURED_GAMES } from '../domain/featuredGames';
 import { MascotBadge } from './components/MascotBadge';
@@ -48,7 +48,8 @@ import {READY_SIGNATURE_GAMES,isSignatureId} from '../domain/signatureGames';
 import {newPlayId,openPlayId,readProgress,recordPlay} from '../application/classProgressStore';
 import {totalPlays} from '../domain/classProgress';
 import {countActivityPlay} from '../application/activityStats';
-import {loadPlayResume} from '../application/playResume';
+import {loadPlayResume,type PlayResume} from '../application/playResume';
+import {LessonAgainCard} from './components/LessonAgainCard';
 import {ClassFeedbackSlot} from './components/ClassFeedbackSlot';
 import {TvModeButton} from './components/DisplayButtons';
 import {useDisplayPrefs} from '../application/displayPrefs';
@@ -64,7 +65,7 @@ import { readJsonStorage, readStorage, writeStorage, isRecord, nonnegativeNumber
 import { getPhysicalActivityPlan } from '../domain/physicalActivityPlans';
 import {MOTION_SENSOR_GAMES,countdownDeviceHint} from '../domain/countdownHint';
 import {useTodayRun,saveTodayRun} from '../application/todayLessonStore';
-import {advanceRun,currentStage,lowStageRounds,stagePath} from '../domain/todayLesson';
+import {advanceRun,currentStage,isPacedStage,lowStageRounds,stagePath} from '../domain/todayLesson';
 
 interface GameMeta {
   name: string;
@@ -228,6 +229,11 @@ const GamePlaySession = () => {
     const ns=currentStage(next);const path=ns&&stagePath(ns,next.plan.settings.teams);
     navigate(path||'/today');
   };
+  // 3분쯤 걸리는 준비·정리운동은 계획한 시간이 남으면 결과 카드가 '한 번 더'를 먼저 권한다.
+  const pacedLesson=!!lessonStage&&isPacedStage(lessonStage);
+  // '한 번 더'로 바로 다시 시작한 판인지. 준비물 없는 놀이는 방금 마친 진행의 설정(phone)을 이어받는다.
+  const [again,setAgain]=useState<{phone:PlayResume|null}|null>(null);
+  const lastPhone=useRef<PlayResume|null>(null);
   // 1~2학년만 하는 놀이는 점수 대신 우리 반 도장판을 보여 준다.
   const stampPlay=!soloMode&&!hasBattle&&countsForStamp(gameType||'');
   const safeCatalogReturn=catalogReturn&&(/^\/(solo(?:\/today)?|hub|today)(\?[^#]*)?$/.test(catalogReturn)||catalogReturn==='/hub/low')?catalogReturn:null;
@@ -387,6 +393,8 @@ const GamePlaySession = () => {
     setResultDetails(details);
     setLastEarnedScore(earned);
     setFinishedAt(Date.now());
+    // 놀이 화면이 자기 설정을 지우기 전에 읽어 둔다('한 번 더'가 같은 시간·방법으로 바로 시작하게).
+    lastPhone.current=!soloMode&&!hasBattle&&isPhonePlay(gameType||'')?loadPlayResume(gameType||''):null;
     const playsBefore=stampPlay?totalPlays(readProgress()):0;
     setGameFinished(true);
     // 혼자 해 보기와 수업방 학생 폰은 반 기록(학기 정리·반 원정 지도·이번 주 판 수)에 넣지 않는다(수업방은 선생님 마무리 화면이 남긴다). 이름 없는 활동 판 수만 센다.
@@ -450,8 +458,16 @@ const GamePlaySession = () => {
     setShowDetailedResult(false);
     setLastEarnedScore(0);
     setRpeSelected(null);
+    setAgain(null);
     setKey(prev => prev + 1);
     setHasStarted(ownsPreparation);
+  };
+  // 오늘 수업 준비·정리운동의 '한 번 더': 시작 화면을 다시 거치지 않고 곧바로 다음 판을 시작한다.
+  const handleLessonAgain = () => {
+    unlockAudio();
+    handleReplay();
+    setAgain({phone:lastPhone.current});
+    if (!ownsPreparation) handleStartGame();
   };
 
   if (!gameType || !gameInfo) {
@@ -481,6 +497,7 @@ const GamePlaySession = () => {
     if(isSignatureId(gameType))return <SignaturePlay key={key} solo={soloMode} gameId={gameType} groupId={dummyGroupId} enqueueAction={localEnqueueAction as (a:unknown)=>void} onExit={handleReturnToCatalog} onRoundReset={resetForNextRound}/>;
     if(isFlagship(gameType))return <FlagshipActivity key={key} game={gameType} room={hasBattle?battleRoomId:null} group={hasBattle?battleGroupId:null} onFinish={details=>localEnqueueAction({payload:{amount:100,details}})}/>;
     const phone=PHONE_PLAY_BY_ID.get(gameType);
+    if(phone&&again?.phone)return <PhonePlayAgain key={key} play={phone} last={again.phone} enqueueAction={localEnqueueAction} onLeave={()=>setAgain(null)}/>;
     if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':fromToday?'오늘 수업으로':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
     const low=LOW_PLAY_BY_ID.get(gameType);
     if(low)return <LowPlay key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} lesson={lowLesson}/>;
@@ -492,7 +509,7 @@ const GamePlaySession = () => {
     // 지금은 이 세 활동만 이 화면 전용 컴포넌트로 열린다. 나머지는 위의 신체 놀이·원정·안전·폰 놀이 화면이나 정리 안내로 먼저 처리된다.
     switch (gameType) {
       case 'stretch':
-        return <StretchTimer key={key} {...commonProps} />;
+        return <StretchTimer key={key} {...commonProps} again={!!again} quiet={hasBattle} />;
       case 'emotion-thermometer':
         return <EmotionThermometer key={key} {...commonProps} onExit={handleReturnToCatalog} />;
       case 'partner-robot-lab':
@@ -609,7 +626,7 @@ const GamePlaySession = () => {
             <h2 className="text-2xl font-black text-white mb-1">{gameInfo.name}</h2>
             <p className="text-emerald-400 font-bold text-base mb-3">{quietResult?(resultDetails?.participation==='rested'?'휴식 기록을 남겼어요.':'관찰 참여를 기록했어요.'):resultDetails?.completion==='partial'?'일부 수행·도전을 기록했어요.':'활동을 마쳤어요!'}</p>
             {/* 오늘 수업 중: 수업을 잇는 길을 결과 카드 맨 위에 둔다(TV에서 스크롤하지 않아도 보이게). */}
-            {lessonStage&&<div className="lesson-next-top w-full mb-4"><button onClick={handleLessonNext} className="game-stage-primary lesson-next w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg">다음 단계로 ▶</button><p className="mt-2 text-center text-xs text-slate-300">반응(👍/👎)은 아래에서 남길 수 있어요.</p></div>}
+            {lessonStage&&<div className="lesson-next-top w-full mb-4">{pacedLesson&&todayRun?<LessonAgainCard run={todayRun} onAgain={handleLessonAgain} onNext={handleLessonNext}/>:<button onClick={handleLessonNext} className="game-stage-primary lesson-next w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg">다음 단계로 ▶</button>}<p className="mt-2 text-center text-sm text-slate-300">반응(👍/👎)은 아래에서 남길 수 있어요.</p></div>}
             {/* 학생 폰: 큰 축하 한 줄과 점수를 맨 위에 둔다(390x844 첫 화면 안). */}
             {hasBattle && (
               <div className="student-result-hero w-full mb-4 text-center">
@@ -710,9 +727,10 @@ const GamePlaySession = () => {
             {!fromCourse&&<button onClick={() => setShowDetailedResult(true)} className="w-full mb-4 py-3 bg-slate-800 border border-slate-600 text-white rounded-xl font-bold text-sm">게임 상세 결과 보기</button>}
             {!fromCourse&&<button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#566d4d)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">내 활동 기록 확인</button>}
             {lessonStage?<div className="w-full flex flex-col gap-3">
-              {/* 오늘 수업 중: 다음 단계 버튼은 카드 맨 위에 있고, 여기에는 한 번 더·오늘 수업으로만 둔다('홈으로'로 수업에서 벗어나지 않게). */}
+              {/* 오늘 수업 중: 다음 단계 버튼은 카드 맨 위에 있고, 여기에는 한 번 더·오늘 수업으로만 둔다('홈으로'로 수업에서 벗어나지 않게).
+                  준비·정리운동은 '한 번 더'도 맨 위에 있어 '오늘 수업으로'만 둔다. */}
               <div className="w-full flex gap-3">
-                <button onClick={handleReplay} className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더</button>
+                {!pacedLesson&&<button onClick={handleReplay} className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더</button>}
                 <button onClick={()=>navigate('/today')} className="result-return flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">오늘 수업으로</button>
               </div>
             </div>:
