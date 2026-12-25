@@ -5,6 +5,7 @@
 // - 녹음을 아직 못 받았거나 풀지 못하면 둥근 파형(sine·triangle)으로 만든 소리로 대신한다. 각진 파형은 쓰지 않는다.
 // - 소리마다 뜻이 하나다: 짧은 호루라기=시작(sfxGo), 긴 호루라기=끝(sfxStop), 나무=준비·초읽기, 손뼉=동작 바꾸기(sfxChange),
 //   마림바=잘했어요·점수, 꽹과리와 여럿 손뼉=축하(sfxCheer), 징=모이기(sfxGather). 깜짝 이벤트 넷은 소리도 넷이다(sfxSurprise).
+//   한 음 '삐'=한 번 마침, 올라가는 두 음=빨라져요(sfxTimed: 체력 측정 연습처럼 정해진 때에 나는 신호).
 // - 신호 소리가 끝난 뒤에 말이 나오게, 소리가 언제 끝나는지 알려 준다(msUntilSignalEnds).
 // - 아주 옅은 울림을 섞고, 맨 끝에 압축기를 둬서 소리가 겹쳐도 찢어지지 않는다. 같은 효과음이 70ms 안에 다시 오면 한 번만 낸다.
 // - 음성 안내가 나오는 동안 놀이 음악(과 효과음 조금)을 줄인다(duckForSpeech).
@@ -251,6 +252,7 @@ interface ToneOptions {
   /** 끝으로 갈수록 높이가 이만큼(비율) 바뀐다. */ bend?: number;
   /** 높이·길이 흔들기를 끈다(박자처럼 정확해야 할 때). */ steady?: boolean;
   pan?: number;
+  /** 이어 줄 곳(기본은 효과음 출력). */ out?: AudioNode;
 }
 
 /** 둥근 소리 하나: 짧게 커졌다 지수로 사라진다. */
@@ -258,7 +260,7 @@ function tone(freq: number, duration: number, opts: ToneOptions = {}) {
   const ctx = getCtx();
   if (!ctx || !playable(ctx)) return;
   try {
-    const { type = 'sine', volume = 0.15, delay = 0, attack = 0.008, overtone = { ratio: 2, level: 0.18 }, bend = 0, steady = false, pan } = opts;
+    const { type = 'sine', volume = 0.15, delay = 0, attack = 0.008, overtone = { ratio: 2, level: 0.18 }, bend = 0, steady = false, pan, out } = opts;
     const f = steady ? freq : vary(freq, 0.025);
     const d = Math.max(0.03, steady ? duration : vary(duration, 0.05));
     const t0 = ctx.currentTime + delay;
@@ -270,7 +272,7 @@ function tone(freq: number, duration: number, opts: ToneOptions = {}) {
     if (pan !== undefined && typeof ctx.createStereoPanner === 'function') {
       const p = ctx.createStereoPanner(); p.pan.value = pan; env.connect(p); tail = p;
     }
-    tail.connect(bus(ctx).fx);
+    tail.connect(out ?? bus(ctx).fx);
     const voices: OscillatorNode[] = [];
     const add = (frequency: number, kind: OscillatorType, level: number) => {
       const osc = ctx.createOscillator();
@@ -289,13 +291,13 @@ function tone(freq: number, duration: number, opts: ToneOptions = {}) {
   } catch { /* 소리 실패는 게임을 멈추지 않는다 */ }
 }
 
-interface NoiseOptions { volume?: number; delay?: number; filter?: BiquadFilterType; from?: number; to?: number; q?: number; /** 바람처럼 부풀었다 사라진다(기본은 때리는 소리처럼 바로 사라짐). */ swell?: boolean }
+interface NoiseOptions { volume?: number; delay?: number; filter?: BiquadFilterType; from?: number; to?: number; q?: number; /** 바람처럼 부풀었다 사라진다(기본은 때리는 소리처럼 바로 사라짐). */ swell?: boolean; /** 이어 줄 곳(기본은 효과음 출력). */ out?: AudioNode }
 /** 걸러 낸 잡음: 나무 블록 째깍·바람 휙 같은 소리. */
 function noise(duration: number, opts: NoiseOptions = {}) {
   const ctx = getCtx();
   if (!ctx || !playable(ctx)) return;
   try {
-    const { volume = 0.12, delay = 0, filter = 'bandpass', from = 1800, to, q = 1.2, swell = false } = opts;
+    const { volume = 0.12, delay = 0, filter = 'bandpass', from = 1800, to, q = 1.2, swell = false, out } = opts;
     const d = Math.max(0.02, vary(duration, 0.05));
     const t0 = ctx.currentTime + delay;
     const size = Math.max(1, Math.floor(ctx.sampleRate * d));
@@ -318,7 +320,7 @@ function noise(duration: number, opts: NoiseOptions = {}) {
       source.connect(bq); node = bq;
     }
     node.connect(env);
-    env.connect(bus(ctx).fx);
+    env.connect(out ?? bus(ctx).fx);
     source.start(t0); source.stop(t0 + d + 0.02);
     source.onended = () => { try { source.disconnect(); node.disconnect(); env.disconnect(); } catch { /* 무시 */ } };
   } catch { /* 무시 */ }
@@ -473,11 +475,11 @@ export function sfxEarcon() {
 }
 
 /** 녹음이 없을 때 쓰는 호루라기: 고르지 않게 떨리고 숨소리가 섞인다. */
-function whistleTone(length: number) {
+function whistleTone(length: number, delay = 0, out?: AudioNode) {
   try {
     const ctx = getCtx();
     if (!ctx || !playable(ctx)) return;
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + delay;
     const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator(), gain = ctx.createGain();
     osc1.type = 'sine'; osc2.type = 'triangle';
     osc1.frequency.setValueAtTime(2150, now); osc2.frequency.setValueAtTime(2420, now);
@@ -497,11 +499,58 @@ function whistleTone(length: number) {
       soft.type = 'lowpass'; soft.frequency.value = 3400; soft.Q.value = 0.6;
       gain.connect(soft); tail = soft;
     }
-    osc1.connect(gain); osc2.connect(gain); tail.connect(bus(ctx).fx);
-    noise(length, { volume: 0.05, filter: 'bandpass', from: 2600, q: 1.5, swell: true });
+    osc1.connect(gain); osc2.connect(gain); tail.connect(out ?? bus(ctx).fx);
+    noise(length, { volume: 0.05, filter: 'bandpass', from: 2600, q: 1.5, swell: true, delay, out });
     osc1.start(now); osc2.start(now); osc1.stop(now + length); osc2.stop(now + length);
     osc1.onended = () => { for (const n of [osc1, osc2, gain, tail]) { try { n.disconnect(); } catch { /* 무시 */ } } };
   } catch { /* 소리 실패는 게임을 멈추지 않는다 */ }
+}
+
+// === 정해진 때에 내는 신호 ===
+
+/** tick=초읽기, start=출발, lap=한 번 마침(삐), faster=빨라져요(올라가는 두 음), step·beat=발 박자, end=끝. */
+export type TimedSignal = 'tick' | 'start' | 'lap' | 'faster' | 'step' | 'beat' | 'end';
+
+/** 끝까지 같은 크기로 나는 맑은 '삐'. 사라지는 종소리보다 넓은 체육관에서 잘 들린다. */
+function beep(ctx: AudioContext, freq: number, at: number, length: number, out: AudioNode) {
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.linearRampToValueAtTime(0.24, at + 0.012);
+  env.gain.setValueAtTime(0.24, at + length - 0.05);
+  env.gain.linearRampToValueAtTime(0.0001, at + length);
+  env.connect(out);
+  for (const [ratio, level] of [[1, 1], [2, 0.3]] as const) {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq * ratio, at); gain.gain.value = level;
+    osc.connect(gain); gain.connect(env);
+    osc.start(at); osc.stop(at + length + 0.02);
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); env.disconnect(); } catch { /* 무시 */ } };
+  }
+}
+
+/**
+ * 신호를 오디오 시계에 미리 걸어 둔다: 화면이 바쁘거나 탭이 가려져 타이머가 늦어도 제때 난다.
+ * delayMs 뒤에 나고, 돌려준 함수를 부르면 아직 나지 않은 소리를 거둔다. 낼 수 없으면(효과음 끔 등) null.
+ */
+export function sfxTimed(kind: TimedSignal, delayMs = 0): (() => void) | null {
+  if (!fxPrefs.on) return null;
+  const ctx = getCtx();
+  if (!ctx || !playable(ctx)) return null;
+  try {
+    const delay = Math.max(0, delayMs) / 1000, at = ctx.currentTime + delay;
+    const out = ctx.createGain();
+    out.gain.value = 1; out.connect(bus(ctx).fx);
+    const hold = (seconds: number) => { holdSpeech(delay + seconds); lastAnySfx = Date.now() + Math.max(0, delayMs); };
+    switch (kind) {
+      case 'tick': if (!clip(['wood-1', 'wood-2', 'wood-3'], { volume: 1.1, delay, out })) tone(1250, 0.09, { type: 'triangle', volume: 0.4, overtone: null, attack: 0.003, delay, out }); break;
+      case 'start': hold(0.55); if (!clip('go-1', { volume: 1, steady: true, delay, out })) whistleTone(0.4, delay, out); break;
+      case 'lap': hold(0.35); beep(ctx, 988, at, 0.35, out); break;
+      case 'faster': hold(0.62); beep(ctx, 988, at, 0.18, out); beep(ctx, 1480, at + 0.24, 0.38, out); break;
+      case 'step': case 'beat': { const first = kind === 'step'; if (!clip(first ? ['drum-1', 'drum-2'] : ['hand-1', 'hand-2'], { volume: first ? 0.95 : 0.7, steady: true, delay, out })) tone(first ? 262 : 392, 0.18, { type: 'triangle', volume: first ? 0.4 : 0.24, steady: true, overtone: { ratio: 2.3, level: 0.2 }, attack: 0.003, delay, out }); break; }
+      case 'end': hold(1.15); if (!clip('stop-1', { volume: 0.7, steady: true, delay, out })) whistleTone(1.05, delay, out); break;
+    }
+    return () => { try { out.gain.value = 0; out.disconnect(); } catch { /* 무시 */ } signalUntil = Math.min(signalUntil, Date.now()); };
+  } catch { return null; }
 }
 
 // === 햅틱(진동) 피드백 ===

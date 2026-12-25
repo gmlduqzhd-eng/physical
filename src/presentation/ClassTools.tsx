@@ -12,6 +12,7 @@ import './PlayExperiences.css';
 import './SportsClassroom.css';
 import './ClassTools.css';
 import {PeQuizBingo} from './components/PeQuizBingo';
+import {PapsHelper} from './components/PapsHelper';
 import {ROPE_GROUPS,ROPE_MEMBERS,ROPE_MOTIONS,ROPE_ROLE_EMOJI,ROPE_TARGETS,completeTurn,finishedCount,isFinished,newRopeState,parseRopeState,remaining,roleOf,setGroupTarget,started,stopAt,turnLine,type RopeMotion,type RopeState} from '../domain/ropeRelay';
 import {SWAP_GROUPS,SWAP_ROLE_TEXT,SWAP_SECONDS,everyoneChallenged,newSwapState,parseSwapState,roleOfGroup,swap,type SwapState} from '../domain/roleSwap';
 import {BEAT_CARDS,BEAT_GROUPS,BEAT_REFLECTION,BEAT_TEMPOS,beatMs,cycleBeat,hasMove,newBeatState,parseBeatState,showAt,type BeatState} from '../domain/beatMoves';
@@ -401,7 +402,7 @@ function BeatMaker(){
  </>;
 }
 
-const TOOL_VIEW:Record<ClassToolId,()=>React.ReactElement>={'rope-relay':RopeRelay,'role-swap':RoleSwap,'beat-moves':BeatMaker,league:League,timer:Countdown,race:Race,ladder:LadderTool,draw:Draw,groups:Groups,dice:Dice,'quiz-bingo':PeQuizBingo};
+const TOOL_VIEW:Record<ClassToolId,()=>React.ReactElement>={'rope-relay':RopeRelay,'role-swap':RoleSwap,'beat-moves':BeatMaker,league:League,timer:Countdown,race:Race,ladder:LadderTool,draw:Draw,groups:Groups,dice:Dice,paps:PapsHelper,'quiz-bingo':PeQuizBingo};
 
 /** 수업 도구 모음. 도구들을 늘 붙여 두고 보이는 것만 바꿔, 도구를 오가도 시계·뽑기 기록이 남는다. */
 export function ClassTools(){

@@ -1,0 +1,97 @@
+/* 팝스 도우미: 연습용 신호와 측정 순서 */
+.paps h2{margin:4px 0 12px;font-size:var(--ui-text-5,28px)}
+.paps h3{margin:20px 0 6px;font-size:var(--ui-text-3,18px)}
+.paps small{font-size:var(--ui-text-1,14px);font-weight:500;color:var(--ui-muted)}
+.paps-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.play-experiences .paps-tabs button{min-height:52px;padding:8px 10px;justify-content:center;font-size:var(--ui-text-2,16px)}
+.play-experiences .paps button[aria-pressed=true]{font-weight:800}
+.paps-picks{display:flex;flex-wrap:wrap;gap:12px 32px}
+.paps-pick{display:grid;gap:6px}
+.paps-pick>div{display:flex;flex-wrap:wrap;gap:8px}
+.play-experiences .paps-pick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:52px;min-width:72px;padding:6px 16px;border-radius:var(--ui-radius-2,14px)!important;line-height:1.4}
+.paps-start{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+.play-experiences .paps-start .primary{flex:0 1 340px}
+.paps-note{margin:10px 0;padding:10px 14px;border-radius:var(--ui-radius-2,14px);background:var(--ui-tint);line-height:1.6}
+.paps-quiet{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:8px 14px;border:2px solid var(--ui-danger);border-radius:var(--ui-radius-2,14px);font-weight:700}
+.paps-flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:10px 0;color:var(--ui-muted)}
+.play-experiences .paps :is(.paps-flow,.paps-training) a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--ui-ink);font-weight:700;text-underline-offset:4px}
+.paps-list{margin:0;padding-left:22px;list-style:disc;line-height:1.7;font-size:var(--ui-text-2,16px)}
+.paps-list li{margin:4px 0}
+
+/* 큰 화면: 지금 몇 번째인지가 체육관 끝에서도 보이게 한다. 신호가 나는 순간에는 색도 바뀌어 소리를 못 들어도 안다. */
+.paps-stage{--paps-h:34vh;container-type:inline-size;text-align:center}
+/* '글씨 크게'는 화면째 키우므로, 숫자까지 함께 커져 아래 줄이 밀려나지 않게 높이 몫을 줄인다. */
+html[data-text-scale=large] .paps-stage{--paps-h:28vh}
+html[data-text-scale=xlarge] .paps-stage{--paps-h:22vh}
+@media(max-height:760px){.play-experiences .paps-status:empty{min-height:0}html[data-text-scale=large] .paps-stage{--paps-h:23vh}html[data-text-scale=xlarge] .paps-stage{--paps-h:15vh}}
+.paps-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;font-weight:700;text-align:left}
+.play-experiences .paps-bar p{margin:0;line-height:1.5}
+.paps-bar>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.paps-face{margin:6px 0 10px;border-radius:var(--ui-radius-3,20px)}
+.play-experiences .paps-top{margin:0;font-size:clamp(18px,2.4vw,32px);line-height:1.4}
+.paps-top b{font-size:1.25em}
+.paps-top span{color:var(--ui-muted)}
+.play-experiences .paps-big{margin:0;font-size:min(26vw,var(--paps-h));font-weight:900;white-space:nowrap;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* 세 자리 회수(131회)도 한 줄에 들어오게 칸 너비에 맞춘다(모르는 옛 브라우저는 위의 작은 값을 쓴다). */
+@supports(font-size:1cqw){.play-experiences .paps-big{font-size:clamp(72px,min(37cqw,var(--paps-h)),440px)}}
+.paps-big span{margin-left:.08em;font-size:.42em;font-weight:800;letter-spacing:0}
+.paps-stage[data-lead] .paps-big{color:var(--ui-muted)}
+.play-experiences .paps-status{min-height:1.4em;margin:0;font-size:clamp(20px,3vw,40px);font-weight:800;line-height:1.4}
+html[data-text-scale] .play-experiences .paps-status:empty{min-height:0}
+.paps-stage[data-flash] .paps-face{background:var(--ui-tint)}
+.play-experiences .paps-stage[data-faster] .paps-status{width:fit-content;margin-inline:auto;padding:0 .8em;border-radius:var(--ui-radius-pill,999px);background:var(--ui-signal);color:var(--ui-stage)}
+.paps-track{--paps-size:clamp(40px,5vw,76px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:10px;margin:0 0 12px;font-size:clamp(15px,1.8vw,24px);font-weight:700}
+.paps-track>span{padding:8px 12px;border:3px solid var(--ui-line);border-radius:var(--ui-radius-1,8px);color:var(--ui-muted)}
+.paps-track>span[data-on]{border-color:var(--ui-action);background:var(--ui-tint);color:var(--ui-ink);font-weight:900}
+.paps-track i{position:relative;height:calc(var(--paps-size) + 8px);border-bottom:8px solid var(--ui-line);font-style:normal}
+.paps-track i::before{content:"";position:absolute;bottom:-8px;left:0;width:100%;height:8px;background:var(--ui-action);transform:scaleX(var(--paps-x));transform-origin:left}
+.play-experiences .paps-track b{position:absolute;bottom:4px;left:calc((100% - var(--paps-size))*var(--paps-x));width:var(--paps-size);font-size:calc(var(--paps-size)*.8);line-height:1;transform:scaleX(-1)}
+.play-experiences .paps-track i[data-back] b{transform:none}
+.paps-meter{height:22px;margin:0 0 12px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-pill,999px);overflow:hidden}
+.paps-meter span{display:block;height:100%;background:var(--ui-action);transform-origin:left}
+.paps-beats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px;padding:0;list-style:none;font-size:clamp(16px,2.4vw,34px);font-weight:800}
+.paps-beats li{display:grid;place-items:center;min-height:clamp(56px,9vh,110px);padding:6px;border:3px solid var(--ui-line);border-radius:var(--ui-radius-2,14px);line-height:1.3}
+.paps-beats li[data-on]{border-color:var(--ui-signal);background:var(--ui-signal);color:var(--ui-stage)}
+@container (max-width:300px){.paps-beats{grid-template-columns:repeat(2,minmax(0,1fr))}.paps-actions{gap:6px}.play-experiences .paps-actions button{padding-inline:8px}}
+/* 글씨를 키웠거나 화면이 낮아도 일시정지는 늘 손 닿는 곳에 둔다. */
+.paps-actions{position:sticky;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0}
+.paps-stage .paps-flow{justify-content:center}
+
+/* 측정 순서 */
+.paps-stations{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none}
+.paps-stations li{display:flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2,14px)}
+.paps-stations li>div{flex:1 1 auto;min-width:0}
+.paps-stations strong{font-size:var(--ui-text-4,22px)}
+.paps-stations em{display:inline-block;margin-left:6px;color:var(--ui-muted);font-style:normal;font-size:var(--ui-text-1,14px)}
+.play-experiences .paps-stations p{margin:2px 0 0;font-size:var(--ui-text-3,18px);line-height:1.5}
+.paps-num{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--ui-radius-pill,999px);background:var(--ui-tint);font-size:18px;font-weight:900}
+.play-experiences .paps-stations button{flex:none}
+.paps-links{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.play-experiences .paps-links a{display:inline-flex;align-items:center;min-height:46px;padding:8px 20px;border:1px solid var(--forest-control-line);border-radius:var(--ui-radius-pill,999px);text-decoration:none;font-weight:550}
+.paps-training{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:0}
+.paps-training>div{padding:10px 14px;border-radius:var(--ui-radius-2,14px);background:var(--ui-tint)}
+.paps-training dt{font-weight:800}
+.paps-training dd{display:grid;margin:0}
+
+/* 신호 중에는 제목·도구 탭을 접고, 큰 화면에서는 폭도 넓게 쓴다. */
+body.tools-focus-paps .class-tools[data-tool="paps"]>:is(.eyebrow,h1,h1+p,.tools-tabs,.tools-switch){display:none!important}
+body.tools-focus-paps .class-tools[data-tool="paps"]{max-width:none;padding-top:0}
+body.tools-focus-paps .play-experiences [data-tool-panel="paps"]{margin:10px 0;padding:12px clamp(12px,2vw,24px)}
+html[data-design=forest] body.tools-focus-paps .flow .flow-wrap:has(>.class-tools[data-tool="paps"])>header{padding-block:8px;margin-bottom:0}
+/* 전체 화면에서는 머리줄도 숨긴다(나가는 단추는 신호 화면 안에 있다). */
+html:fullscreen body.tools-focus-paps .flow .flow-wrap:has(>.class-tools[data-tool="paps"])>header{display:none}
+/* 낮은 노트북 화면: 시작 단추가 첫 화면에 보이게 설명 줄을 접는다. */
+@media(min-width:900px) and (max-height:760px){.class-tools[data-tool="paps"]>h1+p{display:none}}
+@media(max-width:700px){
+ /* 글씨를 키워 두 칸이 좁아지면 한 줄씩 선다. */
+ .paps-tabs{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+ .play-experiences .paps-tabs button{padding-inline:4px}
+ .paps-picks{display:grid}
+ .paps-full{display:none}
+ .paps-pick>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .paps-stations li{flex-wrap:wrap}
+ .paps-stations strong{font-size:var(--ui-text-3,18px)}
+ .paps-stations li>div{flex-basis:calc(100% - 60px)}
+ .play-experiences .paps-stations button{margin-left:58px}
+}
+@media print{.paps button{display:none}}
