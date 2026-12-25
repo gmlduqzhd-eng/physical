@@ -16,7 +16,7 @@ import {readStorage,writeStorage} from '../application/browserStorage';
 import {loadTodayMainStep,loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,resumeRun,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
+ addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,currentStage,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageMinute,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
  type LeftOverReason,type MainKind,type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
@@ -43,9 +43,10 @@ export function TodayLesson(){
  const [openedFor]=useState(currentClassId);
  const planned=parsePlannedLesson(params),other=!!planned&&!!run&&run.planKey!==planKeyOf(planned,openedFor);
  // 앞 시간에 하던 수업이 남았는지는 이 화면을 열 때와 다시 돌아왔을 때만 본다(수업을 띄워 둔 채로 있는데 물음이 끼어들지 않게).
- const [left,setLeft]=useState(findLeftOver);
+ // 돌아올 때마다 다시 그려, 그사이 날짜가 바뀌었으면 위의 stale도 다시 보게 한다.
+ const [left,setLeft]=useState(findLeftOver),[,setLookedAt]=useState(0);
  useEffect(()=>{
-  const again=()=>{if(document.visibilityState!=='hidden')setLeft(l=>l??findLeftOver());};
+  const again=()=>{if(document.visibilityState!=='hidden'){setLeft(findLeftOver());setLookedAt(Date.now());}};
   document.addEventListener('visibilitychange',again);window.addEventListener('focus',again);
   return ()=>{document.removeEventListener('visibilitychange',again);window.removeEventListener('focus',again);};
  },[]);
@@ -89,12 +90,14 @@ function LeftOverPrompt({run,reason,onDone}:{run:TodayRun;reason:LeftOverReason;
 }
 
 function StalePrompt({run}:{run:TodayRun}){
- const navigate=useNavigate();
+ const navigate=useNavigate(),[params]=useSearchParams();
  const day=new Date(run.startedAt).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
  const resume=()=>{
-  const next=resumeRun(run,Date.now());saveTodayRun(next);
+  // 지금 고른 반의 수업으로 이어 한다. 그대로 두면 활동을 마치고 돌아왔을 때 앞 수업이 남았다고 또 묻는다.
+  const next=keepRun(run,{now:Date.now(),cls:currentClassId()});saveTodayRun(next);
   const s=currentStage(next);const p=s&&stagePath(s,next.plan.settings.teams);
-  if(p)navigate(p);
+  // 돌아보기만 남았으면 여기 그대로 있는다. 계획표의 다른 차시 주소로 들어왔으면 주소를 비워, 이어 하기를 고른 뒤 또 묻지 않게 한다.
+  if(p)navigate(p);else if(parsePlannedLesson(params))navigate('/today',{replace:true});
  };
  return <section className="today-card" aria-labelledby="today-stale-title">
   <p className="eyebrow">오늘 수업</p>

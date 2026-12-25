@@ -11,6 +11,9 @@ import {classRoundView} from '../src/domain/phoneClassMode.js';
 import {deviceSecretRound,relayLookMs,relayTurnMs,secretKind} from '../src/domain/phonePlaySecret.js';
 import {moveFigures,moveHint} from '../src/domain/moveFigures.js';
 import {phoneBriefSpeech,phoneCueSpeech,phoneRuleSpeech} from '../src/domain/phonePlaySpeech.js';
+import {seatedPlay} from '../src/domain/phoneTaskRules.js';
+import {phoneNextHint,phoneRoundCues} from '../src/domain/phonePlayProgression.js';
+import {parsePhoneResume,phoneAgain} from '../src/application/playResumePhone.js';
 
 type Any=any;
 const LEVELS=['쉬운 방법','기본 방법','추가 도전'],ROUNDS=[0,1,2];
@@ -59,9 +62,9 @@ test('기억하고·전하고·맞히는 놀이는 모두 답을 가리거나, �
 
 test('가리는 과제의 큰 글씨·신호·규칙 줄·읽는 말에는 답이 없고, 그림도 붙지 않는다',()=>{
  let checked=0;
- for(const p of HIDDEN)for(const level of LEVELS)for(const seated of [false,true])for(const round of ROUNDS)for(const cueSeconds of [15,19.5,24])for(const taskSeconds of [30,45,90]){
-  const v=classRoundView(p,round,level,seated,0,cueSeconds,taskSeconds),where=`${level} ${seated?'앉아서 ':''}${round+1}과제`;
-  if(!secretKind(p,round)||(p.secret!.kind==='code'&&seated)){assert.equal(v.secret,undefined,where);continue;}
+ for(const raw of HIDDEN)for(const level of LEVELS)for(const seated of [false,true])for(const round of ROUNDS)for(const cueSeconds of [15,19.5,24])for(const taskSeconds of [30,45,90]){
+  const p=seatedPlay(raw,seated),v=classRoundView(raw,round,level,seated,0,cueSeconds,taskSeconds),where=`${level} ${seated?'앉아서 ':''}${round+1}과제`;
+  if(!secretKind(p,round)){assert.equal(v.secret,undefined,where);continue;}
   const s=v.secret!;assert(s,`${p.id} ${where}`);checked++;
   assert.deepEqual([v.sequence,v.reveal,v.steps,v.choices,v.plan,v.memory],[[],[],[],[],undefined,false],where);
   const spoken=phoneBriefSpeech(p,round,{seated,order:s.order,secret:s.say});
@@ -73,7 +76,11 @@ test('가리는 과제의 큰 글씨·신호·규칙 줄·읽는 말에는 답�
    assert.match(s.ready.join(' '),seated?/첫 친구만 화면을 봐요.*눈을 감아요/:/첫 친구만 화면을 봐요.*뒤로 돌아요/);
   }else{
    // 암호 표는 세 동작이 늘 같은 순서다: 과제나 차례가 바뀌어도 달라지지 않아 무엇을 보냈는지 알려 주지 않는다.
-   assert.deepEqual(s.order,[]);assert.deepEqual(s.table,level==='추가 도전'?[]:p.cues.map(move=>({move,meaning:p.meanings![move]})));
+   assert.deepEqual(s.order,[]);assert.deepEqual(s.table,level==='추가 도전'?[]:p.cues.map(move=>({move,meaning:p.meanings![move]})));// 암호는 그림만 보고도 가려야 하므로, 뜻이 다른 동작의 그림이 서로 닮지 않게 한다(손뼉과 손 모으기는 거의 같은 자세다).
+   const poses=s.table.map(m=>JSON.stringify(moveFigures(m.move)).replace('"clap"','"handsChest"'));assert(s.table.every(m=>m.meaning)&&!poses.includes('[]'));assert.equal(new Set(poses).size,poses.length,poses.join());
+   if(seated)for(const m of s.table)assert.doesNotMatch(m.move,/발|걸음/,m.move);
+   // 모둠은 셋부터라, 네 번째 차례부터는 그 번호 친구가 없을 때 누가 보낼지 알려 준다.
+   v.rules.forEach((rule,i)=>assert.equal(/친구가 없으면/.test(rule),i>2,rule));
    assert(v.cues.length*cueSeconds>=taskSeconds,`${cueSeconds}/${taskSeconds}: 한 과제 안에서 같은 번째 친구가 두 번 나오지 않아요`);assert.equal(new Set(v.cues).size,v.cues.length);
   }
  }
@@ -116,7 +123,7 @@ function world(voiceOn=true){
  const cache=new Map<string,Any>();
  function load(file:string):Any{
   file=path.resolve(file);if(cache.has(file))return cache.get(file);const exports={};cache.set(file,exports);
-  const context={exports,console,Date,Math,Set,Map,performance:{now:()=>now},navigator:{onLine:true},document:{...events,hidden:false},window:win,queueMicrotask:(f:Any)=>f(),...win,require(name:string):Any{
+  const context={exports,console,Date,/* 새 판의 씨앗을 0으로 고정한다. */ Math:Object.create(Math,{random:{value:()=>0}}),Set,Map,performance:{now:()=>now},navigator:{onLine:true},document:{...events,hidden:false},window:win,queueMicrotask:(f:Any)=>f(),...win,require(name:string):Any{
    if(name==='react')return hooks;if(name==='react/jsx-runtime'){const jsx=(type:Any,props:Any)=>({type,props});return {jsx,jsxs:jsx,Fragment:'fragment'};}
    const base=name.split('/').at(-1)!;if(name.startsWith('.')&&stub[base])return stub[base];if(name.endsWith('.css'))return {};
    if(name.startsWith('.')){const t=path.resolve(path.dirname(file),name.replace(/\.js$/,''));return load(existsSync(`${t}.ts`)?`${t}.ts`:`${t}.tsx`);}
@@ -136,6 +143,7 @@ function world(voiceOn=true){
   advance(ms:number){const end=now+ms;for(;;){const pair=[...timers].filter(([,t])=>t.at<=end).sort((x,y)=>x[1].at-y[1].at)[0];if(!pair)break;now=pair[1].at;if(pair[1].repeat)pair[1].at+=pair[1].ms;else timers.delete(pair[0]);pair[1].fn();flush();}now=end;flush();},
   button(name:string){return nodes(flush()).find(n=>n.type==='button'&&text(n).includes(name));},
   click(name:string){const b=this.button(name);assert(b&&!b.props.disabled,`단추 ${name}: ${nodes(a.root).filter(n=>n.type==='button').map(text).join(' | ')}`);b.props.onClick();flush();},
+  check(label:string){const l=nodes(flush()).find(n=>n.type==='label'&&text(n).includes(label)),box=nodes(l).find(n=>n.type==='input');assert(box,label);box.props.onChange({target:{checked:true}});flush();},
   choose(label:string,value:string){nodes(flush()).find(n=>n.type==='select'&&n.props['aria-label']===label).props.onChange({target:{value}});flush();},
   get now(){return now;},
   get phase():string{return flush().props['data-phase'];},
@@ -181,7 +189,8 @@ test('몸짓 전달(반 전체): 돌아서기 → 첫 친구만 보기 → 가�
   if(voice)assert(w.said.some(s=>s.text.includes('첫 친구만 화면을 봐요'))&&w.said.some(s=>s.text.includes('처음 순서와 같은지 비교해요')),label);else assert.equal(w.said.length,0);
  }
  assert(relayLookMs(3,1.6)>relayLookMs(3)&&relayLookMs(4)>relayLookMs(3)&&relayLookMs(3,.8)===relayLookMs(3));
- clean(byId('066'),phoneRuleSpeech(byId('066'),{all:true}).replace(/세 동작/g,''),'규칙');
+ // 동작은 방법마다 2·3·4개라, 규칙 카드와 목표는 몇 개인지 말하지 않는다(몇 개인지는 과제 안내가 알려 준다).
+ clean(byId('066'),phoneRuleSpeech(byId('066'),{all:true}),'규칙');assert.doesNotMatch([...byId('066').rule3,byId('066').goal].join(' '),/[두세네] 동작|동작 \d/);
 });
 
 test('몸짓 전달(반 전체): 멈추면 순서를 감추고, 정답 보기는 켜고 끌 수 있으며 단계가 바뀌면 닫힌다. 건너뛰어도 비교는 한다',()=>{
@@ -237,4 +246,115 @@ test('기기 1대: 순서는 단추를 누른 첫 친구만 보고, 하는 동�
  while(w.phase!=='record'){assert.equal(w.order,undefined,w.phase);clean(p,w.all,w.phase);if(w.phase==='active'&&++active===4){w.click('정답 보기');assert.deepEqual(w.order,order);w.click('잠깐 쉬기');clean(p,w.all,'쉬는 중');w.click('이어서 하기');}w.advance(500);assert(w.now<200_000);}
  assert(active>10);assert.equal(w.order,undefined,'마지막 친구가 고르기 전에는 처음 순서를 보여 주지 않아요');
  w.click('처음 순서 보기');assert.deepEqual(w.order,order);w.click('처음 순서 가리기');for(const move of order)w.click(move);assert.deepEqual(w.order,order,'다 고르면 처음 순서와 비교해요');
+});
+
+// === 2026-12 다시 살핀 것: 한 번 더 · 앉아서 · 방법(쉬움·어려움)마다 말과 화면이 맞는지 ===
+const FEET=/발|걸음|걷|걸어|서고|서요|뒤로 돌/;
+test("'한 번 더': 방금 다 함께 비교해 본 순서가 다음 판에는 하나도 다시 나오지 않는다",()=>{
+ const p=byId('066'),orders=(level:string,seated:boolean,seed:number)=>ROUNDS.map(r=>classRoundView(p,r,level,seated,seed).secret!.order.join());
+ for(const level of LEVELS)for(const seated of [false,true])for(const seed of [0,1,8,777]){
+  const next=phoneAgain({step:3,data:{mode:'class',taskSeconds:45,seated,level,sound:true,pace:1,movedMs:0,bingo:[],seed}},p)!;
+  const first=orders(level,seated,seed),again=orders(level,seated,next.seed);
+  assert.equal(new Set([...first,...again]).size,6,`${level} ${seated} ${seed}: ${first} / ${again}`);
+ }
+ // 화면도 씨앗을 쓴다: 보여 주는 순서와 비교하는 순서가 같고, 앞 판과 다르다.
+ const w=klass('066',{resume:{mode:'class',round:0,seated:false,level:'기본 방법',pace:1,sound:true,taskSeconds:45,seed:1,movedMs:0,bingo:[]}});
+ until(w,'look',0);const shown=w.order;until(w,'compare',0);assert.deepEqual(w.order,shown);assert.deepEqual(shown,classRoundView(p,0,'기본 방법',false,1).secret!.order);assert.notDeepEqual(shown,classRoundView(p,0,'기본 방법',false,0).secret!.order);
+});
+
+test('다음 동작 맞히기: 어느 방법이든, 앉아서도 2·3번 과제에는 ?가 있고 동작을 먼저 보여 준다',()=>{
+ const p=byId('085'),ask='다음 동작은? 몸으로';
+ for(const level of LEVELS)for(const r of ROUNDS){
+  const views=[...[false,true].map(seated=>classRoundView(p,r,level,seated)),...(['core','small','seated'] as const).map(way=>({cues:phoneRoundCues(p,r,level,[],way),rules:[] as readonly string[]}))];
+  for(const {cues,rules} of views){
+   const moves=cues.filter(c=>p.cues.includes(c)||c===ask);
+   assert.equal(moves.includes(ask),r>0,`${level} ${r+1}: ${cues}`);assert(moves.indexOf(ask)!==0);
+   // 규칙대로 번갈아 나오고, 되풀이해도 어긋나지 않는다(?는 앞 동작의 다음이라 답이 하나다).
+   const done:string[]=[];for(const c of [...moves,...moves])done.push(c===ask?p.cues.find(x=>x!==done.at(-1))!:c);
+   done.forEach((c,i)=>assert(!i||c!==done[i-1],`${level} ${r+1}: ${done}`));
+   // ?가 나오지 않는 과제에서는 ? 이야기를 하지 않는다.
+   for(const rule of rules)assert.equal(rule.includes('?'),r>0,rule);
+  }
+ }
+});
+
+test('앉아서 하는 세 놀이: 반 전체도 기기 1대도 앉은 동작만 나오고, 과제마다 할 일이 다르다',()=>{
+ for(const p of SECRET){
+  const q=seatedPlay(p,true);assert(p.seatedWay,p.id);assert.equal(seatedPlay(p,false),p);
+  assert.doesNotMatch([...q.cues,...q.rule3,...q.rules,...Object.keys(q.meanings??{})].join(' '),FEET,p.id);
+  if(p.meanings)assert.deepEqual([Object.keys(q.meanings!),meaningsOf(q)],[q.cues,meaningsOf(p)]);
+  for(const level of LEVELS){
+   const views=ROUNDS.map(r=>classRoundView(p,r,level,true));
+   assert.equal(new Set(views.map(v=>[v.brief,...v.cues,...(v.secret?.order??[])].join())).size,3,`${p.id} ${level}`);
+   for(const v of views)assert.doesNotMatch([v.brief,...v.cues,...v.rules,...v.reveal,...(v.secret?.order??[]),...(v.secret?.table??[]).map(m=>m.move)].join(' '),FEET);
+   for(const r of ROUNDS){const s=deviceSecretRound(p,r,level,4,true);if(s)assert([...s.order,...s.table.map(m=>m.move)].every(m=>q.cues.includes(m)),`${p.id} ${r}`);}
+  }
+ }
+});
+
+test('신체 암호(반 전체 앉아서): 뜻을 익힌 뒤 차례대로 보내고 풀며, 규칙 카드와 준비 안내도 앉은 방법이다',()=>{
+ for(const level of LEVELS){
+  const w=klass('077',{seated:true,level}),big=new Map<string,Set<string>>();let learned='';
+  while(w.phase!=='record'){
+   const {phase,round}=w;assert.doesNotMatch(w.all,FEET,`${level} ${phase} ${round}`);
+   if(phase==='rules'||phase==='countdown')assert.match(w.rest,/모둠끼리 한 사람씩 번호를 정해요/);
+   if(phase==='rules')assert.match(w.rest,/팔 올리기=가자/);
+   if(phase!=='rules'&&round===0)learned+=w.rest;
+   if(phase==='active'&&round){assert.equal(!!w.table,level!=='추가 도전');const set=big.get(String(round))??new Set();set.add(/\S+ 번째 친구가 (?:헷갈리는 )?암호를 보내요/.exec(w.rest)![0]);big.set(String(round),set);}
+   w.advance(500);assert(w.now<600_000);
+  }
+  // 쉬운 방법이어도 다음 과제에 쓸 세 동작과 뜻을 모두 익힌다.
+  for(const word of ['손 모으기','팔 옆으로','팔 올리기','뜻: 안녕','뜻: 좋아','뜻: 가자'])assert(learned.includes(word),`${level}: ${word}`);
+  assert.deepEqual([...big].map(([r,set])=>[r,set.size]),[['1',3],['2',3]]);
+  for(const s of w.said)assert.doesNotMatch(s.text,FEET,s.text);
+ }
+});
+
+/** 기기 1대로 세 과제를 끝까지 하고 목표를 확인한다. 적힌 기록(이어 하기에 쓰는 것)과 화면 글을 돌려준다. */
+function deviceRun(id:string,{seated=false,level='기본 방법',solo=false}:{seated?:boolean;level?:string;solo?:boolean}={}){
+ const w=world(),sent:Any[]=[],texts:string[]=[];
+ w.mount(w.load(`${DIR}PhonePlay.tsx`).PhonePlay,{play:w.load('src/domain/phonePlayCatalog.ts').PHONE_PLAY_BY_ID.get(`phone-play-${id}`),solo,groupId:'t',onExit(){},enqueueAction:(x:Any)=>sent.push(x)});
+ w.choose('도전 방법',level);if(seated)w.check('앉아서 참여하기');
+ w.click(solo?'놀이 방법 익히기':'기기 1대로 하기');
+ const p=seatedPlay(byId(id),seated),see=()=>{texts.push(w.all);};
+ for(const r of ROUNDS){
+  assert.equal(w.phase,'plan');see();const secret=solo?null:deviceSecretRound(p,r,level,3,seated);
+  if(secret){w.click('만 순서 보기');see();assert.deepEqual(w.order,secret.order);}
+  w.click('폰 내려놓고 활동 시작');while(w.phase!=='record'){see();w.advance(1000);assert(w.now<900_000);}see();
+  if(p.kind==='memory')for(const move of classOrder(p,r,level))w.click(move);see();
+  if(solo)w.click('해냈어요');else{w.check('이번 목표를');w.click('목표 확인');}
+ }
+ assert.equal(w.phase,'done');assert.equal(sent.length,1);assert.equal(sent[0].payload.amount,300,'고른 답이 맞은 답으로 기록돼요');
+ return {texts,metrics:Object.values(sent[0].payload.details.metrics).join(' ') as string,said:w.said.map(s=>s.text)};
+}
+const classOrder=(p:PhonePlay,r:number,level:string)=>Array.from({length:level==='쉬운 방법'?2:level==='추가 도전'?4:3},(_,i)=>p.cues[(i+r)%p.cues.length]);
+
+test('기기 1대·혼자 앉아서: 보여 주는 순서·그림·고르는 단추·정답·기록이 모두 앉은 동작이다',()=>{
+ for(const level of LEVELS)for(const [id,solo] of [['066',false],['077',false],['066',true],['077',true],['085',true]] as [string,boolean][]){
+  const {texts,metrics}=deviceRun(id,{seated:true,level,solo});
+  for(const text of texts)assert.doesNotMatch(text,/발 ?디딤|한 걸음|서고|뒤로 돌/,`${id} ${level}: ${text}`);
+  if(id==='085')assert(texts.some(t=>t.includes('다음 동작은? 몸으로')));else assert.match(metrics,id==='066'?/기억 순서 .*손뼉 한 번/:/기억 순서 .*팔 올리기/);
+ }
+ // 서서 할 때는 예전 동작 그대로다.
+ assert.match(deviceRun('077').metrics,/작은 발 디딤/);assert.match(deviceRun('066').metrics,/제자리 한 걸음/);
+});
+
+test('이어 하기: 앉아서 한 새 기록도, 앉아서 했지만 서서 하는 동작으로 적힌 예전 기록도 버리지 않는다',()=>{
+ for(const id of ['066','077'])for(const level of LEVELS){
+  const p=byId(id),record=(way:PhonePlay)=>({round:0,outcome:'complete',elapsedMs:p.seconds*1000,count:0,answer:classOrder(way,0,level),participants:[1,2,3],easy:level==='쉬운 방법',challenge:level==='추가 도전'});
+  const read=(seated:boolean,way:PhonePlay)=>parsePhoneResume({step:1,data:{mode:'device',players:3,seated,level,pace:1,sound:true,bingo:[],records:[record(way)]}},p,false);
+  const sat=seatedPlay(p,true);
+  assert(read(true,sat),`${id} ${level} 앉은 기록`);assert(read(true,p),`${id} ${level} 예전 기록`);assert(read(false,p));
+  // 두 동작만 적는 쉬운 방법의 첫 과제는 서서 할 때와 앉아서 할 때가 같다. 셋부터는 서서 한 판에 앉은 동작이 있으면 틀린 기록이다.
+  assert.equal(!!read(false,sat),level==='쉬운 방법',`${id} ${level}`);
+  assert.equal(read(true,{...p,cues:[...p.cues].reverse()}),null,'틀린 순서는 그대로 거른다');
+ }
+});
+
+test('이어가기 안내와 고르기 제목: 답을 말하게 하지 않고, 과제 이름에 틀린 조사를 붙이지 않는다',()=>{
+ const p=byId('077');
+ for(const outcome of ['complete','partial','rest','observe'] as const)for(const r of [0,1])assert.doesNotMatch(phoneNextHint(p,outcome,r).replace(p.rules[2],''),/뜻을 말/);
+ assert.doesNotMatch(p.easy,/뜻을 말/);
+ const w=world();w.mount(w.load(`${DIR}PhonePlay.tsx`).PhonePlay,{play:w.load('src/domain/phonePlayCatalog.ts').PHONE_PLAY_BY_ID.get('phone-play-085'),solo:false,groupId:'t',onExit(){},enqueueAction(){}});
+ w.click('기기 1대로 하기');assert.match(w.all,/어떤 방법으로 할까요/);assert.doesNotMatch(w.rest,/요’을/);
 });

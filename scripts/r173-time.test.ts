@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {dirname,resolve} from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {DEFAULT_TODAY,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,addExtraMain,advanceRun,buildTodayPlan,currentStage,endRun,isLowStage,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,lowStageRounds,pacedRounds,parseRun,resumeRun,runSeconds,stagePlanText,stageRepeat,stageRepeatText,startRun,type TodayRun} from '../src/domain/todayLesson';
+import {DEFAULT_TODAY,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,addExtraMain,advanceRun,buildTodayPlan,currentStage,endRun,isLowStage,isPacedStage,isStaleRun,keepRun,lastStagePlayAt,leftOverReason,lowStageRounds,mainCandidates,pacedRounds,parseRun,plannedLessonPath,resumeRun,runSeconds,stagePlanText,stageRepeat,stageRepeatText,startRun,type TodayRun} from '../src/domain/todayLesson';
 import {STRETCH_LEAD_SECONDS,STRETCH_POSES,STRETCH_SECONDS,breathStep,stretchFlipped,stretchResult,stretchRunSeconds,stretchSpeech} from '../src/domain/stretchPoses';
 import {normalizeGameResultDetails} from '../src/domain/gameResultDetails';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
@@ -81,9 +81,14 @@ test("준비물 없는 놀이의 '한 번 더'는 방금 고른 시간·방법�
  const next=phoneAgain(saved,play,77);
  assert(next,'진행 설정을 읽지 못했다');
  assert.deepEqual([next.round,next.movedMs,next.seed,next.taskSeconds,next.seated,next.level,next.pace,next.sound,next.bingo.some(Boolean)],[0,0,77,45,true,'추가 도전',1.3,false,false]);
+ // 판마다 씨앗의 홀짝이 바뀌고(몸짓 전달의 순서가 바뀐다), 다시 읽을 수 있는 크기다.
+ for(const seed of [0,1,12,999_999_999])for(let i=0;i<20;i++){const again=phoneAgain({...saved,data:{...saved.data,seed}},play)!;assert.equal(again.seed%2,seed%2?0:1);assert(phoneAgain({...saved,data:{...saved.data,seed:again.seed}},play));}
  assert.equal(phoneAgain({step:1,data:{...saved.data,mode:'device'}},play),null);assert.equal(phoneAgain({...saved,data:{...saved.data,taskSeconds:999}},play),null);
  // 결과 카드가 이 설정을 놀이 화면이 지우기 전에 읽어 두고, 다시 할 때 시작 화면을 건너뛴다.
  const page=read('src/presentation/GamePlayPage.tsx');assert.match(page,/lastPhone\.current=.*loadPlayResume/);assert.match(page,/if\(phone&&again\?\.phone\)return <PhonePlayAgain /);
+ // 방금 한 놀이와 같은 파일에서 가져온다: 따로 받으면 그사이 인터넷이 끊겼을 때 못 연다.
+ const lazy=read('src/presentation/components/minigames/lazyActivities.tsx'),from=(name:string)=>new RegExp(`const ${name} = lazyWithRetry\\(\\(\\) => import\\('([^']+)'\\)`).exec(lazy)?.[1];
+ assert.equal(from('PhonePlay'),'./common/PhonePlay');assert.equal(from('PhonePlayAgain'),from('PhonePlay'));
 });
 
 /* ── 종이 울려도 마치지 않은 앞 수업 ── */
@@ -126,6 +131,54 @@ test("'이어 하기' 뒤에는 남은 계획만큼 다시 세고, 그동안은 
  assert.equal(leftOverReason(held,{now:now+14*MIN,cls:'a'}),null);
 });
 
+test('다른 날 하던 수업은 앞 수업으로 또 묻지 않고, 이어 하면 지금 반의 오늘 수업이 된다',()=>{
+ const run=inMain({cls:'a'}),next=at(24*60);
+ assert.equal(leftOverReason(run,{now:next,cls:'a'}),null);assert.equal(leftOverReason(run,{now:next,cls:'b'}),null);
+ const kept=keepRun(run,{now:next,cls:'b'});assert.equal(kept.cls,'b');assert.equal(isStaleRun(kept,next),false);assert.equal(kept.recordsSince,run.startedAt);
+ for(const m of [0,5,9])assert.equal(leftOverReason(kept,{now:next+m*MIN,cls:'b'}),null);
+ // 자정 직전까지 하던 수업을 몇 분 뒤에 이어도 오늘 수업이다.
+ const late=new Date(2026,10,23,23,55).getTime(),night=startRun(buildTodayPlan(upper,7),late);assert.equal(isStaleRun(keepRun(night,{now:late+10*MIN,cls:'a'}),late+10*MIN),false);
+});
+
+/** '오늘 수업' 화면을 가짜 저장소와 시계 위에서 돌린다. 어느 화면이 나오는지와 단추를 눌렀을 때만 본다. */
+async function todayScreen(run:TodayRun|null,now:number,cls='a',search=''){
+ const env={run,now,went:[] as unknown[]},cells:unknown[]=[],back:Fn[]=[];let cursor=0,mounted=false,dirty=true,view:Node;
+ const React={useState:(init:unknown)=>{const i=cursor++;if(!(i in cells))cells[i]=typeof init==='function'?(init as Fn)():init;return [cells[i],(n:unknown)=>{const v=typeof n==='function'?(n as Fn)(cells[i]):n;if(!Object.is(v,cells[i])){cells[i]=v;dirty=true;}}];},useEffect:(fn:Fn)=>{if(!mounted)fn();}};
+ const store={loadTodayRun:()=>env.run,useStoredTodayRun:()=>env.run,saveTodayRun:(next:TodayRun|null)=>{env.run=next;dirty=true;}};
+ const file=resolve(import.meta.dirname,'../src/presentation/TodayLesson.tsx'),source=readFileSync(file,'utf8'),domain=new Map<string,unknown>();
+ for(const [,name] of source.matchAll(/from '(\.\.\/domain\/\w+)'/g))domain.set(name,await import(`../src/${name.slice(3)}`));
+ const jsx=(type:unknown,props:unknown)=>({type,props}),nothing=new Proxy({},{get:()=>()=>null}),exports:Record<string,unknown>={};
+ const require=(n:string):unknown=>n==='react'?React:n==='react/jsx-runtime'?{jsx,jsxs:jsx,Fragment:'fragment'}:n==='react-router-dom'?{useNavigate:()=>(...to:unknown[])=>env.went.push(to[0]),useSearchParams:()=>[new URLSearchParams(search)]}
+  :n.endsWith('/todayLessonStore')?store:n.endsWith('/classRosterStore')?{currentClassId:()=>cls,useClassRoster:()=>({classes:[],current:cls})}:n.endsWith('/classProgressStore')?{readProgress:()=>({plays:[]})}:domain.get(n)??nothing;
+ const listen=(_:string,fn:Fn)=>back.push(fn);
+ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require,URLSearchParams,Date:class extends Date{static now(){return env.now;}},document:{visibilityState:'visible',addEventListener:listen,removeEventListener(){}},window:{addEventListener:listen,removeEventListener(){}}},{filename:file});
+ const draw=()=>{while(dirty){dirty=false;cursor=0;view=((exports.TodayLesson as Fn)() as {props:{children:Node[]}}).props.children[1];mounted=true;}return (view.type as Fn).name;};
+ const walk=(n:unknown):Node[]=>n===null||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(walk):[n as Node,...walk((n as Node).props?.children)];
+ return {env,draw,save(next:TodayRun|null){store.saveTodayRun(next);return draw();},
+  /** 시간이 흐른 뒤 이 화면으로 돌아온다. */ returnAt(when:number){env.now=when;back.forEach(fn=>fn());return draw();},
+  click(pick:RegExp){draw();const b=walk((view.type as Fn)(view.props)).find(n=>n.type==='button'&&pick.test(JSON.stringify(n.props.children)));assert(b,`단추 ${pick}`);(b.props.onClick as Fn)();return draw();}};
+}
+
+test('어제 수업 물음에 답하면 앞 수업이 남았다고 다시 묻지 않는다',async()=>{
+ const run=inMain({cls:'a'}),reflect=advanceRun(advanceRun(run,'done',at(30)),'done',at(36)),next=at(24*60);
+ // 돌아보기만 남은 수업을 이어 하면 바로 돌아보기가 나온다. 계획표의 다른 차시 주소였으면 주소도 비운다.
+ const last=await todayScreen(reflect,next);assert.equal(last.draw(),'StalePrompt');assert.equal(last.click(/이어 하기/),'TodayStageView');assert.deepEqual(last.env.went,[]);
+ const weekly=await todayScreen(reflect,next,'a',plannedLessonPath({no:2,seed:9,settings:{...upper,mainId:mainCandidates(upper.grade,upper.space)[0].id}}).split('?')[1]);
+ assert.equal(weekly.draw(),'StalePrompt');weekly.click(/이어 하기/);assert.deepEqual(weekly.env.went,['/today']);
+ // 다른 반이 하던 수업을 이어 해도, 첫 놀이를 마치고 돌아왔을 때 앞 수업으로 묻지 않는다.
+ const other=await todayScreen(run,next,'b');assert.equal(other.draw(),'StalePrompt');other.click(/이어 하기/);assert.equal(other.env.went.length,1);assert.equal(other.env.run!.cls,'b');
+ assert.equal((await todayScreen(other.env.run,next+6*MIN,'b')).draw(),'TodayStageView');
+ // 새로 짜면 방금 시작한 수업에는 묻지 않는다.
+ const fresh=await todayScreen(run,next);assert.equal(fresh.draw(),'StalePrompt');assert.equal(fresh.click(/새로 짜기/),'TodaySetup');assert.equal(fresh.save({...startRun(buildTodayPlan(upper,8),next),cls:'a'}),'TodayStageView');
+});
+
+test('수업이나 앞 수업 물음을 띄워 둔 채 날이 바뀌면, 돌아왔을 때 어제 수업인지 묻는다',async()=>{
+ const run=inMain({cls:'a'}),next=at(24*60);
+ const kept=await todayScreen(run,at(10));assert.equal(kept.draw(),'TodayStageView');assert.equal(kept.returnAt(at(20)),'TodayStageView');assert.equal(kept.returnAt(next),'StalePrompt');
+ const asked=await todayScreen(run,at(300));assert.equal(asked.draw(),'LeftOverPrompt');assert.equal(asked.returnAt(at(310)),'LeftOverPrompt');assert.equal(asked.returnAt(next),'StalePrompt');
+ assert.equal(asked.click(/새로 짜기/),'TodaySetup');assert.equal(asked.save({...startRun(buildTodayPlan(upper,8),next),cls:'a'}),'TodayStageView');
+});
+
 test('저장한 수업: 반과 시각이 있어도 없어도 읽고, 엉뚱한 값은 버린다',()=>{
  const json=(x:unknown)=>JSON.parse(JSON.stringify(x)),run=inMain();
  assert.deepEqual(parseRun(json(run)),json(run),'예전에 저장한 수업');
@@ -161,9 +214,19 @@ test('스트레칭: 여덟 동작이 다리와 발목까지 풀고 숨쉬기로 
  for(const pid of ['calf','thigh','ankle'])assert.match(STRETCH_POSES.find(p=>p.id===pid)!.stand,/벽이나.*짝의 어깨를/,pid);
  for(const pid of ['side_stretch','calf','thigh','hamstring','ankle'])assert.match(STRETCH_POSES.find(p=>p.id===pid)!.half??'',/반대쪽/,pid);
  const calf=STRETCH_POSES[3];assert.equal(stretchFlipped(calf,11,20),false);assert.equal(stretchFlipped(calf,10,20),true);assert.equal(stretchFlipped(STRETCH_POSES[0],1,20),false);
- assert.deepEqual([20,17,16,13,12].map(l=>breathStep(l,20)),['들이쉬어요','들이쉬어요','내쉬어요','내쉬어요','들이쉬어요']);
+ // 숨쉬기: 어느 시간을 골라도 들이쉬기로 시작해, 더 길게 내쉬며 끝난다.
+ const breaths=(seconds:number)=>Array.from({length:seconds},(_,i)=>breathStep(seconds-i,seconds)==='들이쉬어요'?'들':'내').join('');
+ assert.deepEqual(STRETCH_SECONDS.map(breaths),['들들들들내내내내내내'.repeat(2),'들들내내내내'.repeat(2),'들들들내내내내']);
  // 기본 시간이면 하는 방법까지 모두 읽고, 짧은 시간이면 다 읽지 못할 말은 하지 않는다.
  for(const seated of [false,true])STRETCH_POSES.forEach((p,i)=>{assert(stretchSpeech(i,seated,20).includes(seated?p.seat:p.stand),p.id);assert(stretchSpeech(i,seated,7).length<=(STRETCH_LEAD_SECONDS+(p.half?4:7))*5,p.id);});
+});
+
+test("스트레칭: '글씨 크게'를 켜도 넓은 화면의 진행 그림은 확대하지 않아 발이 화면 아래로 잘리지 않는다",()=>{
+ const css=read('src/presentation/components/minigames/StretchTimer.css'),zoom=read('src/presentation/components/DisplayButtons.css');
+ // 확대는 .gameplay-content에 --play-zoom으로 건다. 그림을 화면 높이에 꽉 채우는 바로 그 넓은 화면에서만 끈다.
+ assert.match(zoom,/\.gameplay-content[^{]*\{zoom:var\(--play-zoom\)\}/);
+ const wide=/@media \(min-width:700px\),\(max-height:499px\) and \(orientation:landscape\)\{([\s\S]*?)\n\}/.exec(css)![1];
+ assert.match(wide,/\.stretch-figure-big\{width:min\(100%,var\(--stretch-room\)\)\}/);assert.match(wide,/\.gameplay-content:has\(\.stretch-stage\)\{--play-zoom:1\}/);
 });
 
 test('스트레칭 기록: 건너뛴 동작과 쉰 판은 한 것으로 적지 않는다',()=>{

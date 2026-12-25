@@ -40,8 +40,11 @@ function readQuery(query:string){
 }
 type ReadQuery=ReturnType<typeof readQuery>;
 const fitsConditions=(game:GameDef,{grades,stage}:ReadQuery)=>grades.every(g=>fitsGrade(game,g))&&(!stage||fitsStage(game,stage));
-export function matchesActivitySearch(game:GameDef,query:string):boolean {
- const asked=readQuery(query),{words}=asked;
+/** 검색어를 한 번만 읽어 두고 활동마다 맞는지 답한다. 목록 전체를 거를 때는 이것을 쓴다. */
+export function activitySearch(query:string):(game:GameDef)=>boolean {const asked=readQuery(query);return game=>fitsQuery(game,asked);}
+export const matchesActivitySearch=(game:GameDef,query:string):boolean=>fitsQuery(game,readQuery(query));
+function fitsQuery(game:GameDef,asked:ReadQuery):boolean {
+ const {words}=asked;
  if(!fitsConditions(game,asked))return false;
  const phone=PHONE_PLAY_BY_ID.get(game.type);
  // 장소 낱말은 '어디서' 조건과 같은 자료(활동의 공간, 없으면 수업 자료의 공간)에서 읽어 검색과 조건이 서로 다르게 답하지 않게 한다.
@@ -79,7 +82,7 @@ export function similarSuggestions(query:string,pool:readonly GameDef[],limit=4)
  const asked=readQuery(query),q=asked.words.join(' ');if(!q)return {games:[],sports:[],reason:'',length:0};
  const sports=SPORT_EVENTS.filter(e=>normalize(`${e.name} ${e.sub}`).includes(q)||q.includes(normalize(e.name))).slice(0,3).map(e=>({id:e.id,name:`종목 교실 · ${e.name}`}));
  const rule=RELATED.find(([re])=>re.test(q));
- const games=rule?pool.filter(g=>fitsConditions(g,asked)&&rule[1].some(w=>matchesActivitySearch(g,w))).slice(0,limit):[];
+ const near=rule?.[1].map(activitySearch),games=near?pool.filter(g=>fitsConditions(g,asked)&&near.some(hasWord=>hasWord(g))).slice(0,limit):[];
  const reason=rule?rule[2]:sports.length?'종목 교실에서 찾아보세요.':'다른 낱말로 찾아보세요. 예: 걷기, 던지기, 표현, 교실, 5분, 3학년';
  return {games,sports,reason,length:games.length+sports.length};
 }

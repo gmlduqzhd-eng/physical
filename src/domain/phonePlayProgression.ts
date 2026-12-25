@@ -34,11 +34,13 @@ export function phoneRoles(play:PhonePlay,players:number,round:number,created:st
  return Array.from({length:players},(_,i)=>({seat:i+1,role:play.id==='phone-play-008'?['자기 자리에서 걷기 또는 앉은 발 디딤','작게 팔 펴기','가슴 앞에서 손 모으기'][(i+round)%3]:play.kind==='team'?`${i===leader?'처음 신호 보내기':'신호 보고 함께 참여'} · ${seated?play.seated:phoneTeamMotion(play,round)}`:play.kind==='create'?`${(i+round)%2===0?'표현':'관찰 후 역할 교대'} · ${(created.length?created:play.cues).join(' → ')}`:`${i===leader?'처음 신호 읽기':'몸으로 참여·짝 확인'} · ${seated?play.seated:play.rounds[round]}`}));
 }
 export function phoneRoundCues(play:PhonePlay,round:number,level:string,created:string[]=[],strategy:PhoneStrategy='core'){
- if(strategy==='seated')return [play.seated];
+ // 앉아서도 과제를 그대로 하는 놀이는 앉은 방법 한 문장으로 바꾸지 않는다(085는 그러면 '?'가 나오지 않는다).
+ if(strategy==='seated'&&!play.seatedWay)return [play.seated];
  if(strategy==='small')return [play.easy,...phoneSequence(play,round,true)];
  if(play.kind==='create'&&created.length>=2)return created;
  const cues=phoneSequence(play,round,level==='쉬운 방법');
- return level==='추가 도전'&&play.kind!=='memory'?[...cues].reverse():cues;
+ // 맞히는 놀이는 뒤집으면 아무것도 보여 주기 전에 '?'부터 묻는다.
+ return level==='추가 도전'&&play.kind!=='memory'&&play.secret?.kind!=='guess'?[...cues].reverse():cues;
 }
 export function phoneNextHint(play:PhonePlay,outcome:'complete'|'partial'|'rest'|'observe',round:number){
  return outcome==='rest'||outcome==='observe'?`쉬거나 관찰한 기록을 남겼어요. 다음에는 ${play.easy}`:outcome==='partial'?`‘${play.rounds[Math.min(2,round+1)]}’에서는 ${play.easy}`:`다음 과제에서는 ${play.rules[Math.min(2,round+1)]}`;

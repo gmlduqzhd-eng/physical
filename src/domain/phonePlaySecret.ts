@@ -1,5 +1,5 @@
 import type {PhonePlay} from './phonePlayCatalog.js';
-import {phoneMemoryTask} from './phoneTaskRules.js';
+import {phoneMemoryTask,seatedPlay} from './phoneTaskRules.js';
 
 /**
  * 화면에 답이 보이면 놀이가 되지 않는 놀이(phonePlayKid의 secret 표시)의 화면 글·읽는 말·시간.
@@ -50,30 +50,32 @@ const relayRule=(seated:boolean)=>seated?'다음 친구를 톡톡 · 눈을 뜨�
 export const CODE_TURN_MS=15000;
 const ORDER_WORD=['첫','두','세','네','다섯','여섯'];
 const codeCue=(turn:number,round:number)=>`${ORDER_WORD[turn]} 번째 친구가 ${round>1?'헷갈리는 ':''}암호를 보내요`;
+/** 모둠은 세 명부터라 네 번째 차례부터는 그 번호 친구가 없을 수 있다. 그때 누가 보낼지 알려 준다. */
+const codeRule=(turn:number,easy:boolean,hard:boolean)=>turn>2?`${ORDER_WORD[turn]} 번째 친구가 없으면 더 하고 싶은 친구가 보내요`:hard?'암호 표 없이 기억해서 뜻을 맞혀요':easy?'하나씩 천천히 보내요 · 모두 뜻을 맞혀요':'모두 뜻을 맞혀요 · 보낸 친구가 맞는지 알려 줘요';
+
+/** 암호 표: 동작과 뜻을 늘 같은 차례로. */
+export const codeTable=(play:Pick<PhonePlay,'cues'|'meanings'>):SecretMove[]=>play.cues.map(move=>({move,meaning:play.meanings?.[move]}));
 
 export interface SecretRound {secret:ClassSecret;brief:string;cues:string[];rules:string[]}
-/** 반 전체 화면. 큰 글씨(brief·cues)와 규칙 줄에는 동작 이름이 없다. */
-export function classSecretRound(play:PhonePlay,round:number,level:string,seated:boolean,cueSeconds:number,taskSeconds:number):SecretRound|null{
- const s=play.secret,kind=secretKind(play,round);
+/** 반 전체 화면. 큰 글씨(brief·cues)와 규칙 줄에는 동작 이름이 없다. seed가 홀수인 판은 전할 순서를 거꾸로 돌려, '한 번 더'가 방금 다 본 순서를 다시 내지 않게 한다. */
+export function classSecretRound(source:PhonePlay,round:number,level:string,seated:boolean,cueSeconds:number,taskSeconds:number,seed=0):SecretRound|null{
+ const play=seatedPlay(source,seated),s=play.secret,kind=secretKind(play,round);
  if(!s||!kind)return null;
  const easy=level==='쉬운 방법',hard=level==='추가 도전';
  if(s.kind==='relay'){
-  // 앉아서 할 때는 발을 옮기는 동작을 손 동작으로 바꾼다.
-  const order=phoneMemoryTask(seated?{...play,cues:[...s.seatedCues]}:play,round,easy,hard).base;
+  const order=phoneMemoryTask(seed%2?{...play,cues:[...play.cues].reverse()}:play,round,easy,hard).base;
   const away=relayAway(seated),swap=round>0;
   const ready=['첫 친구만 화면을 봐요',away];
   return {brief:ready.join(' · '),cues:[relayCue(round,easy)],rules:[relayRule(seated)],
    secret:{kind,ready,readyRule:`${swap?'첫 친구를 바꿔요 · ':''}곧 동작 ${order.length}개가 나와요`,say:`${swap?'첫 친구를 바꿔요. ':''}첫 친구만 화면을 봐요. ${away}.`,sign:easy?'👋':'🤫',order,table:NONE}};
  }
  if(s.kind==='code'){
-  // 앉아서 할 때는 저마다 되는 동작으로 뜻을 새로 붙이므로 정해 둔 암호 표가 맞지 않는다(앉은 방법 안내를 그대로 쓴다).
-  if(seated)return null;
   const turns=Math.max(2,Math.min(ORDER_WORD.length,Math.ceil(taskSeconds/cueSeconds)));
   const ready=['한 친구가 몸으로 암호를 보내요','모두 뜻을 맞혀요'];
   const cues=Array.from({length:turns},(_,i)=>codeCue(i,round));
-  return {brief:ready.join(' · '),cues,rules:cues.map(()=>hard?'암호 표 없이 기억해서 뜻을 맞혀요':'모두 뜻을 맞혀요 · 보낸 친구가 맞는지 알려 줘요'),
+  return {brief:ready.join(' · '),cues,rules:cues.map((_,i)=>codeRule(i,easy,hard)),
    secret:{kind,ready,readyRule:hard?'이번에는 암호 표가 없어요 · 기억해서 맞혀요':round>1?'헷갈렸던 암호를 골라 보내요':'무엇을 보낼지는 보내는 친구가 골라요',
-    say:round>1?'헷갈렸던 암호를 보내요. 모두 뜻을 맞혀요.':'한 친구가 몸으로 암호를 보내요. 모두 뜻을 맞혀요.',sign:'🔐',order:NONE,table:hard?NONE:play.cues.map(move=>({move,meaning:play.meanings?.[move]}))}};
+    say:round>1?'헷갈렸던 암호를 보내요. 모두 뜻을 맞혀요.':'한 친구가 몸으로 암호를 보내요. 모두 뜻을 맞혀요.',sign:'🔐',order:NONE,table:hard?NONE:codeTable(play)}};
  }
  return null;
 }
@@ -85,11 +87,11 @@ export interface DeviceSecret {
  kind:'relay'|'code';/** 이번에 폰을 보는 자리 번호. */ seat:number;/** 폰을 보는 친구를 부르는 말. */ who:string;/** 하는 동안 차례를 알리는 말. */ turn:string;order:readonly string[];table:readonly SecretMove[];
  sign:string;cues:string[];rules:string[];/** 준비 화면 안내 두 줄. */ ready:readonly string[];/** 받은 순서를 고르는 칸의 제목. */ prompt:string;
 }
-export function deviceSecretRound(play:PhonePlay,round:number,level:string,players:number,seated=false):DeviceSecret|null{
- const kind=secretKind(play,round);
+export function deviceSecretRound(source:PhonePlay,round:number,level:string,players:number,seated=false):DeviceSecret|null{
+ const play=seatedPlay(source,seated),kind=secretKind(play,round);
  // 혼자 연습할 때는 전할 친구가 없으므로 가리지 않고 익힌다.
  if(players<2||(kind!=='relay'&&kind!=='code'))return null;
  const easy=level==='쉬운 방법',hard=level==='추가 도전',order=phoneMemoryTask(play,round,easy,hard).base,seat=round%players+1;
  if(kind==='relay')return {kind,seat,who:'첫 친구',turn:`이번 첫 친구: ${seat}번 · 마지막 친구까지 차례로 전해요.`,order,table:NONE,sign:easy?'👋':'🤫',cues:[relayCue(round,easy)],rules:[relayRule(seated)],ready:['폰은 첫 친구만 봐요',relayAway(seated)],prompt:'마지막 친구가 본 순서를 골라요'};
- return {kind,seat,who:'보내는 친구',turn:`이번에 보내는 친구: ${seat}번 · 나머지는 뜻을 맞혀요.`,order,table:hard?NONE:play.cues.map(move=>({move,meaning:play.meanings?.[move]})),sign:'🔐',cues:['몸으로 암호를 보내요 · 모두 뜻을 맞혀요'],rules:[hard?'암호 표 없이 기억해서 뜻을 맞혀요':'보낸 순서대로 뜻을 말해요'],ready:['폰은 보내는 친구만 봐요','나머지는 화면을 보지 않아요'],prompt:'친구가 보낸 암호를 순서대로 골라요'};
+ return {kind,seat,who:'보내는 친구',turn:`이번에 보내는 친구: ${seat}번 · 나머지는 뜻을 맞혀요.`,order,table:hard?NONE:codeTable(play),sign:'🔐',cues:['몸으로 암호를 보내요 · 모두 뜻을 맞혀요'],rules:[hard?'암호 표 없이 기억해서 뜻을 맞혀요':'보낸 순서대로 뜻을 말해요'],ready:['폰은 보내는 친구만 봐요','나머지는 화면을 보지 않아요'],prompt:'친구가 보낸 암호를 순서대로 골라요'};
 }

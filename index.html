@@ -58,13 +58,16 @@
     <!-- 앱이 시작되지 못하면 빈 화면 대신 안내를 보여 준다. 아주 오래된 브라우저에서도 돌아야 하므로 옛 문법(ES5)으로만 쓰고, CSS 파일에 기대지 않는다. -->
     <script>
       (function() {
-        // 이 기능이 없으면 오래된 브라우저다(iOS 15.3 이하, 크롬 92 이하). 그래도 열리는 기기가 있어 오류가 났을 때만 말한다. 모듈을 모르면 앱 파일을 부르지도 않는다.
+        // 모듈을 모르는 브라우저는 앱 파일을 부르지도 않는다. 그 밖에는 앱의 글을 읽지 못했을 때(문법 오류)만 기기가 오래됐다고 말한다.
         var noModules = !('noModule' in document.createElement('script'));
-        var old = noModules || !Object.hasOwn;
+        // 옛 사파리(iOS 15.3 이하)는 문법 오류도 '파일을 못 받음'과 똑같이 알려 둘을 가를 수 없다. 옛 크롬(TV)은 문법 오류를 따로 알린다.
+        var old = !Object.hasOwn, unsure = old && !/Chrome\//.test(navigator.userAgent);
+        var home = location.protocol + '//' + location.host;
         var box = null, shown = '', wanted = '';
         var TEXT = {
           old: ['이 기기의 인터넷 앱이 오래돼서 열 수 없어요', '아이폰·아이패드: 설정 → 일반 → 소프트웨어 업데이트를 해 주세요.', '컴퓨터·안드로이드: 크롬(Chrome)이나 엣지(Edge)를 새로 업데이트해서 열어 주세요.', 'TV: 노트북을 TV에 연결해서 열어 주세요.'],
           fail: ['앱을 열지 못했어요', "인터넷 연결을 확인하고 '다시 열기'를 눌러 주세요.", '계속 안 되면 기기를 업데이트하거나, 다른 기기의 크롬(Chrome)·엣지(Edge)로 열어 주세요.'],
+          both: ['앱을 열지 못했어요', "인터넷 연결을 확인하고 '다시 열기'를 눌러 주세요.", '계속 안 되면 기기가 오래돼서 그럴 수 있어요. 아이폰·아이패드: 설정 → 일반 → 소프트웨어 업데이트를 해 주세요.', '다른 기기의 크롬(Chrome)·엣지(Edge)로 열어도 돼요.'],
           slow: ['앱을 여는 데 시간이 걸려요', '인터넷이 느릴 수 있어요. 조금만 더 기다려 주세요.', "계속 안 열리면 '다시 열기'를 눌러 주세요. 그래도 안 되면 기기를 업데이트하거나 다른 기기로 열어 주세요."]
         };
 
@@ -109,14 +112,17 @@
           }
         }
 
+        // 앱의 글을 읽지 못한 오류인지. 저장된 자료(JSON)가 깨진 것은 오래된 기기 탓이 아니다.
+        function isSyntax(error) { return /SyntaxError/.test(error) && !/JSON/.test(error); }
         window.addEventListener('error', function(event) {
-          // 앱 파일(/assets/…)에서 난 오류만 본다: 파일을 못 받음(script 태그의 오류)이거나, 읽다가·켜다가 난 오류.
-          var tag = event.target, fromTag = !!tag && tag.tagName === 'SCRIPT';
-          if (!/\/(assets|src)\//.test((fromTag ? tag.src : event.filename) || '')) return;
-          var message = event.message || '';
-          show(old || (/SyntaxError/.test(message) && !/JSON/.test(message)) ? 'old' : 'fail');
+          // 이 사이트의 앱 파일(/assets/…)에서 난 오류만 본다: 파일을 못 받음(script 태그의 오류)이거나, 읽다가·켜다가 난 오류.
+          // 확장 프로그램이나 다른 사이트의 스크립트가 실패한 것은 앱과 상관없다.
+          var tag = event.target, fromTag = !!tag && tag.tagName === 'SCRIPT', url = (fromTag ? tag.src : event.filename) || '';
+          if (url.indexOf(home + '/assets/') !== 0 && url.indexOf(home + '/src/') !== 0) return;
+          show(noModules || isSyntax(event.message || '') ? 'old' : fromTag && unsure ? 'both' : 'fail');
         }, true);
-        window.addEventListener('unhandledrejection', function() { if (old) show('old'); });
+        // 어디서 났는지 모르는 오류라, 옛 브라우저가 글을 읽지 못한 것이 분명할 때만 말한다(그 밖에는 30초 안내를 기다린다).
+        window.addEventListener('unhandledrejection', function(event) { if (old && isSyntax(String(event.reason))) show('old'); });
         // 느린 학교 와이파이에서는 10초 넘게 걸리기도 한다. 오류 없이 오래 걸릴 때만 부드럽게 알린다.
         setTimeout(function() { show('slow'); }, 30000);
         document.addEventListener('DOMContentLoaded', function() {
