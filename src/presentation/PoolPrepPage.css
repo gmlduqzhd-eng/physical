@@ -9,6 +9,8 @@
 .pool-print{display:none}
 @media print{
  body.pool-printing *{visibility:hidden}
+ /* 감춘 화면이 자리를 차지해 빈 종이가 한 장 더 나오지 않게 한다. */
+ body.pool-printing .pool-prep>:not(.pool-print){display:none}
  body.pool-printing .pool-print,body.pool-printing .pool-print *{visibility:visible}
  body.pool-printing .pool-print{display:block;position:absolute;left:0;top:0;width:100%;color:black;line-height:1.6}
  .pool-print ul{list-style:none;padding-left:0}

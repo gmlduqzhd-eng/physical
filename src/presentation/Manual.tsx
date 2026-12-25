@@ -51,11 +51,13 @@ export const Manual = () => {
     return () => { window.removeEventListener('hashchange', fromHash); window.removeEventListener('beforeprint', all); };
   }, []);
   const [activeTab, setActiveTab] = useState<'manual' | 'lesson'>(searchParams.get('tab') === 'lesson' ? 'lesson' : 'manual');
+  // 지도안을 찾아서 들어오면(?tab=lesson) 안내 글과 상자를 지나 생성기가 바로 보이게 내려간다.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'lesson') requestAnimationFrame(() => document.querySelector('.manual-tabs')?.scrollIntoView({ block: 'start' })); }, []);
 
   return (
     <FlowShell utilities className="manual-page">
       <div className="manual-content space-y-6 relative">
-        <section className="manual-intro"><p className="eyebrow">땀방울 원정대 사용 안내</p><h1>이용 안내</h1><p className="muted">수업 준비부터 학생 참여까지, 필요한 내용을 차근차근 살펴보세요.</p></section>
+        <section className="manual-intro"><p className="eyebrow">땀방울 원정대 사용 안내</p><h1>이용 안내</h1><p className="muted">수업 준비부터 학생 참여까지, 필요한 내용을 차근차근 살펴보세요.</p><Link className="manual-print-link" to="/print">🖨 인쇄물 모음 · 표식, 카드, 기록 종이</Link></section>
         <aside className="manual-ai-link" aria-label="처음 쓰는 선생님 안내"><div><strong>처음 쓰는 선생님</strong><p>TV에 띄우기 → 오늘 수업 시작 → 맨 위 막대로 다음 활동, 1분이면 돼요.</p></div><Link className="primary" to="/guide">처음 쓰는 선생님 1분 안내 다시 보기</Link></aside>
         <aside className="manual-ai-link" aria-label="AI 수업 준비 안내"><div><strong>AI로 수업을 준비하고 싶다면</strong><p>기존 지도안 생성기는 조건과 문구를 조합하는 일반 도구입니다. 생성형 AI는 별도의 수업 준비실에서 사용합니다.</p></div><button className="primary" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 열기</button></aside>
         <nav className="manual-tabs" aria-label="안내 화면 선택"><button aria-pressed={activeTab === 'manual'} onClick={() => setActiveTab('manual')}><Sparkles aria-hidden="true"/>사용 설명서</button><button aria-pressed={activeTab === 'lesson'} onClick={() => setActiveTab('lesson')}><FileText aria-hidden="true"/>수업 지도안 생성기</button></nav>

@@ -25,7 +25,7 @@ const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/display-check/,'뒤에서 보여요? 화면 확인'],
  [/^\/manual/,SCREEN.manual],
  [/^\/print\/signature-cards/,'대표 게임 규칙 카드 인쇄'],
- [/^\/print/,'인쇄 자료'],
+ [/^\/print/,'인쇄물 모음'],
  [/^\/fun-remote/,SCREEN.funRemote],
  [/^\/(lobby|join)/,SCREEN.join],
  [/^\/teacher-ai/,SCREEN.teacherAi],

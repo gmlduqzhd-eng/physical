@@ -91,7 +91,7 @@ test('tab titles name the tool, the print page and the admin panel', () => {
   assert.equal(routeTitle('/tools', undefined, '?tool=nope'), '수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/tools'), '수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/print/signature-cards'), '대표 게임 규칙 카드 인쇄 · 땀방울 원정대');
-  assert.equal(routeTitle('/print'), '인쇄 자료 · 땀방울 원정대');
+  assert.equal(routeTitle('/print'), '인쇄물 모음 · 땀방울 원정대');
   assert.equal(routeTitle('/admin'), '교사 제어 패널 · 땀방울 원정대');
   assert.match(read('src/presentation/components/RouteTitle.tsx'), /routeTitle\(pathname,undefined,search\)/);
 });
