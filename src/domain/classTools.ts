@@ -8,6 +8,7 @@ export const CLASS_TOOLS=[
  {id:'league',label:'리그 대진표',icon:'📋',summary:'모든 팀이 한 번씩 만나는 경기 순서와 순위표'},
  {id:'timer',label:'카운트다운',icon:'⏳',summary:'30초·1분·3분·5분을 크게 세고 끝나면 소리로 알려요'},
  {id:'race',label:'레이스 시계',icon:'⏱️',summary:'여러 팀의 도착 시간을 한 화면에서 기록'},
+ {id:'paps',label:'팝스 도우미',icon:'📏',summary:'왕복오래달리기·윗몸말아올리기·스텝검사 연습용 신호와 측정 순서를 띄워요. 학생 기록은 적지 않아요'},
  {id:'ladder',label:'사다리타기',icon:'🪜',summary:'역할·순서를 공정하게 정하기'},
  {id:'draw',label:'번호 뽑기',icon:'🎟️',summary:'발표자·시범 보일 번호를 겹치지 않게 뽑기'},
  {id:'groups',label:'모둠 나누기',icon:'👥',summary:'번호를 섞어 모둠으로 나누기'},
@@ -18,7 +19,7 @@ export type ClassToolId=typeof CLASS_TOOLS[number]['id'];
 /** 수업 도구 화면에서 쓰임새별로 묶어 보여 준다(도구가 늘어도 한눈에 찾게). */
 export const TOOL_GROUPS:readonly {id:string;label:string;hint:string;tools:readonly ClassToolId[]}[]=[
  {id:'team',label:'모둠 활동',hint:'TV에 띄워 모둠 차례와 역할을 이끌어요',tools:['rope-relay','role-swap','beat-moves']},
- {id:'time',label:'시간 · 기록',hint:'재고, 세고, 순위를 매겨요',tools:['timer','race','league']},
+ {id:'time',label:'시간 · 기록',hint:'재고, 세고, 순위를 매겨요',tools:['timer','race','league','paps']},
  {id:'pick',label:'뽑기 · 나누기',hint:'순서와 모둠을 공정하게 정해요',tools:['ladder','draw','groups','dice','quiz-bingo']},
 ];
 
