@@ -96,6 +96,8 @@ export const useSyncQueue = (enabled = true) => {
           const outcome = await settleSyncAction(action, item => ScoreRepository.saveScoreAction(item.payload.id, item.payload.amount, item.id, typeof item.payload.activityId === 'string' ? item.payload.activityId : 'classroom-extra'));
           if (!outcome.done) {
             if (generation!==deviceStorageGeneration()) return;
+            // 잠깐 쉬는 까닭을 알리고, 그 뒤 연결이 끊기면 그 안내는 거둔다.
+            setSyncWarning(shown => outcome.warning ?? (shown === SYNC_WARNING.wait ? null : shown));
             setStorageAvailable(persistAction(outcome.failed));
             updateQueue(queueRef.current.map(item => item.id === action.id ? outcome.failed : item));
             notifyQueue({ action: outcome.failed });
@@ -115,6 +117,13 @@ export const useSyncQueue = (enabled = true) => {
     }, delay);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [enabled, queue, isOnline, storageAvailable, updateQueue]);
+
+  // 최대 점수까지만 들어갔다는 안내는 이미 보낸 점수의 이야기다. 읽을 만큼만 보여 주고 지운다.
+  useEffect(() => {
+    if (syncWarning !== SYNC_WARNING.capped) return;
+    const timer = window.setTimeout(() => setSyncWarning(null), 20000);
+    return () => window.clearTimeout(timer);
+  }, [syncWarning]);
 
   // 아직 보내지 못한 점수가 있는데 화면을 닫으려 하면 브라우저가 한 번 더 묻게 한다(대기열은 탭을 닫으면 사라진다).
   const hasPending = enabled && queue.length > 0;
