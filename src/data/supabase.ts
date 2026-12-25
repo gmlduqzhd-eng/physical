@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { readStorage, writeStorage, removeStorage } from '../application/browserStorage';
-import { createTeacherAuthStorage } from './teacherAuthStorage';
+import { AUTH_KEY, createTeacherAuthStorage } from './teacherAuthStorage';
 
 // 빈 문자열이 들어가면 createClient가 아예 에러를 던져서 앱이 뻗습니다.
 // 임시 올바른 URL 형태를 넣어 앱 크래시를 방지합니다.
@@ -17,6 +17,11 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, { auth: {
   storageKey: 'physical_supabase_auth', detectSessionInUrl: false, flowType:'pkce',
   storage: { getItem: key => teacherAuthStorage.getItem(key), setItem: (key,value) => { teacherAuthStorage.setItem(key,value); }, removeItem: key => teacherAuthStorage.removeItem(key) },
 } });
+/**
+ * 이 탭에 저장된 로그인이 아직 있는지. 인터넷이 끊긴 사이 열쇠 시간이 지나면, 로그인은 그대로인데 한동안(1분까지) 새 열쇠를 못 받아
+ * 요청이 로그인 없이 나간다. 그때 거절당한 것은 연결 문제이지, 수업에서 나간 것이 아니다. 정말 끝난 로그인은 라이브러리가 저장된 것도 지운다.
+ */
+export const classroomLoginSaved = () => teacherAuthStorage.getItem(AUTH_KEY) !== null;
 /** 서버의 30일 로그인과 함께 이 기기의 Google 연결도 30일 유지한다(remember=false면 이 탭에만). */
 export function keepTeacherConnection(remember: boolean) {
   if (remember) teacherAuthStorage.keepOnDevice(); else teacherAuthStorage.forgetOnDevice();
@@ -29,6 +34,8 @@ export function ensureClassroomUser(): Promise<string> {
   signingIn = (async () => {
     const existing = await supabase.auth.getSession();
     if (existing.data.session) return existing.data.session.access_token;
+    // 저장된 로그인을 지금 잠깐 못 쓰는 것뿐이면 새 학생으로 만들지 않는다. 새로 만들면 자기 번호가 '이미 있는 번호'가 되어 막힌다.
+    if (existing.error && classroomLoginSaved()) throw new Error('수업 연결을 다시 잡는 중이에요. 1분쯤 뒤에 다시 눌러 주세요.');
     const result = await supabase.auth.signInAnonymously();
     if (result.error?.status === 429) throw new Error('같은 인터넷에서 새로 참여하는 기기의 요청이 잠시 몰렸어요. 입장 버튼을 반복해서 누르지 말고 잠시 후 다시 시도해주세요. 계속되면 선생님에게 알려주세요.');
     if (result.error || !result.data.session) throw new Error('수업 연결을 시작하지 못했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');

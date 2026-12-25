@@ -4,7 +4,7 @@ import { supabase } from '../../../data/supabase';
 import type { GameRoom, RoomGroup } from '../../../domain/types';
 import { joinAddress } from '../../../application/joinAddress';
 import { useModalDialog } from '../../../application/useModalDialog';
-import { useClassroomRoster } from '../../../application/useClassroomRoster';
+import { ROSTER_LOADING, useClassroomRoster } from '../../../application/useClassroomRoster';
 import './QRCodePanel.css';
 
 interface Props {
@@ -23,7 +23,7 @@ const autoPresentedRooms=new Set<string>();
 export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onStart,startLabel='수업 시작',startDisabled=false,notice=''}:Props) => {
   const [deviceCodes,setDeviceCodes]=useState<{board_code:string;recovery_code:string}|null>(null);
   const [cards,setCards]=useState<JoinCard[]>([]);
-  const {roster,error:rosterError,done:released,releasing,release:releaseNumber}=useClassroomRoster(currentRoom.id);
+  const {roster,loading:rosterLoading,error:rosterError,done:released,releasing,release:releaseNumber}=useClassroomRoster(currentRoom.id);
   const [error,setError]=useState('');
   const [isFullscreen,setIsFullscreen]=useState(false);
   // 전체화면 권한이 없거나(자동으로 열 때) 거절돼도 화면을 덮어 크게 보여 준다.
@@ -105,7 +105,7 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
           <strong className="classroom-group-count">입장 {members.length}명</strong>
           <p className="classroom-group-pin" aria-label={card.group_name+' 입장 비밀번호 '+card.short_pin}>{card.short_pin||'발급 중'}</p>
           <img src={card.image} alt={card.group_name+' 입장 QR'}/>
-          {showRoster&&<div className="classroom-roster" aria-label={card.group_name+' 입장 명단'}>{members.length ? <ul>{members.map(member=><li key={member.student_number}><span>{member.student_number}번 {member.nickname}</span><button type="button" disabled={releasing} onClick={()=>void releaseNumber(member.student_number)}>번호 해제</button></li>)}</ul> : <p>아직 입장한 학생이 없어요.</p>}</div>}
+          {showRoster&&<div className="classroom-roster" aria-label={card.group_name+' 입장 명단'}>{members.length ? <ul>{members.map(member=><li key={member.student_number}><span>{member.student_number}번 {member.nickname}</span><button type="button" disabled={releasing} onClick={()=>void releaseNumber(member.student_number)}>번호 해제</button></li>)}</ul> : <p>{!rosterLoading?'아직 입장한 학생이 없어요.':rosterError?'':ROSTER_LOADING}</p>}</div>}
         </article>;
       })}</div>
     </div>

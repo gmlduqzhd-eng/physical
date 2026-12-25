@@ -11,29 +11,34 @@ const readMembers = (data: unknown[]) => data.filter((member): member is RosterM
     && typeof item.nickname === 'string' && item.nickname.trim().length >= 2 && item.nickname.length <= 12;
 });
 
+/** 첫 명단을 아직 못 받았을 때 두 화면(번호 풀기·입장 명단)이 함께 쓰는 글. */
+export const ROSTER_LOADING = '명단을 불러오는 중이에요…';
+
 /** 선생님만 보는 입장 명단(5초마다 다시 읽기)과 번호 풀기. active가 false면 읽지 않는다. */
 export function useClassroomRoster(roomId: string, active = true) {
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [releasing, setReleasing] = useState(false);
+  // 첫 답이 올 때까지 참. 이때 빈 명단을 '들어온 학생이 없어요'라고 하지 않는다.
+  const [loading, setLoading] = useState(true);
   const roomRef = useRef(roomId), loaded = useRef(false);
   const refresh = useCallback(async () => {
     const { data, error: readError, status } = await supabase.rpc('get_classroom_roster', { room_uuid: roomId });
     if (roomRef.current !== roomId) return null;
     if (readError || !Array.isArray(data)) {
-      // 잠깐 끊긴 것은 화면 아래 한 줄이 알려 준다. 받아 둔 명단이 있으면 그대로 두고 오류를 겹쳐 띄우지 않는다.
-      if (status !== 0 || !loaded.current) setError('입장 명단을 갱신하지 못했습니다. 연결과 교사 권한을 확인해주세요.');
+      // 잠깐 끊긴 것(로그인 열쇠를 새로 받는 동안의 401도)은 화면 아래 한 줄이 알려 준다. 받아 둔 명단이 있으면 그대로 두고 오류를 겹쳐 띄우지 않는다.
+      if ((status !== 0 && status !== 401) || !loaded.current) setError('입장 명단을 갱신하지 못했습니다. 연결과 교사 권한을 확인해주세요.');
       return null;
     }
     const members = readMembers(data);
-    loaded.current = true; setRoster(members); setError('');
+    loaded.current = true; setLoading(false); setRoster(members); setError('');
     return members;
   }, [roomId]);
 
   useEffect(() => {
     roomRef.current = roomId; loaded.current = false;
-    setRoster([]); setError(''); setDone('');
+    setRoster([]); setLoading(true); setError(''); setDone('');
   }, [roomId]);
   useEffect(() => {
     if (!active) return;
@@ -56,5 +61,5 @@ export function useClassroomRoster(roomId: string, active = true) {
     } catch { setError(`${number}번을 풀지 못했어요. 연결을 확인하고 다시 눌러 주세요.`); }
     finally { setReleasing(false); }
   };
-  return { roster, error, done, releasing, release };
+  return { roster, loading, error, done, releasing, release };
 }

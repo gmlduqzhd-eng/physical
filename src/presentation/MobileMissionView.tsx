@@ -6,7 +6,7 @@ import { ArrowLeft, MonitorSmartphone, Sun } from 'lucide-react';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { useGameLogic } from '../application/useGameLogic';
 import { useGameTimer } from '../application/useGameTimer';
-import { sendWithin } from '../application/sendWithin';
+import { NoAnswerError, sendWithin } from '../application/sendWithin';
 import { studentHandover } from '../application/studentHandover';
 import { useSyncQueue } from '../application/useSyncQueue';
 import { useOutdoorMode } from '../application/useOutdoorMode';
@@ -55,6 +55,9 @@ export const MobileMissionView = () => {
 };
 
 const NOT_NOW = '연결이 잠깐 끊겼어요. 다시 이어지면 눌러 주세요.';
+/** 학생에게는 '방이 삭제되었다'고 하지 않는다. 수업은 하고 있는데 선생님이 이 번호만 풀어 준 때가 더 많다. */
+const NOT_IN_LESSON = '이 수업에 더 이상 들어와 있지 않아요. 수업이 끝났거나 선생님이 번호를 풀었을 수 있어요. 비밀번호로 다시 들어와요.';
+const HELP_FAILED = '도움 요청을 전달하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';
 function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
   const { roomId, groupId } = useParams<{ roomId: string, groupId: string }>();
   const navigate = useNavigate();
@@ -91,16 +94,22 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
     reflectionSavedBefore.current = reflectionSaved;
   }, [reflectionSaved, notify]);
 
+  // 도움 요청이 화면에 들어왔거나 풀렸으면 '다시 눌러 주세요'라고 하지 않는다(그때 다시 누르면 도로 취소되므로).
+  const helpShown = Boolean(scores.find(group => group.id === groupId)?.help_requested_at);
+  const helpShownNow = useRef(helpShown);
+  useEffect(() => { helpShownNow.current = helpShown; setHelpError(''); }, [helpShown]);
   const isWhistleActive = gameRoom?.announcement === 'WHISTLE';
   const toggleHelp = async (requesting: boolean) => {
     if (!groupId || helpBusy) return;
     setHelpBusy(true); setHelpError('');
     try {
       const result = await sendWithin(signal => supabase.rpc('set_classroom_help', { row_id: groupId, requesting }).abortSignal(signal));
-      if (result.error || result.data !== true) throw Error('도움 요청을 전달하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
-      refreshRoom();
-    } catch (cause) { setHelpError(cause instanceof Error ? cause.message : '도움 요청에 실패했어요.'); }
-    finally { setHelpBusy(false); }
+      // 보낸 뒤에 끊긴 것은 선생님께 닿았을 수 있으므로 '전달하지 못했다'고 하지 않는다.
+      if (result.error && result.status === 0 && navigator.onLine) throw new NoAnswerError();
+      if (result.error || result.data !== true) throw Error(HELP_FAILED);
+    } catch (cause) { if (helpShownNow.current !== requesting) setHelpError(cause instanceof NoAnswerError ? cause.message : HELP_FAILED); }
+    // 답을 못 받았어도, 거절당했어도(번호가 풀린 때) 지금 수업을 다시 읽어 본다.
+    finally { setHelpBusy(false); refreshRoom(); }
   };
   const whistlePlayedRef = useRef(false);
 
@@ -533,9 +542,10 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
   // 받아 둔 수업이 있으면 끊겨도 그대로 보여 준다. 방이 없어졌거나 참여 권한이 끝났다는 답일 때만 바꾼다.
   if (!groupId || !myGroup || !template || roomGone) return (
     <div className="sui min-h-[100dvh] flex flex-col justify-center items-center p-6 gap-4 text-center">
-      <p role={roomError ? 'alert' : undefined}>{roomError || (roomLoading ? '수업 정보를 불러오는 중...' : !myGroup ? '모둠 정보가 없어요. 비밀번호로 다시 들어와요.' : '등록된 미션이 없습니다. 선생님에게 템플릿을 확인해달라고 요청해주세요.')}</p>
-      {!roomLoading && <button onClick={refreshRoom} className="ui-btn ui-btn--primary ui-btn--lg">다시 시도</button>}
-      <button onClick={() => navigate('/lobby')} className="ui-btn ui-btn--secondary ui-btn--lg">비밀번호로 다시 들어가기</button>
+      <p role={roomError ? 'alert' : undefined}>{roomGone ? NOT_IN_LESSON : roomError || (roomLoading ? '수업 정보를 불러오는 중...' : !myGroup ? '모둠 정보가 없어요. 비밀번호로 다시 들어와요.' : '등록된 미션이 없습니다. 선생님에게 템플릿을 확인해달라고 요청해주세요.')}</p>
+      {!roomLoading && !roomGone && <button onClick={refreshRoom} className="ui-btn ui-btn--primary ui-btn--lg">다시 시도</button>}
+      <button onClick={() => navigate('/lobby')} className={`ui-btn ${roomGone ? 'ui-btn--primary' : 'ui-btn--secondary'} ui-btn--lg`}>비밀번호로 다시 들어가기</button>
+      {!roomLoading && roomGone && <button onClick={refreshRoom} className="ui-btn ui-btn--secondary ui-btn--lg">다시 확인하기</button>}
       {!storageAvailable && queueLength > 0 && <p className="sui-danger-text">이 브라우저는 점수를 기기에 저장할 수 없습니다. 동기화가 끝날 때까지 화면을 닫지 마세요.</p>}
     </div>
   );

@@ -24,7 +24,7 @@ import type { GameDef } from '../domain/gamesData';
 import { QRCodePanel } from './components/admin/QRCodePanel';
 import { NumberRelease } from './components/admin/NumberRelease';
 import { ConnectionLine, RECONNECTING_LINE } from './components/ConnectionLine';
-import { NoAnswerError, sendWithin } from '../application/sendWithin';
+import { alreadyApplied, NoAnswerError, sendWithin } from '../application/sendWithin';
 import { RecoverClassroom } from './components/admin/RecoverClassroom';
 import { extendedTimeModifier } from '../domain/roomTime';
 import { LessonShell } from './LessonShell';
@@ -66,8 +66,11 @@ function CloseoutRecords({ activities, scores, finishedAt }: { activities: Guide
   </section>;
 }
 
+type Lesson = ReturnType<typeof useGameLogic>;
+/** 다시 읽은 수업에 보낸 값이 들어 있는지. */
+type Applied = (now: { room: Lesson['gameRoom']; scores: Lesson['scores']; template: Lesson['template'] }) => boolean;
+/** 기기가 오프라인이라 아예 보내지 않았을 때만 하는 말. 보낸 뒤에 끊긴 것은 NoAnswerError로 다르게 말한다(닿았을 수 있어서). */
 const NOT_SENT = '보내지 못했어요. 연결이 돌아오면 다시 눌러 주세요.';
-const NO_ANSWER = '아직 답이 오지 않았어요. 화면이 바뀌지 않으면 다시 눌러 주세요.';
 
 export function GuidedClassroom() {
   const { roomId } = useParams();
@@ -85,45 +88,55 @@ export function GuidedClassroom() {
   const { mins, secs, timeLeft } = useGameTimer(room);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // 답을 못 받은 명령. 다시 읽은 수업에 보낸 값이 보이면 닿은 것이므로 '다시 눌러 주세요'를 거둔다(+1분이 두 번 더해지지 않게).
+  const [unsure, setUnsure] = useState<{ applied: Applied; done?: () => void } | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [picking, setPicking] = useState(false);
   const [nextGame, setNextGame] = useState<GameDef | null>(null);
   const missions = template && Array.isArray(template.buttons) ? template.buttons : [];
   const helpRequests = scores.filter(group => group.help_requested_at).sort((a, b) => String(a.help_requested_at).localeCompare(String(b.help_requested_at)));
 
+  useEffect(() => {
+    if (!unsure?.applied({ room, scores, template })) return;
+    setUnsure(null); setMessage(''); unsure.done?.();
+  }, [unsure, room, scores, template]);
+
   /**
    * 수업 명령 하나를 보낸다. 못 보냈으면 꼭 말해 주고, 모아 두었다가 나중에 보내지 않는다(이어진 뒤 두 번 적용되지 않게).
-   * 시간·상태는 늘 정해진 값으로 보내므로, 답을 못 받고 다시 눌러도 두 번 더해지지 않는다.
+   * 보낸 뒤에 끊긴 명령은 닿았을 수도 있다. 그때는 못 보냈다고 하지 않고, 다시 읽은 수업에 보낸 값이 있는지 applied로 확인한다.
    */
-  const command = async (send: (signal: AbortSignal) => PromiseLike<{ error: unknown; status: number; data: unknown }>, refused: string, done?: () => void) => {
+  const command = async (send: (signal: AbortSignal) => PromiseLike<{ error: unknown; status: number; data: unknown }>, refused: string, applied: Applied, done?: () => void) => {
     if (busy) return;
-    setBusy(true); setMessage('');
+    setBusy(true); setMessage(''); setUnsure(null);
     const slow = window.setTimeout(() => setMessage('보내는 중이에요…'), 1500);
     try {
       if (!navigator.onLine) throw new Error(NOT_SENT);
       const result = await sendWithin(send);
-      if (result.error && result.status === 0) throw new Error(NOT_SENT);
+      if (result.error && result.status === 0) throw new NoAnswerError();
       if (result.error || !result.data || (Array.isArray(result.data) && !result.data.length)) throw new Error(refused);
       window.clearTimeout(slow); setMessage(''); done?.();
-    } catch (cause) { setMessage(cause instanceof NoAnswerError ? NO_ANSWER : classroomError(cause, refused)); }
+    } catch (cause) {
+      setMessage(classroomError(cause, refused));
+      if (cause instanceof NoAnswerError) setUnsure({ applied, done });
+    }
     finally { window.clearTimeout(slow); setBusy(false); refresh(); }
   };
   const mutate = async (updates: Record<string, unknown>) => {
-    if (room) await command(signal => supabase.from('game_rooms').update(updates).eq('id', room.id).select('id').abortSignal(signal), '수업 상태를 바꾸지 못했습니다. 인증과 연결을 확인하세요.');
+    if (room) await command(signal => supabase.from('game_rooms').update(updates).eq('id', room.id).select('id').abortSignal(signal), '수업 상태를 바꾸지 못했습니다. 인증과 연결을 확인하세요.', now => !!now.room && alreadyApplied(updates, now.room));
   };
 
   // Move the whole class to another activity without a new room or re-joining.
   // The owner's template gains one more guided mission; student screens follow within the refresh interval.
   const changeActivity = async () => {
     if (!room || !template || !nextGame || busy) return;
-    const next = withNextActivity(room.name, template.name, missions, nextGame, crypto.randomUUID());
+    const newId = crypto.randomUUID(), next = withNextActivity(room.name, template.name, missions, nextGame, newId);
     if ('error' in next) { setMessage(next.error); return; }
-    await command(signal => supabase.from('mission_templates').update({ buttons: next.buttons }).eq('id', template.id).select('id').abortSignal(signal), '활동을 바꾸지 못했습니다. 인증과 연결을 확인하세요.', () => {
+    await command(signal => supabase.from('mission_templates').update({ buttons: next.buttons }).eq('id', template.id).select('id').abortSignal(signal), '활동을 바꾸지 못했습니다. 인증과 연결을 확인하세요.', now => !!now.template?.buttons?.some(mission => mission.id === newId), () => {
       setNextGame(null); setPicking(false); setMessage(`${withParticle(nextGame.name,'으로')} 바꿨어요. 학생 화면은 15초 안에 바뀌어요.${timeLeft<=0?' 남은 시간이 없으니 +5분을 눌러 주세요.':''}`);
     });
   };
 
-  const resolveHelp = (groupId: string) => command(signal => supabase.rpc('set_classroom_help', { row_id: groupId, requesting: false }).abortSignal(signal), '도움 요청을 처리하지 못했습니다. 다시 시도해 주세요.');
+  const resolveHelp = (groupId: string) => command(signal => supabase.rpc('set_classroom_help', { row_id: groupId, requesting: false }).abortSignal(signal), '도움 요청을 처리하지 못했습니다. 다시 시도해 주세요.', now => now.scores.some(group => group.id === groupId && !group.help_requested_at));
 
   const status = room?.status === 'waiting' ? '학생 참여 안내' : room?.status === 'paused' ? '잠시 멈춤' : room?.status === 'finished' ? '수업 종료' : '수업 진행 중';
   // One room can run several activities in a row; the last guided mission is the one students see now.
