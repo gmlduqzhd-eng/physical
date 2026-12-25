@@ -212,7 +212,9 @@ export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageSta
  /** 여러 차시 계획에서 연 수업이면 어느 반의 어느 차시인지. 반마다 같은 차시의 주소가 닮아서 이것으로 구분한다. */ planKey?:string;
  /** 이 수업을 시작할 때 고른 반 id. 다음 시간 다른 반이 열었을 때 앞 반 수업임을 알아본다(예전에 저장한 수업에는 없다). */ cls?:string;
  /** 이 단계의 게임이 마지막으로 시작했거나 끝난 시각. 게임이 길어 단계도 기록도 그대로인 수업을 멈춘 수업으로 보지 않게 한다. */ playedAt?:number;
- /** '앞 수업이 남아 있어요'에서 '이어 하기'를 누른 시각. 같은 까닭으로 곧바로 다시 묻지 않는다. */ keptAt?:number}
+ /** '앞 수업이 남아 있어요'에서 '이어 하기'를 누른 시각. 같은 까닭으로 곧바로 다시 묻지 않는다. */ keptAt?:number;
+ /** 계획한 시간이 지난 수업을 이어 할 때 새로 정한 끝나는 시각. 없으면 시작한 때에 계획한 시간을 더한다. */ keptEndAt?:number;
+ /** 선생님이 학교 종에 맞춰 끝나는 시각을 옮긴 만큼(분, 앞당기면 음수). 예전에 저장한 수업에는 없다. */ endShift?:number}
 /** 이 수업의 판·반응을 찾는 시작 시각. */
 export const recordsSince=(run:TodayRun)=>run.recordsSince??run.startedAt;
 
@@ -314,6 +316,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(r.planKey!==undefined&&(typeof r.planKey!=='string'||r.planKey.length>300))return null;
  if(r.cls!==undefined&&(typeof r.cls!=='string'||!r.cls||r.cls.length>100))return null;
  if(r.playedAt!==undefined&&!isTime(r.playedAt)||r.keptAt!==undefined&&!isTime(r.keptAt))return null;
+ if(r.keptEndAt!==undefined&&!isTime(r.keptEndAt)||r.endShift!==undefined&&(!Number.isInteger(r.endShift)||Math.abs(r.endShift)>MAX_END_SHIFT))return null;
  if((r.index===p.stages.length)!==(r.finishedAt!==undefined))return null;
  const st=p.settings as Partial<TodaySettings>;
  if(!TODAY_GRADES.some(g=>g.id===st.grade)||!TODAY_SPACES.includes(st.space as FitSpace)||!(TODAY_MINUTES as readonly number[]).includes(st.minutes as number))return null;
@@ -328,10 +331,17 @@ export function parseRun(raw:unknown):TodayRun|null{
 export const isLowStage=(stage:TodayStage)=>stage.kind==='play'||(!!stage.gameId&&LOW_PLAY_BY_ID.has(stage.gameId));
 /** 처음 설명하고 자리를 잡는 시간, 한 번 하고 다시 시작하기까지 걸리는 시간(초). */
 export const LOW_SETUP_SECONDS=60,LOW_TURN_SECONDS=20;
+/** 같은 그림 놀이를 되풀이하는 횟수의 상한. */
+const LOW_MAX_ROUNDS=4;
 /** 계획한 시간을 채우려면 그 놀이를 몇 번 하면 되는지(1~4번). 그림 놀이가 아니면 1. */
 export function lowStageRounds(stage:Pick<TodayStage,'gameId'|'minutes'>):number{
  const p=stage.gameId?LOW_PLAY_BY_ID.get(stage.gameId):undefined;
- return p?Math.max(1,Math.min(4,Math.round((stage.minutes*60-LOW_SETUP_SECONDS)/(lowPlaySeconds(p)+LOW_TURN_SECONDS)))):1;
+ return p?Math.max(1,Math.min(LOW_MAX_ROUNDS,Math.round((stage.minutes*60-LOW_SETUP_SECONDS)/(lowPlaySeconds(p)+LOW_TURN_SECONDS)))):1;
+}
+/** 그림 놀이를 한 번 더 할지. 놀이의 끝 화면(LowPlay)과 같은 규칙이다: 횟수가 남았고, 한 번 더 해도 계획을 1분 넘게 넘기지 않을 때. */
+export function lowAgain(stage:Pick<TodayStage,'gameId'|'minutes'>,rounds:number,spentMs:number):boolean{
+ const p=stage.gameId?LOW_PLAY_BY_ID.get(stage.gameId):undefined;
+ return !!p&&rounds<lowStageRounds(stage)&&spentMs+lowPlaySeconds(p)*1000<=(stage.minutes+1)*60000;
 }
 /** 그 놀이 한 번에 걸리는 시간(분, 반올림). */
 const lowOnceMinutes=(id:string)=>Math.max(1,Math.round(lowPlaySeconds(LOW_PLAY_BY_ID.get(id)!)/60));
@@ -352,7 +362,8 @@ export interface StageRepeat {
  /** 한 번 더 하기를 큰 단추로 권한다(아니면 다음 단계). */ again:boolean;
  /** 계획한 시간을 다 썼다. */ used:boolean;
  /** 이 단계에서 지금까지 보낸 시간(분, 반올림). */ minutes:number;
- /** 한 번 더 하면 계획 시간과 1분 반 안쪽으로 맞는다. */ fits:boolean}
+ /** 한 번 더 하면 계획 시간과 1분 반 안쪽으로 맞는다. */ fits:boolean;
+ /** 남은 수업 시간에 맞춰 고친 이 단계의 시간(분). 계획 그대로면 없다. */ plan?:number}
 /**
  * 준비·정리운동을 마친 뒤 한 번 더 할지 다음 단계로 갈지. 결과 카드와 '오늘 수업' 화면이 함께 쓰는 규칙 하나다.
  * 지금까지 보낸 시간에 한 번 더 할 시간을 더해도 계획 안(조금 넘는 것은 괜찮다)이면 한 번 더를 권한다.
@@ -362,18 +373,19 @@ export interface StageRepeat {
 export function stageRepeat(run:TodayRun,plays:readonly {id:string;at:number}[],now:number):StageRepeat|null{
  const stage=currentStage(run),rounds=stageRounds(run,plays);
  if(!stage||!isPacedStage(stage)||rounds<1)return null;
- const plan=stage.minutes*60,spent=Math.max(0,(now-run.stageStartedAt)/1000);
+ const budget=stageBudget(run),plan=budget*60,spent=Math.max(0,(now-run.stageStartedAt)/1000);
  const after=spent+Math.min(PACED_ONCE_SECONDS,spent/rounds),used=spent>=plan;
- return {again:!used&&after<=plan+(rounds===1?PACED_OVER_FIRST:PACED_OVER_LATER),used,minutes:Math.max(1,Math.round(spent/60)),fits:Math.abs(after-plan)<=PACED_OVER_FIRST};
+ return {again:!used&&after<=plan+(rounds===1?PACED_OVER_FIRST:PACED_OVER_LATER),used,minutes:Math.max(1,Math.round(spent/60)),fits:Math.abs(after-plan)<=PACED_OVER_FIRST,...(budget===stage.minutes?{}:{plan:budget})};
 }
 /** 결과 카드 맨 위에 적는 한 줄: 얼마나 했고 무엇을 하면 되는지. */
 export function stageRepeatText(stage:Pick<TodayStage,'minutes'>,r:StageRepeat):string{
- if(r.used)return `계획한 ${stage.minutes}분을 다 썼어요`;
- return `⏱ ${r.minutes}분 했어요 · 계획 ${stage.minutes}분. ${!r.again?'이만하면 충분해요':r.fits?'한 번 더 하면 딱 맞아요':'한 번 더 할 시간이 있어요'}`;
+ const plan=r.plan??stage.minutes;
+ if(r.used)return `계획한 ${plan}분을 다 썼어요`;
+ return `⏱ ${r.minutes}분 했어요 · 계획 ${plan}분. ${!r.again?'이만하면 충분해요':r.fits?'한 번 더 하면 딱 맞아요':'한 번 더 할 시간이 있어요'}`;
 }
 /** 수업 순서 줄에 적는 계획 시간. 준비·정리운동은 한 번이 3분쯤이라 되풀이해야 계획 시간이 찬다는 것을 함께 알린다. */
 export function stagePlanText(stage:TodayStage):string{
- if(stage.kind==='main')return `여러 판 · 약 ${stage.minutes}분`;
+ if(stage.kind==='main')return stage.minutes<MAIN_ONCE_MINUTES*2?`한 판 · 약 ${stage.minutes}분`:`여러 판 · 약 ${stage.minutes}분`;
  if(stage.kind==='reflect')return `약 ${stage.minutes}분`;
  if(isLowStage(stage))return [lowRoundText(stage),`약 ${stage.minutes}분`].filter(Boolean).join(' · ');
  return `한 번 약 3분 · ${pacedRounds(stage)}번 · 약 ${stage.minutes}분`;
@@ -388,6 +400,99 @@ export const stageRounds=(run:TodayRun,plays:readonly {id:string;at:number}[]):n
 export const lastStagePlayAt=(run:TodayRun,plays:readonly {id:string;at:number}[]):number=>Math.max(0,...playsInStage(run,plays).map(x=>x.at));
 /** 지금 단계를 시작한 지 몇 분째인지(1분째부터 센다). */
 export const stageMinute=(run:TodayRun,now:number)=>Math.max(1,Math.floor(Math.max(0,now-run.stageStartedAt)/60000)+1);
+/* ── 수업 끝나는 시각과 남은 시간 ── */
+/** 끝나는 시각을 한 번에 옮기는 시간과 옮길 수 있는 폭(분). */
+export const END_SHIFT_STEP=5,MAX_END_SHIFT=30;
+const sum=(list:readonly number[])=>list.reduce((a,x)=>a+x,0);
+/** 수업이 끝나는 시각(ms): 시작한 때부터 계획한 시간만큼(이어 한 수업은 그때 새로 정한 시각), 선생님이 종에 맞춰 옮긴 만큼 더한다. */
+export const lessonEndAt=(run:TodayRun)=>(run.keptEndAt??run.startedAt+sum(run.plan.stages.map(s=>s.minutes))*60000)+(run.endShift??0)*60000;
+/** 수업 끝까지 남은 시간(분, 올림). 끝났으면 0이고 음수는 없다. 기기 시계가 뒤로 가도 지금 단계를 시작한 때보다 앞서지 않는다. */
+export const remainingMinutes=(run:TodayRun,now:number)=>Math.max(0,Math.ceil((lessonEndAt(run)-Math.max(now,run.stageStartedAt))/60000));
+/** 수업 시간이 끝났는지. */
+export const lessonOver=(run:TodayRun,now:number)=>remainingMinutes(run,now)===0;
+/** 끝나는 시각을 옮긴다(앞뒤 30분까지). 이미 지난 시각으로는 앞당기지 않는다. 옮길 수 없으면 같은 객체를 돌려준다. */
+export function shiftLessonEnd(run:TodayRun,by:number,now:number):TodayRun{
+ const was=run.endShift??0,endShift=Math.max(-MAX_END_SHIFT,Math.min(MAX_END_SHIFT,was+by)),next={...run,endShift};
+ return endShift===was||(by<0&&lessonEndAt(next)<=now)?run:next;
+}
+/** '10시 40분에 끝나요'(끝났으면 '끝났어요'). */
+export function endClockText(run:TodayRun,now:number):string{
+ const d=new Date(lessonEndAt(run)),m=d.getMinutes();
+ return `${d.getHours()%12||12}시${m?` ${m}분`:''}에 ${lessonOver(run,now)?'끝났어요':'끝나요'}`;
+}
+/** 본게임 한 판에 드는 시간(분). 이만큼도 못 남기면 본게임은 건너뛰고 정리하러 간다. */
+const MAIN_ONCE_MINUTES=4;
+/** 본게임 자리: 본게임이나 1~2학년이 잇는 짧은 놀이. 수업이 늦거나 이르면 이 단계의 시간을 조절한다. */
+const isMainPart=(s:Pick<TodayStage,'kind'>)=>s.kind==='main'||s.kind==='play';
+/** 늦은 수업에서도 지키는 시간(분): 준비·정리운동과 놀이는 한 번 할 만큼, 돌아보기는 1분. */
+function leastMinutes(s:TodayStage):number{
+ const p=s.gameId?LOW_PLAY_BY_ID.get(s.gameId):undefined;
+ return Math.min(s.minutes,p?Math.ceil((LOW_SETUP_SECONDS+lowPlaySeconds(p))/60):s.kind==='main'?MAIN_ONCE_MINUTES:s.kind==='reflect'?1:3);
+}
+/** 시간이 남을 때 늘릴 수 있는 만큼(분): 짧은 놀이는 네 번까지만 되풀이한다. */
+function mostMinutes(s:TodayStage):number{
+ const p=s.gameId?LOW_PLAY_BY_ID.get(s.gameId):undefined;
+ return p?Math.max(s.minutes,Math.ceil((LOW_SETUP_SECONDS+LOW_MAX_ROUNDS*(lowPlaySeconds(p)+LOW_TURN_SECONDS))/60)):Infinity;
+}
+/**
+ * 남은 단계들에 남은 시간(분)을 나눈다. 계획과 1분 안쪽으로 맞으면 계획 그대로다.
+ * 늦었으면 본게임(짧은 놀이)부터 줄이고, 한 판 할 시간만 남으면 정리운동과 돌아보기를 줄인다. 그래도 모자라면 본게임을 건너뛴다(0분).
+ * 이르면 남는 시간은 본게임이 쓴다.
+ */
+function fitStages(stages:readonly TodayStage[],left:number):number[]{
+ const plan=stages.map(s=>s.minutes),out=[...plan],least=stages.map(leastMinutes),most=stages.map(mostMinutes);
+ const at=stages.map((_,i)=>i),flex=at.filter(i=>isMainPart(stages[i])),fixed=at.filter(i=>!isMainPart(stages[i])),total=sum(plan);
+ let gap=Math.max(-180,Math.min(180,Math.trunc(left-total)));
+ for(;gap>0;gap--){const i=flex.filter(k=>out[k]<most[k]).sort((a,b)=>out[a]-plan[a]-(out[b]-plan[b]))[0];if(i===undefined)break;out[i]++;}
+ while(gap<0&&flex.length&&sum(least)>left){const i=flex.pop()!;gap+=plan[i];out[i]=least[i]=0;}
+ for(const group of [flex,fixed])while(gap<0){
+  const i=[...group].sort((a,b)=>out[b]-least[b]-(out[a]-least[a]))[0],cut=i===undefined?0:Math.min(1,-gap,out[i]-least[i]);
+  if(cut<=0)break;
+  out[i]-=cut;gap+=cut;
+ }
+ return out;
+}
+/** 지금 단계에 쓸 수 있는 시간(분). 단계를 시작한 때 남아 있던 시간으로 정해서 그 단계를 하는 동안에는 바뀌지 않는다. */
+export const stageBudget=(run:TodayRun):number=>currentStage(run)?fitStages(run.plan.stages.slice(run.index),(lessonEndAt(run)-run.stageStartedAt)/60000)[0]:0;
+/** 지금 단계(시간은 남은 수업 시간에 맞춘 것). 계획 그대로면 같은 객체다. 시간으로 무엇을 권할 때는 currentStage 대신 이것을 쓴다. */
+export function pacedStage(run:TodayRun):TodayStage|undefined{
+ const s=currentStage(run),minutes=stageBudget(run);
+ return !s||minutes===s.minutes?s:{...s,minutes};
+}
+/** 수업 순서에 보일 단계들: 마친 단계는 계획 그대로, 앞으로 할 단계는 지금 남은 시간으로 맞춘다(지금 단계는 제시간에 마치는 것으로 본다). */
+export function pacedStages(run:TodayRun,now:number):TodayStage[]{
+ const here=pacedStage(run);
+ if(!here)return run.plan.stages;
+ const next=run.plan.stages.slice(run.index+1),from=Math.max(now,run.stageStartedAt+here.minutes*60000),fit=fitStages(next,(lessonEndAt(run)-from)/60000);
+ return [...run.plan.stages.slice(0,run.index),here,...next.map((s,i)=>fit[i]===s.minutes?s:{...s,minutes:fit[i]})];
+}
+/** 계획과 달라진 까닭 한 줄: '늦어져서 6분 줄였어요'. 계획 그대로면 빈 글. */
+export function paceNote(run:TodayRun,plan:number,minutes:number):string{
+ const d=Math.round(minutes-plan);
+ if(!d)return '';
+ if(minutes<=0)return '이번에는 할 시간이 없어요';
+ const why=(run.endShift??0)*d>0?'끝나는 시각에 맞춰':d<0?'늦어져서':run.keptEndAt!==undefined?'이어 해서':'시간이 남아';
+ return `${why} ${Math.abs(d)}분 ${d<0?'줄였어요':'늘렸어요'}`;
+}
+/** 지금 단계에 쓸 시간을 다 썼는지. */
+export const stageUsed=(run:TodayRun,now:number)=>now-run.stageStartedAt>=stageBudget(run)*60000;
+/** ok: 하던 대로, wrap: 본게임(짧은 놀이는 마지막 놀이)에 쓸 시간을 다 써서 정리할 때, over: 수업 시간이 끝났다. */
+export type LessonPace='ok'|'wrap'|'over';
+export function lessonPace(run:TodayRun,now:number):LessonPace{
+ if(lessonOver(run,now))return 'over';
+ const stage=currentStage(run);
+ return stage&&isMainPart(stage)&&stageUsed(run,now)&&!pacedStages(run,now).slice(run.index+1).some(s=>isMainPart(s)&&s.minutes>0)?'wrap':'ok';
+}
+/** 본게임 화면과 결과 화면에 함께 쓰는 한 줄: '⏱ 본게임 3분째 · 계획 19분 · 2판 했어요'. */
+export function mainClockText(run:TodayRun,now:number,rounds:number):string{
+ const plan=stageBudget(run);
+ return `⏱ 본게임 ${stageMinute(run,now)}분째${plan>0?` · 계획 ${plan}분`:''}${rounds>0?` · ${rounds}판 했어요`:''}`;
+}
+/** 1~2학년 놀이 화면에 넘기는 이 단계의 횟수와 시간. 할 시간이 없는 단계를 그래도 열었으면 한 번만 하게 한다. */
+export function lowLessonPace(run:TodayRun):{rounds:number;minutes:number;startedAt:number}|undefined{
+ const s=pacedStage(run);
+ return s&&{rounds:lowStageRounds(s),minutes:s.minutes>0?s.minutes:leastMinutes(currentStage(run)!),startedAt:run.stageStartedAt};
+}
 /**
  * 본게임 단계에서 '다른 본게임으로 한 판 더'에 보여 줄 것(except로 넘긴 지금 게임은 빼고, 학년·공간이 맞는 것).
  * 수업 중에 새 준비물을 가지러 가지 않게, 공·도구 활동은 지금 꺼내 둔 준비물로 할 수 있는 것만 두 개까지 앞에 두고 나머지는 화면 게임으로 채운다.
@@ -412,8 +517,6 @@ export function swapMainKind(run:TodayRun,history:readonly string[]=[]):TodayRun
 export const CLASSROOM_SPACE:FitSpace=FIT_SPACES[0];
 export const GYM_SPACE:FitSpace=FIT_SPACES[1];
 const mainIndexOf=(run:TodayRun)=>run.plan.stages.findIndex(s=>s.kind==='main');
-/** 수업 시작부터 지난 시간을 빼고 남은 계획 시간(분). */
-export const remainingMinutes=(run:TodayRun,now:number)=>Math.max(0,Math.round(run.plan.settings.minutes-(now-run.startedAt)/60000));
 /** 옮겨 갈 수 있는 실내: 운동장이면 체육관·강당 또는 교실, 체육관이면 교실. 본게임을 마쳤으면 없다. */
 export function rainTargets(run:TodayRun):FitSpace[]{
  const at=mainIndexOf(run);
@@ -517,15 +620,18 @@ export function leftOverReason(run:TodayRun,{now,cls,lastPlayAt=0}:{now:number;c
  if(run.finishedAt!==undefined||isStaleRun(run,now))return null;
  if(run.cls&&cls&&run.cls!==cls)return 'class';
  const minutes=(from:number)=>run.plan.stages.slice(from).reduce((a,s)=>a+s.minutes,0)*60000;
- // '이어 하기'를 눌렀으면 그때부터 남은 계획만큼 새로 센다(두 시간 이어 하는 수업에 자꾸 묻지 않게).
- const until=run.keptAt===undefined?run.startedAt+minutes(0):run.keptAt+Math.max(KEPT_MIN_MS,minutes(run.index));
+ // '이어 하기'를 눌렀으면 그때부터 남은 계획만큼 새로 센다(두 시간 이어 하는 수업에 자꾸 묻지 않게). 선생님이 종에 맞춰 늦춘 시각보다 일찍 묻지도 않는다.
+ const until=run.keptAt===undefined?lessonEndAt(run):Math.max(lessonEndAt(run),run.keptAt+Math.max(KEPT_MIN_MS,minutes(run.index)));
  return now-until>=LEFT_OVER_MS&&now-lastActiveAt(run,now,lastPlayAt)>=LEFT_OVER_MS?'over':null;
 }
 /** 이만큼(30분) 넘게 손대지 않은 수업은 이어 할 때 지금 단계의 시간을 처음부터 다시 센다('지금 56분째'가 되지 않게). */
 const LONG_BREAK_MS=30*60000;
 /** 앞 수업(다른 날 하던 수업도)을 지금 고른 반으로 이어 한다. */
 export function keepRun(run:TodayRun,{now,cls,lastPlayAt=0}:{now:number;cls:string;lastPlayAt?:number}):TodayRun{
- return {...(isStaleRun(run,now)||now-lastActiveAt(run,now,lastPlayAt)>=LONG_BREAK_MS?resumeRun(run,now):run),cls,keptAt:now};
+ const fresh=isStaleRun(run,now)||now-lastActiveAt(run,now,lastPlayAt)>=LONG_BREAK_MS,next={...(fresh?resumeRun(run,now):run),cls,keptAt:now};
+ if(!fresh&&!lessonOver(run,now))return next;
+ // 끝난 시각이 지난 수업을 이어 하면 남은 단계의 계획만큼 새로 센다('수업 시간이 끝났어요'가 내내 떠 있지 않게).
+ return {...next,keptEndAt:now+sum(run.plan.stages.slice(run.index).map(s=>s.minutes))*60000,endShift:undefined};
 }
 /** 종이 울려 여기서 마친다: 하던 단계는 지금까지의 시간으로, 남은 단계는 건너뛴 것으로 적는다. */
 export function endRun(run:TodayRun,now:number,current:'done'|'skipped'='skipped'):TodayRun{

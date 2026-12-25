@@ -2,7 +2,7 @@ import {useNavigate} from 'react-router-dom';
 import {saveTodayRun,useTodayRun} from '../../application/todayLessonStore';
 import {useClassProgress} from '../../application/classProgressStore';
 import {useNow} from '../../application/useNow';
-import {addExtraMain,currentStage,isStageGame,mainPath,otherMains,stageMinute,stageRounds} from '../../domain/todayLesson';
+import {addExtraMain,currentStage,isStageGame,lessonPace,mainClockText,mainPath,otherMains,stageRounds,stageUsed} from '../../domain/todayLesson';
 import {getLessonActivity} from './todayLessonActivity';
 import '../TodayLesson.css';
 
@@ -14,11 +14,11 @@ export function LessonMainMore({gameId}:{gameId:string}){
  const navigate=useNavigate(),run=useTodayRun(),progress=useClassProgress(),now=useNow(15000);
  const stage=run?currentStage(run):undefined;
  if(!run||stage?.kind!=='main'||!isStageGame(run,gameId))return null;
- const minute=stageMinute(run,now),over=minute>stage.minutes,rounds=stageRounds(run,progress.plays),others=over?[]:otherMains(run,3,gameId);
+ const over=stageUsed(run,now),rounds=stageRounds(run,progress.plays),others=over?[]:otherMains(run,3,gameId);
  const open=(id:string)=>{getLessonActivity()?.cleanup?.();saveTodayRun(addExtraMain(run,id));navigate(mainPath(id,run.plan.settings.teams));};
  return <div className="lesson-more" data-lesson-more>
-  <p className="lesson-more-clock">⏱ 본게임 {minute}분째 · 계획 {stage.minutes}분{rounds>0?` · ${rounds}판 했어요`:''}</p>
-  {over?<p>계획한 시간을 다 썼어요. 오늘 수업으로 가서 다음 단계를 열어요.</p>
+  <p className="lesson-more-clock">{mainClockText(run,now,rounds)}</p>
+  {over?<p>{lessonPace(run,now)==='over'?'수업 시간이 끝났어요. 오늘 수업으로 가서 마쳐요.':'계획한 시간을 다 썼어요. 오늘 수업으로 가서 다음 단계를 열어요.'}</p>
    :others.length>0&&<><p>다른 본게임으로 바로 이어 하기</p><div className="lesson-more-list">{others.map(g=><button key={g.id} type="button" onClick={()=>open(g.id)} data-lesson-more-main={g.id}>{g.emoji} {g.name}</button>)}</div></>}
  </div>;
 }

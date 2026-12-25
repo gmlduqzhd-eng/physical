@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {useTodayRun} from '../../application/todayLessonStore';
 import {newPlayId,recordPlay,useClassProgress} from '../../application/classProgressStore';
 import {useNow} from '../../application/useNow';
-import {currentStage,isStageGame,stageMinute,stageRounds} from '../../domain/todayLesson';
+import {currentStage,isStageGame,mainClockText,stageRounds} from '../../domain/todayLesson';
 import {ClassFeedbackSlot} from './ClassFeedbackSlot';
 import {LessonMainMore} from './LessonMainMore';
 import {useReportLessonActivity} from './todayLessonActivity';
@@ -27,7 +27,7 @@ export function LessonRound({gameId}:{gameId:string}){
  if(!on)return null;
  const finish=()=>{const id=newPlayId();recordPlay(gameId,Date.now(),id);setRecorded(id);};
  if(!recorded)return <section className="lesson-round" aria-label="오늘 수업 본게임" data-lesson-round="playing">
-  <p className="lesson-more-clock" ref={clockRef} tabIndex={-1}>⏱ 본게임 {stageMinute(run,now)}분째 · 계획 {stage.minutes}분{rounds>0?` · ${rounds}판 했어요`:''}</p>
+  <p className="lesson-more-clock" ref={clockRef} tabIndex={-1}>{mainClockText(run,now,rounds)}</p>
   <button type="button" className="primary" onClick={finish} data-lesson-record>✅ 한 판 끝 · 기록하기</button>
  </section>;
  return <section className="lesson-round" aria-labelledby="lesson-round-title" data-lesson-round="recorded">
