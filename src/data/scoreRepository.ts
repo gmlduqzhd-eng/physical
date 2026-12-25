@@ -18,7 +18,8 @@ export const ScoreRepository = {
       // 401은 로그인 없이 나간 요청이다(열쇠 시간이 지난 뒤 새로 받는 동안). 참여가 끝났다는 답이 아니므로 점수를 버리지 않는다.
       if (status === 401) return 'retry';
       // 너무 자주 보냈다는 답이다. 버리지 않고 조금 뒤 같은 번호로 다시 보낸다.
-      if (error.code === 'PT429') return 'wait';
+      // '게임 점수 확인'을 켠 방은 1분에 3번까지만 받고 네 번째부터 이 글로 거절한다. 1분이 지나면 받으므로 이것도 기다린다.
+      if (error.code === 'PT429' || (error.code === '22023' && error.message === 'Submission limit')) return 'wait';
       return error.code === '23503' || error.code === '42501' || error.code === '22023' ? 'obsolete' : 'retry';
     }
     

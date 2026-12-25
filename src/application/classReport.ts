@@ -1,5 +1,6 @@
 import type { RoomGroup, GameRoom, MissionButton } from '../domain/types';
 import { anyoneScored, rankGroups } from '../domain/ranking';
+import { lessonTime } from '../domain/roomAutoClose';
 import {
   DRAFT_NOTICE,
   LEVEL_LABEL,
@@ -87,8 +88,9 @@ export function buildComprehensiveReportText(
 ): string {
   const ranked = rankGroups(groups);
   const scored = anyoneScored(groups);
-  const now = new Date();
-  const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  // 내려받은 날이 아니라 수업한 날을 적는다(종료를 잊은 방의 결과는 며칠 뒤에 저장한다).
+  const day = new Date(lessonTime(room, groups) ?? Date.now());
+  const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   
   const generalNeis = generateClassGeneralComment(groups, missions);
   const neisItems = finalizedComments ?? generateNeisGroupComments(groups, { gradeGroup, domain, missions });

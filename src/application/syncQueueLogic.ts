@@ -21,8 +21,16 @@ export const SYNC_WARNING = {
   wait: '점수를 자주 보내서 잠깐 쉬고 있어요. 조금 뒤 저절로 보낼게요. 화면을 열어 두세요.',
   pending: '게임 점수를 제출했습니다. 선생님이 확인한 뒤 모둠 점수에 반영됩니다.',
   expired: (count: number) => `너무 오래 기다린 점수 ${count}개는 보내지 못했어요. 선생님께 말해요.`,
+  unsent: '아직 보내지 못한 점수가 있어요. 선생님께 말해요.',
   leaving: '아직 선생님께 보내지 못한 점수가 있어요. 화면을 닫으면 사라져요.',
 } as const;
+
+/** 이미 보낸 점수의 이야기인 안내(최대 점수까지만 들어감·선생님 확인 대기). 나머지는 못 보낸 점수의 이야기다. */
+export const isSentNotice = (warning: string | null) => warning === SYNC_WARNING.capped || warning === SYNC_WARNING.pending;
+/** 수업이 끝났을 때 아직 선생님께 가지 못한 점수가 있는지. */
+export const hasUnsentScore = (queueLength: number, warning: string | null) => queueLength > 0 || (!!warning && !isSentNotice(warning));
+/** 끝난 수업에는 남은 점수가 더 들어가지 않는다. '조금 뒤 저절로 보낼게요' 대신 선생님께 말하라고 한다. */
+export const finishedScoreNotice = (queueLength: number, warning: string | null) => (queueLength > 0 ? SYNC_WARNING.unsent : warning);
 
 /** 저장소에서 읽은 값 중 쓸 수 있는 대기 항목만 고른다(모양이 틀리거나, 같은 id가 또 나오거나, 8시간이 지난 것은 뺀다). */
 export function parseSyncQueue(value: unknown, now = Date.now()): SyncAction[] {
