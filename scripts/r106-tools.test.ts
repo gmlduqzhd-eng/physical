@@ -53,9 +53,10 @@ test('a restored record keeps its original save time so reloads do not extend th
 
 test('hub ignores unknown grade and device values in the address', () => {
   const lib = read('src/presentation/ActivityLibrary.tsx');
-  assert.match(lib, /\(GRADE_OPTIONS as readonly string\[\]\)\.includes\(raw\)\?raw:'전체'/);
-  assert.match(lib, /\(DEVICE_OPTIONS as readonly string\[\]\)\.includes\(raw\)\?raw:'전체'/);
-  assert.doesNotMatch(lib, /params\.get\('grade'\)\|\|'전체'/);
+  assert.match(lib, /const choice=\(key:string,options:readonly string\[\]\)=>\{const raw=params\.get\(key\)\?\?'';return options\.includes\(raw\)\?raw:'';\};/);
+  assert.match(lib, /choice\('grade',GRADE_OPTIONS\)\|\|'전체'/);
+  assert.match(lib, /choice\('device',DEVICE_OPTIONS\)\|\|'전체'/);
+  assert.doesNotMatch(lib, /params\.get\('(?:grade|device)'\)/);
 });
 
 test('lobby resume respects the 4-hour window and another student starts clean', async () => {
@@ -87,11 +88,11 @@ test('music never stays "blocked" where it is not supposed to play', () => {
 
 test('tab titles name the tool, the print page and the admin panel', () => {
   assert.equal(routeTitle('/tools', undefined, '?tool=race'), '레이스 시계 · 수업 도구 · 땀방울 원정대');
-  assert.equal(routeTitle('/tools', undefined, '?tool=timer'), '카운트다운 · 수업 도구 · 땀방울 원정대');
+  assert.equal(routeTitle('/tools', undefined, '?tool=timer'), '타이머 · 수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/tools', undefined, '?tool=nope'), '수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/tools'), '수업 도구 · 땀방울 원정대');
   assert.equal(routeTitle('/print/signature-cards'), '대표 게임 규칙 카드 인쇄 · 땀방울 원정대');
-  assert.equal(routeTitle('/print'), '인쇄물 모음 · 땀방울 원정대');
+  assert.equal(routeTitle('/print'), '인쇄물 · 땀방울 원정대');
   assert.equal(routeTitle('/admin'), '교사 제어 패널 · 땀방울 원정대');
   assert.match(read('src/presentation/components/RouteTitle.tsx'), /routeTitle\(pathname,undefined,search\)/);
 });

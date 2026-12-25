@@ -108,7 +108,7 @@ export function SoloToday(){
  const restart=()=>{setResult(null);moved.current=true;save({step:'warmup',opened:false});};
  const clear=()=>{if(window.confirm('이 기기의 도장 지도를 모두 지울까요?')){clearSoloLog();setLog(readSoloLog());}};
  const currentIndex=STEP_LIST.findIndex(s=>s.id===step);
- return <FlowShell utilities back="/solo" backLabel="혼자 할 활동" className="solo-today-page">
+ return <FlowShell utilities back="/solo" className="solo-today-page">
   <section className="solo-today" aria-labelledby="solo-today-title" data-solo-step={step} data-solo-mission={play.id}>
    <p className="eyebrow">혼자 해 보기 · {day.slice(5).replace('-','월 ')}일</p>
    <h1 id="solo-today-title">오늘의 5분 코스</h1>

@@ -9,6 +9,7 @@ import {SaveFailedNote} from './SaveFailed';
 import {downloadBackup,lostClasses,readBackupFile,type BackupContents} from '../../application/classBackupStore';
 import {cloudState,loadFromAccount,type CloudState} from '../../application/classCloudStore';
 import {setAutoSync,uploadNow,useAutoSyncOn} from '../../application/cloudAutoSync';
+import {SCREEN} from '../../domain/glossary';
 import './ClassSwitcher.css';
 
 /** 계정에서 가져온 기록처럼 덤(메모·즐겨찾기 등)이 없는 것. */
@@ -61,7 +62,7 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    <select value={roster.current} onChange={e=>{chooseClass(e.target.value);setConfirmDelete(false);setNote('');}} data-class-select>
     {roster.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
    </select></label>
-  {manage&&<button type="button" className="class-switcher-toggle" aria-expanded={open} onClick={()=>{setOpen(!open);setRename(now.name);setConfirmDelete(false);setPending(null);setNote('');}}>{open?'닫기':'반 관리 · 기록 보관'}</button>}
+  {manage&&<button type="button" className="class-switcher-toggle" aria-expanded={open} onClick={()=>{setOpen(!open);setRename(now.name);setConfirmDelete(false);setPending(null);setNote('');}}>{open?'닫기':'반 관리 · 기록 파일'}</button>}
   {manage&&open&&<div className="class-switcher-panel">
    <div className="class-switcher-row"><label>새 반 이름<input value={name} maxLength={MAX_CLASS_NAME} placeholder="예: 5학년 2반" onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')add();}} data-class-new/></label>
     <button type="button" onClick={add} disabled={!cleanClassName(name)||!canAddClass(roster)} data-class-add>반 추가</button></div>
@@ -69,7 +70,7 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    <div className="class-switcher-row"><label>지금 반 이름 바꾸기<input value={rename} maxLength={MAX_CLASS_NAME} onChange={e=>setRename(e.target.value)} data-class-rename/></label>
     <button type="button" onClick={()=>{renameClassTo(now.id,rename);setNote(rosterSaveFailed()?'':'반 이름을 바꿨어요.');}} disabled={!cleanClassName(rename)||cleanClassName(rename)===now.name}>이름 바꾸기</button>
     {now.id!==DEFAULT_CLASS_ID&&<button type="button" onClick={()=>setConfirmDelete(true)} data-class-delete>이 반 지우기</button>}</div>
-   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·원정 지도·‘해 봤어요’ 표시)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
+   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·{SCREEN.journey} 도장·‘해 봤어요’ 표시)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
     <button type="button" onClick={()=>setConfirmDelete(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{const token=deleteClass(now.id);setConfirmDelete(false);setNote('');lastUndoNote=null;setUndoNote('');lastDeleted=token?{token,name:now.name,at:Date.now()}:null;setDeleted(lastDeleted);}} data-class-delete-yes>네, 지워요</button></div>}
    <div className="class-switcher-row class-switcher-backup">
     <button type="button" onClick={()=>{downloadBackup();setNote('모든 반의 기록과 선생님 메모를 파일로 받았어요. 새 기기에서 ‘기록 파일 가져오기’로 이어 쓸 수 있어요.');}} data-class-backup>⬇ 기록 파일로 보관</button>
@@ -91,7 +92,7 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    {note&&<p className="class-switcher-note" role="status">{note}</p>}
    <p className="class-switcher-note">반 이름과 기록은 이 기기에 저장돼요{cloud?.status==='ready'?(autoOn?'. 기록이 바뀌면 선생님 계정에도 한 벌이 자동으로 보관돼요':'. ‘계정에 올리기’를 누를 때만 선생님 계정에 한 벌 보관돼요'):''}. 학생 이름이나 개인 기록은 담지 않아요.</p>
   </div>}
-  {/* 반을 더하면 원정 지도는 새로 그려지며 관리 칸이 닫힌다. 그래도 보이게 칸 밖에 둔다. */}
+  {/* 반을 더하면 수업 도장 지도는 새로 그려지며 관리 칸이 닫힌다. 그래도 보이게 칸 밖에 둔다. */}
   {manage&&rosterSaveFailed()&&<SaveFailedNote what="반 목록을" retry={retryRoster}/>}
   {manage&&<RestoreUndo place="switcher"/>}
   {deleted&&<UndoNotice key={deleted.at} seconds={Math.max(1,undoLeft())} message={`‘${deleted.name}’ 반을 지웠어요.`} onUndo={()=>{const r=restoreClass(deleted.token);lastUndoNote={text:r==='ok'?`‘${deleted.name}’ 반과 기록을 되살렸어요.`:r==='changed'?'그사이 반을 새로 만들거나 지워서 되돌릴 수 없어요.':'이 기기에 저장하지 못해 되돌리지 못했어요. 저장 공간을 확인해 주세요.',at:Date.now()};setUndoNote(lastUndoNote.text);}} onClose={closeUndo}/>}

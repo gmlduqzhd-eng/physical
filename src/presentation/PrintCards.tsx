@@ -2,9 +2,10 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {printSet,type PrintSet} from '../domain/printSets';
 import {PRINT_GROUPS,recordSheet,type PrintItem,type RecordSheet} from '../domain/printCatalog';
+import {SCREEN} from '../domain/glossary';
 import './PrintCards.css';
 
-/** 인쇄물 모음의 한 줄: 이름(누르면 열림) · 쓰임새 · 뽑는 법 · 쓰는 활동. 표식·카드 묶음의 설명은 묶음 자료의 것을 그대로 쓴다. */
+/** 인쇄물 목록의 한 줄: 이름(누르면 열림) · 쓰임새 · 뽑는 법 · 쓰는 활동. 표식·카드 묶음의 설명은 묶음 자료의 것을 그대로 쓴다. */
 function Item({item}:{item:PrintItem}){
  const id=item.set??'',title=item.set?printSet(id)!.title.split(' · ')[0]:item.title,use=item.set?printSet(id)!.note:item.use;
  return <li data-print-item={item.id}>
@@ -14,8 +15,8 @@ function Item({item}:{item:PrintItem}){
  </li>;
 }
 function PrintHome(){
- return <FlowShell utilities><section className="print-cards" aria-label="인쇄물 모음">
-  <h1>인쇄물 모음</h1><p>이 앱에서 뽑을 수 있는 종이를 모두 모았어요. 수업 전날 한꺼번에 뽑아 두세요.</p>
+ return <FlowShell utilities><section className="print-cards" aria-label={SCREEN.print}>
+  <h1>{SCREEN.print}</h1><p>이 앱에서 뽑을 수 있는 종이를 모두 모았어요. 수업 전날 한꺼번에 뽑아 두세요.</p>
   <nav className="print-toc" aria-label="인쇄물 갈래">{PRINT_GROUPS.map(g=><a key={g.id} href={`#print-${g.id}`}>{g.title}</a>)}</nav>
   {PRINT_GROUPS.map(g=><section key={g.id} className="print-group" id={`print-${g.id}`} aria-labelledby={`print-${g.id}-title`} data-print-group={g.id}>
    <h2 id={`print-${g.id}-title`}>{g.title}</h2><p className="print-muted">{g.hint}</p>
@@ -40,11 +41,11 @@ function RecordTable({sheet}:{sheet:RecordSheet}){
  </div></div>;
 }
 
-/** 인쇄물 모음(/print)과 인쇄할 묶음 하나(/print?set=…). */
+/** 인쇄물 목록(/print)과 인쇄할 묶음 하나(/print?set=…). */
 export function PrintCards(){
  const [params]=useSearchParams(),id=params.get('set'),set=printSet(id),sheet=recordSheet(id),shown=set??sheet;
  if(!shown)return <PrintHome/>;
- return <FlowShell utilities back="/print" backLabel="인쇄물 모음" className="print-page"><section className="print-cards" aria-label={shown.title} data-set={shown.id}>
+ return <FlowShell utilities back="/print" className="print-page"><section className="print-cards" aria-label={shown.title} data-set={shown.id}>
   <div className="print-head"><h1>{shown.title}</h1><p>{shown.note}</p><button className="primary" onClick={()=>window.print()}>인쇄하기</button><p className="print-muted">{set?'A4 세로로 인쇄해 점선을 따라 잘라요. 바닥에 둘 때는 테이프로 붙여 미끄러지지 않게 해요.':'A4 세로 한 장에 1번부터 30번까지 나와요. 아래는 인쇄될 모습이에요.'}</p></div>
   {set?<CardSheet set={set}/>:<RecordTable sheet={sheet!}/>}
  </section></FlowShell>;

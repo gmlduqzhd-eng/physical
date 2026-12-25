@@ -5,6 +5,7 @@ import {lazyWithRetry} from './application/lazyWithRetry';
 import { cleanClassroomStorage } from './application/storageRetention';
 import { screenChanged, watchDoublePress } from './application/doublePress';
 import { todayFrom } from './presentation/todayFrom';
+import { SCREEN } from './domain/glossary';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { BrowserRouter, Link, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { syncServerTime } from './application/timeSync';
@@ -42,7 +43,6 @@ const FlagshipCollection=lazyWithRetry(() => import('./presentation/flagship/Fla
 const TeacherMembers=lazyWithRetry(() => import('./presentation/TeacherMembers'), m => m.TeacherMembers);
 const ChecksPage = lazyWithRetry(() => import('./presentation/ChecksPage'), m => m.ChecksPage);
 const ClassroomOperations = lazyWithRetry(() => import('./presentation/ClassroomOperations'), m => m.ClassroomOperations);
-const TeacherHome = lazyWithRetry(() => import('./presentation/TeacherHome'), m => m.TeacherHome);
 const ClassroomSetup = lazyWithRetry(() => import('./presentation/GuidedClassroom'), m => m.ClassroomSetup);
 const GuidedClassroom = lazyWithRetry(() => import('./presentation/GuidedClassroom'), m => m.GuidedClassroom);
 const DemoLesson = lazyWithRetry(() => import('./presentation/DemoLesson'), m => m.DemoLesson);
@@ -85,13 +85,13 @@ function RouteLoading() {
   return <div role="status" aria-live="polite" className="min-h-[100dvh] flex items-center justify-center text-base font-bold" style={{ background: 'var(--ui-bg, var(--forest-bg, #faf8f2))', color: 'var(--ui-muted, var(--forest-muted, #5d675f))', fontSize: 'var(--ui-text-3, 18px)' }}>화면을 불러오는 중…</div>;
 }
 
-/** 주소가 바뀐 화면: 붙어 있던 ?값과 #자리표를 그대로 들고 새 주소로 간다. */
+/** 주소가 바뀐 화면: 붙어 있던 ?값과 #자리표, 어디서 왔는지(state)를 그대로 들고 새 주소로 간다. */
 function MovedTo({ to, set }: { to: string; set?: Record<string, string> }) {
-  const { search, hash } = useLocation();
+  const { search, hash, state } = useLocation();
   const params = new URLSearchParams(search);
   for (const [key, value] of Object.entries(set ?? {})) params.set(key, value);
   const query = params.toString();
-  return <Navigate to={`${to}${query ? `?${query}` : ''}${hash}`} replace />;
+  return <Navigate to={`${to}${query ? `?${query}` : ''}${hash}`} state={state} replace />;
 }
 
 function RouteScrollReset() {
@@ -162,7 +162,7 @@ function App() {
         <Route path="/hub/screen/:gameType" element={<ClassScreenPage />} />
         <Route path="/hub/tools" element={<MovedTo to="/hub/extras"/>} />
         <Route path="/about" element={<IntroLandingPage />} />
-        <Route path="/teacher" element={<TeacherHome />} />
+        <Route path="/teacher" element={<MovedTo to="/teacher/setup"/>} />
         <Route path="/teacher/google-callback" element={<FlowShell><GoogleTeacherCallback endpoint="teacher"/></FlowShell>} />
         <Route path="/teacher/members" element={hasSupabase?<TeacherAuthGuard><TeacherMembers/></TeacherAuthGuard>:<SupabaseRequired/>} />
         <Route path="/teacher/account-confirmed" element={<Navigate to="/teacher/manage" replace/>} />
@@ -186,11 +186,11 @@ function App() {
         <Route path="/manual" element={<Manual />} />
         <Route path="/board" element={hasSupabase ? <BoardEntry /> : <SupabaseRequired />} />
         <Route path="/board/:roomId" element={hasSupabase ? <ClassroomErrorBoundary back="/board" backLabel="TV 점수판 연결" title="점수판을 못 열었어요"><ScoreBoard /></ClassroomErrorBoundary> : <SupabaseRequired />} />
-        <Route path="/mobile/:roomId/:groupId" element={hasSupabase ? <ClassroomErrorBoundary back="/lobby" backLabel="학생 입장" title="모둠 화면을 못 열었어요"><MobileMissionView /></ClassroomErrorBoundary> : <SupabaseRequired />} />
-        <Route path="/admin" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher" backLabel="수업 준비" title="관리 화면을 못 열었어요"><TeacherAuthGuard><AdminControlPanel /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
-        <Route path="/remote" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher" backLabel="수업 준비" title="리모컨을 못 열었어요"><TeacherAuthGuard><TeacherRemote /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
-        <Route path="/remote/:roomId" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher" backLabel="수업 준비" title="리모컨을 못 열었어요"><TeacherAuthGuard><TeacherRemote /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
-        <Route path="/kiosk" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher" backLabel="수업 준비" title="공용 패드 화면을 못 열었어요"><TeacherAuthGuard><KioskRelayView /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
+        <Route path="/mobile/:roomId/:groupId" element={hasSupabase ? <ClassroomErrorBoundary back="/lobby" backLabel={SCREEN.join} title="모둠 화면을 못 열었어요"><MobileMissionView /></ClassroomErrorBoundary> : <SupabaseRequired />} />
+        <Route path="/admin" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher/setup" backLabel={SCREEN.teacher} title="관리 화면을 못 열었어요"><TeacherAuthGuard><AdminControlPanel /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
+        <Route path="/remote" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher/setup" backLabel={SCREEN.teacher} title="리모컨을 못 열었어요"><TeacherAuthGuard><TeacherRemote /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
+        <Route path="/remote/:roomId" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher/setup" backLabel={SCREEN.teacher} title="리모컨을 못 열었어요"><TeacherAuthGuard><TeacherRemote /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
+        <Route path="/kiosk" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher/setup" backLabel={SCREEN.teacher} title="공용 패드 화면을 못 열었어요"><TeacherAuthGuard><KioskRelayView /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
@@ -211,7 +211,7 @@ const SupabaseRequired = () => {
       잠시 후 다시 시도해 주세요. 개인 게임은 바로 이용할 수 있습니다.
     </p>
     <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">활동 찾기 열기</a>
-    <Link to={today} className="mt-4 inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">📺 TV 한 대로 수업하기</Link>
+    <Link to={today} className="mt-4 inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">📺 {SCREEN.today}</Link>
   </main>;
 };
 

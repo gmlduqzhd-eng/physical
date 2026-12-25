@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
 import { sharedLimiterConfigured } from '../server/studioRateLimit';
+import { nodesOf, renderPage } from './home-for-test';
 
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -35,17 +37,20 @@ test('모둠 다섯·여섯은 3칸 2줄로, 넷은 비밀번호가 칸 안에 �
 
 test('선생님 화면도 학생이 듣는 말(비밀번호 · TV 점수판)로 부른다', () => {
   const panel = read('src/presentation/components/admin/QRCodePanel.tsx');
-  assert.match(panel, /모둠별 입장 비밀번호 · QR/);
+  assert.match(panel, /<h2 className="font-bold text-lg">모둠 비밀번호 · QR<\/h2>/);
   assert.doesNotMatch(panel, /입장 PIN|모둠 PIN|4자리 PIN|전광판/);
   assert.doesNotMatch(read('src/presentation/components/admin/QuickStart.tsx'), /입장 PIN|모둠 PIN/);
   for (const file of ['src/presentation/BoardEntry.tsx', 'src/presentation/components/BoardAccess.tsx', 'src/presentation/GuidedClassroomControl.tsx'])
     assert.doesNotMatch(read(file), /전광판/, file);
 });
 
-test('첫 안내 카드는 수업 준비 칸보다 위(첫 화면 안)에 둔다', () => {
-  const home = read('src/presentation/TeacherHome.tsx');
-  assert.ok(home.indexOf('<TeacherRoomGuide />') < home.indexOf('teacher-workspace'));
-  assert.equal(home.split('<TeacherRoomGuide />').length, 2);
+test('모둠 폰 수업의 첫 화면은 제목 바로 아래가 활동 찾는 칸이다(안내 카드가 사이에 없다)', async () => {
+  const { ClassroomSetup } = await import('../src/presentation/GuidedClassroom');
+  const page = nodesOf(await renderPage(createElement(ClassroomSetup), '/teacher/setup'));
+  const title = page.findIndex(n => n.tag === 'h1'), search = page.findIndex(n => n.tag === 'input' && n.attrs.type === 'search');
+  assert.equal(page[title].text, '모둠 폰 수업');
+  assert.ok(title < search);
+  assert.deepEqual(page.slice(title + 1, search).filter(n => ['p', 'section', 'ol', 'details', 'a', 'button'].includes(n.tag)), []);
 });
 
 test('AI 생성은 공유 요청 제한이 설정된 배포에서만 그것도 함께 쓴다', () => {

@@ -6,7 +6,7 @@ import {LOW_MOVES,LOW_PLAYS,LOW_PLAY_BY_ID,lowPlayMinutes,lowPlayNeedsGear,lowPl
 import {LOW_GRADE,LOW_RULES,NOT_FOR_LOW} from '../src/domain/lowGradeReview';
 import {lowPlayResult} from '../src/domain/lowPlayResult';
 import {KID_MOVES,seatedPose,type KidPose} from '../src/presentation/components/low/kidPoses';
-import {hubPool,isLowOnly,libraryLead,lowOnlyFirst} from '../src/domain/featuredGames';
+import {hubPool,isLowOnly,lowOnlyFirst} from '../src/domain/featuredGames';
 import {activityDetail} from '../src/presentation/activityDetail';
 import {activityFit} from '../src/domain/activityFit';
 import {lessonStages} from '../src/domain/lessonStage';
@@ -64,7 +64,6 @@ test('활동 목록: 1~2학년을 고르면 보관함까지, 1~2학년만 하는
  const view={viewAll:false,query:'',phoneOnly:false};
  assert.equal(hubPool({...view,grade:LOW_GRADE}).length,AVAILABLE_GAMES.length);
  assert(hubPool({...view,grade:'3~4학년군'}).length<AVAILABLE_GAMES.length);
- assert.match(libraryLead(false,false,1,{grade:LOW_GRADE}),/1~2학년/);
  const sorted=lowOnlyFirst(low),only=low.filter(isLowOnly).length;
  assert.equal(only,63);assert(sorted.slice(0,only).every(isLowOnly));assert(!isLowOnly(sorted[only]));
  assert(matchesActivitySearch(GAMES.find(g=>g.type==='low-animal-parade')!,'펭귄'));

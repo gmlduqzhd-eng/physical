@@ -1,26 +1,27 @@
-/** 수업 도구: 리그 대진표, 사다리타기, 번호 뽑기, 모둠 나누기, 주사위. 학생 이름은 다루지 않고 번호만 쓴다. */
+/** 수업 도구: 타이머, 대진표, 뽑기, 모둠 나누기, 주사위 등. 학생 이름은 다루지 않고 번호만 쓴다. */
 export type Rng=()=>number;
 
+/** 순서는 TOOL_GROUPS와 같다(목록·다른 도구 단추·고르기 상자가 같은 차례로 보인다). 가장 자주 쓰는 타이머가 맨 앞이다. */
 export const CLASS_TOOLS=[
- {id:'rope-relay',label:'모둠 이어 넘기',icon:'🪢',summary:'모둠이 차례로 줄을 넘고, 걸리면 멈춘 횟수부터 이어 해요. TV에 남은 횟수와 다음 차례가 떠요'},
- {id:'role-swap',label:'역할 교대',icon:'🔄',summary:'신호마다 기다리던 모둠이 도전으로 돌아와요. 모든 모둠이 도전했는지 보여 줘요'},
- {id:'beat-moves',label:'8박 동작 만들기',icon:'🎵',summary:'모둠이 동작 카드로 8박을 만들고, 박자에 맞춰 연습한 뒤 TV로 발표해요'},
- {id:'league',label:'리그 대진표',icon:'📋',summary:'모든 팀이 한 번씩 만나는 경기 순서와 순위표'},
- {id:'timer',label:'카운트다운',icon:'⏳',summary:'30초·1분·3분·5분을 크게 세고 끝나면 소리로 알려요'},
- {id:'race',label:'레이스 시계',icon:'⏱️',summary:'여러 팀의 도착 시간을 한 화면에서 기록'},
- {id:'paps',label:'팝스 도우미',icon:'📏',summary:'왕복오래달리기·윗몸말아올리기·스텝검사 연습용 신호와 측정 순서를 띄워요. 학생 기록은 적지 않아요'},
- {id:'ladder',label:'사다리타기',icon:'🪜',summary:'역할·순서를 공정하게 정하기'},
- {id:'draw',label:'번호 뽑기',icon:'🎟️',summary:'발표자·시범 보일 번호를 겹치지 않게 뽑기'},
- {id:'groups',label:'모둠 나누기',icon:'👥',summary:'번호를 섞어 모둠으로 나누기'},
- {id:'dice',label:'주사위',icon:'🎲',summary:'주사위 한 개 또는 두 개 굴리기'},
- {id:'quiz-bingo',label:'체육 지식 빙고',icon:'🟩',summary:'문제를 맞히면 칸을 차지하고, 한 줄을 채우면 빙고! 움직임 칸은 반 전체가 함께 해요'},
+ {id:'timer',label:'타이머',icon:'⏳',summary:'30초·1분·3분·5분을 크게 세고 끝나면 소리로 알려요'},
+ {id:'race',label:'레이스 시계',icon:'⏱️',summary:'여러 팀의 도착 시간을 한 화면에서 재요'},
+ {id:'league',label:'리그 대진표',icon:'📋',summary:'모든 팀이 한 번씩 만나는 순서와 순위표를 만들어요'},
+ {id:'paps',label:'팝스 도우미',icon:'📏',summary:'팝스 연습용 신호와 측정 순서를 보여 줘요'},
+ {id:'rope-relay',label:'모둠 이어 넘기',icon:'🪢',summary:'모둠이 차례로 줄을 넘고, 걸리면 멈춘 횟수부터 이어 해요'},
+ {id:'role-swap',label:'역할 교대',icon:'🔄',summary:'신호마다 도전하는 모둠과 기다리는 모둠을 바꿔요'},
+ {id:'beat-moves',label:'8박 동작 만들기',icon:'🎵',summary:'모둠이 동작 카드로 8박을 만들고 박자에 맞춰 연습해요'},
+ {id:'ladder',label:'사다리타기',icon:'🪜',summary:'역할이나 순서를 공평하게 정해요'},
+ {id:'draw',label:'번호 뽑기',icon:'🎟️',summary:'발표하거나 시범 보일 번호를 겹치지 않게 뽑아요'},
+ {id:'groups',label:'모둠 나누기',icon:'👥',summary:'번호를 섞어 모둠으로 나눠요'},
+ {id:'dice',label:'주사위',icon:'🎲',summary:'주사위를 한 개나 두 개 굴려요'},
+ {id:'quiz-bingo',label:'체육 지식 빙고',icon:'🟩',summary:'문제를 맞히면 칸을 차지하고, 한 줄을 채우면 빙고!'},
 ] as const;
 export type ClassToolId=typeof CLASS_TOOLS[number]['id'];
 /** 수업 도구 화면에서 쓰임새별로 묶어 보여 준다(도구가 늘어도 한눈에 찾게). */
-export const TOOL_GROUPS:readonly {id:string;label:string;hint:string;tools:readonly ClassToolId[]}[]=[
- {id:'team',label:'모둠 활동',hint:'TV에 띄워 모둠 차례와 역할을 이끌어요',tools:['rope-relay','role-swap','beat-moves']},
- {id:'time',label:'시간 · 기록',hint:'재고, 세고, 순위를 매겨요',tools:['timer','race','league','paps']},
- {id:'pick',label:'뽑기 · 나누기',hint:'순서와 모둠을 공정하게 정해요',tools:['ladder','draw','groups','dice','quiz-bingo']},
+export const TOOL_GROUPS:readonly {id:string;label:string;tools:readonly ClassToolId[]}[]=[
+ {id:'time',label:'시간 · 기록',tools:['timer','race','league','paps']},
+ {id:'team',label:'모둠 활동',tools:['rope-relay','role-swap','beat-moves']},
+ {id:'pick',label:'뽑기 · 나누기',tools:['ladder','draw','groups','dice','quiz-bingo']},
 ];
 
 export function shuffled<T>(items:readonly T[],rng:Rng=Math.random):T[]{
@@ -175,13 +176,13 @@ export function withRo(word:string):string{
  const jong=code%28;
  return `${word}${jong===0||jong===8?'로':'으로'}`;
 }
-/** 카운트다운 표시: 90 → '1:30', 5 → '0:05'. */
+/** 타이머 표시: 90 → '1:30', 5 → '0:05'. */
 export const formatCountdown=(seconds:number)=>{const s=Math.max(0,Math.ceil(seconds));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
 export const COUNTDOWN_PRESETS=[{seconds:30,label:'30초'},{seconds:60,label:'1분'},{seconds:180,label:'3분'},{seconds:300,label:'5분'}] as const;
 export const COUNTDOWN_SECONDS=COUNTDOWN_PRESETS.map(p=>p.seconds) as readonly number[];
 export interface CountdownSaved {total:number;left:number;running:boolean;endAt:number|null;savedAt:number}
 /**
- * 카운트다운: 고른 시간·남은 시간·세는 중인지를 이 탭에 적어 둔다.
+ * 타이머: 고른 시간·남은 시간·세는 중인지를 이 탭에 적어 둔다.
  * 세는 중에 새로고침했으면 끝나는 시각(endAt)으로 남은 시간을 다시 센다. 그 사이 끝났으면 0초(끝)로 돌려준다.
  * 고른 시간은 프리셋 가운데 하나여야 하고, 1시간 넘게 지난 기록은 버린다.
  */

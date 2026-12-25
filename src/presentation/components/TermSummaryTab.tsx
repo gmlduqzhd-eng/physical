@@ -13,6 +13,7 @@ import {TERM_HEADERS,buildTermSummary,sampleTermData,termMeta,termRows} from '..
 import type {ExportTable} from '../../application/documentExport';
 import {readSeries} from '../../application/sportSeriesStore';
 import {seriesStatus,seriesStatusText} from '../../domain/sportSeries';
+import {SCREEN} from '../../domain/glossary';
 
 const BY_ID=new Map(GAMES.map(g=>[g.type,g]));
 const nameOf=(id:string)=>{const g=BY_ID.get(id);return g?`${g.emoji??''} ${g.name}`.trim():sportRecordName(id)??id;};
@@ -46,7 +47,7 @@ export function TermSummaryTab({className:realName}:{className:string}){
     <div><dt>기간</dt><dd>{summary.from?`${summary.from} ~ ${summary.to}`:'-'}</dd></div>
     <div><dt>수업한 날</dt><dd data-term-days>{summary.days}일</dd></div>
     <div><dt>한 판 수</dt><dd data-term-plays>{summary.plays}판</dd></div>
-    <div><dt>원정 지도 도장</dt><dd>{summary.stamps}개</dd></div>
+    <div><dt>{SCREEN.journey} 도장</dt><dd>{summary.stamps}개</dd></div>
    </dl>
    {summary.domains.length>0&&<p className="cp-term-line"><strong>영역별</strong> {summary.domains.map(d=>`${d.name} ${d.plays}판`).join(' · ')}</p>}
    {summary.loved.length>0&&<p className="cp-term-line"><strong>반응이 좋았던 활동</strong> {summary.loved.map(a=>nameOf(a.id)).join(', ')}</p>}

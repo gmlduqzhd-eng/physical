@@ -21,6 +21,7 @@ import { GameIcons as LucideIcons } from './icons';
 import { ClassReportModal } from './components/ClassReportModal';
 import { buildComprehensiveReportText } from '../application/classReport';
 import { draftComments } from '../application/reportDraft';
+import {SCREEN} from '../domain/glossary';
 
 const QUIZ_LIST = [
   { question: "다음 중 달리기 전 가장 알맞은 준비운동은?", options: ["가만히 누워있기", "가볍게 걷기와 스트레칭", "전력 질주하기", "물 1리터 원샷하기"], answer: 1, reward: 300 },
@@ -267,7 +268,7 @@ export const AdminControlPanel = () => {
   return (
     <div className="teacher-admin min-h-[100dvh] bg-slate-50 text-slate-900 p-6 md:p-10 font-sans pb-20">
       <div className="max-w-4xl mx-auto space-y-6 relative">
-        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="홈으로 돌아가기" onClick={() => navigate('/')}><Home aria-hidden="true"/><BackLabel name="홈으로 돌아가기"/></button><button className="icon-toolbar-action" type="button" title="이용 안내" onClick={() => navigate('/manual')}><CircleHelp aria-hidden="true"/><span>이용 안내</span></button></HeaderToolbar>
+        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="처음으로" onClick={() => navigate('/')}><Home aria-hidden="true"/><BackLabel name="처음으로"/></button><button className="icon-toolbar-action" type="button" title="이용 안내" onClick={() => navigate('/manual')}><CircleHelp aria-hidden="true"/><span>이용 안내</span></button></HeaderToolbar>
         <RecoverClassroom onRecovered={id=>{void fetchRooms();setSelectedRoomId(id);}}/><button className="bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl px-5 py-3 font-bold" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 · 활동 추천 / 난이도 / 지도안</button>
         {selectedRoomId && roomError && <div role="alert" className="p-4 bg-rose-50 text-rose-700 rounded-xl">{roomError} <button onClick={refreshRoom} className="font-bold underline">다시 시도</button></div>}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10 mb-8">
@@ -373,7 +374,7 @@ export const AdminControlPanel = () => {
                   {/* 키보드로도 고를 수 있게 방 정보 전체를 단추로 둔다. */}
                   <button type="button" onClick={() => setSelectedRoomId(r.id)} className="block w-full text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-action,var(--forest-accent,#566d4d))]" aria-label={`${r.name} 방 열기`}>
                     <h3 className="font-bold text-xl mb-1 flex items-center gap-2 text-slate-900"><Key className="w-5 h-5 text-yellow-500" aria-hidden="true"/> {r.name}</h3>
-                    <p className="text-slate-700 font-bold">모둠별 4자리 PIN은 방 상세에서 확인</p>
+                    <p className="text-slate-700 font-bold">모둠 비밀번호는 방을 열면 보여요</p>
                     <p className="text-sm text-slate-500 mt-2">상태: {r.status}</p>
                   </button>
                   <div className="flex gap-2 mt-3">
@@ -403,7 +404,7 @@ export const AdminControlPanel = () => {
             <div className="bg-white shadow-sm p-4 rounded-xl flex flex-wrap justify-between items-center gap-3 border border-slate-200">
               <div>
                 <h2 className="text-2xl font-black text-slate-900">{currentRoom.name}</h2>
-                <p className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-bold mt-1">학생 입장: 아래 모둠별 4자리 PIN 또는 QR</p>
+                <p className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-bold mt-1">{SCREEN.join}: 아래 모둠 비밀번호 또는 QR</p>
               </div>
               <div className="flex gap-2 flex-wrap">
                 <button onClick={() => setShowReportModal(true)} className="px-4 py-2 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-indigo-500 hover:to-indigo-600 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm transition-all active:scale-95">

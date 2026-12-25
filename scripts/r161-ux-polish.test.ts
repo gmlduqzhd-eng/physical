@@ -43,7 +43,7 @@ test('배지 알림은 결과 화면에서도 위쪽에 한 줄로 떠서 결과
   assert.ok(!/game-achievement-toast[^"]*bottom-6/.test(page), '아래쪽(bottom-6) 배치가 남아 있으면 안 된다');
 });
 
-test('글씨 크게: 휴대폰 머리글은 확대를 되돌리고, 선생님 화면 단계 표시는 줄을 바꾼다', () => {
+test('글씨 크게: 휴대폰 머리글은 확대를 되돌리고, 모둠 폰 수업의 지난 설정 줄은 줄을 바꾼다', () => {
   const css = read('src/presentation/components/DisplayButtons.css');
   const phone = css.slice(css.indexOf('@media(max-width:760px)'));
   assert.match(phone, /html\[data-text-scale="large"\] main[^{]*:is\(header,\.hub-header-row\):has\(>\.icon-toolbar\)\{zoom:calc\(1\/1\.125\)\}/);
@@ -51,7 +51,9 @@ test('글씨 크게: 휴대폰 머리글은 확대를 되돌리고, 선생님 �
   // 머리글 확대를 되돌리는 조건은 본문 확대 조건과 같아야 한다(놀이 화면처럼 본문을 키우지 않는 곳에서 작아지지 않게).
   const mainSel = 'main:not(.fun-intro,.fun-arena,.phone-class):not(:has(.fun-intro,.fun-arena,.phone-class,.gameplay-content))';
   assert.equal(css.split(mainSel).length - 1, 4);
-  assert.match(read('src/presentation/LessonShell.css'), /\.teacher-workspace \.lesson-steps\{flex-wrap:wrap;row-gap:8px\}/);
+  const setup = read('src/presentation/ClassroomSetup.css');
+  assert.match(setup, /\.setup-again\{display:flex;flex-wrap:wrap;/);
+  assert.match(setup, /\.setup-again>button\{[^}]*max-width:100%;[^}]*white-space:normal/);
 });
 
 test('혼자 하기 놀이의 나가기 단추 이름은 위쪽 도구 막대와 같다(활동 목록으로)', () => {

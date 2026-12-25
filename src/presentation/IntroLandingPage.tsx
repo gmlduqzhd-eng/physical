@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import {SCREEN} from '../domain/glossary';
 import './StudentUi.css';
 import { ArrowRight, CircleHelp, QrCode } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -26,7 +27,7 @@ export function IntroLandingPage() {
           <Link className="brand" to="/" aria-label="땀방울 원정대 홈">
             <ForestBrand subtitle="함께 움직이는 체육 시간"/>
           </Link>
-          <HeaderToolbar><button className="icon-toolbar-action" type="button" title="참여 QR 크게 보기" aria-label="참여 QR 크게 보기" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void accessQrDialog.current?.open(); }}><QrCode aria-hidden="true"/><span>참여 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
+          <HeaderToolbar><button className="icon-toolbar-action" type="button" title="앱 주소 QR 크게 보기" aria-label="앱 주소 QR 크게 보기" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void accessQrDialog.current?.open(); }}><QrCode aria-hidden="true"/><span>앱 주소 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
         </header>
         <main className="hero">
           <section className="hero-copy">
@@ -50,7 +51,7 @@ export function IntroLandingPage() {
                 수업 시작하기 <ArrowRight aria-hidden="true" />
               </Link>
               <Link className="action secondary" to="/lobby">
-                학생 참여하기
+                {SCREEN.join}
               </Link>
             </div>
           </section>
@@ -87,8 +88,8 @@ export function IntroLandingPage() {
         <footer className="footer">
           <span>움직임으로 배우는 체육 · 땀방울 원정대</span>
           <nav aria-label="도움말">
-            <Link to="/admin">교사 수업 관리 ↗</Link>
-            <Link to="/manual">이용 안내</Link>
+            <Link to="/admin">{SCREEN.admin} ↗</Link>
+            <Link to="/manual">{SCREEN.manual}</Link>
           </nav>
           <p className="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
         </footer>

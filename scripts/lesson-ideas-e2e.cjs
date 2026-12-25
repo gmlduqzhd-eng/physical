@@ -239,17 +239,19 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/manual#manual-safety', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-manual-fold="safety"][open]');
       await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-guide-helpers] li a').count(), 6);
     });
-    await scene(browser, 'phone activity list: one-line cards in the first screen, details on demand, more section folded', { width: 390, height: 800 }, async p => {
+    await scene(browser, 'phone activity list: one-line cards in the first screen, details on demand, conditions folded', { width: 390, height: 800 }, async p => {
       await p.goto(base + '/games', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
       const first = await p.$eval('[data-game-card]', e => ({ top: e.getBoundingClientRect().top, h: e.getBoundingClientRect().height }));
       assert.ok(first.top < 800, `first card in the first screen (${first.top})`); assert.ok(first.h <= 140, `one-line card (${first.h})`);
       assert.equal(await p.locator('[data-game-card] .card-open').first().isVisible(), false);
       const link = await p.$eval('[data-game-card] .activity-name-link', e => e.getBoundingClientRect().height); assert.ok(link >= 44, `name is a full tap target (${link})`);
       await p.click('[data-game-card] summary'); assert.ok(await p.locator('[data-game-card] .card-open').first().isVisible(), 'details show the open button');
-      assert.equal(await p.locator('[data-hub-more] nav').first().isVisible(), false);
-      await p.click('[data-hub-more-toggle]'); assert.ok(await p.locator('[data-hub-more] nav').first().isVisible());
+      assert.equal(await p.locator('[data-sort]').isVisible(), false);
+      await p.click('[data-conditions] > summary'); assert.ok(await p.locator('[data-sort]').isVisible());
       assert.ok(await noOverflow(p));
-      await p.goto(base + '/games#encyclopedia-title', { waitUntil: 'networkidle' }); await p.waitForSelector('#encyclopedia-title', { state: 'visible' });
+      // round 178: 활동 찾기 아래 '더 찾기'의 예전 자리표로 들어오면 머리글 '더보기'가 열린다.
+      await p.goto(base + '/games#encyclopedia-title', { waitUntil: 'networkidle' }); await p.waitForSelector('.header-more-links a[href="/journey"]', { state: 'visible' });
+      await p.keyboard.press('Escape'); await p.waitForURL(u => !u.hash);
       await p.waitForSelector('[data-game-card]'); await p.click('[data-game-card] .activity-name-link'); await p.waitForURL(/\/play\//);
     });
     {
@@ -291,36 +293,38 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.locator('.week-lesson').count(), 3); assert.ok(await p.locator('.week-lesson').first().isVisible());
       assert.equal(await p.locator('[data-sport-series]').isVisible(), false, 'an unopened series section is left out');
     });
-    await scene(browser, 'phone: tools, sports and safety are one tap from the activity page, and tools from the first screen', { width: 390, height: 800 }, async p => {
+    await scene(browser, 'phone: sports and safety are in the header menu of the activity page, and tools are on the first screen', { width: 390, height: 800 }, async p => {
       await p.goto(base + '/games', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
-      for (const place of ['tools', 'sports', 'safety']) {
-        const box = await p.locator(`[data-place="${place}"]`).boundingBox();
-        assert.ok(box && box.y < 800, `${place} link is in the first screen (${box && box.y})`); assert.ok(box.height >= 44, `${place} link is a full tap target`);
+      // round 178: 활동 찾기 위쪽의 바로가기 단추를 없애고, 자주 쓰지 않는 화면은 머리글 '더보기'에 모았다.
+      await p.click('.more-trigger');
+      for (const place of ['/sports', '/safety']) {
+        const box = await p.locator(`.header-more-links a[href="${place}"]`).boundingBox();
+        assert.ok(box && box.height >= 44, `${place} link is a full tap target (${JSON.stringify(box)})`);
       }
+      await p.keyboard.press('Escape');
       const first = await p.$eval('[data-game-card]', e => e.getBoundingClientRect().top); assert.ok(first < 800, `an activity card is still in the first screen (${first})`);
       assert.ok(await noOverflow(p));
-      await p.click('[data-place="tools"]'); await p.waitForURL(/\/tools$/); await p.waitForSelector('[data-tools-group]');
-      await p.goto(base + '/solo', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-library-places]').count(), 0, 'not on the solo page');
-      // round 176: 수업 방식 고르기 화면(/start-lesson)을 없앴다. 도구는 처음 화면에서, 종목·안전은 처음 화면 → 활동 찾기 두 번에 닿는다. 예전 주소는 오늘 수업으로 간다.
+      // round 176: 수업 방식 고르기 화면(/start-lesson)을 없앴다. 도구는 처음 화면에서, 종목·안전은 머리글 '더보기'에서 닿는다. 예전 주소는 오늘 수업으로 간다.
       await p.goto(base + '/', { waitUntil: 'networkidle' });
       const tools = await p.locator('[data-home-tools]').boundingBox(); assert.ok(tools && tools.y + tools.height <= 800 && tools.height >= 44, `the tools link is a full tap target in the first screen (${JSON.stringify(tools)})`);
       await p.click('[data-home-tools]'); await p.waitForURL(/\/tools\?tool=timer$/); await p.locator('[data-tool-panel="timer"]').waitFor();
-      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.click('[data-place="sports"]'); await p.waitForURL(/\/sports$/);
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('.more-trigger'); await p.click('.header-more-links a[href="/sports"]'); await p.waitForURL(/\/sports$/);
       for (const old of ['/start-lesson', '/start-lesson?choose=1']) { await p.goto(base + old, { waitUntil: 'networkidle' }); await p.waitForURL(u => u.pathname === '/today'); await p.getByRole('button', { name: '▶ 수업 시작', exact: true }).waitFor(); }
     });
     await scene(browser, 'phone student without a password: home → solo page → 5-minute course → stamp, level follows the feeling', { width: 390, height: 800 }, async p => {
       // round 176: 처음 화면에는 '학생이에요'만 있고, 비밀번호 없는 학생의 5분 코스는 학생 입장 화면(/lobby)에 있다.
-      // 그 링크는 서버가 있는 빌드에서만 보여 classroom-journeys가 눌러 본다. 여기서는 서버 없이도 되는 길(활동 찾기 → 더 찾기 → 혼자 해보기)을 따라간다.
+      // 그 링크는 서버가 있는 빌드에서만 보여 classroom-journeys가 눌러 본다. 여기서는 서버 없이도 되는 길(활동 찾기 → '혼자 해보기' 검색)을 따라간다.
       await p.goto(base + '/', { waitUntil: 'networkidle' });
       const student = await p.locator('[data-home-student="narrow"]').boundingBox();
       assert.ok(student && student.y + student.height < 800 && student.height >= 44, `the student button is a full tap target in the first screen (${student && student.y})`);
       assert.equal(await p.locator('[data-home-student="narrow"]').getAttribute('href'), '/lobby');
       assert.ok(await noOverflow(p));
-      await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.click('[data-hub-more-toggle]'); await p.click('[data-hub-more-link="solo"]'); await p.waitForURL(/\/solo$/);
+      await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.fill('.activity-search-top input', '혼자 해보기'); await p.click('[data-shortcut="solo"]'); await p.waitForURL(/\/solo$/);
       const solo = await p.locator('[data-solo-course-link]').boundingBox();
       assert.ok(solo && solo.y + solo.height < 800 && solo.height >= 44, `the course link is a full tap target in the first screen of the solo page (${solo && solo.y})`);
       assert.ok(await noOverflow(p));
-      await p.click('[data-solo-course-link]'); await p.waitForURL(/\/solo\/today$/); await p.waitForSelector('[data-solo-step="warmup"]');
+      // 바로가기와 코스 단추의 자리가 겹쳐, 0.5초 안에 누르면 두 번 누르기로 보고 버린다(doublePress.ts).
+      await p.waitForTimeout(600); await p.click('[data-solo-course-link]'); await p.waitForURL(/\/solo\/today$/); await p.waitForSelector('[data-solo-step="warmup"]');
       const startBox = await p.locator('[data-solo-start]').boundingBox();
       assert.ok(startBox.y + startBox.height <= 800, `course start is in the first screen (${startBox.y})`);
       assert.ok(await noOverflow(p));
@@ -410,8 +414,8 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
       const card = await p.locator('[data-game-card]').first().boundingBox();
       assert.ok(card.y + card.height <= 800, `first recommended activity is in the first screen (${card.y})`);
-      const row = await p.evaluate(() => { const t = document.querySelector('[data-fit-toggle]').getBoundingClientRect(), m = document.querySelector('.activity-filter-more>summary').getBoundingClientRect(); return Math.abs(t.top - m.top) < 4 && t.height >= 44 && m.height >= 44; });
-      assert.ok(row, 'the two filter buttons share one row');
+      const folds = await p.locator('[data-conditions] > summary').evaluateAll(all => all.map(e => e.getBoundingClientRect().height));
+      assert.ok(folds.length === 1 && folds[0] >= 44, `one fold holds every condition (${folds})`);
       assert.ok(await noOverflow(p));
     });
     // round 176: 처음 온 선생님이 PC에서 두 번만 눌러 첫 활동을 연다(학년 → ▶ 수업 시작). 그 사이에 창이 끼어들지 않고, 뒤로 오면 하던 수업이 보인다.
@@ -473,11 +477,13 @@ async function scene(browser, name, viewport, run) {
     await scene(browser, 'what the app takes over, hard-day buttons, three moments and a sample term sheet are in tools, the activity page and the guide', { width: 1280, height: 900 }, async p => {
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-tools]'); await p.waitForURL(/\/tools/);
       await p.goto(base + '/tools', { waitUntil: 'networkidle' });
-      for (const place of ['[data-tool="timer"]', '[data-tool="role-swap"]', '[data-tool="groups"]', '[data-tools-records] a[href="/class-progress?tab=term"]']) assert.ok(await p.locator(place).isVisible(), `${place} is on the tools page`);
+      for (const place of ['[data-tool="timer"]', '[data-tool="role-swap"]', '[data-tool="groups"]']) assert.ok(await p.locator(place).isVisible(), `${place} is on the tools page`);
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); assert.ok(await p.locator('[data-tab-term]').isVisible(), 'the term sheet is a tab of the class records');
       await p.goto(base + '/hub', { waitUntil: 'networkidle' });
       for (const day of ['classroom', 'noprep', 'five']) assert.ok(await p.locator(`[data-quick-situation="${day}"]`).isVisible(), `${day} is a button on the activity page`);
-      await p.click('[data-quick-situation="noprep"]'); assert.equal(await p.locator('[data-quick-pick]').count(), 3);
-      await p.click('.quick-picks-more a'); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
+      await p.click('[data-quick-situation="noprep"]'); await p.waitForURL(/\/hub\?situation=noprep/); await p.waitForSelector('[data-quick-situation="noprep"][aria-pressed="true"]'); assert.ok(await p.locator('[data-game-card]').count() >= 3);
+      await p.click('[data-quick-situation="noprep"]'); await p.waitForURL(/\/hub$/); await p.waitForSelector('[data-quick-situation="noprep"][aria-pressed="false"]');
+      await p.click('[data-conditions] > summary'); await p.getByRole('button', { name: /준비물 없는 놀이만/ }).click(); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
       await p.goto(base + '/guide', { waitUntil: 'networkidle' });
       assert.equal(await p.locator('[data-guide-moments] [data-moment]').count(), 3);
       assert.deepEqual(await p.$$eval('[data-guide-moments] a', links => links.map(a => a.getAttribute('href'))), ['/play/sig-signal-captain', '/tools?tool=role-swap', '/class-progress?tab=term&sample=1']);
@@ -489,15 +495,17 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
     });
     await scene(browser, 'recent and favourite activities, the weekly theme, the intro video, the demo and the address QR are one step from the first screen', { width: 1280, height: 900 }, async p => {
-      // 지난번에 한 활동 · 즐겨찾기: 활동 찾기 맨 위 한 줄(아무것도 없으면 보이지 않는다).
-      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]'); assert.equal(await p.locator('[data-my-activities]').count(), 0);
+      // round 178: 지난번에 한 활동은 '최근에 한 것 먼저' 정렬, 즐겨찾기는 '⭐ 즐겨찾기만'으로 본다. 둘 다 활동 찾기의 '조건' 안에 있다.
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]'); const starred = await p.getAttribute('[data-game-card]', 'data-game-card');
       await p.locator('.activity-fav').first().click(); await p.goto(base + '/play/sig-move-bingo', { waitUntil: 'networkidle' });
-      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/); await p.waitForSelector('[data-my-row="favorites"] a');
-      const mine = await p.locator('[data-my-row="recent"] a').first().boundingBox(), card = await p.locator('[data-game-card]').first().boundingBox();
-      assert.ok(mine && mine.height >= 44 && mine.y + mine.height < card.y, `last activity comes before the list (${JSON.stringify([mine, card])})`);
-      await p.locator('[data-my-row="recent"] a').first().click(); await p.waitForURL(/\/play\/sig-move-bingo\?returnTo=/);
-      // 이번 주 테마: 활동 찾기 아래 '더 찾기'.
-      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.click('[data-hub-more-link="theme"]'); await p.waitForURL(/\/hub\?theme=[^&]+&view=all/); await p.waitForSelector('[data-game-card]');
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-hub]'); await p.waitForURL(/\/hub$/);
+      await p.click('[data-conditions] > summary'); await p.click('[data-fav-toggle]'); await p.waitForURL(/\/hub\?fav=1$/); await p.waitForSelector('[data-chosen="fav"]');
+      assert.deepEqual(await p.$$eval('[data-game-card]', cards => cards.map(c => c.dataset.gameCard)), [starred]);
+      await p.click('[data-chosen="fav"]'); await p.waitForURL(/\/hub$/); assert.equal(await p.evaluate(() => document.activeElement?.tagName), 'SUMMARY', 'focus stays by the conditions');
+      await p.selectOption('[data-sort]', 'recent'); await p.waitForURL(/order=recent/); await p.waitForFunction(() => document.querySelector('[data-game-card]')?.dataset.gameCard === 'sig-move-bingo');
+      await p.locator('.activity-name-link').first().click(); await p.waitForURL(/\/play\/sig-move-bingo\?returnTo=/);
+      // 이번 주 테마도 '조건' 안에 있다.
+      await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.click('[data-conditions] > summary'); await p.click('[data-theme-toggle]'); await p.waitForURL(/\/hub\?theme=[^&]+$/); await p.waitForSelector('[data-chosen="theme"]'); await p.waitForSelector('[data-game-card]');
       // 소개 영상과 예시 수업: 이용 안내.
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/);
       await p.click('[data-intro-video="link"]'); await p.waitForSelector('#intro-video-dialog[open] video'); await p.click('.intro-video-close'); await p.locator('#intro-video-dialog[open]').waitFor({ state: 'detached' });
@@ -673,7 +681,7 @@ async function scene(browser, name, viewport, run) {
       await last('soccer'); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); await last('basketball'); await p.waitForSelector('[data-sport-record="done"]');
       await p.locator('[data-sport-record-again]').click(); await p.locator('[data-sport-record="ready"] button').click(); await p.waitForSelector('[data-sport-record="done"]'); assert.deepEqual(await plays(), ['sport:basketball', 'sport:soccer', 'sport:basketball']);
       await p.goto(base + '/class-progress?tab=term', { waitUntil: 'networkidle' }); assert.match(await p.locator('main').innerText(), /종목 · 농구/); assert.doesNotMatch(await p.locator('main').innerText(), /sport:/);
-      await p.goto(base + '/class-progress?tab=map', { waitUntil: 'networkidle' }); await p.locator('[data-steps-hint] a').click(); await p.waitForURL(/journey/); await p.waitForSelector('.journey-status'); assert.match(await p.locator('h1').innerText(), /우리 반 원정 지도/);
+      await p.goto(base + '/class-progress?tab=map', { waitUntil: 'networkidle' }); await p.locator('[data-steps-hint] a').click(); await p.waitForURL(/journey/); await p.waitForSelector('.journey-status'); assert.match(await p.locator('h1').innerText(), /우리 반 수업 도장 지도/);
     });
     await scene(browser, 'search: a sport comes first, a lesson stage has results, one letter does not match words', { width: 1280, height: 800 }, async p => {
       const open = q => p.goto(base + '/hub?q=' + encodeURIComponent(q), { waitUntil: 'networkidle' });
@@ -763,6 +771,34 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/tools?tool=dice', { waitUntil: 'networkidle' }); await p.locator('[data-tool-panel=dice] button.tools-go').focus();
       for (let i = 0; i < 2; i++) { await p.keyboard.press('Enter'); await p.waitForSelector('.tools-dice[data-rolling=yes]'); await p.waitForSelector('.tools-dice[data-rolling=no]'); assert.match(await p.evaluate(() => document.activeElement?.textContent || ''), /굴리기/); }
     });
+    // round 178: 활동 찾기 아래 '더 찾기'와 수업 도구 위 상자들이 머리글 '더보기' 목록 하나로 모였다.
+    for (const [device, viewport] of [['PC', { width: 1366, height: 768 }], ['small phone', { width: 360, height: 740 }]]) {
+      await scene(browser, `header 더보기 (${device}): opens by keyboard, stays in the screen, closes after choosing, never on pupil screens`, viewport, async p => {
+        await p.addInitScript(() => localStorage.setItem('physical_text_scale_v1', 'xlarge'));
+        await p.goto(base + '/hub', { waitUntil: 'networkidle' }); assert.equal(await p.evaluate(() => document.documentElement.dataset.textScale), 'xlarge');
+        const panel = p.locator('.header-more-popover'), links = panel.locator('.header-more-links a'), trigger = p.locator('.more-trigger');
+        const on = () => p.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+        assert.equal(await panel.count(), 0, 'closed at first');
+        await trigger.focus(); await p.keyboard.press('Enter'); await panel.waitFor();
+        const names = (await links.allInnerTexts()).map(t => t.trim()); assert.ok(names.length >= 10 && names.length <= 13, `${names.length} names`); assert.equal(new Set(names).size, names.length);
+        // 화면 안에 들어오고, 넘치는 만큼은 창 안에서 넘긴다. 옆으로는 넘치지 않고, 이름마다 44px가 넘는다.
+        const box = await panel.boundingBox(); assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height, JSON.stringify(box)); assert.ok(await noOverflow(p));
+        for (const size of await links.evaluateAll(all => all.map(a => ({ h: a.getBoundingClientRect().height, wide: a.scrollWidth - a.clientWidth })))) assert.ok(size.h >= 44 && size.wide <= 0, JSON.stringify(size));
+        // Tab으로 닫기 → 이름들 → 링크 공유 → 앱 설치. 넘어간 이름은 늘 창 안에 보인다.
+        await p.keyboard.press('Tab'); const order = [];
+        for (let i = 0; i < names.length + 2; i++) { await p.keyboard.press('Tab'); order.push(await on()); const at = await p.evaluate(() => { const a = document.activeElement.getBoundingClientRect(), b = document.querySelector('.header-more-popover').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom + 1; }); assert.ok(at, `${order.at(-1)} is in sight`); }
+        assert.deepEqual(order, [...names, '링크 공유', '앱 설치']);
+        await p.keyboard.press('Escape'); await panel.waitFor({ state: 'detached' }); assert.ok(await trigger.evaluate(b => b === document.activeElement), 'focus goes back to 더보기');
+        await p.keyboard.press('Enter'); await panel.waitFor(); await links.filter({ hasText: names[2] }).focus(); await p.keyboard.press('Enter'); await p.waitForURL(/\/week$/); await panel.waitFor({ state: 'detached' }); await p.waitForLoadState('networkidle'); await p.locator('.eyebrow', { hasText: names[2] }).waitFor();
+        // 지금 화면은 알려 주고, 눌러도 닫히기만 한다. 뒤로 가도 저절로 열리지 않는다.
+        await trigger.click(); await panel.waitFor(); assert.deepEqual((await panel.locator('[aria-current="page"]').allInnerTexts()).map(t => t.trim()), [names[2]]); await panel.locator('[aria-current="page"]').click(); await panel.waitFor({ state: 'detached' });
+        await p.goBack(); await p.waitForURL(/\/hub$/); assert.equal(await panel.count(), 0);
+        for (const path of ['/lobby', '/join', '/solo', '/records', '/kiosk']) {
+          await p.goto(base + path, { waitUntil: 'networkidle' }); if (await trigger.count()) { await trigger.click(); await panel.waitFor(); await panel.getByRole('button', { name: '링크 공유' }).waitFor(); }
+          assert.equal(await links.count(), 0, `${path}: no list for pupils`);
+        }
+      });
+    }
     await scene(browser, 'high contrast: the chosen button looks different', { width: 1280, height: 800 }, async p => {
       await p.emulateMedia({ forcedColors: 'active' }); await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForSelector('.today-choice button[aria-pressed=true]');
       const w = q => p.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth)); assert.ok(await w('.today-choice button[aria-pressed=true]') > await w('.today-choice button[aria-pressed=false]'));

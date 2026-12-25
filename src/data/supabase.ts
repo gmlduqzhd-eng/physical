@@ -37,7 +37,7 @@ export function ensureClassroomUser(): Promise<string> {
     // 저장된 로그인을 지금 잠깐 못 쓰는 것뿐이면 새 학생으로 만들지 않는다. 새로 만들면 자기 번호가 '이미 있는 번호'가 되어 막힌다.
     if (existing.error && classroomLoginSaved()) throw new Error('수업 연결을 다시 잡는 중이에요. 1분쯤 뒤에 다시 눌러 주세요.');
     const result = await supabase.auth.signInAnonymously();
-    if (result.error?.status === 429) throw new Error('같은 인터넷에서 새로 참여하는 기기의 요청이 잠시 몰렸어요. 입장 버튼을 반복해서 누르지 말고 잠시 후 다시 시도해주세요. 계속되면 선생님에게 알려주세요.');
+    if (result.error?.status === 429) throw new Error('같은 인터넷에서 새로 참여하는 기기의 요청이 잠시 몰렸어요. 들어가기 버튼을 반복해서 누르지 말고 잠시 후 다시 시도해주세요. 계속되면 선생님에게 알려주세요.');
     if (result.error || !result.data.session) throw new Error('수업 연결을 시작하지 못했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');
     return result.data.session.access_token;
   })().finally(() => { signingIn = null; });

@@ -4,6 +4,7 @@ import {AVAILABLE_GAMES} from './gamesData';
 import {PREVIOUS_GAME_NAMES} from './previousGameNames';
 import {SPORT_SERIES,seriesLessonPath} from './sportSeries';
 import {splitGradeQuery} from './gradeQuery';
+import {SCREEN} from './glossary';
 export {SCOREBOARD_SAMPLE};
 
 /**
@@ -33,47 +34,47 @@ const TOOL_EXACT:Record<string,readonly string[]>={
 /** 화면 바로가기. 같은 낱말에 똑같이 맞으면 위에 적은 것이 먼저 나온다. */
 const PAGES:readonly FeatureShortcut[]=[
  {id:'scoreboard',to:SCOREBOARD_PATH,icon:'🏁',title:'점수판 · 시간 재기',summary:`청팀·홍팀 점수와 시간이 함께 나와요. 보기로 ‘${SCOREBOARD_SAMPLE.name}’가 열려요. 다른 활동은 카드의 ‘자세히’에서 ‘📺 수업 화면으로 띄우기’를 누르고 ‘더보기’에서 점수판을 열어요`,keywords:['점수판','스코어보드','스코어','득점판','득점','점수','점수 매기기','전광판']},
- {id:'board',to:'/board',icon:'📺',title:'TV 점수판 · 모둠 휴대폰 수업용',summary:'학생 휴대폰을 연결한 수업의 모둠 점수를 TV에 띄워요. 수업방에서 받은 PIN과 코드가 있어야 열려요',keywords:['TV 점수판','티비 점수판','모둠 점수판','모둠 점수']},
+ {id:'board',to:'/board',icon:'📺',title:`${SCREEN.board} · ${SCREEN.teacher}용`,summary:'학생 휴대폰을 연결한 수업의 모둠 점수를 TV에 띄워요. 수업방에서 받은 수업 PIN과 코드가 있어야 열려요',keywords:['TV 점수판','티비 점수판','모둠 점수판','모둠 점수']},
  {id:'lesson-plan',to:'/manual?tab=lesson',icon:'📝',title:'수업 지도안 만들기',summary:'학년과 영역을 고르면 지도안이 만들어져요. 고쳐서 인쇄하거나 파일로 받아요',keywords:['지도안','지도안 만들기','수업지도안','수업안','과정안','교수학습 과정안','약안','수업 설계']},
- {id:'print',to:'/print',icon:'🖨',title:'인쇄물 모음',summary:'번호 표식, 안전 카드, 규칙 카드, 기록 종이를 골라 A4로 뽑아요',keywords:['인쇄','인쇄물','프린트','출력','표식','번호 표식','바닥 표식','번호판','숫자 카드','모양 카드','안전 카드','상황 카드'],exact:['카드']},
+ {id:'print',to:'/print',icon:'🖨',title:SCREEN.print,summary:'번호 표식, 안전 카드, 규칙 카드, 기록 종이를 골라 A4로 뽑아요',keywords:['인쇄','인쇄물','인쇄물 모음','프린트','출력','표식','번호 표식','바닥 표식','번호판','숫자 카드','모양 카드','안전 카드','상황 카드'],exact:['카드']},
  {id:'signature-cards',to:'/print/signature-cards',icon:'🃏',title:'대표 게임 규칙 카드 인쇄',summary:'벽에 붙이는 규칙 카드와 휴대폰 리모컨 안내를 뽑아요',keywords:['규칙 카드','규칙 인쇄','게임 규칙','안내지']},
- {id:'favorites',to:'/hub/extras',icon:'⭐',title:'즐겨찾기 · 활동 뽑기',summary:'☆를 누른 활동이 모여 있어요. 활동 뽑기와 워밍업 룰렛도 있어요',keywords:['즐겨찾기','즐찾','북마크','찜','찜한 활동','별표','룰렛','활동 뽑기']},
- {id:'class-progress',to:'/class-progress',icon:'👍',title:'우리 반 기록',summary:'활동마다 남긴 반응과 판 수를 모아 봐요. 반 추가와 기록 보관도 해요 · 이 기기에만 저장돼요',keywords:['우리 반 기록','반 기록','학급 기록','수업 기록','우리 반 반응','활동 발자국','통계','반 관리','학급 관리','기록 보관','백업'],exact:['우리 반','학급','기록','반응']},
+ {id:'favorites',to:'/hub/extras',icon:'⭐',title:'즐겨찾기 · 활동 뽑기',summary:'☆를 누른 활동이 모여 있어요. 활동 뽑기, 워밍업 룰렛, 배지와 특별 활동도 있어요',keywords:['즐겨찾기','즐찾','북마크','찜','찜한 활동','별표','룰렛','활동 뽑기','특별 활동','3분 챌린지','땀방울 챌린지','땀방이 키우기','체육 MBTI','쿨다운 루틴','모션 감지','2인 배틀','배틀 대결','청백 배틀','스테이션','서킷','배지','배지 도감','별명','순환 안내문']},
+ {id:'class-progress',to:'/class-progress',icon:'👍',title:SCREEN.records,summary:'활동마다 남긴 반응과 판 수를 모아 봐요. 반을 추가하고 기록을 파일로 받을 수도 있어요 · 이 기기에만 저장돼요',keywords:['우리 반 기록','반 기록','학급 기록','수업 기록','우리 반 반응','활동 발자국','통계','반 관리','학급 관리','기록 보관','백업'],exact:['우리 반','학급','기록','반응']},
  {id:'term',to:'/class-progress?tab=term',icon:'📄',title:'학기 정리',summary:'한 학기 동안 우리 반이 한 활동을 한 장으로 모아 인쇄해요. 기록이 있어야 나와요',keywords:['학기 정리','학기말','평가 자료','학부모 안내']},
- {id:'records',to:'/records',icon:'🏆',title:'내 활동 기록',summary:'최근에 한 활동을 20번까지 보여 줘요. 창을 닫거나 8시간이 지나면 지워져요',keywords:['내 활동 기록','내 기록','활동 기록','최근 활동','최근 기록'],exact:['최근','기록']},
- {id:'fun-remote',to:'/fun-remote',icon:'📱',title:'휴대폰 리모컨',summary:'TV에서 대표 게임을 시작하고 ‘📱 휴대폰 리모컨’을 누르면 코드가 나와요. 선생님 휴대폰으로 이 화면을 열어 넣어요',keywords:['휴대폰 리모컨','리모컨','리모콘','폰 리모컨','스마트폰 리모컨']},
- {id:'room',to:'/teacher',icon:'🧑‍🏫',title:'수업방 만들기',summary:'모둠마다 휴대폰을 연결해요. 학생은 QR로 들어와요 · 선생님 Google 로그인이 필요해요',keywords:['수업방','수업방 만들기','방 만들기','모둠 휴대폰','참여 QR','QR','QR코드','큐알','큐알코드','선생님 로그인','로그인','수업 준비']},
- {id:'join',to:'/lobby',icon:'🚪',title:'학생 입장',summary:'학생이 QR이나 모둠 비밀번호로 들어오는 화면이에요. 선생님이 수업방을 먼저 열어야 해요',keywords:['학생 입장','입장','학생 참여','수업 참여','비밀번호','입장 코드'],exact:['QR','큐알','참여']},
+ {id:'records',to:'/records',icon:'🏆',title:SCREEN.myRecords,summary:'최근에 한 활동을 20번까지 보여 줘요. 창을 닫거나 8시간이 지나면 지워져요',keywords:['내 활동 기록','내 기록','활동 기록','최근 활동','최근 기록'],exact:['최근','기록']},
+ {id:'fun-remote',to:'/fun-remote',icon:'📱',title:SCREEN.funRemote,summary:'TV에서 대표 게임을 시작하고 ‘📱 휴대폰 리모컨’을 누르면 코드가 나와요. 선생님 휴대폰으로 이 화면을 열어 넣어요',keywords:['휴대폰 리모컨','리모컨','리모콘','폰 리모컨','스마트폰 리모컨']},
+ {id:'room',to:'/teacher/setup',icon:'🧑‍🏫',title:'수업방 만들기',summary:'모둠마다 휴대폰을 연결해요. 학생은 QR로 들어와요 · 선생님 Google 로그인이 필요해요',keywords:['수업방','수업방 만들기','방 만들기','모둠 휴대폰','참여 QR','QR','QR코드','큐알','큐알코드','선생님 로그인','로그인','수업 준비','모둠 폰 수업','폰 수업']},
+ {id:'join',to:'/lobby',icon:'🚪',title:SCREEN.join,summary:'학생이 QR이나 모둠 비밀번호로 들어오는 화면이에요. 선생님이 수업방을 먼저 열어야 해요',keywords:['학생 들어가기','학생 입장','입장','학생 참여','수업 참여','모둠 비밀번호','비밀번호','입장 코드'],exact:['QR','큐알','참여']},
  {id:'paps-record',to:'/print?set=paps-record',icon:'📏',title:'체력 측정 기록 종이',summary:'한 반 기록을 번호로 적는 A4 한 장이에요. 인쇄해서 손으로 적어요',keywords:['체력 측정 기록 종이','체력 측정','체력 평가','학생건강체력평가','팝스','PAPS','측정 기록','기록 종이','기록지','기록표','기록 용지']},
- {id:'room-remote',to:'/remote',icon:'🎛️',title:'모둠 수업 리모컨',summary:'수업방을 연 선생님이 휴대폰으로 진행해요 · 선생님 Google 로그인이 필요해요',keywords:['모둠 수업 리모컨','수업방 리모컨','선생님 리모컨']},
- {id:'report',to:'/teacher',icon:'🖊️',title:'생활기록부 문장 초안',summary:'수업방으로 한 수업을 연 다음 ‘리포트’에서 만들어요 · 선생님 Google 로그인이 필요해요',keywords:['생활기록부','생기부','수업 리포트','리포트','보고서']},
+ {id:'room-remote',to:'/remote',icon:'🎛️',title:SCREEN.remote,summary:'수업방을 연 선생님이 휴대폰으로 진행해요 · 선생님 Google 로그인이 필요해요',keywords:['모둠 수업 리모컨','수업방 리모컨','선생님 리모컨']},
+ {id:'report',to:'/teacher/setup?resume=1',icon:'🖊️',title:'생활기록부 문장 초안',summary:'수업방으로 한 수업을 연 다음 ‘리포트’에서 만들어요 · 선생님 Google 로그인이 필요해요',keywords:['생활기록부','생기부','수업 리포트','리포트','보고서']},
  {id:'voice',to:'/checks?tab=sound#teacher-voice-title',icon:'🎙️',title:'우리 선생님 목소리 녹음',summary:'‘준비’, ‘시작’ 같은 짧은 말을 녹음해 두면 음성 안내에 나와요 · 이 기기에만 저장돼요',keywords:['녹음','목소리','목소리 녹음','선생님 목소리','마이크']},
  {id:'sound-check',to:'/checks?tab=sound',icon:'🔈',title:'소리 확인',summary:'효과음과 음성 안내가 나오는지 하나씩 들어 봐요',keywords:['소리 확인','소리 점검','소리 미리듣기','소리가 안 나와요','소리가 안 들려요','소리 안 나요','소리 크기','볼륨','음량','스피커','효과음','호루라기','음성 안내'],exact:['소리']},
  {id:'display-check',to:'/checks?tab=display',icon:'👀',title:'화면·글씨 크기 확인',summary:'교실 맨 뒤에서 글씨가 보이는지 보고 크게 바꿔요. TV 모드도 여기서 켜요',keywords:['화면 확인','화면 점검','글씨 크기','글자 크기','글씨','글씨 크게','큰 글씨','글씨가 작아요','글씨가 안 보여요','화면이 작아요','TV 모드','티비 모드','전자칠판','빔프로젝터','프로젝터'],exact:['화면','TV','티비','칠판']},
  {id:'device-check',to:'/checks?tab=device',icon:'📶',title:'기기·인터넷 확인',summary:'인터넷 연결과 카메라, 기울기가 되는지 수업 전에 봐요',keywords:['기기 확인','기기 점검','연결 확인','인터넷','와이파이','카메라 확인','수업 전 확인'],exact:['카메라','기기']},
- {id:'today',to:'/today',icon:'📋',title:'오늘 수업 40분',summary:'학년과 장소를 고르면 준비운동부터 정리운동까지 차례로 열려요',keywords:['오늘 수업','40분 수업','한 시간 수업','바로 수업','수업 시작','수업 방식','TV 한 대','티비 한 대'],exact:['오늘','40분']},
+ {id:'today',to:'/today',icon:'📋',title:SCREEN.today,summary:'학년과 장소를 고르면 준비운동부터 정리운동까지 차례로 열려요',keywords:['오늘 수업','40분 수업','한 시간 수업','바로 수업','수업 시작','수업 방식','TV 한 대','티비 한 대'],exact:['오늘','40분']},
  {id:'rain',to:'/today',icon:'☔',title:'비 오는 날 실내로 바꾸기',summary:'오늘 수업 진행 중 본게임을 체육관·교실용으로 바꿔요',keywords:['비','우천','실내','교실체육','비 오는 날']},
- {id:'week',to:'/week',icon:'📅',title:'여러 차시 계획',summary:'반응을 보고 여러 차시를 한 번에 짜요 · 종목 연속 차시',keywords:['계획','수업 계획','단원 계획','여러 차시','주간','차시']},
- {id:'journey',to:'/journey',icon:'🗺️',title:'우리 반 원정 지도',summary:'체육 수업을 마칠 때마다 도장을 찍어 일곱 섬을 건너요',keywords:['원정 지도','우리 반 원정 지도','우리 반 지도','학급 지도','도장 지도'],exact:['지도']},
+ {id:'week',to:'/week',icon:'📅',title:SCREEN.week,summary:'반응을 보고 여러 차시를 한 번에 짜요 · 종목 연속 차시',keywords:['계획','수업 계획','단원 계획','여러 차시','주간','차시']},
+ {id:'journey',to:'/journey',icon:'🗺️',title:SCREEN.journey,summary:'체육 수업을 마칠 때마다 도장을 찍어 일곱 섬을 건너요',keywords:['수업 도장','원정 지도','우리 반 원정 지도','우리 반 지도','학급 지도','도장 지도'],exact:['지도']},
  {id:'low-home',to:'/hub/low/home',icon:'🏠',title:'집에서 한 가지 카드',summary:'1~2학년이 집에서 준비물 없이 하는 놀이 카드 인쇄',keywords:['집에서','가족','가정','가정통신','숙제','놀이 카드']},
  {id:'low-stamps',to:'/hub/low/board',icon:'🎨',title:'우리 반 도장판',summary:'1~2학년이 놀이를 마칠 때마다 함께 채우는 그림',keywords:['도장판','도장','스티커판','칭찬 도장'],exact:['칭찬']},
- {id:'low',to:'/hub/low',icon:'🐣',title:'저학년 놀이터',summary:'1~2학년이 그림만 보고 따라 하는 놀이',keywords:['저학년','1~2학년','1학년','2학년','동물 걸음','이야기 놀이']},
+ {id:'low',to:'/hub/low',icon:'🐣',title:SCREEN.low,summary:'1~2학년이 그림만 보고 따라 하는 놀이',keywords:['저학년','1~2학년','1학년','2학년','동물 걸음','이야기 놀이']},
  {id:'pool-prep',to:'/safety/pool',icon:'🏊',title:'수영장 가기 전',summary:'생존수영 사전 안내 · TV 확인 질문 · 참관 과제 인쇄',keywords:['수영','생존수영','수영장','물놀이','참관']},
- {id:'safety',to:'/safety',icon:'🛟',title:'안전 교실',summary:'사람이 많은 곳의 안전과 응급·건강 안전 수업이에요',keywords:['안전교육','안전 교육','할로윈','현장체험학습','수학여행','체육대회'],exact:['안전','안전 교실']},
- {id:'sports',to:'/sports',icon:'🏅',title:'종목 교실',summary:'아시안게임 종목을 쉽게 바꾼 경기예요. 종목마다 점수판과 시상이 있어요',keywords:['종목 교실','아시안게임','메달','시상','종목별 점수판'],exact:['종목','스포츠']},
- {id:'tools',to:'/tools',icon:'🧰',title:'수업 도구',summary:'시계, 뽑기, 모둠 나누기, 대진표를 모아 두었어요',keywords:['수업 도구','도구 모음'],exact:['도구']},
+ {id:'safety',to:'/safety',icon:'🛟',title:SCREEN.safety,summary:'사람이 많은 곳의 안전과 응급·건강 안전 수업이에요',keywords:['안전교육','안전 교육','할로윈','현장체험학습','수학여행','체육대회'],exact:['안전','안전 교실']},
+ {id:'sports',to:'/sports',icon:'🏅',title:SCREEN.sports,summary:'아시안게임 종목을 쉽게 바꾼 경기예요. 종목마다 점수판과 시상이 있어요',keywords:['종목 교실','아시안게임','메달','시상','종목별 점수판'],exact:['종목','스포츠']},
+ {id:'tools',to:'/tools',icon:'🧰',title:SCREEN.tools,summary:'시계, 뽑기, 모둠 나누기, 대진표를 모아 두었어요',keywords:['수업 도구','도구 모음'],exact:['도구']},
  {id:'guide',to:'/guide',icon:'❓',title:'처음 쓰는 선생님 1분 안내',summary:'TV에 띄우고 오늘 수업을 시작하는 방법을 세 단계로 알려 줘요',keywords:['처음 안내','1분 안내','사용법','사용 방법','쓰는 법','도움말','처음 쓰는 선생님'],exact:['처음']},
- {id:'manual',to:'/manual',icon:'📖',title:'이용 안내',summary:'기능마다 쓰는 법을 주제별로 적어 두었어요',keywords:['이용 안내','설명서','사용 설명서','매뉴얼','도움말'],exact:['안내']},
+ {id:'manual',to:'/manual',icon:'📖',title:SCREEN.manual,summary:'기능마다 쓰는 법을 주제별로 적어 두었어요',keywords:['이용 안내','설명서','사용 설명서','매뉴얼','도움말'],exact:['안내']},
  {id:'settings',to:'/manual#manual-settings',icon:'⚙️',title:'음악·링크 공유·앱 설치 안내',summary:'화면 맨 위 단추로 무엇을 바꿀 수 있는지 적어 두었어요',keywords:['배경음악','앱 설치','링크 공유']},
- {id:'teacher-studio',to:'/teacher-ai',icon:'✨',title:'수업 준비실',summary:'AI로 활동 추천과 지도안 초안을 받아요 · 선생님 전용이라 Google 로그인이 필요해요',keywords:['수업 준비실','AI','인공지능']},
- {id:'lessons',to:'/lessons',icon:'📦',title:'수업 꾸러미',summary:'공간과 기기에 맞춘 수업을 시간표까지 묶어 두었어요',keywords:['수업 꾸러미','꾸러미']},
- {id:'expeditions',to:'/expeditions',icon:'🧭',title:'대표 원정',summary:'비밀지도, 바디루프, 학급 보스를 모둠이 힘을 모아 풀어요',keywords:['대표 원정','원정 모음'],exact:['원정']},
- {id:'together',to:'/together',icon:'🖥️',title:'공용 화면 한 대로 수업',summary:'학생 기기와 로그인 없이 화면 하나를 보고 함께 움직여요',keywords:['공용 화면','함께 보는 화면']},
- {id:'solo',to:'/solo',icon:'🙂',title:'혼자 해보기',summary:'수업 비밀번호 없이 혼자 바로 하는 활동이에요',keywords:['혼자 하기','혼자 해보기','5분 코스']},
+ {id:'teacher-studio',to:'/teacher-ai',icon:'✨',title:SCREEN.teacherAi,summary:'AI로 활동 추천과 지도안 초안을 받아요 · 선생님 전용이라 Google 로그인이 필요해요',keywords:['수업 준비실','AI','인공지능']},
+ {id:'lessons',to:'/lessons',icon:'📦',title:SCREEN.lessons,summary:'공간과 기기에 맞춘 수업을 시간표까지 묶어 두었어요',keywords:['수업 꾸러미','꾸러미']},
+ {id:'expeditions',to:'/expeditions',icon:'🧭',title:SCREEN.expeditions,summary:'비밀지도, 바디루프, 학급 보스를 모둠이 힘을 모아 풀어요',keywords:['대표 원정','원정 모음'],exact:['원정']},
+ {id:'together',to:'/together',icon:'🖥️',title:SCREEN.together,summary:'학생 기기와 로그인 없이 화면 하나를 보고 함께 움직여요',keywords:['공용 화면','공용 화면 수업','함께 보는 화면']},
+ {id:'solo',to:'/solo',icon:'🙂',title:SCREEN.solo,summary:'모둠 비밀번호 없이 혼자 바로 하는 활동이에요',keywords:['혼자 하기','혼자 해보기','5분 코스']},
  {id:'angle',to:'/lab/angle',icon:'📐',title:'각도 실험',summary:'몇 도로 던져야 가장 멀리 가는지 화면에서 실험해요',keywords:['각도 실험','각도']},
  {id:'demo',to:'/demo',icon:'👋',title:'예시 수업 체험',summary:'로그인 없이 수업방 과정을 미리 눌러 봐요',keywords:['예시 수업','체험 수업','미리 해 보기']},
  {id:'privacy',to:'/privacy',icon:'🔒',title:'개인정보 안내 · 기기 정보 지우기',summary:'이 기기에 남은 기록을 확인하고 지워요',keywords:['개인정보','기기 정보 지우기','기록 지우기','공용 기기']},
- {id:'more',to:'/more',icon:'🕹️',title:'쉬는 시간 · 다른 앱',summary:'엽쌤의 다른 수업 앱이 새 창으로 열려요',keywords:['쉬는 시간','다른 앱','오락실','엽쌤']},
+ {id:'more',to:'/more',icon:'🕹️',title:SCREEN.more,summary:'엽쌤의 다른 수업 앱이 새 창으로 열려요',keywords:['쉬는 시간','다른 앱','오락실','엽쌤']},
 ];
 /** '보자기 배구 3차시' → ['보자기 배구','보자기','배구']. */
 const sportWords=(name:string)=>{const sport=name.replace(/\s*3차시$/,'');return [...new Set([sport,...sport.split(' ')])];};
@@ -100,7 +101,7 @@ const asksForName=(q:string)=>NAMES.some(n=>n.includes(q)||q.includes(n));
  * 검색어에 맞는 바로가기(최대 limit개). 검색어로 시작하는 낱말이 키워드에 있거나, 키워드로 시작하는 낱말이 검색어에 있으면 맞는 것으로 본다.
  * 낱말 가운데에 우연히 든 글자는 맞지 않는다(예: '태권도장'의 '도장', '강강술래'의 '술래'). 세 글자가 넘는 키워드는 검색어 어디에 있어도 된다.
  * exactOnly: 검색어로 찾은 활동이 이미 있을 때는 똑같은 말만 맞춘다. '숫자'·'바닥'처럼 활동을 찾는 말에 바로가기가 끼어들어 활동을 밀어내지 않게 한다.
- *  다만 활동 이름을 찾는 말이 아니면, 검색어의 낱말이 통째로 똑같은 것도 둘까지 보여 준다. '3분 타이머'·'3학년 줄넘기'에 활동 하나가 걸렸다고 카운트다운·모둠 이어 넘기가 사라지지 않게 한다.
+ *  다만 활동 이름을 찾는 말이 아니면, 검색어의 낱말이 통째로 똑같은 것도 둘까지 보여 준다. '3분 타이머'·'3학년 줄넘기'에 활동 하나가 걸렸다고 타이머·모둠 이어 넘기가 사라지지 않게 한다.
  * 순서: 똑같은 말 → 검색어로 시작하는 말 → 검색어로 시작하는 낱말이 든 말 → 검색어 안에 든 말(긴 말 먼저) → 위 목록의 차례.
  */
 export function matchShortcuts(query:string,limit=4,exactOnly=false):FeatureShortcut[]{

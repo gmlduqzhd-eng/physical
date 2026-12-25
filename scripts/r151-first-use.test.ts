@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { SOLO_WARMUP } from '../src/domain/soloCourse';
-import { isControl, nodesOf, renderPage } from './home-for-test';
+import { cssOf, isControl, nodesOf, renderPage, styleOf } from './home-for-test';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -37,25 +37,29 @@ test('교실 PC·TV처럼 낮은 넓은 화면에서도 처음 화면의 배너�
   }
 });
 
-test('선생님 첫 화면: 로그인이 필요하다는 것을 미리 알리고, 처음 온 선생님에게는 지난 설정 단추를 숨긴다', () => {
-  const home = read('src/presentation/TeacherHome.tsx');
-  assert.match(home, /const signedIn = hasTeacherLogin\(\);/);
-  assert.match(home, /\{signedIn\s*\?<Link className="lesson-action lesson-secondary"[^>]*to="\/teacher\/setup\?reuse=1">지난 설정으로 빠르게 준비/);
-  assert.match(home, /:<p className="lesson-login-note" data-login-note>[^]*Google 로그인[^]*<Link to="\/today">TV 한 대로 바로 수업<\/Link>/);
-  // 갈 곳 줄이기: 눈에 보이는 '다른 준비 방법'은 네 개, 나머지는 '더 많은 교사 도구'에 접는다.
-  const aids = home.slice(home.indexOf('<nav className="lesson-aids"'), home.indexOf('</nav>', home.indexOf('<nav className="lesson-aids"')));
-  assert.equal(aids.split('<Link ').length - 1, 4);
-  const more = home.slice(home.indexOf('<details className="lesson-more">'));
-  for (const to of ['/sports', '/tools', '/expeditions', '"/teacher/setup?package="+n']) assert.ok(more.includes(to), to);
-  assert.doesNotMatch(home, /리드업/);
+test('모둠 폰 수업 첫 화면: 처음 온 선생님에게는 지난 설정·내 수업이 없고, 관리 도구는 맨 아래 한 칸에 접는다', async () => {
+  const { ClassroomSetup } = await import('../src/presentation/GuidedClassroom');
+  const page = nodesOf(await renderPage(createElement(ClassroomSetup), '/teacher/setup'));
+  assert.equal(page.filter(n => 'data-setup-again' in n.attrs || 'data-reuse' in n.attrs || 'data-my-rooms' in n.attrs).length, 0);
+  const more = page.find(n => 'data-setup-more' in n.attrs)!, last = page.findLastIndex(n => 'data-game-card' in n.attrs);
+  assert.ok(more.tag === 'details' && !('open' in more.attrs) && page.indexOf(more) > last, '목록 아래에 접혀 있다');
+  const inside = page.filter(n => n.parents.includes(more));
+  assert.deepEqual(inside.filter(n => n.tag === 'a').map(n => n.attrs.href), ['/teacher/manage', '/board', '/kiosk', '/admin']);
+  assert.deepEqual(inside.filter(n => n.tag === 'button' && /꾸러미/.test(n.text)).map(n => n.text.split(' ')[0]), ['10분', '20분', '40분']);
+  assert.ok(inside.some(n => n.tag === 'summary' && n.text === '새 탭·다른 기기에서 내 수업방 복구'));
+  // 관리 화면으로 가는 링크는 이 칸에만 있다.
+  for (const to of ['/teacher/manage', '/board', '/kiosk', '/admin']) assert.equal(page.filter(n => n.attrs.href === to).length, 1, to);
+  assert.doesNotMatch(read('src/presentation/GuidedClassroom.tsx'), /리드업/);
 });
 
 test('로그인 화면: 확인 문장은 쉬운 말로, 기술 설명(DB·소유권)은 쓰지 않는다', () => {
   assert.match(read('src/presentation/components/TeacherAccountForm.tsx'), /const CONFIRM_TEXT='저는 교사이고, 이 계정을 학생에게 주지 않아요\.';/);
   const guard = read('src/presentation/components/TeacherAuthGuard.tsx');
   assert.doesNotMatch(guard, /DB에서|소유권/);
-  assert.match(guard, /<details className="teacher-auth-note"><summary>로그인하면 무엇을 할 수 있나요\?<\/summary>/);
-  assert.match(guard, /<Link to="\/today">TV 한 대로 하는 수업<\/Link>/);
+  // round 178: 로그인하면 무엇이 되는지는 접은 칸 대신 제목 아래 한 줄로, 로그인 없이 하는 길은 링크 하나로(그려서 보는 검사는 r178-room).
+  assert.match(guard, /'학생 폰을 연결하고 결과를 저장하려면 Google 로그인이 필요해요\.'/);
+  assert.match(guard, /<Link className="teacher-auth-today" to=\{back\}>로그인 없이 하려면 \{SCREEN\.today\}<\/Link>/);
+  assert.doesNotMatch(guard, /<details/);
 });
 
 test('학생 입장: 비밀번호가 틀리면 비밀번호 칸 바로 아래에 알리고 그 칸으로 돌아간다', () => {
@@ -95,14 +99,20 @@ test('혼자 5분 코스: 동작 중 큰 단추는 잠깐 멈추기, 다음 단�
   assert.ok(SOLO_WARMUP.every(m => m.figure), '준비운동 세 동작 모두 그림이 있다');
 });
 
-test('활동 목록: 휴대폰 카드에도 한 줄 설명이 보이고, 위쪽 버튼 줄은 옆으로 숨기지 않는다', () => {
+test('활동 목록: 휴대폰 카드에도 한 줄 설명이 보이고, 위쪽 버튼 줄은 옆으로 숨기지 않는다', async () => {
   const css = read('src/presentation/ActivityLibrary.css');
   const phone = css.slice(css.lastIndexOf('@media(max-width:640px){'));
   assert.doesNotMatch(phone, /\.activity-oneline\{display:none\}/);
   assert.match(phone, /:not\(:has\(details\[open\]\)\) \.activity-oneline\{grid-column:1\/-1;min-height:0/);
-  assert.match(phone, /\.forest-hero-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:6px\}/);
-  assert.match(phone, /\.quick-picks-situations\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:6px\}/);
-  assert.doesNotMatch(css, /quick-picks-situations\{display:flex;flex-wrap:nowrap;overflow-x:auto/);
+  // round 178: 위쪽 버튼 줄은 혼자 하기(/solo)에만 남았다. 좁으면 줄을 바꾸고 44px 이상이다.
+  const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
+  const solo = nodesOf(await renderPage(createElement(ActivityLibrary, { solo: true }), '/solo')), all = cssOf('src/presentation/ActivityLibrary.tsx');
+  const row = solo.find(n => n.classes.includes('forest-hero-actions'))!;
+  assert.equal(styleOf(all, row, 'flex-wrap').at({ width: 360, height: 740 }), 'wrap');
+  for (const a of solo.filter(n => n.tag === 'a' && n.parents.at(-1) === row)) assert.ok(parseInt(styleOf(all, a, 'min-height').at({ width: 360, height: 740 })!) >= 44, a.text);
+  const picks = read('src/presentation/components/QuickPicks.css');
+  assert.match(picks, /@media\(max-width:640px\)\{\s*\.quick-picks\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:6px\}/);
+  assert.doesNotMatch(picks, /nowrap|overflow-x/);
   assert.doesNotMatch(css, /forest-hero-actions\{flex-wrap:nowrap/);
 });
 
@@ -116,11 +126,11 @@ test('낯선 말 바꾸기: 접속·개설방·API·서버 점수 대신 쉬운 
   const intro = read('src/presentation/IntroLandingPage.tsx');
   assert.doesNotMatch(intro, /개설방|접속하기|접속 QR/);
   assert.match(intro, /수업 시작하기 <ArrowRight/);
-  assert.match(intro, /학생 참여하기/);
+  assert.match(intro, /to="\/lobby">\s*\{SCREEN\.join\}/);
   for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/GameHub.tsx', 'src/presentation/components/AccessQrDialog.tsx']) assert.doesNotMatch(read(file), /접속 QR/, file);
   // round 176: 수업방의 '참여 QR'과 헷갈리지 않게 '앱 주소 QR'이라고 부른다(머리글 '더보기' 안).
   assert.match(read('src/presentation/UnifiedHomePage.tsx'), /label: '앱 주소 QR'/);
-  assert.doesNotMatch(read('src/presentation/UnifiedHomePage.tsx'), /참여 QR/);
+  for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/IntroLandingPage.tsx', 'src/presentation/GameHub.tsx']) assert.doesNotMatch(read(file), /참여 QR/, file);
   const device = read('src/presentation/DeviceCheck.tsx');
   assert.doesNotMatch(device, /API:|서버 연결 시험/);
   assert.match(device, /카메라로 QR 읽기: \{/);
@@ -128,5 +138,4 @@ test('낯선 말 바꾸기: 접속·개설방·API·서버 점수 대신 쉬운 
   assert.doesNotMatch(read('src/presentation/LessonRecipes.tsx'), /서버 점수|수업 묶음/);
   assert.match(read('src/presentation/SportsClassroom.tsx'), /쉬운 변형 경기\(리드업 게임\)/);
   assert.doesNotMatch(read('src/domain/encyclopedia.ts'), /리드업/);
-  assert.match(read('src/presentation/components/HubMoreSections.tsx'), /'저학년 놀이터 · 이번 주 테마 · 체육수업 대백과 펼치기'/);
 });

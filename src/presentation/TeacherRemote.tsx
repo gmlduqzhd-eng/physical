@@ -13,6 +13,8 @@ import { anyoneScored, rankGroups } from '../domain/ranking';
 import { sfxGo, sfxStop, sfxTap, hapticHeavy, hapticDouble } from '../application/soundEffects';
 import { running } from './classroomSounds';
 import { HeaderToolbar } from './components/HeaderToolbar';
+import { BackLabel } from './components/BackLabel';
+import { SCREEN } from '../domain/glossary';
 import {
   Volume2, Play, Pause, Plus, Minus, Zap, Waves, ShieldAlert,
   Send, ExternalLink, ArrowLeft, RefreshCw, Trophy, Users, Sparkles
@@ -209,7 +211,7 @@ export const TeacherRemote: React.FC = () => {
             📱 교사 스마트 리모컨
           </span>
         </div>
-        <HeaderToolbar><button className="icon-toolbar-action" type="button" title="관리자 PC" onClick={() => navigate('/admin')}><ArrowLeft aria-hidden="true"/><span>관리자 PC</span></button><button className="icon-toolbar-action" type="button" title="TV 점수판 새 창으로 열기" disabled={!currentRoom} onClick={() => { if(currentRoom) void openClassroomBoard(currentRoom.id); }}><ExternalLink aria-hidden="true"/><span>TV 점수판</span></button></HeaderToolbar>
+        <HeaderToolbar><button className="icon-toolbar-action" type="button" title={SCREEN.admin} onClick={() => navigate('/admin')}><ArrowLeft aria-hidden="true"/><BackLabel name={SCREEN.admin}/></button><button className="icon-toolbar-action" type="button" title="TV 점수판 새 창으로 열기" disabled={!currentRoom} onClick={() => { if(currentRoom) void openClassroomBoard(currentRoom.id); }}><ExternalLink aria-hidden="true"/><span>TV 점수판</span></button></HeaderToolbar>
       </header>
 
       {/* 학급 방 선택 */}
@@ -224,7 +226,7 @@ export const TeacherRemote: React.FC = () => {
         >
           {rooms.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.name} · {statusLabel(r.status)} (PIN: {r.pin_code})
+              {r.name} · {statusLabel(r.status)} (수업 PIN: {r.pin_code})
             </option>
           ))}
         </select>

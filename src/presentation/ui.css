@@ -136,7 +136,7 @@ html[data-design=forest] :is(.ui-btn, .ui-btn *) { letter-spacing: 0; }
 html[data-design=forest] body :is(
   .lesson-primary, .today-primary, .pp-primary, .mq-primary, .flagship-primary, .expedition-primary,
   .hub-dialog-primary, .ai-primary, .app-error-primary, .game-stage-primary, .role-start-cta, .flagship-start-button,
-  .flow .primary, .play-experiences .primary, .featured-experiences .primary, .quick-experience .primary
+  .flow .primary, .play-experiences .primary, .quick-experience .primary
 ) {
   background: var(--ui-action);
   background-image: none;

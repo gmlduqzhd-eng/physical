@@ -4,6 +4,7 @@ import { createClassroom, classroomError, openClassroomBoard } from '../../../da
 import { supabase } from '../../../data/supabase';
 import type { MissionTemplate } from '../../../domain/types';
 import { Zap, Loader2, X, Copy, Check, ExternalLink } from 'lucide-react';
+import {SCREEN} from '../../../domain/glossary';
 
 interface QuickStartProps {
   templates: MissionTemplate[];
@@ -43,7 +44,7 @@ export const QuickStart = ({ templates, onRoomCreated, onRefresh }: QuickStartPr
       const room = await createClassroom(roomName, recentTemplate.id, Array.from({ length: groupCount }, (_, i) => `${i + 1}모둠`));
       onRefresh(); onRoomCreated(room.id);
       const {data:invites,error:inviteError}=await supabase.rpc('get_classroom_invites',{room_uuid:room.id});
-      if(inviteError || !Array.isArray(invites) || invites.some(item=>!item.short_pin)) throw new Error('모둠 비밀번호를 불러오지 못했습니다. 방 관리 화면에서 확인해주세요.');
+      if(inviteError || !Array.isArray(invites) || invites.some(item=>!item.short_pin)) throw new Error(`모둠 비밀번호를 불러오지 못했습니다. ${SCREEN.admin}에서 만든 방을 골라 확인해 주세요.`);
       setCreatedRoom({ id: room.id, name: roomName, pin: room.pin_code, templateName: recentTemplate.name, groupCount, groupPins: invites });
     } catch (cause) { alert(classroomError(cause, '방 생성에 실패했습니다.')); }
     finally { setLoading(false); }
@@ -54,7 +55,7 @@ export const QuickStart = ({ templates, onRoomCreated, onRefresh }: QuickStartPr
       await navigator.clipboard.writeText(createdRoom?.pin || '');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch { alert(`PIN: ${createdRoom?.pin || ''} — 직접 복사해주세요.`); }
+    } catch { alert(`수업 PIN: ${createdRoom?.pin || ''} — 직접 복사해주세요.`); }
   };
 
   const baseUrl = window.location.origin;
@@ -86,22 +87,22 @@ export const QuickStart = ({ templates, onRoomCreated, onRefresh }: QuickStartPr
               <div className="w-16 h-16 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] rounded-full flex items-center justify-center mx-auto mb-3">
                 <Check className="w-8 h-8 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]" />
               </div>
-              <h2 className="text-2xl font-black text-slate-900">수업 준비 완료! 🎉</h2>
+              <h2 className="text-2xl font-black text-slate-900">수업방을 만들었어요! 🎉</h2>
               <p className="text-sm text-slate-500 mt-1">{createdRoom.name}</p>
             </div>
 
-            {/* PIN 코드 대형 표시 */}
+            {/* 모둠 비밀번호 크게 보여 주기 */}
             <div className="bg-gradient-to-r from-cyan-50 to-blue-50 border-2 border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-2xl p-6 mb-5 text-center">
-              <p className="text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] uppercase tracking-widest mb-2">모둠별 입장 비밀번호 (숫자 4개)</p>
+              <p className="text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] uppercase tracking-widest mb-2">모둠 비밀번호 (숫자 4개)</p>
               <div className="grid grid-cols-2 gap-2 text-left">{createdRoom.groupPins.map(item=><p key={item.group_name} className="rounded-lg bg-white p-2 font-bold">{item.group_name}: <span className="font-mono text-2xl">{item.short_pin}</span></p>)}</div>
-              <details className="mt-3 text-sm"><summary>교사 복구용 8자리 PIN</summary><p>{createdRoom.pin}</p><button onClick={handleCopyPin} className="p-2 bg-white border border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-lg" title="복구 PIN 복사">{copied ? <Check className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]"/> : <Copy className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]"/>}</button></details>
+              <details className="mt-3 text-sm"><summary>수업 PIN · 선생님 복구용 8자리</summary><p>{createdRoom.pin}</p><button onClick={handleCopyPin} className="p-2 bg-white border border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-lg" title="수업 PIN 복사">{copied ? <Check className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]"/> : <Copy className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]"/>}</button></details>
               <p className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] mt-2">학생에게 자기 모둠 비밀번호만 알려 주세요.</p>
             </div>
 
             {/* 전체 입장 QR 코드 */}
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-5 text-center">
               <p className="text-sm font-bold text-slate-600 uppercase tracking-widest mb-3">📱 전체 입장 QR 코드</p>
-              <LocalQRCode value={baseUrl+'/lobby'} alt="학생 입장 QR" className="w-36 h-36 mx-auto"/>
+              <LocalQRCode value={baseUrl+'/lobby'} alt={`${SCREEN.join} QR`} className="w-36 h-36 mx-auto"/>
               <p className="text-sm text-slate-400">QR을 찍거나 비밀번호를 누르면 바로 참여해요!</p>
             </div>
 

@@ -635,7 +635,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
               </div>
               <div className="text-right">
                 <span className="px-3 py-1 bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-sm font-bold font-mono">
-                  PIN: {gameRoom?.pin_code || '----'}
+                  수업 PIN: {gameRoom?.pin_code || '----'}
                 </span>
               </div>
             </div>

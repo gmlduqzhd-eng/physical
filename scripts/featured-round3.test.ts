@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {renderHtml,textOf} from './render-for-test';
 import {EMPTY_PROGRESS,addPlay,currentVote,mergeProgress,parseProgress,reactionRows,setVote,type ClassProgress} from '../src/domain/classProgress';
-import {libraryLead,FEATURED_GAMES} from '../src/domain/featuredGames';
+import {FEATURED_GAMES} from '../src/domain/featuredGames';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {lessonPresets} from '../src/domain/lessonPresets';
 import {createExpeditionRound} from '../src/domain/expeditionRules';
@@ -110,19 +110,23 @@ test('TV-only signature games are not offered as student-device lesson presets',
  const templates=[{id:'t1',name:sig.name,buttons:[{id:sig.type,label:sig.name}]}] as never;
  assert.equal(lessonPresets(rooms,templates,[{room_id:'r1'},{room_id:'r1'}]).length,0);
  const guided=readFileSync('src/presentation/GuidedClassroom.tsx','utf8');
- assert.match(guided,/useState\(recipe&&requestedGame\?3:requestedGame\?2:1\)/);
+ assert.match(guided,/useState<1\|2>\(requestedGame\?2:1\)/);
 });
 
-test('hub lead text follows search and the equipment-free collection',async()=>{
- assert.match(libraryLead(false,false,0,{query:'달리기'}),new RegExp(`모든 활동 ${AVAILABLE_GAMES.length}개`));
- assert.match(libraryLead(false,false,0,{phoneOnly:true}),/보관함까지 모두/);
- assert.match(libraryLead(false,false,0),new RegExp(`추천 활동 ${FEATURED_GAMES.length}개`));
+test('hub list title follows search and the equipment-free collection',async()=>{
  // 활동 목록 화면을 그려 본다: 찾은 활동 수를 보여 주고, 준비물 없는 놀이 칩은 보관함까지 센다고 알려 준다.
  const {createElement}=await import('react');
  const {ActivityPicker}=await import('../src/presentation/ActivityLibrary');
  const found=await renderHtml(createElement(ActivityPicker,{}),'/?q='+encodeURIComponent('달리기'));
  assert.match(found,/data-list-count/,'the list shows how many it found');
  assert.match(textOf(found),/준비물 없는 놀이만 \(\d+ · 보관함 포함\)/);
+ // round 178: 소개 문장을 없애고 같은 수를 목록 제목 한 줄이 말한다.
+ const title=(html:string)=>textOf(html.match(/<h2>.*?<\/h2>/)![0]);
+ const phoneCount=AVAILABLE_GAMES.filter(g=>g.type.startsWith('phone-play-')).length;
+ assert.match(title(found),/^찾은 활동/);
+ assert.match(title(await renderHtml(createElement(ActivityPicker,{}),'/')),new RegExp(`추천 활동 ${FEATURED_GAMES.length}개$`));
+ assert.equal(title(await renderHtml(createElement(ActivityPicker,{}),'/?view=all')),`보관함까지 모든 활동 ${AVAILABLE_GAMES.length}개`);
+ assert.equal(title(await renderHtml(createElement(ActivityPicker,{}),'/?collection=phone')),`조건에 맞는 활동 ${phoneCount}개`);
  const none=await renderHtml(createElement(ActivityPicker,{}),'/?q='+encodeURIComponent('쿼디치'));
  assert.doesNotMatch(none,/data-list-count/,'no count when nothing is found');
 });

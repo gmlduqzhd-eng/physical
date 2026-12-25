@@ -199,7 +199,7 @@ test('활동 화면: 학년 조건과 검색한 학년이 다르면 비우고 �
  assert.match(text,/학년 조건은 ‘1~2학년군?’인데 검색칸의 학년은 ‘5~6학년군?’이에요/);
  assert.match(html,/data-grade-clash-fix/);assert.doesNotMatch(html,/data-game-card/);
  const plain=textOf(await hub('/hub?q='+encodeURIComponent('없는말없는말')));
- assert.match(plain,/학년은 검색칸 아래 ‘목적 · 영역 · 학년’에서도 고를 수 있어요/);
+ assert.match(plain,/학년은 검색칸 아래 ‘조건’에서도 고를 수 있어요/);
  // 학년과 함께 적은 다른 말 때문에 비었으면 무엇을 빼면 되는지 알려 준다.
  assert.match(textOf(await hub('/hub?q='+encodeURIComponent('3학년 없는말없는말'))),/맞는 활동이 없어요\. ‘없는말없는말’ 말을 빼고 찾아보세요/);
 });

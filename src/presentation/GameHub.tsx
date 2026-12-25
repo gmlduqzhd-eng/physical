@@ -27,6 +27,7 @@ import { QuickPinClassroom } from './components/QuickPinClassroom';
 import { MotionCamChallenge } from './components/MotionCamChallenge';
 import { BadgeArchiveModal } from './components/BadgeArchiveModal';
 import { GameMotionIcon } from './components/GameMotionIcon';
+import {SCREEN} from '../domain/glossary';
 import './GameHub.css';
 import { ThemeZone, type ThemeModeId } from './components/ThemeZone';
 
@@ -185,15 +186,15 @@ export const GameHub = () => {
         </div>
         {/* 화면 이름을 제목으로 둔다(로고만 제목이면 어떤 화면인지 알 수 없다). */}
         <h1 className="hub-page-title">기록 · 즐겨찾기 · 도구</h1>
-        <p>활동을 조건으로 찾으려면 <button type="button" className="underline" onClick={() => navigate('/hub')}>활동 목록</button>으로 가요.</p>
+        <p>활동을 조건으로 찾으려면 <button type="button" className="underline" onClick={() => navigate('/hub')}>{SCREEN.hub}</button>로 가요.</p>
       </header>
       {showMenu && (
         <div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={() => setShowMenu(false)}>
-          <div ref={menuRef} role="dialog" aria-modal="true" aria-label="허브 메뉴" tabIndex={-1} className="hub-menu bg-slate-900 border border-slate-700 rounded-2xl p-5" onClick={event => event.stopPropagation()}>
+          <div ref={menuRef} role="dialog" aria-modal="true" aria-label="메뉴" tabIndex={-1} className="hub-menu bg-slate-900 border border-slate-700 rounded-2xl p-5" onClick={event => event.stopPropagation()}>
             <div className="flex justify-between items-center mb-5"><h2 className="text-lg font-black">메뉴 · 설정</h2><button type="button" onClick={() => setShowMenu(false)} aria-label="메뉴 닫기" className="p-2"><X className="w-5 h-5" /></button></div>
             <div className="hub-menu-items">
-              <button type="button" onClick={() => { setShowMenu(false); requestAnimationFrame(() => { void accessQrDialog.current?.open(); }); }}><QrCode className="w-4 h-4"/>참여 QR 크게 보기</button>
-              <button type="button" onClick={() => navigate('/manual')}><BookOpen className="w-4 h-4" /> 사용 설명서</button>
+              <button type="button" onClick={() => { setShowMenu(false); requestAnimationFrame(() => { void accessQrDialog.current?.open(); }); }}><QrCode className="w-4 h-4"/>앱 주소 QR 크게 보기</button>
+              <button type="button" onClick={() => navigate('/manual')}><BookOpen className="w-4 h-4" /> {SCREEN.manual}</button>
               <button type="button" onClick={() => navigate('/manual?tab=lesson')}><BookOpen className="w-4 h-4" /> 지도안 생성기 (자동 · 바로 만들기)</button>
               <button type="button" onClick={() => navigate('/teacher-ai')}><Sparkles className="w-4 h-4" /> AI로 지도안 · 수업 준비실</button>
               <p className="hub-menu-note">글씨 크기·밝기·음성 안내·음악은 맨 위 '화면·소리'에서 바꿔요.</p>
@@ -382,8 +383,8 @@ export const GameHub = () => {
       )}
 
       <section id="hub-panel-games" role="tabpanel" aria-labelledby="hub-tab-games" hidden={activeTab !== 'games'}>
-      <div ref={catalogRef} className="hub-catalog-heading"><div><h2>⭐ 즐겨찾기와 뽑기</h2><p>조건(어디서 · 몇 명 · 몇 분)으로 찾기는 활동 목록에서 해요. 여기서는 즐겨찾기와 뽑기만 해요.</p></div>          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={() => navigate('/hub')} className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap bg-gradient-to-r from-cyan-600 to-blue-600 text-white border border-cyan-400/30 shrink-0"><span>🔎 조건으로 찾기</span></button>
+      <div ref={catalogRef} className="hub-catalog-heading"><div><h2>⭐ 즐겨찾기와 뽑기</h2><p>조건(어디서 · 몇 명 · 몇 분)으로 찾기는 활동 찾기에서 해요. 여기서는 즐겨찾기와 뽑기만 해요.</p></div>          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2">
+            <button type="button" onClick={() => navigate('/hub')} className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap bg-gradient-to-r from-cyan-600 to-blue-600 text-white border border-cyan-400/30 shrink-0"><span>🔎 {SCREEN.hub}</span></button>
             <button
               onClick={handleRandomPick}
               disabled={isSpinning || filtered.length === 0}
@@ -405,8 +406,8 @@ export const GameHub = () => {
           <div className="text-center py-12 text-slate-400 bg-slate-900/40 rounded-3xl border border-slate-800">
             <MascotBadge name="ball" className="mx-auto mb-3"/>
             <p className="font-bold">아직 즐겨찾기한 활동이 없어요.</p>
-            <p className="text-sm mt-1">활동 목록에서 카드의 ☆를 누르면 여기에 모여요.</p>
-            <button type="button" onClick={() => navigate('/hub')} className="mt-4 px-4 py-2 rounded-xl bg-cyan-600 text-white font-bold text-sm">활동 목록 열기</button>
+            <p className="text-sm mt-1">활동 찾기에서 카드의 ☆를 누르면 여기에 모여요.</p>
+            <button type="button" onClick={() => navigate('/hub')} className="mt-4 px-4 py-2 rounded-xl bg-cyan-600 text-white font-bold text-sm">{SCREEN.hub} 열기</button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -458,7 +459,7 @@ export const GameHub = () => {
 
       </details>
       </section>
-      <footer className="hub-footer">땀방울 원정대 · 움직임의 즐거움을<span>설명서 · 지도안 · 음악 / 테마 / 음성 설정은 상단 메뉴에서</span></footer>
+      <footer className="hub-footer">땀방울 원정대 · 움직임의 즐거움을<span>{SCREEN.manual} · 지도안 · 음악 / 테마 / 음성 설정은 상단 메뉴에서</span></footer>
       {/* 워밍업 룰렛 모달 */}
       {showWarmupRoulette && (<WarmupRoulette isOpen={showWarmupRoulette} onClose={() => setShowWarmupRoulette(false)} />)}
 

@@ -16,6 +16,7 @@ import {useClassProgress} from '../application/classProgressStore';
 import {drawUndone,useDoneActivities} from '../application/doneActivities';
 import {playableWith} from '../domain/ownedGear';
 import {loadLowGround,returnedCard,saveLowGround,type CardPlace} from '../application/lowGroundSession';
+import {SCREEN} from '../domain/glossary';
 import './LowPlayground.css';
 
 const RETURN=`returnTo=${encodeURIComponent('/hub/low')}`;
@@ -127,7 +128,7 @@ export function LowPlayground(){
    <p className="low-ground-note" role="status">{pickedCard&&<><span aria-hidden="true">🎲</span> 오늘은 ‘{pickedCard.name}’ 어때요?</>}</p>
    <section ref={pickRef} className="low-ground-pick" data-low-picked={pickedCard?.id} aria-label="뽑은 놀이" hidden={!pickedCard}>{pickedCard&&<PlayCard card={pickedCard} from="pick" done={isDone(pickedCard.id)}/>}</section>
    <nav aria-label="놀이 묶음">{LOW_PACKS.map(p=><Link key={p.id} to={`#${p.id}`}><span aria-hidden="true">{p.emoji}</span> {p.label}</Link>)}</nav>
-   <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 40분 수업</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/><Link to="/hub/low/home" data-low-home><span aria-hidden="true">🏠</span> <span><strong>집에서 한 가지 카드</strong><small>골라서 인쇄해 나눠 줘요</small></span></Link></div></section>
+   <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 {SCREEN.today}</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/><Link to="/hub/low/home" data-low-home><span aria-hidden="true">🏠</span> <span><strong>집에서 한 가지 카드</strong><small>골라서 인쇄해 나눠 줘요</small></span></Link></div></section>
   <TimePicks first={back.card?.from.startsWith('time:')?back.card.from.slice(5):undefined} rules={rules}/>
   {PACK_CARDS.map(({pack,cards})=><section key={pack.id} id={pack.id} className="low-ground-pack" data-pack={pack.id} aria-labelledby={`low-${pack.id}`}>
    <h2 id={`low-${pack.id}`}><span aria-hidden="true">{pack.emoji}</span> {pack.label} <small>{count(cards)}가지</small></h2><p>{pack.note}</p>

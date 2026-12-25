@@ -160,9 +160,9 @@ test('모둠 폰 쪽에서 돌아오면 보던 계획 그대로다: 지금 주�
   const was=(await app(path)).show(),back=(await app(from)).show();assert.deepEqual([back.h1,back.picked,stagesOf(back),back.has('data-planned-lesson')],[was.h1,was.picked,stagesOf(was),path===PLANNED],path);
  }
  for(const bad of [undefined,null,'',{},{from:1},{from:'/todays'},{from:'//evil.example/today'},{from:'https://evil.example/today'},{from:'/teacher'}])assert.equal(todayFrom(bad),undefined,JSON.stringify(bad));
- // 로그인 화면의 뒤로 가기와 'TV 한 대로', 서버가 없을 때의 'TV 한 대로'가 모두 그 주소를 쓴다.
- const guard=read('src/presentation/components/TeacherAuthGuard.tsx');assert.match(guard,/today = todayFrom\(state\), back = today \?\? '\/teacher'/);assert.match(guard,/to=\{today \?\? '\/today'\}>📺 TV 한 대로 하기/);
- const appFile=read('src/App.tsx');assert.match(appFile,/today = todayFrom\(useLocation\(\)\.state\) \?\? '\/today'/);assert.match(appFile,/<Link to=\{today\}[^>]*>📺 TV 한 대로 수업하기/);
+ // 로그인 화면의 뒤로 가기와 '로그인 없이 하려면', 서버가 없을 때의 '오늘 수업'이 모두 그 주소를 쓴다.
+ const guard=read('src/presentation/components/TeacherAuthGuard.tsx');assert.match(guard,/const back = todayFrom\(useLocation\(\)\.state\) \?\? '\/today';/);assert.match(guard,/to=\{back\}>로그인 없이 하려면 \{SCREEN\.today\}/);
+ const appFile=read('src/App.tsx');assert.match(appFile,/today = todayFrom\(useLocation\(\)\.state\) \?\? '\/today'/);assert.match(appFile,/<Link to=\{today\}[^>]*>📺 \{SCREEN\.today\}/);
 });
 
 test('돌아보기: 1~2학년 도장판은 끝내기 단추 아래에 있다(단추가 첫 화면 밖으로 밀리지 않게)',()=>{
@@ -507,8 +507,10 @@ test('예전 /start-lesson 주소는 오늘 수업으로 이어지고, 앱 안�
  assert.equal(route,'<MovedTo to="/today"/>');
  // 넘겨주는 조각을 그대로 돌려 본다: 붙어 있던 값을 들고, 뒤로 가기에 남지 않게 바꿔 놓는다.
  const source=/function MovedTo\([^]*?\n\}\n/.exec(app)![0],js=ts.transpileModule(`${source}\nreturn MovedTo;`,{compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,jsxFactory:'h'}}).outputText;
- const move=(search:string,hash='')=>(new Function('h','Navigate','useLocation',js)((type:unknown,props:unknown)=>({type,props}),'Navigate',()=>({search,hash})) as Fn)({to:'/today'});
- assert.deepEqual(move(''),{type:'Navigate',props:{to:'/today',replace:true}});assert.deepEqual(move('?choose=1'),{type:'Navigate',props:{to:'/today?choose=1',replace:true}});
+ const move=(search:string,hash='',state:unknown=null)=>(new Function('h','Navigate','useLocation',js)((type:unknown,props:unknown)=>({type,props}),'Navigate',()=>({search,hash,state})) as Fn)({to:'/today'});
+ assert.deepEqual(move(''),{type:'Navigate',props:{to:'/today',state:null,replace:true}});assert.deepEqual(move('?choose=1'),{type:'Navigate',props:{to:'/today?choose=1',state:null,replace:true}});
+ // 어디서 왔는지(state)와 #자리표도 함께 넘긴다.
+ assert.deepEqual(move('?a=1','#b',{from:'/today?lesson=2'}),{type:'Navigate',props:{to:'/today?a=1#b',state:{from:'/today?lesson=2'},replace:true}});
  const files=readdirSync(new URL('../src',import.meta.url),{recursive:true,encoding:'utf8'}).filter(f=>/\.tsx?$/.test(f)).map(f=>`src/${f.replaceAll('\\','/')}`);
  for(const gone of ['presentation/StartLesson.tsx','presentation/components/LessonMethodLink.tsx','application/lessonStartPrefs.ts'])assert.ok(!files.includes(`src/${gone}`),gone);
  // 주소 자체는 화면 켜 두기 표와 오류 세기 표가 알고 있어야 한다(예전 바로가기로 들어오는 사람이 있다).

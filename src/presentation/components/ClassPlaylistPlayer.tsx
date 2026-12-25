@@ -172,21 +172,21 @@ export const ClassPlaylistPlayer: React.FC<ClassPlaylistPlayerProps> = ({ isOpen
   };
 
   return (
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="40분 체육 수업 플레이어" tabIndex={-1} className="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col p-4 sm:p-6 overflow-y-auto">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="수업 단계 타이머" tabIndex={-1} className="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col p-4 sm:p-6 overflow-y-auto">
       {/* 상단 네비게이션 헤더 */}
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div className="flex items-center gap-3">
           <span className="text-3xl">{step.emoji}</span>
           <div>
             <span className="text-xs uppercase tracking-wider font-extrabold text-cyan-400">
-              교사용 40분 체육 수업 플레이어
+              수업 단계 타이머
             </span>
             <h2 className="text-xl font-black">{step.phase} - {step.title}</h2>
           </div>
         </div>
         <button
           onClick={handleClose}
-          aria-label="수업 플레이어 닫기"
+          aria-label="수업 단계 타이머 닫기"
           className="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-full text-slate-300 hover:text-white"
         >
           <X className="w-6 h-6" />

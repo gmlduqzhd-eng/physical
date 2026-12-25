@@ -58,10 +58,10 @@ export function StudentNumberPad({ number, nickname, onNumberChange, onNicknameC
   const shown = range(1, more ? LAST : FIRST);
   const showName = editName || custom;
   return <div className="snp" ref={rootRef}>
-    <p className="snp-title" id={titleId}>내 번호를 눌러요</p>
-    {notice
-      ? <p className="snp-notice" role="alert" tabIndex={-1} ref={noticeRef}>{notice}</p>
-      : <p className="snp-hint" aria-live="polite">{picked ? `${picked}번을 골랐어요.${custom ? ` 별명: ${nickname.trim()}` : ''}` : '번호를 한 번만 누르면 돼요.'}</p>}
+    {/* 고른 번호는 제목과 같은 줄에 알린다(누를 때 번호판이 아래로 밀리지 않게). 화면 읽기가 놓치지 않게 칸은 늘 둔다. */}
+    <div className="snp-head" data-custom={custom || undefined}><p className="snp-title" id={titleId}>내 번호를 눌러요</p>
+      {!notice && <p className="snp-hint" aria-live="polite">{picked ? (custom ? `${picked}번 · ${nickname.trim()}` : `${picked}번을 골랐어요.`) : ''}</p>}</div>
+    {notice && <p className="snp-notice" role="alert" tabIndex={-1} ref={noticeRef}>{notice}</p>}
     <div className="snp-grid" id={gridId} role="group" aria-labelledby={titleId} data-more={more || undefined}>
       {shown.map(value => {
         const isTaken = taken?.has(value) ?? false;

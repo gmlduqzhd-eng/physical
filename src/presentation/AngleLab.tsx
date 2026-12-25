@@ -19,7 +19,7 @@ export function AngleLab(){
  const launch=()=>{unlockAudio();const range=flight(angle,speed).range;setAttempts([...attempts,{angle,power,range}].slice(-8));if(isHit(range,target)){sfxSuccess();if(!cleared.includes(level))setCleared([...cleared,level]);}else sfxPop();};
  const set=(next:number)=>setAngle(clampAngle(next));
  return <FlowShell utilities><section className="play-experiences sports-lesson angle-lab" aria-label="각도 실험">
-  <p className="eyebrow">체육수업 대백과 · 생각하는 체육</p><h1>각도 실험 <small>몇 도로 던져야 가장 멀리 갈까</small></h1>
+  <p className="eyebrow">생각하는 체육</p><h1>각도 실험 <small>몇 도로 던져야 가장 멀리 갈까</small></h1>
   <p>각도와 세기를 정해 공을 던져요. 먼저 어디에 떨어질지 예상해서 말한 다음 던져 봐요.</p>
   <section className="recipe-card sports-stage">
    <div className="sports-filters" role="group" aria-label="과녁 고르기">{ANGLE_TARGETS.map((t,i)=><button key={t} aria-pressed={level===i} onClick={()=>setLevel(i)}>{cleared.includes(i)?'✅ ':''}과녁 {i+1} · {t}m</button>)}</div>

@@ -33,21 +33,21 @@ html[data-design=forest] :is(.unified-home header,.flow>div>header,.flow.lesson-
 html[data-design=forest] :is(.brand,.activity-brand,.lesson-brand){color:var(--forest-ink);display:flex;align-items:center;gap:10px;text-decoration:none;min-width:44px;min-height:44px}
 html[data-design=forest] :is(.flow,.teacher-ai) h1{font-size:clamp(30px,3.6vw,43px)}
 html[data-design=forest] :is(.flow,.teacher-ai) h2{font-weight:600;letter-spacing:-.035em}
-html[data-design=forest] :is(.flow .muted,.flow .small,.flow label,.lesson-intro>p:last-child,.lesson-resume p,.flow footer,.teacher-ai footer,.ai-meta,.ai-empty,.lesson-section-label){color:var(--forest-muted)}
-html[data-design=forest] :is(.flow .card,.flow details,.lesson-new,.lesson-resume,.lesson-aids a,.student-choice,.teacher-login,.ai-form,.ai-result,.ai-privacy,.ai-settings,.studio-chooser article){background:var(--forest-paper);color:var(--forest-ink);border-color:var(--forest-line);border-radius:18px;box-shadow:none}
-html[data-design=forest] :is(.flow .primary,.flow button.primary,.flow.lesson-shell button.primary,.lesson-shell .lesson-primary,.teacher-login button,.teacher-ai .ai-primary,.teacher-ai button[aria-pressed=true]){background:var(--forest-action);border-color:var(--forest-accent);color:var(--forest-on)}
-html[data-design=forest] :is(.flow .primary,.flow .secondary,.flow button,.lesson-shell .lesson-action,.teacher-ai button){font-weight:550;border-radius:100px;min-height:46px}
-html[data-design=forest] :is(.flow .secondary:not([aria-pressed=true],[aria-current=page],[aria-current=step],[aria-current=true]),.flow button:not(.primary):not([aria-pressed=true],[aria-current=page],[aria-current=step],[aria-current=true]),.lesson-shell .lesson-secondary,.teacher-ai button:not(.ai-primary):not([aria-pressed=true])){background:var(--forest-paper);border-color:var(--forest-line);color:var(--forest-ink)}
+html[data-design=forest] :is(.flow .muted,.flow .small,.flow label,.lesson-intro>p:last-child,.flow footer,.teacher-ai footer,.ai-meta,.ai-empty){color:var(--forest-muted)}
+html[data-design=forest] :is(.flow .card,.flow details,.teacher-login,.ai-form,.ai-result,.ai-privacy,.ai-settings,.studio-chooser article){background:var(--forest-paper);color:var(--forest-ink);border-color:var(--forest-line);border-radius:18px;box-shadow:none}
+html[data-design=forest] :is(.flow .primary,.flow button.primary,.flow.lesson-shell button.primary,.teacher-login button,.teacher-ai .ai-primary,.teacher-ai button[aria-pressed=true]){background:var(--forest-action);border-color:var(--forest-accent);color:var(--forest-on)}
+html[data-design=forest] :is(.flow .primary,.flow .secondary,.flow button,.teacher-ai button){font-weight:550;border-radius:100px;min-height:46px}
+html[data-design=forest] :is(.flow .secondary:not([aria-pressed=true],[aria-current=page],[aria-current=step],[aria-current=true]),.flow button:not(.primary):not([aria-pressed=true],[aria-current=page],[aria-current=step],[aria-current=true]),.teacher-ai button:not(.ai-primary):not([aria-pressed=true])){background:var(--forest-paper);border-color:var(--forest-line);color:var(--forest-ink)}
 /* 고른 단추(aria-pressed·aria-current)는 바로 위 규칙에서 빼고 여기서 연한 초록 바탕·진한 테두리로 보인다.
    전에는 위 규칙(:is 안의 .teacher-ai 선택자 때문에 우선순위가 높다)이 안전 교실 학년군·종목 교실 필터·원정 지도 필터·설명서 탭의
    '선택됨' 색을 덮어써, 고른 단추와 안 고른 단추가 똑같아 보였다. :where로 우선순위를 낮게 두어 화면마다 따로 정한 선택 색이 이긴다. */
 html[data-design=forest] :where(.flow) :where(button:not(.primary),.secondary):is([aria-pressed=true],[aria-current=page],[aria-current=step],[aria-current=true]){background:var(--forest-tint);border-color:var(--forest-accent);color:var(--forest-ink)}
 html[data-design=forest] :is(.flow input:not([type=checkbox]),.flow select,.flow textarea,.teacher-ai input:not([type=checkbox]),.teacher-ai select,.teacher-ai textarea){background:var(--forest-paper);border-color:var(--forest-line);color:var(--forest-ink);font-size:16px;border-radius:11px;min-height:48px}
-html[data-design=forest] :is(.flow .notice,.flow .pill,.lesson-icon,.flow .chips button[aria-pressed=true],.student-choice[aria-pressed=true],.ai-status,.ai-notice,.ai-source,.ai-form fieldset,.expedition-note){background:var(--forest-tint);color:var(--forest-accent);border-color:var(--forest-line)}
+html[data-design=forest] :is(.flow .notice,.flow .pill,.flow .chips button[aria-pressed=true],.ai-status,.ai-notice,.ai-source,.ai-form fieldset,.expedition-note){background:var(--forest-tint);color:var(--forest-accent);border-color:var(--forest-line)}
 html[data-design=forest] .flow .steps [aria-current=step]{background:var(--forest-action);color:var(--forest-on)}
 html[data-design=forest] :is(.flow .error,.ai-error){background:#fff0eb;color:#943b30}
 html[data-design=forest] :is(.eyebrow,.lesson-eyebrow,.ai-eyebrow){color:var(--forest-accent);font-weight:500;letter-spacing:.06em}
-html[data-design=forest] :is(.lesson-more,.lesson-footer,.lesson-steps b,.guided-classroom .guided-intro){border-color:var(--forest-line)}
+html[data-design=forest] :is(.lesson-more,.lesson-footer,.guided-classroom .guided-intro){border-color:var(--forest-line)}
 html[data-design=forest] .teacher-login button{background:var(--forest-action)!important;color:var(--forest-on)!important}
 html[data-design=forest] .teacher-login p{line-height:1.85}
 
@@ -76,9 +76,6 @@ html[data-design=forest] .catalog-card .card-action .primary{display:flex;width:
 html[data-design=forest] .flow .catalog-card .card-action .primary{background:var(--forest-action)!important;color:var(--forest-on)!important}
 html[data-design=forest] .flow.activity-tools-scope .catalog-card>details{background:var(--forest-bg);color:var(--forest-ink);border-color:var(--forest-line);border-radius:10px}
 html[data-design=forest] .flow.activity-tools-scope .catalog-card>details summary{color:var(--forest-ink)}
-html[data-design=forest] .phone-collection{background:var(--forest-tint);color:var(--forest-ink);border-radius:17px;padding:23px 25px;margin-block:24px}
-html[data-design=forest] .phone-collection h2{font-size:23px}
-html[data-design=forest] .phone-collection .pill{background:transparent;color:var(--forest-accent);padding:0;letter-spacing:.035em}
 html[data-design=forest] .phone-filter-grid{border-color:var(--forest-line);background:var(--forest-paper);border-radius:15px;padding:20px}
 html[data-design=forest] .flow .chips button[aria-pressed=true]{background:var(--forest-action);color:var(--forest-on);border-color:var(--forest-accent)}
 
@@ -148,8 +145,6 @@ html[data-design=forest] body .hub-page [data-game-card]{background:var(--forest
  html[data-design=forest] :is(.flow,.teacher-ai) h1{font-size:31px}
  html[data-design=forest] .flow .catalog-card{padding:22px;border-radius:16px}
  html[data-design=forest] .flow .catalog-card h3{font-size:20px}
- html[data-design=forest] .phone-collection{padding:21px}
- html[data-design=forest] .phone-collection h2{font-size:22px}
  html[data-design=forest] .teacher-ai{padding-inline:20px}
 }
 @media(prefers-reduced-motion:reduce){html[data-design=forest] .forest-ring{transition:none;animation:none}}

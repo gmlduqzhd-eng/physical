@@ -6,7 +6,8 @@ import { SOLO_MISSIONS, courseMission, dailyMission, followUpPath, isSoloMission
 import { PHONE_PLAY_BY_ID } from '../src/domain/phonePlayCatalog';
 import { isUnderstandingActivity } from '../src/domain/activityShelves';
 import { buildTermSummary, sampleTermData } from '../src/domain/termSummary';
-import { QUICK_SITUATIONS } from '../src/domain/quickSituations';
+import { parseHubSituation } from '../src/domain/quickSituations';
+import { MORE_LINKS } from '../src/domain/moreLinks';
 import { createElement } from 'react';
 import { HOME_VARIANTS, homeNodes, linksOf, nodesOf, renderPage, shownIn } from './home-for-test';
 
@@ -91,7 +92,12 @@ test('students without a password reach the course from the student door in one 
   const solo = nodesOf(await renderPage(createElement(Lobby), '/lobby')).filter(n => 'data-lobby-solo' in n.attrs);
   assert.deepEqual(solo.map(n => [n.attrs.href, n.text]), [['/solo/today', '비밀번호가 없어요 · 혼자 5분 코스']]);
   assert.ok(!solo[0].parents.some(p => p.tag === 'details'));
-  assert.match(read('src/presentation/ActivityLibrary.tsx'), /\{solo&&<SoloCourseEntry\/>\}/);
+  // 혼자 하기 목록은 5분 코스로 시작하고, 선생님의 활동 찾기에는 나오지 않는다.
+  const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
+  const entries = async (path: string, solo: boolean) => { const page = nodesOf(await renderPage(createElement(ActivityLibrary, { solo }), path)); return { at: page.findIndex(n => n.attrs.href === '/solo/today'), search: page.findIndex(n => n.attrs.type === 'search') }; };
+  const list = await entries('/solo', true);
+  assert.ok(list.at >= 0 && list.at < list.search);
+  assert.equal((await entries('/hub', false)).at, -1);
   assert.match(read('src/App.tsx'), /<Route path="\/solo\/today" element=\{<SoloToday \/>\} \/>/);
   assert.match(read('vite.config.ts'), /\|PoolPrepPage\|SoloToday\|/, 'the course works offline after one visit');
   assert.match(read('src/presentation/GamePlayPage.tsx'), /\/\^\\\/\(solo\(\?:\\\/today\)\?\|hub\|today\)/, 'the mission returns to the course');
@@ -105,14 +111,18 @@ test('solo cards say 혼자 and what to bring, with gear-free ones first', () =>
 });
 
 test('teachers see what the app takes over, three moments to use it, hard-day buttons and a lesson-end QR', async () => {
-  // round 176: 앱이 맡는 일(신호·타이머·교대·모둠·학기 정리)은 모두 수업 도구에 모여 있다.
+  // round 176: 앱이 맡는 일(신호·타이머·교대·모둠)은 모두 수업 도구에 모여 있다. round 178: 학기 정리는 우리 반 기록 안의 탭이고, 우리 반 기록은 머리글 '더보기' 목록에 있다.
   const { ClassTools } = await import('../src/presentation/ClassTools');
   const tools = linksOf(nodesOf(await renderPage(createElement(ClassTools), '/tools')));
-  for (const to of ['/play/sig-signal-captain', '/tools?tool=timer', '/tools?tool=role-swap', '/tools?tool=groups', '/class-progress?tab=term']) assert.ok(tools.includes(to), to);
-  // 곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 빠른 추천이 맡고, 조건 그대로 모두 볼 수도 있다.
+  for (const to of ['/play/sig-signal-captain', '/tools?tool=timer', '/tools?tool=role-swap', '/tools?tool=groups']) assert.ok(tools.includes(to), to);
+  assert.ok(MORE_LINKS.some(l => l.to === '/class-progress'));
+  const { ClassProgressPage } = await import('../src/presentation/ClassProgressPage');
+  const term = nodesOf(await renderPage(createElement(ClassProgressPage), '/class-progress')).filter(n => 'data-tab-term' in n.attrs);
+  assert.deepEqual(term.map(n => [n.tag, n.text]), [['button', '📄 학기 정리']]);
+  // 곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 상황 단추가 맡고, 누르면 그 상황의 활동이 모두 나온다.
   const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
   const picks = nodesOf(await renderPage(createElement(ActivityLibrary), '/hub')).filter(n => 'data-quick-situation' in n.attrs);
-  for (const id of ['rain', 'noprep', 'five']) { assert.ok(picks.some(n => n.tag === 'button' && n.attrs['data-quick-situation'] === id), id); assert.match(QUICK_SITUATIONS.find(s => s.id === id)!.hub, /^\/hub\?/, id); }
+  for (const id of ['rain', 'noprep', 'five']) { assert.ok(picks.some(n => n.tag === 'button' && n.attrs['data-quick-situation'] === id), id); assert.equal(parseHubSituation(id), id, '주소로도 연다'); }
   // 세 순간은 1분 안내(/guide)로 옮겼다.
   const { TeacherGuidePage } = await import('../src/presentation/TeacherGuidePage');
   const guide = nodesOf(await renderPage(createElement(TeacherGuidePage), '/guide'));

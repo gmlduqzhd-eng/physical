@@ -108,10 +108,9 @@ test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허�
  for(const g of TODAY_GRADES){const to=new URL(gradeLessonPath(g.id),'https://physical.test');assert.equal(to.pathname,'/today',g.id);assert.equal(to.searchParams.get('grade'),g.id);}
  assert.equal(new URL(NEW_LESSON_PATH,'https://physical.test').pathname,'/today');
  assert.ok(app.includes('<Route path="/start-lesson" element={<MovedTo to="/today"/>} />'));
- // 모둠 폰 수업은 오늘 수업에서 갈라지고(어디서 왔는지 함께 넘겨 로그인 화면에서도 돌아온다), 그 준비 화면에서 TV 한 대 수업으로 돌아온다.
+ // 모둠 폰 수업은 오늘 수업에서 갈라지고(어디서 왔는지 함께 넘겨 로그인 화면에서도 돌아온다), 그 화면의 뒤로 가기가 오늘 수업으로 돌아온다.
  assert.match(readFileSync('src/presentation/TodayLesson.tsx','utf8'),/to="\/teacher\/setup" state=\{\{from\}\} data-today-room>📱 모둠 폰으로 하기</);
- assert.match(readFileSync('src/presentation/GuidedClassroom.tsx','utf8'),/to=\{today\?\?'\/today'\} data-room-to-tv>📺 TV 한 대로 하기</);
- assert.match(readFileSync('src/presentation/ActivityLibrary.tsx','utf8'),/to="\/today"/);
+ assert.match(readFileSync('src/presentation/GuidedClassroom.tsx','utf8'),/back=\{today\?\?'\/today'\}/);
  assert.match(readFileSync('src/presentation/Manual.tsx','utf8'),/to="\/guide"/);
  assert.match(readFileSync('src/presentation/GamePlayPage.tsx','utf8'),/solo\(\?:\\\/today\)\?\|hub\|today/);
  assert.match(readFileSync('src/presentation/components/minigames/signature/SignaturePlay.tsx','utf8'),/get\('teams'\)/);

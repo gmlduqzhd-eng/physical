@@ -76,8 +76,19 @@
 .header-settings-popover .header-settings-panel a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:inherit;text-underline-offset:4px}
 .header-settings-popover .background-music-controls{width:100%;min-width:0}
 .header-settings-popover .background-music-volume input{height:44px}
-/* 더보기(링크 공유 · 앱 설치) */
-.header-more-popover .header-more-panel{display:grid;gap:8px;min-width:200px}
+/* 더보기(다른 화면 이름 · 링크 공유 · 앱 설치). 이름은 글자만 한 줄씩 두고, 길면 창 안에서 넘긴다(닫기 단추는 늘 보인다). */
+/* Shift+Tab으로 거슬러 올라갈 때 고른 줄이 붙박이 제목 줄 뒤로 숨지 않게 한다. */
+.header-more-popover{scroll-padding-top:68px}
+html[data-design=forest] body .header-more-popover .header-popup-heading{position:sticky;top:-16px;z-index:1;margin:-16px -16px 0;padding:10px 16px;background:var(--forest-elevated)}
+/* 아래에 더 있으면 창 바닥이 그늘지고, 끝까지 넘기면 사라진다(휴대폰에는 넘김 막대가 보이지 않는다). */
+html[data-design=forest] body .header-popup-layer.header-more-popover{background:linear-gradient(transparent,var(--forest-elevated) 65%) bottom/100% 60px no-repeat local,linear-gradient(transparent,var(--forest-line)) bottom/100% 28px no-repeat scroll,var(--forest-elevated)}
+.header-more-links{display:grid;margin:0;padding:0;list-style:none}
+.header-more-links a{display:flex;align-items:center;min-height:44px;padding:4px 12px;border-radius:var(--ui-radius-2,14px);color:inherit;font-size:calc(var(--ui-text-2,16px)*var(--play-zoom,1));font-weight:700;line-height:1.35;text-decoration:none}
+.header-more-links a:is(:hover,[aria-current]){background:var(--forest-tint)}
+.header-more-links a:focus-visible{outline:3px solid var(--forest-accent);outline-offset:-3px}
+/* 링크 공유와 앱 설치만 한 줄에 나란히 두고 나머지는 한 줄씩(dense: 둘 사이에 공유 안내가 떠도 앱 설치는 제자리에 있다). */
+.header-more-popover .header-more-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:8px;min-width:200px}
+.header-more-popover .header-more-panel>:is(nav,div,.header-more-item){grid-column:1/-1}
 .header-more-popover .header-more-panel>button{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;padding:10px 12px;border:1px solid var(--forest-line,#ced1c3);border-radius:14px;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .header-more-popover .header-more-panel>button:disabled{opacity:.6;cursor:default}
 .header-more-popover .header-more-panel>button>svg{width:20px;height:20px;flex:none}

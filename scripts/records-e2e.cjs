@@ -35,17 +35,17 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
       await p.goto(base + '/journey');
       await p.evaluate(key => localStorage.setItem(key, JSON.stringify([{ kind: 'play', date: '2026-11-01' }, { kind: 'sports', date: '2026-11-02' }])), JOURNEY);
       await p.reload({ waitUntil: 'networkidle' });
-      assert.equal(await p.textContent('h1'), '우리 반 원정 지도');
+      assert.equal(await p.textContent('h1'), '우리 반 수업 도장 지도');
       assert.match(await p.textContent('.journey-status'), /도장 2 \/ 28/);
       await p.click('.class-switcher-toggle'); await p.fill('[data-class-new]', '5학년 2반'); await p.click('[data-class-add]');
-      await p.waitForFunction(() => document.querySelector('h1').textContent === '5학년 2반 원정 지도');
+      await p.waitForFunction(() => document.querySelector('h1').textContent === '5학년 2반 수업 도장 지도');
       assert.match(await p.textContent('.journey-status'), /도장 0 \/ 28/);
       await p.click('.journey-go'); assert.match(await p.textContent('.journey-status'), /도장 1 \/ 28/);
       await p.selectOption('[data-class-select]', 'default');
-      await p.waitForFunction(() => document.querySelector('h1').textContent === '우리 반 원정 지도');
+      await p.waitForFunction(() => document.querySelector('h1').textContent === '우리 반 수업 도장 지도');
       assert.match(await p.textContent('.journey-status'), /도장 2 \/ 28/);
       await p.selectOption('[data-class-select]', { label: '5학년 2반' });
-      await p.waitForFunction(() => document.querySelector('h1').textContent === '5학년 2반 원정 지도');
+      await p.waitForFunction(() => document.querySelector('h1').textContent === '5학년 2반 수업 도장 지도');
       await openPanel(p); await p.click('[data-class-delete]'); await p.click('[data-class-delete-yes]');
       assert.equal(await p.locator('[data-class-select] option').count(), 1);
       assert.equal(await p.evaluate(() => Object.keys(localStorage).filter(key => key.includes('::')).length), 0, 'class data removed');
@@ -56,7 +56,7 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
       await p.evaluate(key => localStorage.setItem(key, JSON.stringify([{ kind: 'play', date: '2026-11-01' }])), JOURNEY);
       await p.reload({ waitUntil: 'networkidle' });
       await p.click('.class-switcher-toggle'); await p.fill('[data-class-new]', '6학년 1반'); await p.click('[data-class-add]');
-      await p.waitForFunction(() => document.querySelector('h1').textContent === '6학년 1반 원정 지도');
+      await p.waitForFunction(() => document.querySelector('h1').textContent === '6학년 1반 수업 도장 지도');
       // 두 번 탭 막기(STAMP_GAP_MS=800ms)보다 뒤에 두 번째 도장을 찍는다(같은 날 두 번 수업한 경우).
       await p.click('.journey-go'); await p.waitForTimeout(900); await p.click('.journey-go');
       await openPanel(p);
@@ -74,7 +74,7 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
       assert.deepEqual(await p.$$eval('[data-restore-compare] tbody tr', trs => trs.map(tr => [...tr.children].map(td => td.textContent))),
         [['우리 반', '0판 · 도장 0개', '0판 · 도장 1개'], ['6학년 1반', '이 기기에 없어요', '0판 · 도장 2개']]);
       await p.click('[data-class-restore-yes]');
-      await p.waitForFunction(() => document.querySelector('h1').textContent === '6학년 1반 원정 지도');
+      await p.waitForFunction(() => document.querySelector('h1').textContent === '6학년 1반 수업 도장 지도');
       assert.match(await p.textContent('.journey-status'), /도장 2 \/ 28/);
       const bad = path.join(tmp, 'bad.json'); fs.writeFileSync(bad, '{"hello":1}');
       await openPanel(p); await p.setInputFiles('[data-class-file]', bad);
@@ -121,7 +121,10 @@ const wide = { width: 1280, height: 900 }, phone = { width: 360, height: 780 };
 
     await scene(browser, 'ways in: tools, manual, today', wide, async p => {
       await p.goto(base + '/tools', { waitUntil: 'networkidle' });
-      assert.deepEqual(await p.$$eval('[data-tools-records] a', links => links.map(a => a.getAttribute('href'))), ['/class-progress', '/class-progress?tab=term', '/journey', '/week', '/print']);
+      // round 178: 도구 목록에는 도구만 있다. 우리 반 기록·계획·인쇄물은 머리글 '더보기' 목록에 있고, 학기 정리는 우리 반 기록 안의 탭이다.
+      assert.deepEqual(await p.$$eval('.sports-classroom a', links => links.map(a => a.getAttribute('href')).filter(href => !href.startsWith('/tools?tool='))), []);
+      const timer = await p.locator('a[data-tool="timer"]').boundingBox(); assert.ok(timer && timer.y + timer.height <= wide.height, `the timer is in the first screen (${timer && timer.y})`);
+      await p.goto(base + '/class-progress', { waitUntil: 'networkidle' }); await p.click('[data-tab-term]'); await p.waitForURL(/\/class-progress\?tab=term$/); await p.waitForSelector('[data-tab-term][aria-current="page"]');
       await p.goto(base + '/manual', { waitUntil: 'networkidle' });
       assert.equal(await p.locator('[data-manual-records] h4').count(), 4);
       await p.goto(base + '/today', { waitUntil: 'networkidle' });

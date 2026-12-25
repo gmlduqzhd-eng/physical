@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { joinAddress } from '../src/application/joinAddress';
 
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -52,9 +52,7 @@ test('화면 파일은 모두 다시 받을 수 있게 불러오고, 불러오�
   assert.match(app, /var\(--forest-bg/);
 });
 
-test('모둠 기기 수업 첫 안내는 따로 저장하고 한 번만 보여 준다', () => {
-  const guide = read('src/presentation/components/TeacherRoomGuide.tsx');
-  assert.match(guide, /physical_teacher_room_guide_seen_v1/);
-  assert.match(guide, /writeStorage\(ROOM_GUIDE_KEY, '1'\)/);
-  assert.match(read('src/presentation/TeacherHome.tsx'), /<TeacherRoomGuide \/>/);
+test('모둠 폰 수업의 첫 안내 상자는 가운데 화면과 함께 없앴다', () => {
+  // round 178: 순서(활동 → 모둠·시간 → 수업방 만들기)가 화면 그대로라 따로 설명하지 않는다.
+  for (const gone of ['src/presentation/TeacherHome.tsx', 'src/presentation/components/TeacherRoomGuide.tsx', 'src/presentation/components/TeacherRoomGuide.css']) assert.equal(existsSync(gone), false, gone);
 });

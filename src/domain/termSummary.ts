@@ -1,8 +1,9 @@
 import {reactionRows,type ClassProgress} from './classProgress';
 import {kindCounts,type JourneyStamp} from './classJourney';
+import {SCREEN} from './glossary';
 
 /**
- * 학기 정리 한 장: TV로 한 수업 기록(판·반응)과 원정 지도 도장을 한눈에.
+ * 학기 정리 한 장: TV로 한 수업 기록(판·반응)과 수업 도장 지도 도장을 한눈에.
  * 평가 문구를 대신 써 주지는 않는다 — 무엇을 얼마나 했는지 사실만 모은다. 학생 개인 기록은 없다.
  */
 export interface TermActivity {id:string;plays:number;up:number;down:number}
@@ -44,7 +45,7 @@ export function termMeta(summary:TermSummary,className:string,nameOf:(id:string)
  const rows:[string,string][]=[['반',className],['기간',summary.from?`${summary.from} ~ ${summary.to}`:'기록 없음'],['수업한 날',`${summary.days}일`],['한 판 수',`${summary.plays}판`],
   ['영역별',summary.domains.length?summary.domains.map(d=>`${d.name} ${d.plays}판`).join(' · '):'-'],
   ['반응이 좋았던 활동',summary.loved.length?summary.loved.map(a=>nameOf(a.id)).join(', '):'-'],
-  ['원정 지도 도장',summary.stamps?`${summary.stamps}개 (${summary.stampKinds.map(k=>`${k.label} ${k.count}`).join(', ')})`:'0개']];
+  [`${SCREEN.journey} 도장`,summary.stamps?`${summary.stamps}개 (${summary.stampKinds.map(k=>`${k.label} ${k.count}`).join(', ')})`:'0개']];
  if(series)rows.push(['종목 연속 차시',series]);
  return rows;
 }

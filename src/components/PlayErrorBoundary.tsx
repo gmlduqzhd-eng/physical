@@ -6,6 +6,7 @@ import { chunkUrlFrom, resetFailedLazies } from '../application/lazyWithRetry';
 import { isChunkLoadError } from './chunkLoadError';
 import { ErrorCode } from './ErrorCode';
 import { reportStoppedScreen } from '../application/errorReport';
+import { SCREEN } from '../domain/glossary';
 import './ErrorBoundary.css';
 
 interface State { error?: Error; attempt: number; softRetried: boolean }
@@ -56,14 +57,14 @@ class Boundary extends Component<{ children?: ReactNode }, State> {
     if (!error) return <Fragment key={attempt}>{this.props.children}</Fragment>;
     const chunk = isChunkLoadError(error);
     const offline = chunk && typeof navigator !== 'undefined' && navigator.onLine === false;
-    return <FlowShell utilities back="/hub" backLabel="활동 목록">
+    return <FlowShell utilities back="/hub">
       <section className="play-error" role="alert" data-play-error>
         <p className="app-error-icon" aria-hidden="true">🧩</p>
         <h1>이 놀이를 못 열었어요</h1>
         <p>{offline ? '인터넷이 끊겨 있어요. 연결되면 저절로 다시 열어요.' : chunk ? '놀이 파일을 받지 못했어요. 인터넷을 확인하고 다시 열어 봐요.' : '놀이를 여는 중에 문제가 생겼어요. 기록은 그대로예요.'}</p>
         <div className="app-error-actions">
           <button type="button" className="app-error-primary" onClick={this.retry}>다시 열기</button>
-          <Link to="/hub">목록으로</Link>
+          <Link to="/hub">{SCREEN.hub}</Link>
         </div>
         <ErrorCode kind={offline ? 'offline' : chunk ? 'load' : 'crash'} />
       </section>

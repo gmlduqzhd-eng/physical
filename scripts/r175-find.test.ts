@@ -6,6 +6,7 @@ import {renderHtml,textOf} from './render-for-test';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {activitySearch} from '../src/domain/activitySearch';
 import {CLASS_TOOLS} from '../src/domain/classTools';
+import {MORE_LINKS} from '../src/domain/moreLinks';
 import {FEATURE_SHORTCUTS,SCOREBOARD_SAMPLE,matchShortcuts} from '../src/domain/featureShortcuts';
 import {PRINT_GROUPS,PRINT_ITEMS,RECORD_SHEETS,recordSheet} from '../src/domain/printCatalog';
 import {PREVIOUS_GAME_NAMES} from '../src/domain/previousGameNames';
@@ -48,10 +49,10 @@ test('바로가기는 모두 앱에 있는 화면으로 간다',()=>{
 });
 
 test('로그인이나 코드가 있어야 하는 화면은 검색 결과에 그렇게 적는다',()=>{
- const asks=FEATURE_SHORTCUTS.filter(s=>/TeacherAuthGuard|hasSupabase/.test(routeOf(s.to)!.element)||['/teacher','/teacher-ai'].includes(s.to));
+ const asks=FEATURE_SHORTCUTS.filter(s=>/TeacherAuthGuard|hasSupabase/.test(routeOf(s.to)!.element)||['/teacher-ai'].includes(s.to));
  assert.ok(asks.length>=6,asks.map(s=>s.id).join());
  for(const s of asks)assert.match(s.summary,/로그인이 필요해요|코드가 있어야|수업방을 먼저 열어야/,s.id);
- assert.ok(!FEATURE_SHORTCUTS.some(s=>/^\/(admin|teacher\/)/.test(s.to)),'관리 화면은 검색에 내놓지 않는다');
+ assert.ok(!FEATURE_SHORTCUTS.some(s=>/^\/(admin|teacher\/(manage|members|room))/.test(s.to)),'관리 화면은 검색에 내놓지 않는다');
 });
 
 test('선생님이 부르는 이름으로 찾으면 그 기능이 맨 앞에 나온다',()=>{
@@ -61,7 +62,7 @@ test('선생님이 부르는 이름으로 찾으면 그 기능이 맨 앞에 나
   'sound-check':'소리 스피커 볼륨',manual:'설명서 매뉴얼',guide:'사용법 도움말',week:'차시 여러차시',low:'저학년',records:'최근','paps-record':'기록지',tools:'도구',safety:'안전',report:'생기부 생활기록부','tool-race':'스톱워치','tool-groups':'모둠',
  };
  for(const [id,words] of Object.entries(WANT))for(const w of words.split(' '))assert.equal(found(w)[0],id,w);
- for(const [q,id] of [['소리가 안 나와요','sound-check'],['처음 안내','guide'],['우리 반 점수판 띄우기','scoreboard'],['반 기록 보기','class-progress'],['학생 입장 QR','join'],['원정 지도','journey'],['오늘 수업','today']])assert.equal(found(q)[0],id,q);
+ for(const [q,id] of [['소리가 안 나와요','sound-check'],['처음 안내','guide'],['우리 반 점수판 띄우기','scoreboard'],['반 기록 보기','class-progress'],['학생 입장 QR','join'],['학생 들어가기','join'],['모둠 폰 수업','room'],['수업 도장 지도','journey'],['활동 발자국','class-progress'],['인쇄물 모음','print'],['원정 지도','journey'],['오늘 수업','today']])assert.equal(found(q)[0],id,q);
 });
 
 test('순서는 똑같은 말, 검색어로 시작하는 말, 낱말이 든 말, 검색어 안의 말 차례이고 넷까지만 나온다',()=>{
@@ -125,14 +126,14 @@ test('활동 고르기 화면: 기능을 찾으면 바로가기를, 아무것도
  assert.doesNotMatch(await hub('점수판',true),/data-shortcut|data-feature-hint/,'혼자 하기에는 선생님 기능을 보이지 않는다');
 });
 
-test('인쇄물 모음에는 표식·안전 카드·기록 종이 묶음이 모두 있고, 쓰는 활동도 빠짐없이 이어진다',async()=>{
+test('인쇄물 화면에는 표식·안전 카드·기록 종이 묶음이 모두 있고, 쓰는 활동도 빠짐없이 이어진다',async()=>{
  const ids=PRINT_ITEMS.map(i=>i.id),html=await page('/print');
  assert.equal(new Set(ids).size,ids.length);assert.equal(new Set(PRINT_GROUPS.map(g=>g.id)).size,PRINT_GROUPS.length);
  for(const id of [...PRINT_SET_IDS,...SAFETY_LESSON_IDS,...RECORD_SHEETS.map(s=>s.id)]){assert.ok(PRINT_ITEMS.some(i=>i.to===`/print?set=${id}`),id);assert.match(html,new RegExp(`href="/print\\?set=${id}"`),id);}
  for(const to of ['/print/signature-cards','/hub/low/home','/hub/low/board','/safety/pool','/sports','/manual?tab=lesson'])assert.ok(PRINT_ITEMS.some(i=>i.to===to),to);
  for(const item of PRINT_ITEMS){assertOpens(item.to,item.id);assert.match(html,new RegExp(`data-print-item="${item.id}"`));if(!item.set)assert.ok(item.title&&item.use,item.id);}
  for(const [activity,set] of Object.entries(PRINT_FOR_ACTIVITY)){assert.ok(PRINT_ITEMS.find(i=>i.id===set)!.activities.some(a=>a.id===activity),activity);assert.match(html,new RegExp(`href="/play/${activity}"`),activity);}
- assert.match(html,/<h1>인쇄물 모음<\/h1>/);assert.match(textOf(html),/Google 로그인이 필요해요/);
+ assert.match(html,/<h1>인쇄물<\/h1>/);assert.match(textOf(html),/Google 로그인이 필요해요/);
 });
 
 test('표식 묶음의 제목과 쓰임새는 지금 활동 이름만 쓴다',()=>{
@@ -160,7 +161,7 @@ test('네 구역 순환 안내문은 단추와 뒤 화면 없이 한 장에 네 
  assert.match(PRINT_ITEMS.find(i=>i.id==='station')!.how!,/QR 스테이션 서킷.*인쇄용 안내.*안내문 인쇄/);
 });
 
-test('인쇄 단추가 있는 화면은 모두 인쇄물 모음에서 찾을 수 있다',()=>{
+test('인쇄 단추가 있는 화면은 모두 인쇄물 화면에서 찾을 수 있다',()=>{
  // 인쇄 단추를 새로 만들면 여기와 printCatalog에 함께 적는다.
  const WHERE:Record<string,string>={
   'PrintCards.tsx':'numbers9','SignatureCardsPrint.tsx':'signature','LowHomeCards.tsx':'low-home','PoolPrepPage.tsx':'pool','ClassScreenPage.tsx':'screen-rules','ClassTools.tsx':'rope','WeekPlanPage.tsx':'week','LessonRecipes.tsx':'lessons','SharedScreenLesson.tsx':'together',
@@ -169,7 +170,7 @@ test('인쇄 단추가 있는 화면은 모두 인쇄물 모음에서 찾을 수
  };
  const files=(readdirSync('src/presentation',{recursive:true}) as string[]).filter(f=>f.endsWith('.tsx')&&read(`src/presentation/${f}`).includes('window.print()'));
  assert.ok(files.length>=15);
- for(const f of files){const id=WHERE[f.replaceAll('\\','/')];assert.ok(id,`${f}: 인쇄물 모음에 없음`);assert.ok(PRINT_ITEMS.some(i=>i.id===id),id);}
+ for(const f of files){const id=WHERE[f.replaceAll('\\','/')];assert.ok(id,`${f}: 인쇄물 화면에 없음`);assert.ok(PRINT_ITEMS.some(i=>i.id===id),id);}
 });
 
 test('체력 측정 기록 종이: 이름 없이 1~30번, 두 번 재는 종목은 두 칸, A4 세로 한 장',async()=>{
@@ -194,8 +195,9 @@ test('인쇄물 화면을 들렀다가 다른 화면을 인쇄해도 빈 종이�
  assert.match(read('src/presentation/ClassTools.css'),/body\.rope-printing \[data-tool-panel="rope-relay"\]>:not\(\.rope-print\)\{display:none\}/);
 });
 
-test('인쇄물 모음은 수업 도구와 이용 안내에서도 열린다',()=>{
- assert.match(read('src/presentation/ClassTools.tsx'),/<Link to="\/print"><strong>🖨 인쇄물 모음<\/strong>/);
+test('인쇄물 모음은 머리글 더보기 목록과 이용 안내에서도 열린다',()=>{
+ // round 178: 수업 도구 위에 있던 상자를 더보기 목록으로 옮겼다.
+ assert.equal(MORE_LINKS.filter(l=>l.to==='/print').length,1);
  assert.match(read('src/presentation/Manual.tsx'),/<Link className="manual-print-link" to="\/print">/);
 });
 

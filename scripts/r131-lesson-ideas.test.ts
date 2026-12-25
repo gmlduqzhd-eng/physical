@@ -27,7 +27,7 @@ test('rope relay: a stop keeps the count, a success rotates roles, a group finis
 });
 
 test('rope relay is a class tool, linked from today, with print board and no student names', () => {
-  assert.equal(CLASS_TOOLS[0].id, 'rope-relay');
+  assert.ok(CLASS_TOOLS.some(t => t.id === 'rope-relay'));
   const tools = read('src/presentation/ClassTools.tsx');
   assert.match(tools, /'rope-relay':RopeRelay/);
   assert.match(tools, /writeStorage\(ROPE_KEY,JSON\.stringify\(state\),'session'\)/, 'kept in this tab only');

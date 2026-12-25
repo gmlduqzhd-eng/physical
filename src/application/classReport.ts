@@ -101,7 +101,7 @@ export function buildComprehensiveReportText(
   out += `==========================================================\n`;
   out += `📅 수업 일시: ${dateStr}\n`;
   out += `🏫 수업/방 이름: ${room.name}\n`;
-  out += `🔑 핀 번호: ${room.pin_code}\n\n`;
+  out += `🔑 수업 PIN: ${room.pin_code}\n\n`;
 
   out += `[1] 🏆 명예의 전당 및 최종 순위\n`;
   out += `----------------------------------------------------------\n`;

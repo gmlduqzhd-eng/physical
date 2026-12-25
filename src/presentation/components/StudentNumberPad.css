@@ -2,8 +2,16 @@
    크기·글자 규칙의 !important는 화면 테마(ForestTheme 등)의 공통 input·button 규칙에 밀리지 않게 하려는 것이다. */
 /* 글자색은 둘레 카드의 색을 따른다(어두운 화면에서 남색 글씨가 어두운 카드에 묻히지 않게). */
 .snp{display:grid;gap:10px;margin:16px 0;max-width:560px;margin-inline:auto;color:inherit}
-.snp-title{margin:0;font-size:1.25rem;font-weight:900;text-align:center}
-.snp-hint{margin:-4px 0 0;min-height:1.3em;font-size:.95rem;font-weight:800;color:inherit;text-align:center}
+.snp-head{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 8px;text-align:center}
+.snp .snp-head p{margin:0!important}
+.snp .snp-title{font-size:1.25rem;font-weight:900}
+.snp .snp-hint{font-size:.95rem;font-weight:800;color:inherit}
+/* 아직 할 말이 없을 때는 자리를 차지하지 않는다(화면 읽기용 칸은 남아 있다). */
+.snp .snp-hint:empty{position:absolute}
+/* 휴대폰에서 글씨를 키웠거나 별명을 적었으면 한 줄에 다 들어가지 않는다. 그때는 줄을 처음부터 비워 두어, 번호를 누르는 순간 번호판이 밀리지 않게 한다. */
+@media(max-width:480px){
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .snp .snp-hint,.snp .snp-head[data-custom] .snp-hint{position:static;flex-basis:100%;min-height:1.5em;line-height:1.5}
+}
 .snp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-height:min(60dvh,520px);overflow-y:auto;padding:2px}
 @media (min-width:700px){.snp-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .snp .snp-num{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:clamp(56px,8dvh,72px)!important;border-radius:var(--ui-radius-2,14px)!important;border:2px solid var(--ui-muted,var(--forest-muted,#5d675f));background:var(--ui-paper,var(--forest-paper,#fffefa));color:var(--ui-ink,var(--forest-ink,#303d35));font:inherit;font-size:1.6rem!important;font-weight:900;line-height:1!important;cursor:pointer;touch-action:manipulation;padding:0!important;font-variant-numeric:tabular-nums}
@@ -33,6 +41,8 @@
 .snp-submit:not([data-ready]){position:static;box-shadow:none}
 .snp-tools{margin-bottom:12px}
 @media (max-width:480px){.snp-grid{max-height:min(46dvh,440px)}}
+/* 360px 휴대폰에서 글씨를 가장 크게 해도 번호 한 칸이 44px보다 좁아지지 않게 칸 사이를 좁힌다. */
+@media (max-width:380px){.snp-grid{column-gap:4px;padding-inline:0}}
 /* QR 입장(/join) 머리말 부제도 14px 이상으로(학생 화면에만). */
 .flow:has(.icon-toolbar-student) .activity-brand .forest-brand-name small{font-size:14px}
 /* 1~30번은 한 번에 다 보인다(칸 안 스크롤로 26~30번 줄이 반쯤 잘려 자기 번호를 못 찾는 일이 없게). 31번부터 펼쳤을 때만 칸 안에서 스크롤한다. */

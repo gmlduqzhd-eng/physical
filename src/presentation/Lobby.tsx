@@ -1,4 +1,3 @@
-import { MascotHello } from './components/MascotBadge';
 import { LessonShell } from './LessonShell';
 import { StudentQrScanner } from './components/StudentQrScanner';
 import React, { useEffect, useRef, useState } from 'react';
@@ -6,6 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { joinStudentByPin, getMyClassroomProfile, completeStudentProfile, classroomError, isNumberTakenError } from '../data/classroomRepository';
 import { removeStorage } from '../application/browserStorage';
 import { rememberStudentIdentity, savedStudentIdentity, takenNumberNotice, validateStudentIdentity } from '../application/studentIdentity';
+import { SCREEN } from '../domain/glossary';
 import { StudentNumberPad } from './components/StudentNumberPad';
 import { lastRoomFor, rememberLastEntry, resumeLabel, switchToAnotherStudent } from '../application/lastStudentEntry';
 import { BookOpen, Hash, QrCode, RotateCcw } from 'lucide-react';
@@ -75,12 +75,12 @@ export const Lobby = () => {
         const profile = await getMyClassroomProfile(lastRoom);
         if (!profile || profile.group_id!==lastGroup) {
           ['physical_last_room', 'physical_last_group', 'physical_last_group_name','physical_student_number','physical_student_name'].forEach(key => removeStorage(key));
-          throw new Error('이전 수업이 삭제되었습니다. 새 비밀번호로 들어와요.');
+          throw new Error('이전 수업이 지워졌어요. 새 모둠 비밀번호로 들어와요.');
         }
         if (!profile.student_number || !profile.nickname) { setResumePending(true); return; }
         rememberStudentIdentity({number:profile.student_number,nickname:profile.nickname});
         navigate(`/mobile/${lastRoom}/${lastGroup}`);
-      } catch (cause) { setError(classroomError(cause, '이전 수업 접속에 실패했습니다.')); }
+      } catch (cause) { setError(classroomError(cause, '이전 수업에 들어가지 못했어요.')); }
       finally { setLoading(false); }
     }
   };
@@ -94,7 +94,7 @@ export const Lobby = () => {
       await completeStudentProfile(lastRoom,lastGroup,identity);
       rememberStudentIdentity(identity);
       navigate(`/mobile/${lastRoom}/${lastGroup}`);
-    } catch(cause) { if(!markTaken(cause,false)) setError(classroomError(cause,'학생 정보를 저장하지 못했습니다.')); }
+    } catch(cause) { if(!markTaken(cause,false)) setError(classroomError(cause,'내 번호를 저장하지 못했어요. 다시 눌러 주세요.')); }
     finally {setLoading(false);}
   };
 
@@ -114,18 +114,18 @@ export const Lobby = () => {
       rememberStudentIdentity(identity);
       rememberLastEntry(entry);
       navigate(`/mobile/${entry.room_id}/${entry.group_id}`);
-    } catch (cause) { if(!markTaken(cause,!!(lastRoom&&lastGroup))) setError(classroomError(cause, '입장에 실패했습니다. 다시 시도해주세요.')); }
+    } catch (cause) { if(!markTaken(cause,!!(lastRoom&&lastGroup))) setError(classroomError(cause, '들어가지 못했어요. 다시 눌러 주세요.')); }
     finally { setLoading(false); }
   };
 
   // 비밀번호가 없는 학생이 숫자판을 다 지나 내려가지 않아도 되게, 비밀번호 칸 바로 아래에 둔다.
   const solo=<nav className="student-help" aria-label="다른 이용 방법"><Link to="/solo/today" data-lobby-solo><BookOpen aria-hidden="true"/>비밀번호가 없어요 · 혼자 5분 코스</Link></nav>;
-  return <LessonShell audience="student"><section className="lesson-intro lobby-intro"><MascotHello name="jump">번호만 누르면 같이 출발!</MascotHello><h1>우리 모둠으로 들어가요</h1></section>
+  return <LessonShell audience="student"><section className="lesson-intro lobby-intro"><h1>{SCREEN.join}</h1></section>
     {lastRoom&&lastGroup&&<p className="student-resume" style={{display:'flex',flexWrap:'wrap',gap:10}}><button className="ui-btn ui-btn--secondary ui-btn--lg" disabled={loading} onClick={()=>void handleResume()}><RotateCcw size={18}/>이전 수업 이어가기 ({lastGroupName}{lastWho?` · ${lastWho}`:''})</button><button type="button" className="student-resume-other ui-btn ui-btn--secondary" disabled={loading} onClick={otherStudent}>다른 학생으로 들어가기</button></p>}
     {resumePending&&<form className="card" onSubmit={handleResumeProfile}><h2>이전 수업의 내 번호를 눌러요</h2><p>이 기기에 번호 기록이 없어요. 내 번호를 누르면 이어서 참여할 수 있어요.</p><StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className="primary button-wide snp-submit ui-btn ui-btn--primary ui-btn--lg" data-ready={studentNumber?"":undefined} disabled={loading}>정보 저장하고 이어가기</button></form>}
     <div id="student-entry-panel" className="student-entry-panel">
     {mode==='qr'&&<><StudentQrScanner/><p className="student-mode-switch"><button type="button" disabled={loading} onClick={()=>{setMode('code');setRevealCode(value=>value+1);}}><Hash aria-hidden="true"/>QR 대신 비밀번호로 들어갈래요</button></p>{solo}</>}
-    {mode==='code'&&<form onSubmit={handleJoin} className="card" ref={codeFormRef}><h2>선생님이 알려준 모둠 비밀번호를 적어요</h2><label className="student-pin-label">모둠 비밀번호 (숫자 4개)<input className="student-pin-input" type="text" inputMode="numeric" enterKeyHint="next" autoComplete="one-time-code" maxLength={4} required pattern="[0-9]{4}" placeholder="____" aria-describedby={pinError?"student-pin-error student-pin-help":"student-pin-help"} aria-invalid={pinError?true:undefined} value={pinCode} ref={pinRef} onChange={e=>{setPinCode(e.target.value.replace(/\D/g,'').slice(0,4));setTaken(new Set());setPadNotice('');if(pinError)setError('');}}/></label>{pinError&&<p id="student-pin-error" role="alert" className="error student-pin-error">{pinError}</p>}<p id="student-pin-help" className="student-pin-help">숫자 4개를 적으면 아래에서 내 번호를 눌러요.</p>{solo}<StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className={`button-wide snp-submit ui-btn ui-btn--lg ${resumePending?"ui-btn--secondary":"primary ui-btn--primary"}`} data-ready={studentNumber?"":undefined} disabled={loading}>{loading?'우리 모둠 확인 중…':'우리 모둠으로 입장'}</button><p className="student-mode-switch"><button type="button" disabled={loading} onClick={()=>setMode('qr')}><QrCode aria-hidden="true"/>QR을 찍어서 들어갈래요</button></p></form>}
-    </div>{error&&!pinError&&<p ref={errorRef} tabIndex={-1} role="alert" className="error student-entry-error">{error}</p>}<details className="lesson-more"><summary>선생님용 화면·도움말</summary><div className="quiet-links"><Link to="/board">TV 점수판 연결</Link><Link to="/manual">이용 안내</Link><Link to="/today">오늘 수업</Link><Link to="/teacher">수업 준비 · 공용 패드 설정</Link></div></details>
+    {mode==='code'&&<form onSubmit={handleJoin} className="card" ref={codeFormRef}><label className="student-pin-label">모둠 비밀번호 (숫자 4개)<input className="student-pin-input" type="text" inputMode="numeric" enterKeyHint="next" autoComplete="one-time-code" maxLength={4} required pattern="[0-9]{4}" placeholder="____" aria-describedby={pinError?"student-pin-error":undefined} aria-invalid={pinError?true:undefined} value={pinCode} ref={pinRef} onChange={e=>{setPinCode(e.target.value.replace(/\D/g,'').slice(0,4));setTaken(new Set());setPadNotice('');if(pinError)setError('');}}/></label>{pinError&&<p id="student-pin-error" role="alert" className="error student-pin-error">{pinError}</p>}{solo}<StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className={`button-wide snp-submit ui-btn ui-btn--lg ${resumePending?"ui-btn--secondary":"primary ui-btn--primary"}`} data-ready={studentNumber?"":undefined} disabled={loading}>{loading?'우리 모둠 확인 중…':'들어가기'}</button><p className="student-mode-switch"><button type="button" disabled={loading} onClick={()=>setMode('qr')}><QrCode aria-hidden="true"/>QR을 찍어서 들어갈래요</button></p></form>}
+    </div>{error&&!pinError&&<p ref={errorRef} tabIndex={-1} role="alert" className="error student-entry-error">{error}</p>}<details className="lesson-more"><summary>선생님용 화면·도움말</summary><div className="quiet-links"><Link to="/board">{SCREEN.board}</Link><Link to="/manual">{SCREEN.manual}</Link><Link to="/today">{SCREEN.today}</Link><Link to="/teacher/setup">{SCREEN.teacher}</Link></div></details>
   </LessonShell>;
 };

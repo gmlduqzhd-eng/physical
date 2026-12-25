@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { FlowShell } from '../FlowShell';
 import { Link, useLocation } from 'react-router-dom';
 import { todayFrom } from '../todayFrom';
+import { SCREEN } from '../../domain/glossary';
 import '../ActivityLibrary.css';
 import './TeacherAuthGuard.css';
 import { removeStorage } from '../../application/browserStorage';
@@ -24,7 +25,7 @@ export function TeacherLogin({ onLogin }: { onLogin: () => void }) {
   const setup = local === 'setup';
   return <section className="teacher-login rounded-2xl border border-slate-300 bg-white p-5 text-slate-900 max-w-xl mx-auto">
     <h1 className="text-xl font-bold">{setup ? '교사 접근 코드 처음 설정' : '선생님 로그인'}</h1>
-    <p className="text-sm my-3">{setup ? '선생님만 알 수 있는 12자 이상의 접근 코드를 정해 주세요. API 키와는 다른 비밀번호입니다.' : '반 만들기·관리처럼 저장이 필요한 화면은 선생님 로그인 뒤에 쓸 수 있어요.'}</p>
+    <p className="text-sm my-3">{setup ? '선생님만 알 수 있는 12자 이상의 접근 코드를 정해 주세요. API 키와는 다른 비밀번호입니다.' : '학생 폰을 연결하고 결과를 저장하려면 Google 로그인이 필요해요.'}</p>
     {!setup&&<TeacherAccountForm endpoint="teacher"/>}
     {local!=='none'&&<div className="teacher-legacy">{!setup&&<h3>개발용 로컬 접근 코드</h3>}<form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try {
       const res = await fetch(`/api/teacher?action=${setup ? 'setup' : 'login'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
@@ -52,8 +53,7 @@ export function TeacherReconnect({ message }: { message: string }) {
 const RENEW_MS = 20 * 60 * 1000;
 export function TeacherAuthGuard({ children }: { children: ReactNode }) {
   // '오늘 수업'에서 '모둠 폰으로 하기'를 눌러 왔으면 뒤로 가기도 보던 그 계획으로 돌아간다.
-  const { pathname, state } = useLocation();
-  const room = pathname === '/teacher/setup', today = todayFrom(state), back = today ?? '/teacher';
+  const back = todayFrom(useLocation().state) ?? '/today';
   const [authenticated, setAuthenticated] = useState(false); const [error, setError] = useState('');
   const [checking,setChecking]=useState(true);
   const [reconnect, setReconnect] = useState('');
@@ -74,5 +74,5 @@ export function TeacherAuthGuard({ children }: { children: ReactNode }) {
   }, [authenticated]);
   if(checking)return <FlowShell utilities className="teacher-auth" back={back}><p role="status">교사 인증을 확인하고 있어요…</p></FlowShell>;
   if (!authenticated && reconnect) return <FlowShell utilities className="teacher-auth" back={back}><TeacherReconnect message={reconnect}/></FlowShell>;
-  return authenticated ? <>{children}</> : <FlowShell utilities className="teacher-auth" back={back}>{room && <div className="teacher-auth-room" data-room-login><p>모둠 폰 수업은 선생님 로그인이 필요해요.<br/>로그인 없이는 TV 한 대로 할 수 있어요.</p><Link className="secondary" to={today ?? '/today'}>📺 TV 한 대로 하기</Link></div>}{error && <p role="status">{error}</p>}<TeacherLogin onLogin={() => { void ensureClassroomTeacher().then(()=>setAuthenticated(true)).catch(cause=>{ if (cause instanceof TeacherReconnectError) setReconnect(cause.message); else setError(cause instanceof Error?cause.message:'수업방 인증 실패'); }); }} /><details className="teacher-auth-note"><summary>로그인하면 무엇을 할 수 있나요?</summary><p>모둠 비밀번호·QR로 학생 휴대폰을 연결하고, 반 기록을 저장해요. 내가 만든 수업방만 열고 관리할 수 있어요.</p><p>로그인 없이도 <Link to="/today">TV 한 대로 하는 수업</Link>과 활동 찾기는 바로 쓸 수 있어요.</p></details></FlowShell>;
+  return authenticated ? <>{children}</> : <FlowShell utilities className="teacher-auth" back={back}>{error && <p role="status">{error}</p>}<TeacherLogin onLogin={() => { void ensureClassroomTeacher().then(()=>setAuthenticated(true)).catch(cause=>{ if (cause instanceof TeacherReconnectError) setReconnect(cause.message); else setError(cause instanceof Error?cause.message:'수업방 인증 실패'); }); }} /><Link className="teacher-auth-today" to={back}>로그인 없이 하려면 {SCREEN.today}</Link></FlowShell>;
 }
