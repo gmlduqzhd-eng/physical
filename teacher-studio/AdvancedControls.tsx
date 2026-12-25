@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { OBSERVATIONS } from '../src/domain/teacherAi';
 import { adoptLocalChallenge, reviewLocalChallenge, type ChallengeReview } from './localChallenge';
-import type { StudioForm } from './Studio';
+import type { StudioForm } from './studioForm';
 export function AdvancedControls({ form, change }: { form: StudioForm; change: (patch: Partial<StudioForm>) => void }) {
   const [notes, setNotes] = useState('');
   return <>

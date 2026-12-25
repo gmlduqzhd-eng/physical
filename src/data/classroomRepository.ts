@@ -11,14 +11,14 @@ const studentJoinErrors: Record<string,string> = {
   invalid_profile:'번호(1~99)와 별명(2~12자)을 확인해 주세요.',
   invalid_pin:'모둠 비밀번호가 맞지 않거나 끝난 수업이에요. 선생님께 물어봐요.',
   invalid_invite:'QR이 맞지 않거나 시간이 지났어요. 선생님께 새 QR을 보여 달라고 해요.',
-  // 번호는 먼저 들어온 기기가 최대 4시간 잡고 있다. 선생님 화면에는 번호를 푸는 단추가 없으므로, 할 수 있는 일만 짧게 안내한다.
+  // 번호는 먼저 들어온 기기가 최대 4시간 잡고 있다. 선생님이 '번호가 막힌 학생 풀어 주기'로 풀어 주면 같은 번호로 다시 들어올 수 있다.
   // '이전 수업 이어가기'는 그 단추가 화면에 있을 때만 입장 화면이 덧붙인다(studentIdentity.ts의 takenNumberNotice).
   number_taken:'이 번호는 벌써 누가 들어왔어요. 다른 번호를 누르거나 선생님께 말해요.',
   group_locked:'이미 다른 모둠에 참여 중입니다. 선생님에게 문의하세요.',
   room_closed:'종료된 수업입니다. 선생님에게 확인해주세요.',
   rate_limited:'이 기기에서 틀린 비밀번호를 여러 번 적었어요. 이미 참여한 수업은 ‘이전 수업 이어가기’를 이용하고, 새 입장은 15분 후 다시 시도해주세요.',
 };
-/** 고른 번호를 이미 다른 기기가 쓰고 있다는 오류인지(번호판에서 그 번호를 막는 데 쓴다). */
+/** 고른 번호를 이미 다른 기기가 쓰고 있다는 오류인지(번호판에서 그 번호를 표시하는 데 쓴다). */
 export const isNumberTakenError = (error: unknown) => error instanceof Error && error.message === studentJoinErrors.number_taken;
 function studentJoinResult(data: unknown, error: unknown): StudentClassroomEntry {
   if (error || !data || typeof data !== 'object') throw new Error('입장 정보를 확인할 수 없습니다. 연결 상태를 확인해주세요.');
@@ -28,16 +28,27 @@ function studentJoinResult(data: unknown, error: unknown): StudentClassroomEntry
   return result;
 }
 
+/** 이미 있는 번호를 거듭 눌러도 서버에는 이 간격으로만 한 번씩 묻는다(반 전체가 눌러도 몰리지 않게). */
+export const TAKEN_RETRY_MS = 4000;
+const takenAt = new Map<string, number>();
+async function askForNumber(target: string, number: number, send: () => PromiseLike<{ data: unknown; error: unknown }>) {
+  const key = `${target}:${number}`, wait = (takenAt.get(key) ?? 0) + TAKEN_RETRY_MS - Date.now();
+  if (wait > 0) await new Promise(resolve => setTimeout(resolve, Math.min(wait, TAKEN_RETRY_MS)));
+  const { data, error } = await send();
+  if ((data as { error?: string } | null)?.error === 'number_taken') takenAt.set(key, Date.now()); else takenAt.delete(key);
+  return { data, error };
+}
+
 export async function joinStudentByPin(pin:string, identity:StudentIdentity):Promise<StudentClassroomEntry> {
   if (!/^\d{4}$/.test(pin)) throw new Error('모둠 비밀번호 숫자 4개를 적어요.');
   await ensureClassroomUser();
-  const {data,error}=await supabase.rpc('join_classroom_short_pin_profile',{entry_pin:pin,student_number:identity.number,nickname:identity.nickname});
+  const {data,error}=await askForNumber(pin,identity.number,()=>supabase.rpc('join_classroom_short_pin_profile',{entry_pin:pin,student_number:identity.number,nickname:identity.nickname}));
   return studentJoinResult(data,error);
 }
 
 export async function joinStudentByQr(roomId:string, groupName:string, code:string, identity:StudentIdentity):Promise<StudentClassroomEntry> {
   await ensureClassroomUser();
-  const {data,error}=await supabase.rpc('join_classroom_invite_profile',{room_uuid:roomId,group_name:groupName,invite_code:code.trim().toLowerCase(),student_number:identity.number,nickname:identity.nickname});
+  const {data,error}=await askForNumber(roomId,identity.number,()=>supabase.rpc('join_classroom_invite_profile',{room_uuid:roomId,group_name:groupName,invite_code:code.trim().toLowerCase(),student_number:identity.number,nickname:identity.nickname}));
   return studentJoinResult(data,error);
 }
 
@@ -50,8 +61,8 @@ export async function getMyClassroomProfile(roomId:string):Promise<MyClassroomPr
 
 export async function completeStudentProfile(roomId:string, groupId:string, identity:StudentIdentity):Promise<void> {
   await ensureClassroomUser();
-  const {data,error}=await supabase.rpc('complete_classroom_profile',{room_uuid:roomId,group_uuid:groupId,student_number:identity.number,nickname:identity.nickname});
-  studentJoinResult({...data,group_name:'기존 모둠'},error);
+  const {data,error}=await askForNumber(roomId,identity.number,()=>supabase.rpc('complete_classroom_profile',{room_uuid:roomId,group_uuid:groupId,student_number:identity.number,nickname:identity.nickname}));
+  studentJoinResult({...(data as object|null),group_name:'기존 모둠'},error);
 }
 
 export async function joinClassroomWithShortPin(pin: string): Promise<{room_id:string;group_id:string;group_name:string}> {

@@ -1,5 +1,6 @@
 import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 // Exact allowlist: never copy local environments, student API or classroom code.
 const root = resolve('.studio-deploy');
@@ -22,6 +23,9 @@ const files = [
   'server/studioHandler.ts', 'server/geminiStudio.ts', 'server/aiService.ts', 'server/teacherSession.ts', 'server/studioRateLimit.ts', 'server/teacherAccounts.ts',
   'src/presentation/components/TeacherAccountForm.tsx', 'src/presentation/components/GoogleTeacherCallback.tsx', 'src/application/teacherGoogle.ts', 'src/presentation/components/TeacherAuthGuard.css',
   'teacher-studio/studioRequest.ts', 'teacher-studio/studioHandoff.ts', 'teacher-studio/localChallenge.ts',
+  'teacher-studio/studioForm.ts', 'teacher-studio/StudioResult.tsx', 'teacher-studio/studioMemory.ts', 'teacher-studio/StudioErrorBoundary.tsx', 'teacher-studio/studioBuild.ts',
+  // Vercel 프로젝트의 Root Directory를 teacher-studio로 바꾼 뒤에도 이 폴더로 배포할 수 있게 함께 넣는다.
+  'teacher-studio/vercel.json', 'teacher-studio/api/studio.ts',
   'src/domain/publicLessonTransfer.ts', 'src/domain/playRecipes.ts', 'src/domain/primaryExperiences.ts', 'src/domain/cooperativeMap.ts', 'src/domain/expeditionWorkshop.ts', 'src/domain/flagship.ts', 'src/domain/gamesData.ts', 'src/domain/teacherAi.ts', 'src/domain/participationCues.ts', 'src/data/lessonGameCatalog.ts',
   'src/domain/expeditionGames.ts', 'src/domain/expeditionCatalog.ts',
   'src/domain/gameLifecycle.ts', 'src/domain/safetyLessons.ts', 'src/domain/gameResultDetails.ts',
@@ -62,16 +66,13 @@ for (const file of files) {
 }
 await mkdir(join(root, 'api'), { recursive: true });
 await writeFile(join(root, 'api/studio.ts'), "export { default, maxDuration } from '../server/studioHandler.js';\n");
-await writeFile(join(root, 'vercel.json'), JSON.stringify({
-  framework: 'vite', buildCommand: 'npm run verify:studio-deploy', outputDirectory: 'dist-teacher',
-  functions: { 'api/studio.ts': { maxDuration: 120 } },
-  rewrites: [{ source: '/((?!api/).*)', destination: '/index.html' }],
-  headers: [{ source: '/(.*)', headers: [
-    { key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Content-Type-Options', value: 'nosniff' },
-    { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-    { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://tjrrtgdhtjdkofwqnxnz.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
-  ] }],
-}, null, 2));
+// 보안 머리글·주소 규칙·함수 시간은 teacher-studio/vercel.json 한 곳에만 적는다. 이 폴더에서는 만드는 명령과 결과 폴더만 다르다.
+const { framework, functions, rewrites, headers } = JSON.parse(await readFile('teacher-studio/vercel.json', 'utf8'));
+await writeFile(join(root, 'vercel.json'), JSON.stringify({ framework, buildCommand: 'npm run verify:studio-deploy', outputDirectory: 'dist-teacher', functions, rewrites, headers }, null, 2));
+// 어느 커밋으로 만들었는지 적어 둔다(teacher-studio/vite.config.ts가 /version.json에 옮긴다). git이 없으면 null.
+let commit = null;
+try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* 날짜만 남는다. */ }
+await writeFile(join(root, 'studio-source.json'), JSON.stringify({ commit }) + '\n');
 // Keep any existing local configuration private when reusing the staging folder.
-await writeFile(join(root, '.vercelignore'), '.env*\n**/.env*\n.vercel/**\nnode_modules/**\n**/node_modules/**\ndist-teacher/**\n');
-console.log(`Prepared ${files.length + 3} allowlisted files in .studio-deploy (no secrets).`);
+await writeFile(join(root, '.vercelignore'), '.env*\n**/.env*\n.vercel/**\nnode_modules/**\n**/node_modules/**\ndist-teacher/**\nteacher-studio/dist/**\n');
+console.log(`Prepared ${files.length + 4} allowlisted files in .studio-deploy (no secrets).`);

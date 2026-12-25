@@ -6,11 +6,14 @@ import { ArrowLeft, MonitorSmartphone, Sun } from 'lucide-react';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { useGameLogic } from '../application/useGameLogic';
 import { useGameTimer } from '../application/useGameTimer';
+import { NoAnswerError, sendWithin } from '../application/sendWithin';
+import { studentHandover } from '../application/studentHandover';
 import { useSyncQueue } from '../application/useSyncQueue';
 import { useOutdoorMode } from '../application/useOutdoorMode';
 import { useWakeLock } from '../application/useWakeLock';
 import { GameIcons as LucideIcons } from './icons';
 import {MissionQrScanner} from './components/MissionQrScanner';
+import { ConnectionLine } from './components/ConnectionLine';
 import { MiniGameOverlay } from './components/minigames/MiniGameOverlay';
 import { WaitingScreen } from './components/WaitingScreen';
 import { Link, useParams, useNavigate } from 'react-router-dom';
@@ -43,9 +46,22 @@ const SHOP_ITEMS = [
 ];
 
 export const MobileMissionView = () => {
+  const { roomId } = useParams<{ roomId: string }>();
+  const room = useGameLogic(roomId);
+  // 이 휴대폰에서 QR을 다시 찍어 새 탭이 열리면, 학생이 고를 때 이 수업을 그 탭으로 건넨다.
+  useEffect(() => { studentHandover.listen(); }, []);
+  // 안내 한 줄은 화면 갈래 밖에 둔다. 화면이 바뀌어도 자리가 그대로라 한 번만 읽힌다.
+  return <><MissionScreen room={room}/><ConnectionLine student show={room.reconnecting}/></>;
+};
+
+const NOT_NOW = '연결이 잠깐 끊겼어요. 다시 이어지면 눌러 주세요.';
+/** 학생에게는 '방이 삭제되었다'고 하지 않는다. 수업은 하고 있는데 선생님이 이 번호만 풀어 준 때가 더 많다. */
+const NOT_IN_LESSON = '이 수업에 더 이상 들어와 있지 않아요. 수업이 끝났거나 선생님이 번호를 풀었을 수 있어요. 비밀번호로 다시 들어와요.';
+const HELP_FAILED = '도움 요청을 전달하지 못했어요. 연결을 확인하고 다시 눌러 주세요.';
+function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
   const { roomId, groupId } = useParams<{ roomId: string, groupId: string }>();
   const navigate = useNavigate();
-  const { scores, gameRoom, template, loading: roomLoading, error: roomError, refresh: refreshRoom } = useGameLogic(roomId);
+  const { scores, gameRoom, template, loading: roomLoading, error: roomError, gone: roomGone, reconnecting, refresh: refreshRoom } = room;
   // The teacher can move the class to another activity; the latest guided mission is the current one.
   const guidedEntry = template ? currentGuidedEntry(gameRoom?.name, template.name, template.buttons) : undefined;
   const guidedSubmission = useGuidedSubmission(guidedEntry ? roomId ?? null : null, guidedEntry ? groupId ?? null : null, guidedEntry?.mission.id ?? null);
@@ -78,16 +94,22 @@ export const MobileMissionView = () => {
     reflectionSavedBefore.current = reflectionSaved;
   }, [reflectionSaved, notify]);
 
+  // 도움 요청이 화면에 들어왔거나 풀렸으면 '다시 눌러 주세요'라고 하지 않는다(그때 다시 누르면 도로 취소되므로).
+  const helpShown = Boolean(scores.find(group => group.id === groupId)?.help_requested_at);
+  const helpShownNow = useRef(helpShown);
+  useEffect(() => { helpShownNow.current = helpShown; setHelpError(''); }, [helpShown]);
   const isWhistleActive = gameRoom?.announcement === 'WHISTLE';
   const toggleHelp = async (requesting: boolean) => {
     if (!groupId || helpBusy) return;
     setHelpBusy(true); setHelpError('');
     try {
-      const result = await supabase.rpc('set_classroom_help', { row_id: groupId, requesting });
-      if (result.error || result.data !== true) throw Error('도움 요청을 전달하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
-      refreshRoom();
-    } catch (cause) { setHelpError(cause instanceof Error ? cause.message : '도움 요청에 실패했어요.'); }
-    finally { setHelpBusy(false); }
+      const result = await sendWithin(signal => supabase.rpc('set_classroom_help', { row_id: groupId, requesting }).abortSignal(signal));
+      // 보낸 뒤에 끊긴 것은 선생님께 닿았을 수 있으므로 '전달하지 못했다'고 하지 않는다.
+      if (result.error && result.status === 0 && navigator.onLine) throw new NoAnswerError();
+      if (result.error || result.data !== true) throw Error(HELP_FAILED);
+    } catch (cause) { if (helpShownNow.current !== requesting) setHelpError(cause instanceof NoAnswerError ? cause.message : HELP_FAILED); }
+    // 답을 못 받았어도, 거절당했어도(번호가 풀린 때) 지금 수업을 다시 읽어 본다.
+    finally { setHelpBusy(false); refreshRoom(); }
   };
   const whistlePlayedRef = useRef(false);
 
@@ -137,7 +159,10 @@ export const MobileMissionView = () => {
   const joinTimeRef = useRef(Date.now());
 
   const activeStatuses = ['playing', 'boss_raid', 'time_attack', 'defense', 'mafia'];
-  const isLocked = isTimeUp || !activeStatuses.includes(gameRoom?.status || '') || myGroup?.is_hacked || (Boolean(roomError) && isOnline) || isWhistleActive;
+  // 기기는 인터넷에 붙어 있는데 수업 서버와 이어지지 않는 동안에는 미션·상점을 보내지 않고 그렇다고 말해 준다.
+  // (기기가 오프라인일 때는 지금처럼 점수를 모아 두었다가 한 번만 보낸다.)
+  const notNow = reconnecting && isOnline;
+  const isLocked = isTimeUp || !activeStatuses.includes(gameRoom?.status || '') || myGroup?.is_hacked || isWhistleActive;
   const hasBuff = myGroup?.item_buff_until ? new Date(myGroup.item_buff_until).getTime() > Date.now() : false;
 
   const highestScore = scores.length > 0 ? Math.max(...scores.map(s => s.score)) : 0;
@@ -194,6 +219,7 @@ export const MobileMissionView = () => {
   const handleMissionComplete = async (mission: import('../domain/types').MissionButton, e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     if (!groupId || isLocked || cooldown) return;
+    if (notNow) return notify(NOT_NOW);
     if (mission.prerequisiteMissionId && !myGroup?.completed_missions?.includes(mission.prerequisiteMissionId)) {
       notify('이전 단계 미션을 먼저 완료해야 합니다!');
       return;
@@ -294,6 +320,7 @@ export const MobileMissionView = () => {
 
   const handleTreasureFound = async (treasureId: string) => {
     if (isLocked || !groupId || !myGroup) return;
+    if (notNow) return notify(NOT_NOW);
     const foundTreasures = (myGroup.stats?.found_treasures as string[]) || [];
     if (foundTreasures.includes(treasureId)) {
       notify('❌ 우리 조가 이미 획득한 보물입니다!');
@@ -426,6 +453,7 @@ export const MobileMissionView = () => {
   }, [cooldownTime]);
 
   const buyItem = async (item: typeof SHOP_ITEMS[0]) => {
+    if (notNow) return notify(NOT_NOW);
     if (isLocked || !isOnline || queueLength > 0 || !myGroup || !groupId) return notify('게임 진행 중이며 점수 동기화가 완료된 상태에서 구매해주세요.');
     if ((item.id === 'cooldown' && hasCooldown) || (item.id === 'bonus' && hasBonus)) return notify('이미 보유한 아이템입니다.');
     const others = scores.filter(group => group.id !== groupId);
@@ -493,6 +521,7 @@ export const MobileMissionView = () => {
 
   const buyVaccine = async () => {
     if (!myGroup || !groupId) return;
+    if (notNow) return notify(NOT_NOW);
     const currentScore = myGroup.score;
     if (currentScore < 50) return notify('점수가 부족합니다!');
     if (!await ask('50점을 소모하여 해킹을 즉시 복구하시겠습니까?')) return;
@@ -510,11 +539,13 @@ export const MobileMissionView = () => {
     </div></div>}
   </>, document.body);
 
-  if (!groupId || !myGroup || !template || (roomError && isOnline)) return (
+  // 받아 둔 수업이 있으면 끊겨도 그대로 보여 준다. 방이 없어졌거나 참여 권한이 끝났다는 답일 때만 바꾼다.
+  if (!groupId || !myGroup || !template || roomGone) return (
     <div className="sui min-h-[100dvh] flex flex-col justify-center items-center p-6 gap-4 text-center">
-      <p role={roomError ? 'alert' : undefined}>{roomError || (roomLoading ? '수업 정보를 불러오는 중...' : !myGroup ? '모둠 정보가 없어요. 비밀번호로 다시 들어와요.' : '등록된 미션이 없습니다. 선생님에게 템플릿을 확인해달라고 요청해주세요.')}</p>
-      {!roomLoading && <button onClick={refreshRoom} className="ui-btn ui-btn--primary ui-btn--lg">다시 시도</button>}
-      <button onClick={() => navigate('/lobby')} className="ui-btn ui-btn--secondary ui-btn--lg">비밀번호로 다시 들어가기</button>
+      <p role={roomError ? 'alert' : undefined}>{roomGone ? NOT_IN_LESSON : roomError || (roomLoading ? '수업 정보를 불러오는 중...' : !myGroup ? '모둠 정보가 없어요. 비밀번호로 다시 들어와요.' : '등록된 미션이 없습니다. 선생님에게 템플릿을 확인해달라고 요청해주세요.')}</p>
+      {!roomLoading && !roomGone && <button onClick={refreshRoom} className="ui-btn ui-btn--primary ui-btn--lg">다시 시도</button>}
+      <button onClick={() => navigate('/lobby')} className={`ui-btn ${roomGone ? 'ui-btn--primary' : 'ui-btn--secondary'} ui-btn--lg`}>비밀번호로 다시 들어가기</button>
+      {!roomLoading && roomGone && <button onClick={refreshRoom} className="ui-btn ui-btn--secondary ui-btn--lg">다시 확인하기</button>}
       {!storageAvailable && queueLength > 0 && <p className="sui-danger-text">이 브라우저는 점수를 기기에 저장할 수 없습니다. 동기화가 끝날 때까지 화면을 닫지 마세요.</p>}
     </div>
   );
@@ -597,6 +628,7 @@ export const MobileMissionView = () => {
   if (gameRoom?.active_minigame) {
     return (
       <>
+        {overlays}
         <MiniGameOverlay 
           gameRoom={gameRoom} 
           groupId={groupId} 

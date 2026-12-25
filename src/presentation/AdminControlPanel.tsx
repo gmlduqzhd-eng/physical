@@ -20,6 +20,7 @@ import { QuickStart } from './components/admin/QuickStart';
 import { GameIcons as LucideIcons } from './icons';
 import { ClassReportModal } from './components/ClassReportModal';
 import { buildComprehensiveReportText } from '../application/classReport';
+import { draftComments } from '../application/reportDraft';
 
 const QUIZ_LIST = [
   { question: "다음 중 달리기 전 가장 알맞은 준비운동은?", options: ["가만히 누워있기", "가볍게 걷기와 스트레칭", "전력 질주하기", "물 1리터 원샷하기"], answer: 1, reward: 300 },
@@ -41,7 +42,7 @@ export const AdminControlPanel = () => {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('room'));
   
   // Selected Room Data
-  const { scores: roomGroups, gameRoom: currentRoom, error: roomError, refresh: refreshRoom } = useGameLogic(selectedRoomId || undefined);
+  const { scores: roomGroups, gameRoom: currentRoom, template: currentTemplate, error: roomError, refresh: refreshRoom } = useGameLogic(selectedRoomId || undefined);
   const [announcementText, setAnnouncementText] = useState('');
   const [showReportModal, setShowReportModal] = useState(false);
   const isWhistling = currentRoom?.announcement === 'WHISTLE';
@@ -212,13 +213,14 @@ export const AdminControlPanel = () => {
     }
   };
 
-  // #5 2022 개정 체육과 NEIS 세특 및 종합 수업 리포트 텍스트 다운로드
+  // #5 수업 리포트와 생활기록부 문장 초안을 글 파일로 저장. 문장 초안 창에서 고른 수준·이름·고친 글을 그대로 담는다.
   const generateReport = () => {
     if (!currentRoom || roomGroups.length === 0) {
       alert('저장할 모둠 점수나 수업 데이터가 없습니다.');
       return;
     }
-    const reportText = buildComprehensiveReportText(currentRoom, roomGroups);
+    const missions = currentTemplate?.buttons;
+    const reportText = buildComprehensiveReportText(currentRoom, roomGroups, undefined, undefined, missions, draftComments(roomGroups, missions));
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     
@@ -226,7 +228,7 @@ export const AdminControlPanel = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `2022체육세특_수업리포트_${dateStr}_${currentRoom.name}.txt`;
+    a.download = `수업리포트_문장초안_${dateStr}_${currentRoom.name}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -405,7 +407,7 @@ export const AdminControlPanel = () => {
               </div>
               <div className="flex gap-2 flex-wrap">
                 <button onClick={() => setShowReportModal(true)} className="px-4 py-2 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-indigo-500 hover:to-indigo-600 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm transition-all active:scale-95">
-                  <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" /> 📝 NEIS 세특 & 리포트
+                  <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" /> 📝 생활기록부 문장 초안과 리포트
                 </button>
                 <button onClick={() => window.open(`/remote/${currentRoom.id}`, '_blank')} className="px-4 py-2 bg-[var(--ui-action,var(--forest-accent,#566d4d))] hover:bg-[var(--ui-action-press,#3f5238)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm transition-colors">
                   <Smartphone className="w-4 h-4" /> 📱 모바일 리모컨
@@ -434,11 +436,11 @@ export const AdminControlPanel = () => {
             {/* 모둠별 QR코드 생성 패널 */}
             <QRCodePanel currentRoom={currentRoom} roomGroups={roomGroups} />
 
-            {/* #5 수업 리포트 & NEIS 세특 & #8 모둠 대전 버튼 */}
+            {/* #5 수업 리포트·생활기록부 문장 초안 & #8 모둠 대전 버튼 */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button onClick={() => setShowReportModal(true)} className="py-3 px-4 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-indigo-500 hover:to-indigo-600 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl font-bold flex items-center justify-center gap-2 shadow-md transition-all active:scale-95">
                 <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
-                <span>📝 NEIS 세특 자동 완성 열기</span>
+                <span>📝 생활기록부 문장 초안 열기</span>
               </button>
               <button onClick={generateReport} className="py-3 px-4 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-emerald-500 hover:to-teal-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl font-bold flex items-center justify-center gap-2 shadow-md transition-all">
                 📋 리포트 텍스트 다운로드
@@ -859,12 +861,13 @@ export const AdminControlPanel = () => {
         )}
       </div>
 
-      {/* 2022 개정 체육과 NEIS 세특 및 종합 수업 결과 리포트 모달 */}
+      {/* 수업 리포트와 생활기록부 문장 초안 */}
       <ClassReportModal
         isOpen={showReportModal}
         onClose={() => setShowReportModal(false)}
         gameRoom={currentRoom}
         scores={roomGroups}
+        missions={currentTemplate?.buttons}
       />
     </div>
   );

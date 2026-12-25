@@ -244,10 +244,6 @@
 
 }
 
-.flow.lesson-shell.guided-classroom .classroom-qr-panel .classroom-presentation:fullscreen .classroom-qr-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-}
-
 @media print {
   .flow.lesson-shell.guided-classroom .classroom-qr-panel .classroom-qr-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -259,3 +255,11 @@
 .guided-classroom .guided-closeout-activity h3{margin:0 0 8px;font-size:18px}
 .guided-classroom .guided-closeout>.muted{margin:14px 0 0}
 .guided-classroom .guided-closeout-classes{display:flex;flex-wrap:wrap;gap:8px}
+
+/* 명령 결과와 연결 상태: 화면 아래에 붙고, 스크롤 끝에서는 제자리에 놓여 마지막 단추를 가리지 않는다. */
+.guided-classroom .guided-live{position:sticky;bottom:0;z-index:30;display:grid;gap:6px;margin-top:16px;pointer-events:none}
+.guided-classroom .guided-live .connection-line{position:static}
+.guided-classroom .guided-live .connection-line p{border-radius:var(--ui-radius-1,8px) var(--ui-radius-1,8px) 0 0}
+.flow.lesson-shell.guided-classroom .guided-message{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:10px 10px 10px 18px;border:2px solid var(--ui-action,var(--forest-action,#566d4d));border-radius:var(--ui-radius-2,14px);background:var(--ui-paper,var(--forest-paper,#fffefa));color:var(--ui-ink,var(--forest-ink,#303d35));font-size:16px;font-weight:700;word-break:keep-all}
+.guided-classroom .guided-message span{min-width:0}
+.guided-classroom .guided-message button{flex:none;min-width:64px;min-height:44px;margin:0}

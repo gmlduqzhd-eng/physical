@@ -227,7 +227,7 @@ try {
   checks.push('Two independent browsers share battle presence/results; no start bonus; return restores same room without duplicate award');
 
   await student.goto(base + '/mobile/' + crypto.randomUUID() + '/' + crypto.randomUUID());
-  await student.getByText('수업 방이 종료되었거나 삭제되었습니다.', { exact: true }).waitFor();
+  await student.getByText('이 수업에 더 이상 들어와 있지 않아요.', { exact: false }).waitFor();
   checks.push('Removed or unknown room displays recovery controls');
   assert.deepEqual(errors, []);
   fs.mkdirSync('test-results', { recursive: true });

@@ -37,7 +37,8 @@ test('student join: tap a number and enter, nickname is optional and defaults to
   const pad = read('src/presentation/components/StudentNumberPad.tsx');
   assert.match(pad, /내 번호를 눌러요/);
   assert.match(pad, /aria-pressed=\{picked === value\}/);
-  assert.match(pad, /disabled=\{isTaken\}/, 'numbers another device holds cannot be tapped');
+  assert.doesNotMatch(pad, /disabled=\{isTaken\}/, 'a held number stays pressable: once the teacher releases it, the same tap works without a reload');
+  assert.match(pad, /data-taken=\{isTaken \|\| undefined\}/, 'numbers another device holds stay marked');
   assert.match(pad, /31번부터 더 보기/);
   assert.match(pad, /별명 바꾸기/);
   assert.match(pad, /별명 \(2~12자\)/);

@@ -208,7 +208,7 @@ const ScoreBoardContent = () => {
             className="ui-btn ui-btn--primary ui-btn--lg"
           >
             <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
-            <span>📝 2022 개정 NEIS 세특 자동 완성 & 리포트</span>
+            <span>📝 생활기록부 문장 초안과 리포트</span>
           </button>
         </div>
 
@@ -217,6 +217,7 @@ const ScoreBoardContent = () => {
           onClose={() => setShowReportModal(false)}
           gameRoom={gameRoom}
           scores={scores}
+          missions={template?.buttons}
         />
       </div>
     );
@@ -418,6 +419,7 @@ const ScoreBoardContent = () => {
         onClose={() => setShowReportModal(false)}
         gameRoom={gameRoom}
         scores={scores}
+        missions={template?.buttons}
       />
     </div>
   );

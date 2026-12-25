@@ -1,6 +1,8 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { isChunkLoadError } from './chunkLoadError';
+import { ErrorCode } from './ErrorCode';
+import { reportStoppedScreen } from '../application/errorReport';
 import './ErrorBoundary.css';
 
 interface Props {
@@ -25,6 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
+    reportStoppedScreen(error);
   }
 
   // 인터넷이 끊겨 화면 파일을 못 받았으면, 연결이 돌아오는 순간 저절로 다시 연다.
@@ -45,6 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button type="button" className="app-error-primary" onClick={() => window.location.reload()}>다시 열기</button>
             <a href="/">처음 화면으로</a>
           </div>
+          <ErrorCode kind="offline" />
         </main>
       );
       return (
@@ -56,6 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button type="button" className="app-error-primary" onClick={() => window.location.reload()}>다시 열기</button>
             <a href="/">처음 화면으로</a>
           </div>
+          <ErrorCode kind={chunk ? 'load' : 'crash'} />
         </main>
       );
     }

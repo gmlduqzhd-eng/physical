@@ -81,7 +81,7 @@ Google에 보내는 것은 공개 활동 원문, 정해진 수업 옵션과 일�
 
 `npm run prepare:studio:deploy`는 `.studio-deploy`에 허용 목록의 파일만 복사한다. 이 묶음에는 학생 API, Supabase SDK 연결 코드, DB 자격 증명과 `.env` 파일이 없다. 출력 폴더는 Git에서 제외한다. 생성되는 `api/studio.ts`는 `server/studioHandler.ts`를 사용한다. 서버 처리 제한 120초, 모델 요청 제한 90초다. 루트 학생 프로젝트에는 해당 API가 추가되지 않는다.
 
-이후 배포 절차: 준비 명령 → `.studio-deploy`를 위 교사 프로젝트에 연결 → Production 환경변수 확인 → `vercel deploy --prod --skip-domain` → 인증·출처·개인정보 거절 및 생성 검사 → 검증한 배포를 `vercel promote`로 운영 승격한다. 현재 교사 프로젝트는 Git 자동 배포에 연결하지 않았으므로 일반 저장소 push만으로 교사 서비스가 갱신되지는 않는다. 학생 프로젝트의 기존 Git 자동 배포는 유지한다.
+(지금 쓰는 방법은 아래 '2026-12-24 배포 방법과 버전 확인'에 있다.) 당시 배포 절차: 준비 명령 → `.studio-deploy`를 위 교사 프로젝트에 연결 → Production 환경변수 확인 → `vercel deploy --prod --skip-domain` → 인증·출처·개인정보 거절 및 생성 검사 → 검증한 배포를 `vercel promote`로 운영 승격한다. 현재 교사 프로젝트는 Git 자동 배포에 연결하지 않았으므로 일반 저장소 push만으로 교사 서비스가 갱신되지는 않는다. 학생 프로젝트의 기존 Git 자동 배포는 유지한다.
 
 기본 보호로 강한 교사 코드, 출처 검사, 요청 8KB 제한, 인증별·인스턴스별 생성 분당 3회와 인스턴스 동시 1개를 적용한다. 로그인은 인스턴스별 IP당 15분 8회다. 서버리스 인스턴스가 여러 개일 때 전역 제한을 보장하지 않는다. 공동 운영·공개 모집 전에는 교사 개별 계정과 공유 저장소 기반 속도 제한을 추가해야 한다. 학생에게 교사 주소·코드를 배포하지 않는다. 결과와 입력을 앱 DB에 저장하지 않지만 Vercel은 요청 메타데이터·운영 로그를 제공자 정책과 프로젝트 설정에 따라 처리한다. 앱의 프롬프트·응답·자격 증명 로깅은 추가하지 않았다. Vercel 로그 전체의 고정 무보관 기간을 보장하지 않는다.
 
@@ -113,3 +113,50 @@ Google에 보내는 것은 공개 활동 원문, 정해진 수업 옵션과 일�
 전체 인스턴스 공통으로 동시 생성 1개(중단 시 130초 리스 만료), 1분 창당 3개, 한국 날짜 기준 하루 100개의 생성 요청을 허용한다. 실패한 생성 요청도 포함한다. 내부 재시도/형식 보정은 요청당 최대 3회이므로 100회는 원격 모델 호출 100회나 금액 한도를 뜻하지 않는다. 한도 도달 시 429와 Retry-After, 제한 서버 장애/설정 누락 시 503을 반환하며 모델을 호출하지 않는다. 로그인은 IP당 15분간 8회로 모든 인스턴스에서 공유한다. 로컬 루프백 시험 서버의 한도는 별도다.
 
 제한용으로 전송·저장하는 정보는 원본 IP가 아닌 HMAC 로그인 식별값, 카운터·만료시각, 무작위 리스 토큰, 일일 총횟수뿐이다. 학생 정보·교사 코드·수업 조건·초안을 넣지 않는다. 만료 카운터와 리스는 다음 요청 시 청소되므로 무조건 정해진 시각에 삭제된다고 보장하지 않는다. 일일 집계에는 개인 식별값이 없다. 새 프로젝트에서는 마이그레이션 후 별도 비밀 해시 프로비저닝 없이는 차단된다.
+
+## 2026-12-24 배포 방법과 버전 확인
+
+수업 준비실은 메인 앱과 따로 배포한다. **main에 합쳐도 준비실은 저절로 바뀌지 않는다**(아래 방법 1로 연결한 뒤에는 바뀐다). 보안 머리글·주소 규칙·함수 시간은 `teacher-studio/vercel.json` 한 곳에만 적고, 두 방법이 같은 값을 쓴다(`scripts/r174-studio.test.ts`가 확인한다).
+
+### 방법 1. 공개 GitHub 저장소에서 바로 만들기(토큰 없음)
+
+Vercel의 `physical-teacher-studio` 프로젝트 설정을 한 번 바꾸면 그 뒤로는 main이 바뀔 때마다 준비실도 새로 만들어진다.
+
+| 설정 | 값 |
+|---|---|
+| Git 저장소 / Production Branch | 이 저장소 / `main` |
+| Root Directory | `teacher-studio` |
+| Include source files outside of the Root Directory | 켜기(꺼져 있으면 `../src`·`../server`를 못 찾아 실패한다) |
+| Framework Preset | Vite |
+| Node.js Version | 24.x(검사용 빌드는 22에서도 통과했다) |
+| Install / Build / Output | 비워 둔다. `teacher-studio/vercel.json`에 적혀 있다: `cd .. && npm ci` / `verify:studio-deploy` 뒤 결과를 `teacher-studio/dist`로 옮기기 / `dist` |
+
+환경 변수는 아래 '필요한 환경 변수'의 이름이 Production에 모두 있어야 한다. 미리보기 배포는 메인 앱처럼 건너뛴다(`ignoreCommand`).
+
+### 방법 2. 배포 폴더를 만들어 올리기(CLI 또는 `Release teacher studio`)
+
+```sh
+npm run prepare:studio:deploy
+cd .studio-deploy
+npm ci && npm run verify:studio-deploy   # 올리기 전에 이 폴더만으로 만들어지는지 확인
+```
+
+`.studio-deploy`에는 허용 목록의 파일만 들어간다. 준비실이 새 파일을 쓰게 되면 `scripts/prepare-studio-deploy.mjs`의 목록에도 넣는다(`scripts/r114-header-naming.test.ts`가 빠진 파일을 알려 준다). Root Directory를 `teacher-studio`로 바꾼 뒤에도 이 폴더를 그대로 올릴 수 있다.
+
+### 필요한 환경 변수(이름만)
+
+- 로그인: `TEACHER_SESSION_SECRET`(32자 이상), `STUDIO_ORIGIN`(`https://physical-teacher-studio.vercel.app`. 없으면 이 주소에서 보낸 요청을 모두 거절한다). `TEACHER_ACCESS_HASH`는 공유 코드 로그인을 없애서 온라인에서는 더 이상 쓰지 않는다.
+- AI: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_PUBLIC_DATA_REVIEWED`(`true`)
+- 계정·사용량 제한: `STUDIO_LIMIT_URL`, `STUDIO_LIMIT_KEY`, `STUDIO_LIMIT_SECRET`(32자 이상). Google 로그인과 회원 확인도 이 값을 쓴다. `CLASSROOM_TEACHER_BOOTSTRAP`이나 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`가 따로 있으면 그것을 먼저 쓴다.
+
+모두 서버에서만 읽는다. 값은 문서·채팅·저장소에 적지 않는다.
+
+### 배포한 버전 확인
+
+- 준비실 맨 아래에 '수업 준비실 버전: 날짜'가 보인다. `/version.json`에는 만든 시각과 커밋 번호만 있다.
+- `npm run healthcheck`의 `studioBuild`에 같은 값과 며칠 지났는지(`ageDays`)가 나온다. 버전 정보가 없거나 30일이 넘으면 알려 주기만 하고 실패로 치지 않는다.
+- `npm run healthcheck`는 메인 앱의 안쪽 주소(`/join`, `/board`, `/play/sig-boss-raid`)와 두 앱의 자바스크립트 파일이 실제로 열리는지도 본다.
+
+### 화면이 멈췄을 때
+
+화면을 그리다 오류가 나면 하얀 화면 대신 '화면이 잠깐 멈췄어요'가 나오고, '초안 다시 열기'를 누르면 조건과 초안이 돌아온다. 검토와 채택은 다시 한다. 초안은 이 탭의 메모리에만 있어서 새로고침하면 사라진다(브라우저 저장소에 쓰지 않는다).

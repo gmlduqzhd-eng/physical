@@ -5,7 +5,7 @@ export const ScoreRepository = {
   async saveScoreAction(id: string, amount: number, actionId?: string, activityId = 'classroom-extra'): Promise<'saved' | 'pending' | 'obsolete' | 'retry'> {
     await ensureClassroomUser().catch(() => {});
     // 오로지 RPC 호출에만 의존하여 동시성(Race Condition)을 방지합니다.
-    const { data, error } = await supabase.rpc('submit_classroom_score', {
+    const { data, error, status } = await supabase.rpc('submit_classroom_score', {
       row_id: id,
       amount,
       action_id: actionId || crypto.randomUUID(),
@@ -14,6 +14,8 @@ export const ScoreRepository = {
     
     if (error) {
       console.error('Score save failed:', error.code);
+      // 401은 로그인 없이 나간 요청이다(열쇠 시간이 지난 뒤 새로 받는 동안). 참여가 끝났다는 답이 아니므로 점수를 버리지 않는다.
+      if (status === 401) return 'retry';
       return error.code === '23503' || error.code === '42501' || error.code === '22023' ? 'obsolete' : 'retry';
     }
     

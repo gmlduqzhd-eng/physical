@@ -22,6 +22,9 @@ import { progressSaveFailed, recordPlay, useClassProgress } from '../application
 import { ActivityPicker } from './ActivityLibrary';
 import type { GameDef } from '../domain/gamesData';
 import { QRCodePanel } from './components/admin/QRCodePanel';
+import { NumberRelease } from './components/admin/NumberRelease';
+import { ConnectionLine, RECONNECTING_LINE } from './components/ConnectionLine';
+import { alreadyApplied, NoAnswerError, sendWithin } from '../application/sendWithin';
 import { RecoverClassroom } from './components/admin/RecoverClassroom';
 import { extendedTimeModifier } from '../domain/roomTime';
 import { LessonShell } from './LessonShell';
@@ -63,6 +66,12 @@ function CloseoutRecords({ activities, scores, finishedAt }: { activities: Guide
   </section>;
 }
 
+type Lesson = ReturnType<typeof useGameLogic>;
+/** 다시 읽은 수업에 보낸 값이 들어 있는지. */
+type Applied = (now: { room: Lesson['gameRoom']; scores: Lesson['scores']; template: Lesson['template'] }) => boolean;
+/** 기기가 오프라인이라 아예 보내지 않았을 때만 하는 말. 보낸 뒤에 끊긴 것은 NoAnswerError로 다르게 말한다(닿았을 수 있어서). */
+const NOT_SENT = '보내지 못했어요. 연결이 돌아오면 다시 눌러 주세요.';
+
 export function GuidedClassroom() {
   const { roomId } = useParams();
   const navigate = useNavigate();
@@ -75,52 +84,59 @@ export function GuidedClassroom() {
     const rest={...(location.state as Record<string,unknown>)};delete rest.justCreated;
     navigate(location.pathname+location.search,{replace:true,state:Object.keys(rest).length?rest:null});
   },[location.state,location.pathname,location.search,navigate]);
-  const { gameRoom: room, scores, template, loading, error, refresh } = useGameLogic(roomId);
+  const { gameRoom: room, scores, template, loading, error, gone, reconnecting, refresh } = useGameLogic(roomId);
   const { mins, secs, timeLeft } = useGameTimer(room);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // 답을 못 받은 명령. 다시 읽은 수업에 보낸 값이 보이면 닿은 것이므로 '다시 눌러 주세요'를 거둔다(+1분이 두 번 더해지지 않게).
+  const [unsure, setUnsure] = useState<{ applied: Applied; done?: () => void } | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [picking, setPicking] = useState(false);
   const [nextGame, setNextGame] = useState<GameDef | null>(null);
   const missions = template && Array.isArray(template.buttons) ? template.buttons : [];
   const helpRequests = scores.filter(group => group.help_requested_at).sort((a, b) => String(a.help_requested_at).localeCompare(String(b.help_requested_at)));
 
-  const mutate = async (updates: Record<string, unknown>) => {
-    if (!room || busy) return;
-    setBusy(true); setMessage('');
+  useEffect(() => {
+    if (!unsure?.applied({ room, scores, template })) return;
+    setUnsure(null); setMessage(''); unsure.done?.();
+  }, [unsure, room, scores, template]);
+
+  /**
+   * 수업 명령 하나를 보낸다. 못 보냈으면 꼭 말해 주고, 모아 두었다가 나중에 보내지 않는다(이어진 뒤 두 번 적용되지 않게).
+   * 보낸 뒤에 끊긴 명령은 닿았을 수도 있다. 그때는 못 보냈다고 하지 않고, 다시 읽은 수업에 보낸 값이 있는지 applied로 확인한다.
+   */
+  const command = async (send: (signal: AbortSignal) => PromiseLike<{ error: unknown; status: number; data: unknown }>, refused: string, applied: Applied, done?: () => void) => {
+    if (busy) return;
+    setBusy(true); setMessage(''); setUnsure(null);
+    const slow = window.setTimeout(() => setMessage('보내는 중이에요…'), 1500);
     try {
-      const result = await supabase.from('game_rooms').update(updates).eq('id', room.id).select('id');
-      if (result.error || !result.data?.length) throw Error('수업 상태를 바꾸지 못했습니다. 인증과 연결을 확인하세요.');
-      refresh();
-    } catch (cause) { setMessage(classroomError(cause, '수업 변경 실패')); }
-    finally { setBusy(false); }
+      if (!navigator.onLine) throw new Error(NOT_SENT);
+      const result = await sendWithin(send);
+      if (result.error && result.status === 0) throw new NoAnswerError();
+      if (result.error || !result.data || (Array.isArray(result.data) && !result.data.length)) throw new Error(refused);
+      window.clearTimeout(slow); setMessage(''); done?.();
+    } catch (cause) {
+      setMessage(classroomError(cause, refused));
+      if (cause instanceof NoAnswerError) setUnsure({ applied, done });
+    }
+    finally { window.clearTimeout(slow); setBusy(false); refresh(); }
+  };
+  const mutate = async (updates: Record<string, unknown>) => {
+    if (room) await command(signal => supabase.from('game_rooms').update(updates).eq('id', room.id).select('id').abortSignal(signal), '수업 상태를 바꾸지 못했습니다. 인증과 연결을 확인하세요.', now => !!now.room && alreadyApplied(updates, now.room));
   };
 
   // Move the whole class to another activity without a new room or re-joining.
   // The owner's template gains one more guided mission; student screens follow within the refresh interval.
   const changeActivity = async () => {
     if (!room || !template || !nextGame || busy) return;
-    const next = withNextActivity(room.name, template.name, missions, nextGame, crypto.randomUUID());
+    const newId = crypto.randomUUID(), next = withNextActivity(room.name, template.name, missions, nextGame, newId);
     if ('error' in next) { setMessage(next.error); return; }
-    setBusy(true); setMessage('');
-    try {
-      const result = await supabase.from('mission_templates').update({ buttons: next.buttons }).eq('id', template.id).select('id');
-      if (result.error || !result.data?.length) throw Error('활동을 바꾸지 못했습니다. 인증과 연결을 확인하세요.');
-      setNextGame(null); setPicking(false); setMessage(`${withParticle(nextGame.name,'으로')} 바꿨어요. 학생 화면은 15초 안에 바뀌어요.${timeLeft<=0?' 남은 시간이 없으니 +5분을 눌러 주세요.':''}`); refresh();
-    } catch (cause) { setMessage(classroomError(cause, '활동 변경 실패')); }
-    finally { setBusy(false); }
+    await command(signal => supabase.from('mission_templates').update({ buttons: next.buttons }).eq('id', template.id).select('id').abortSignal(signal), '활동을 바꾸지 못했습니다. 인증과 연결을 확인하세요.', now => !!now.template?.buttons?.some(mission => mission.id === newId), () => {
+      setNextGame(null); setPicking(false); setMessage(`${withParticle(nextGame.name,'으로')} 바꿨어요. 학생 화면은 15초 안에 바뀌어요.${timeLeft<=0?' 남은 시간이 없으니 +5분을 눌러 주세요.':''}`);
+    });
   };
 
-  const resolveHelp = async (groupId: string) => {
-    if (busy) return;
-    setBusy(true); setMessage('');
-    try {
-      const result = await supabase.rpc('set_classroom_help', { row_id: groupId, requesting: false });
-      if (result.error || result.data !== true) throw Error('도움 요청을 처리하지 못했습니다. 다시 시도해 주세요.');
-      refresh();
-    } catch (cause) { setMessage(classroomError(cause, '도움 요청 처리 실패')); }
-    finally { setBusy(false); }
-  };
+  const resolveHelp = (groupId: string) => command(signal => supabase.rpc('set_classroom_help', { row_id: groupId, requesting: false }).abortSignal(signal), '도움 요청을 처리하지 못했습니다. 다시 시도해 주세요.', now => now.scores.some(group => group.id === groupId && !group.help_requested_at));
 
   const status = room?.status === 'waiting' ? '학생 참여 안내' : room?.status === 'paused' ? '잠시 멈춤' : room?.status === 'finished' ? '수업 종료' : '수업 진행 중';
   // One room can run several activities in a row; the last guided mission is the one students see now.
@@ -133,12 +149,13 @@ export function GuidedClassroom() {
   const completed = scores.flatMap(group => (group.completed_missions || []).filter(id => guidedMissionIds.has(id)).map(id => ({ group, missionId: id })));
   const completedGroupCount = new Set(completed.map(item => item.group.id)).size;
   const reflections = scores.flatMap(group => Object.entries(group.stats?.guided_reflections || {}).filter(([id, choice]) => guidedMissionIds.has(id) && reflectionLabel(choice)).map(([id, choice]) => ({ group, missionId: id, choice: String(choice) })));
-  const accessMissing = !loading && !room && error === '수업 방이 종료되었거나 삭제되었습니다.';
+  const accessMissing = !loading && (!room || gone) && error === '수업 방이 종료되었거나 삭제되었습니다.';
   const startLesson = () => mutate({ status: 'playing', started_at: new Date(Date.now() + timeOffset).toISOString() });
-  const joinPanel = room && room.status !== 'finished' ? <details className="guided-join-details" open={room.status === 'waiting'}><summary>학생 참여 QR 보여 주기</summary><QRCodePanel currentRoom={room} roomGroups={scores} autoPresent={justCreated && room.status === 'waiting'} onStart={room.status === 'waiting' ? () => void startLesson() : undefined} startDisabled={busy}/></details> : null;
+  const joinPanel = room && room.status !== 'finished' ? <details className="guided-join-details" open={room.status === 'waiting'}><summary>학생 참여 QR 보여 주기</summary><QRCodePanel currentRoom={room} roomGroups={scores} autoPresent={justCreated && room.status === 'waiting'} onStart={room.status === 'waiting' ? () => void startLesson() : undefined} startDisabled={busy} notice={message || (reconnecting ? RECONNECTING_LINE : '')}/></details> : null;
 
+  // 받아 둔 수업이 있으면 끊겨도 화면을 그대로 둔다. 첫 불러오기 실패이거나 방이 없어졌을 때만 바꾼다.
   return <LessonShell audience="teacher" className="guided-classroom" back="/teacher">
-    {loading ? <p role="status">수업을 불러오는 중…</p> : error || !room ? <>
+    {loading ? <p role="status">수업을 불러오는 중…</p> : gone || !room ? <>
       <div role="alert" className="error"><p>{accessMissing ? '현재 접속 정보로 이 수업방을 열 수 없습니다. 방이 만료·삭제되었거나, 이 탭에 수업방 소유 권한이 없을 수 있습니다.' : error || '수업을 찾지 못했습니다.'}</p><button onClick={refresh}>다시 확인</button></div>
       {accessMissing && <section className="card guided-reconnect" aria-label="수업방 재접속 안내"><h1>수업방 다시 연결하기</h1><p>수업을 만든 탭이 열려 있다면 그 탭에서 새로고침해 주세요. 새 탭이나 다른 기기에서는 교사 인증만으로 이전 수업방을 가져올 수 없습니다.</p><p>원래 탭을 닫았다면 미리 보관한 수업 PIN과 교사 복구키로 복구할 수 있습니다. 복구키가 없다면 원래 탭을 먼저 확인해 주세요.</p><Link to="/teacher/setup?resume=1">이 탭에서 만든 수업 목록 보기</Link><RecoverClassroom onRecovered={id=>navigate('/teacher/room/'+id,{replace:true})}/></section>}
     </> : <>
@@ -157,6 +174,8 @@ export function GuidedClassroom() {
         </section>
         <section className="card guided-time-card"><h2>남은 활동 시간</h2><p className="big-number" aria-live="off">{mins}:{secs}</p>{room.status !== 'finished' && timeLeft <= 0 && <p role="status"><strong>시간이 끝났어요.</strong> +1분이나 +5분을 누르면 지금부터 더해요.</p>}<p>{activities.length>1?`${activities.length}번째 활동 · `:'현재 활동: '}{game?.name || current?.mission.title || '선택한 활동 참여'}</p><Link className="guided-text-link" to={game ? `/play/${game.type}` : '/hub'}>활동 규칙 확인 →</Link></section>
       </div>
+
+      {room.status !== 'finished' && <NumberRelease roomId={room.id} groups={scores}/>}
 
       {isGuidedLesson && room.status !== 'finished' && <section id="guided-next-activity" className="card guided-next-activity" aria-label="다음 활동">
         <h2>다음 활동으로 바꾸기</h2>
@@ -178,7 +197,11 @@ export function GuidedClassroom() {
       {room.status !== 'waiting' && joinPanel}
       <ClassroomScoreReview roomId={room.id} finished={room.status==='finished'}/><p><Link to="/teacher/manage">수업 정리·즉시 삭제</Link></p>
       <details><summary>모둠 점수와 추가 도구</summary><div className="guided-score-list">{scores.map(group => <p key={group.id}><strong>{group.group_name}</strong><span>{group.score}점</span></p>)}</div><div className="row">{room.status !== 'finished' && <button disabled={busy} onClick={() => void mutate({ announcement: room.announcement === 'WHISTLE' ? null : 'WHISTLE' })}>{room.announcement === 'WHISTLE' ? '집중 안내 해제' : '잠깐 집중 안내'}</button>}{room.status === 'finished' ? <Link to={`/board/${room.id}`}>수업 결과 보기</Link> : <button onClick={() => void openClassroomBoard(room.id)}>TV 점수판 열기</button>}{room.status === 'finished' && <Link to={`/admin?room=${room.id}`}>수업 리포트 (상세 화면)</Link>}</div>{room.status !== 'finished' && (!confirmEnd ? <button className="ui-btn ui-btn--danger" onClick={() => setConfirmEnd(true)}>수업 종료하기</button> : <div className="notice">{isGuidedLesson && currentDone < scores.length && <p><strong>아직 이 활동을 마치지 않은 모둠이 {scores.length - currentDone}개 있어요.</strong></p>}<p>종료하면 학생의 점수 제출을 마감합니다.</p><div className="row"><button onClick={() => setConfirmEnd(false)}>계속 진행</button><button className="ui-btn ui-btn--danger" disabled={busy} onClick={() => void mutate({ status: 'finished', started_at: null, global_time_modifier: timeLeft - 300 })}>수업 종료 확정</button></div></div>)}</details>
-      {message && <p role="status" className="notice">{message}</p>}
     </>}
+    {/* 어디까지 내려가 있든 명령의 결과와 연결 상태가 보이게 화면 아래에 붙인다. */}
+    <div className="guided-live">
+      <div role="status">{message && <p className="guided-message"><span>{message}</span><button type="button" aria-label="안내 닫기" onClick={() => setMessage('')}>닫기</button></p>}</div>
+      <ConnectionLine show={reconnecting}/>
+    </div>
   </LessonShell>;
 }

@@ -4,6 +4,7 @@ import { supabase } from '../../../data/supabase';
 import type { GameRoom, RoomGroup } from '../../../domain/types';
 import { joinAddress } from '../../../application/joinAddress';
 import { useModalDialog } from '../../../application/useModalDialog';
+import { ROSTER_LOADING, useClassroomRoster } from '../../../application/useClassroomRoster';
 import './QRCodePanel.css';
 
 interface Props {
@@ -12,47 +13,29 @@ interface Props {
   autoPresent?: boolean;
   /** 크게 보여 주는 화면 안에 '수업 시작' 단추를 함께 둔다. */
   onStart?: () => void; startLabel?: string; startDisabled?: boolean;
+  /** 크게 보여 주는 화면이 바깥 안내를 덮을 때, 그 안에 함께 보여 줄 짧은 안내(명령을 보내지 못함, 다시 잇는 중). */
+  notice?: string;
 }
 interface JoinCard { group_name:string; code:string; short_pin:string; image:string }
-interface RosterMember { group_id:string; student_number:number; nickname:string }
 // 수업방마다 '만들자마자 크게 띄우기'는 한 번만 한다(연결이 잠깐 끊겨 화면이 다시 그려져도 닫은 화면이 또 뜨지 않게).
 const autoPresentedRooms=new Set<string>();
 
-export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onStart,startLabel='수업 시작',startDisabled=false}:Props) => {
+export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onStart,startLabel='수업 시작',startDisabled=false,notice=''}:Props) => {
   const [deviceCodes,setDeviceCodes]=useState<{board_code:string;recovery_code:string}|null>(null);
   const [cards,setCards]=useState<JoinCard[]>([]);
-  const [roster,setRoster]=useState<RosterMember[]>([]);
+  const {roster,loading:rosterLoading,error:rosterError,done:released,releasing,release:releaseNumber}=useClassroomRoster(currentRoom.id);
   const [error,setError]=useState('');
-  const [rosterError,setRosterError]=useState('');
   const [isFullscreen,setIsFullscreen]=useState(false);
   // 전체화면 권한이 없거나(자동으로 열 때) 거절돼도 화면을 덮어 크게 보여 준다.
   const [isOverlay,setIsOverlay]=useState(()=>autoPresent&&!autoPresentedRooms.has(currentRoom.id));
   useEffect(()=>{if(autoPresent)autoPresentedRooms.add(currentRoom.id);},[autoPresent,currentRoom.id]);
   const presenting=isFullscreen||isOverlay;
   const [showRoster,setShowRoster]=useState(false);
-  const [releasing,setReleasing]=useState(false);
   const presentationRef=useRef<HTMLDivElement>(null);
-  const roomIdRef=useRef(currentRoom.id);
-  useEffect(()=>{roomIdRef.current=currentRoom.id;},[currentRoom.id]);
-
-  const refreshRoster=useCallback(async()=>{
-    const requestedRoom=currentRoom.id;
-    const {data,error:readError}=await supabase.rpc('get_classroom_roster',{room_uuid:requestedRoom});
-    if(roomIdRef.current!==requestedRoom)return;
-    if(readError || !Array.isArray(data)) {
-      setRosterError('입장 명단을 갱신하지 못했습니다. 연결과 교사 권한을 확인해주세요.');
-      return;
-    }
-    setRoster(data.filter((member): member is RosterMember =>
-      member && typeof member.group_id==='string' && Number.isInteger(member.student_number)
-      && member.student_number>=1 && member.student_number<=99
-      && typeof member.nickname==='string' && member.nickname.trim().length>=2 && member.nickname.length<=12));
-    setRosterError('');
-  },[currentRoom.id]);
 
   useEffect(()=>{
     let active=true;
-    setCards([]);setDeviceCodes(null);setRoster([]);setError('');setRosterError('');setShowRoster(false);
+    setCards([]);setDeviceCodes(null);setError('');setShowRoster(false);
     void (async()=>{
       const [invites,codes]=await Promise.all([
         supabase.rpc('get_classroom_invites',{room_uuid:currentRoom.id}),
@@ -71,15 +54,6 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
     })().catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'QR 생성 실패');});
     return()=>{active=false;};
   },[currentRoom.id,appUrl]);
-
-  useEffect(()=>{
-    let active=true;
-    const load=()=>{if(active && document.visibilityState!=='hidden')void refreshRoster();};
-    load();
-    const timer=window.setInterval(load,5000);
-    document.addEventListener('visibilitychange',load);
-    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',load);};
-  },[refreshRoster]);
 
   useEffect(()=>{
     const update=()=>setIsFullscreen(document.fullscreenElement===presentationRef.current);
@@ -108,16 +82,6 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
   },[isOverlay,hasCards]);
   const address=joinAddress(appUrl||window.location.origin);
   const size=cards.length<=1?'one':cards.length===2?'few':cards.length<=4?'some':cards.length<=6?'many':'lots';
-  const releaseNumber=async(number:number)=>{
-    if(releasing || !window.confirm(`${number}번의 기존 기기 참여 권한을 종료할까요? 새 기기에서 모둠 비밀번호 또는 QR로 다시 입장할 수 있습니다.`))return;
-    setReleasing(true);setRosterError('');
-    try {
-      const {data, error:releaseError}=await supabase.rpc('release_classroom_number',{room_uuid:currentRoom.id,number_value:number});
-      if(releaseError || !data)throw new Error('번호를 비우지 못했습니다. 교사 권한을 확인해주세요.');
-      await refreshRoster();
-    } catch(cause){setRosterError(cause instanceof Error?cause.message:'번호 해제 실패');}
-    finally{setReleasing(false);}
-  };
 
   return <section className="classroom-qr-panel bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] border border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-xl p-4">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-3 print:hidden">
@@ -130,7 +94,9 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
         <div><p className="text-sm font-bold">땀방울 원정대 · 학생 참여</p><h2>{currentRoom.name}</h2><p className="classroom-presentation-guide">휴대폰으로 우리 모둠 QR을 찍어요.</p><p className="classroom-presentation-guide is-sub">또는 주소에 들어가 비밀번호를 눌러요: <strong className="classroom-join-address">{address}</strong></p></div>
         <div className="classroom-presentation-actions"><strong className="classroom-total-count" aria-live="polite">입장 완료 {roster.length}명</strong>{onStart&&<button type="button" className="primary classroom-presentation-start" disabled={startDisabled} onClick={onStart}>▶ {startLabel}</button>}<button type="button" onClick={()=>setShowRoster(value=>!value)} aria-expanded={showRoster}>{showRoster?'명단 접기':'명단 보기'}</button>{presenting&&<button type="button" onClick={()=>void leaveFullscreen()}>크게 보기 닫기</button>}</div>
       </header>
+      {presenting&&notice&&<p role="status" className="classroom-presentation-notice">{notice}</p>}
       {rosterError&&<p role="alert" className="text-red-700 p-3">{rosterError}</p>}
+      {released&&<p role="status" className="p-3 font-bold">{released}</p>}
       <div className="classroom-qr-grid">{cards.map(card=>{
         const groupId=roomGroups.find(group=>group.group_name===card.group_name)?.id;
         const members=roster.filter(member=>member.group_id===groupId);
@@ -139,7 +105,7 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
           <strong className="classroom-group-count">입장 {members.length}명</strong>
           <p className="classroom-group-pin" aria-label={card.group_name+' 입장 비밀번호 '+card.short_pin}>{card.short_pin||'발급 중'}</p>
           <img src={card.image} alt={card.group_name+' 입장 QR'}/>
-          {showRoster&&<div className="classroom-roster" aria-label={card.group_name+' 입장 명단'}>{members.length ? <ul>{members.map(member=><li key={member.student_number}><span>{member.student_number}번 {member.nickname}</span><button type="button" disabled={releasing} onClick={()=>void releaseNumber(member.student_number)}>번호 해제</button></li>)}</ul> : <p>아직 입장한 학생이 없어요.</p>}</div>}
+          {showRoster&&<div className="classroom-roster" aria-label={card.group_name+' 입장 명단'}>{members.length ? <ul>{members.map(member=><li key={member.student_number}><span>{member.student_number}번 {member.nickname}</span><button type="button" disabled={releasing} onClick={()=>void releaseNumber(member.student_number)}>번호 해제</button></li>)}</ul> : <p>{!rosterLoading?'아직 입장한 학생이 없어요.':rosterError?'':ROSTER_LOADING}</p>}</div>}
         </article>;
       })}</div>
     </div>

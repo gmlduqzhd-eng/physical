@@ -3,15 +3,16 @@ import {SAFETY_LESSONS,isSafetyLessonId} from './safetyLessons.js';
 /** 인쇄용 표식·카드. 선생님이 직접 만들어야 했던 숫자·모양·색 표식과 안전 수업 카드를 A4로 뽑는다. */
 export interface PrintCard {big:string;label?:string;color?:string;text?:string}
 export interface PrintSet {id:string;title:string;note:string;cards:PrintCard[];size:'big'|'card'}
-const COLOR={빨강:'#c62828',파랑:'#1565c0',노랑:'#b8860b',초록:'#2e7d32',보라:'#6a1b9a',주황:'#d84315'} as const;
+/** 표식 색. 인쇄용 표식과 배치 그림이 같은 색을 쓴다. */
+export const MARK_COLOR={빨강:'#c62828',파랑:'#1565c0',노랑:'#b8860b',초록:'#2e7d32',보라:'#6a1b9a',주황:'#d84315'} as const;
 const numbers=(n:number):PrintCard[]=>Array.from({length:n},(_,i)=>({big:String(i+1)}));
 const BASE_SETS:PrintSet[]=[
  {id:'numbers9',title:'번호 표식 1~9 · 막힌 길 피해 가기용(3줄 × 3칸)',note:'3줄 × 3칸으로 놓아요. 막힌 길 피해 가기에 써요.',cards:numbers(9),size:'big'},
  {id:'numbers8',title:'숫자 카드 1~8',note:'바닥에 한 줄로 1m씩 띄워 놓아요. 모둠 숫자 사다리에 써요.',cards:numbers(8),size:'big'},
  {id:'numbers6',title:'번호 표식 1~6 · 숫자 암호 우편·빈 섬 탐사대용',note:'숫자 암호 우편·빈 섬 탐사대에 써요.',cards:numbers(6),size:'big'},
  {id:'numbers4',title:'번호 자리 1~4',note:'콘 순서 맞추기의 번호 자리에 써요.',cards:numbers(4),size:'big'},
- {id:'shapes4',title:'색·모양 표식 4개',note:'기억의 발자국·모양 순서 기억해 걷기·색과 글자 갈림길에 써요.',cards:[{big:'●',label:'빨강',color:COLOR.빨강},{big:'▲',label:'파랑',color:COLOR.파랑},{big:'■',label:'노랑',color:COLOR.노랑},{big:'◆',label:'초록',color:COLOR.초록}],size:'big'},
- {id:'spots6',title:'우리 자리 찾기 표식 6개',note:'2줄 × 3칸, 1.5m씩 띄워 놓아요.',cards:[{big:'●',label:'빨강',color:COLOR.빨강},{big:'▲',label:'파랑',color:COLOR.파랑},{big:'■',label:'노랑',color:COLOR.노랑},{big:'◆',label:'초록',color:COLOR.초록},{big:'★',label:'보라',color:COLOR.보라},{big:'♥',label:'주황',color:COLOR.주황}],size:'big'},
+ {id:'shapes4',title:'색·모양 표식 4개',note:'기억의 발자국·모양 순서 기억해 걷기·색과 글자 갈림길에 써요.',cards:[{big:'●',label:'빨강',color:MARK_COLOR.빨강},{big:'▲',label:'파랑',color:MARK_COLOR.파랑},{big:'■',label:'노랑',color:MARK_COLOR.노랑},{big:'◆',label:'초록',color:MARK_COLOR.초록}],size:'big'},
+ {id:'spots6',title:'우리 자리 찾기 표식 6개',note:'2줄 × 3칸, 1.5m씩 띄워 놓아요.',cards:[{big:'●',label:'빨강',color:MARK_COLOR.빨강},{big:'▲',label:'파랑',color:MARK_COLOR.파랑},{big:'■',label:'노랑',color:MARK_COLOR.노랑},{big:'◆',label:'초록',color:MARK_COLOR.초록},{big:'★',label:'보라',color:MARK_COLOR.보라},{big:'♥',label:'주황',color:MARK_COLOR.주황}],size:'big'},
 ];
 const PICTURES:Record<string,PrintCard[]>={
  'aed-defibrillator-pad':[{big:'⚡',label:'AED(자동심장충격기)'},{big:'🔘',label:'전원 버튼'},{big:'🩹',label:'패드 붙이기'},{big:'✋',label:'모두 손 떼기'},{big:'📞',label:'119 신고'}],

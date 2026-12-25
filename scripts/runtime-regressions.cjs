@@ -91,14 +91,16 @@ async function main() {
       ({ group_name: name, score: index === 0 ? -10 : 100, completed_missions: ['a', 'a', 'b'], is_defused: false }));
     const parsed = parseCsv(report.buildClassReportCsv(groups));
     assert.equal(parsed.length, groups.length + 2);
-    const targetRow = parsed.find(r => r[1] === groups[0].group_name);
+    // 첫 줄은 초안 알림, 둘째 줄은 칸 이름이다. 등수 칸은 없고 모둠 이름이 첫 칸이다.
+    assert.equal(parsed[0].length, 1); assert.match(parsed[0][0], /초안이에요/);
+    const targetRow = parsed.find(r => r[0] === groups[0].group_name);
     assert(targetRow, 'target row found');
     assert.equal(targetRow[2], '-10'); assert.equal(targetRow[3], '2');
     for (let i = 1; i < groups.length; i++) {
-      const disarmed = parsed.find(r => r[1] === "'" + groups[i].group_name);
+      const disarmed = parsed.find(r => r[0] === "'" + groups[i].group_name);
       assert(disarmed, 'disarmed formula row found for ' + groups[i].group_name);
     }
-    assert(parsed.slice(0, -1).every(row => row.length === 11));
+    assert(parsed.slice(1).every(row => row.length === 11));
   });
   check('activity summaries describe recorded facts rather than inventing student traits', () => {
     const text = report.recordedGroupComment({ group_name: '모둠', score: 321, completed_missions: ['one'], is_defused: true });
