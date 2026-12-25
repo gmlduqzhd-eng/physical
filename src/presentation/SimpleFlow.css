@@ -14,3 +14,12 @@ html body .flow .ui-btn--danger:not(.primary),html body .flow.lesson-shell butto
 html body .flow .ui-btn--danger:disabled{opacity:.55}
 /* 교사·도구 화면의 아래쪽 링크와 눈썹 글은 14px보다 작게 두지 않는다(통일 글씨 단계의 가장 작은 칸). */
 html body .flow.activity-tools-scope footer,html body .flow.activity-tools-scope .eyebrow{font-size:var(--ui-text-1,14px)}
+/* 인쇄: 어느 화면을 뽑아도 앱 머리글·바닥글은 종이에 나오지 않는다. */
+@media print{.flow .flow-wrap>header,.flow .flow-wrap>footer{display:none!important}}
+/* '글씨 크게'는 화면을 멀리서 볼 때 쓰는 설정이다. 종이까지 키우면 한 장짜리 표가 두 장으로 넘어간다. */
+@media print{html[data-text-scale] main{zoom:1!important}}
+/* 검은 글씨로 뽑는 종이(카드·기록 종이·참관 과제·이어 넘기 표)는 어두운 화면으로 쓰던 선생님에게도 흰 바탕으로 나온다. */
+@media print{
+ html:has(.print-sheet,.home-sheet,.sig-print-page,.pool-printing,.rope-printing){color-scheme:light!important;background:white!important}
+ html:has(.print-sheet,.home-sheet,.sig-print-page,.pool-printing,.rope-printing) :is(body,#root,#root>div,main){background:white!important}
+}

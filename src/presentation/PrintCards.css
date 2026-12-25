@@ -1,8 +1,40 @@
 .print-cards{max-width:1000px;margin:0 auto}.print-head{margin-bottom:18px}.print-head button{min-height:48px;padding:10px 22px;border-radius:100px;font-weight:750}.print-muted{color:var(--forest-muted);font-size:14px}
-.print-list{display:grid;gap:8px;padding-left:20px;font-size:18px}
+/* 인쇄물 모음: 갈래로 바로 가는 줄과, 갈래마다 묶은 목록 */
+.print-toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.print-toc a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:2px solid var(--ui-line);border-radius:100px;background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none}
+.print-toc a:hover{border-color:var(--ui-action)}
+.print-group{margin-top:26px;scroll-margin-top:12px}.print-group h2{margin:0 0 2px;font-size:22px}.print-group>p{margin:0 0 10px}
+.print-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.print-list>li{min-width:0;padding:8px 14px 12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2,14px);background:var(--ui-paper)}
+.print-list p{margin:0;font-size:15px;line-height:1.5}.print-list p.print-muted{margin-top:4px;font-size:14px}
+.print-list a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.print-open{display:flex;align-items:center;gap:8px;min-height:44px;font-size:18px;font-weight:750}
+.print-acts{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin-top:4px!important}.print-acts a{display:inline-flex;align-items:center;min-height:44px}
 .print-sheet{display:grid;gap:0;border:1px dashed #888;background:#fff;color:#111}
 .print-sheet[data-size=big],.print-sheet[data-size=card]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .print-card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;padding:14px;border:1px dashed #888;text-align:center;break-inside:avoid;color:#111}
 .print-sheet[data-size=big] .print-card strong{font-size:min(150px,26vw);line-height:1}.print-sheet[data-size=card] .print-card strong{font-size:64px;line-height:1}
 .print-card span{font-size:24px;font-weight:800}.print-card p{white-space:pre-line;font-size:16px;line-height:1.55;text-align:left;margin:4px 0 0}
-@media print{.print-sheet[data-size=big] .print-card strong{font-size:150px}body *{visibility:hidden}.print-sheet,.print-sheet *{visibility:visible}.print-sheet{position:absolute;inset:0;border:0}.print-sheet[data-size=big] .print-card{min-height:31vh}.print-sheet[data-size=card] .print-card{min-height:24vh}}
+/* 기록 종이: 화면에서도 종이 너비(190mm)를 그대로 지키고, 좁은 화면은 이 칸 안에서만 옆으로 민다. */
+.print-scroll{overflow-x:auto}
+.print-sheet[data-size=table]{display:block;width:190mm;margin:0 auto;border:0;padding:0 1px}
+.print-sheet[data-size=table] h2{margin:0;font-size:20px;color:inherit}.print-sheet[data-size=table] p{margin:1.5mm 0 0;font-size:14px;line-height:1.4;color:inherit}
+.print-sheet[data-size=table] .print-blank{display:flex;justify-content:space-between;margin:1mm 0 2mm;font-size:16px}
+.print-sheet[data-size=table] table{width:100%;table-layout:fixed;border-collapse:collapse}
+.print-sheet[data-size=table] :is(th,td){border:1px solid currentColor;padding:0;height:7.2mm;text-align:center;font-size:15px}
+.print-sheet[data-size=table] thead th{height:7mm;padding:3px 1px;font-size:14px;line-height:1.2;white-space:pre-line;word-break:keep-all}/* 머리글이 한 줄뿐인 빈 종이는 그 칸에 손으로 적게 넉넉히 둔다. */
+.print-sheet[data-size=table] thead tr:only-child th{height:14mm}
+.print-sheet[data-size=table] small{display:block;font-size:14px;font-weight:400}
+/* 다섯 줄마다 굵은 줄을 넣어 번호를 잘못 짚지 않게 한다. */
+.print-sheet[data-size=table] tbody tr:nth-child(5n)>*{border-bottom-width:2px}
+@media print{
+ @page{size:A4;margin:10mm}
+ /* 이 화면 안에서만 감춘다. 예전처럼 화면 전체를 감추면, 여기를 들른 뒤 다른 화면을 인쇄할 때 빈 종이가 나온다. */
+ .print-page .print-head{display:none}
+ .print-page,.print-page .flow-wrap,.print-page .print-cards{max-width:none!important;margin:0!important;padding:0!important;background:white!important}
+ .print-page .print-sheet{border:0}.print-scroll{overflow:visible}
+ .print-sheet[data-size=big] .print-card strong{font-size:150px}
+ .print-sheet[data-size=big] .print-card{min-height:31vh}.print-sheet[data-size=big][data-rows="2"] .print-card{min-height:47vh}.print-sheet[data-size=card] .print-card{min-height:22vh;padding:8px 14px}
+ .print-sheet[data-size=table]{width:100%}.print-sheet[data-size=table] tbody :is(th,td){height:2.6vh}
+ .print-toc{display:none}.print-list>li{break-inside:avoid}
+}

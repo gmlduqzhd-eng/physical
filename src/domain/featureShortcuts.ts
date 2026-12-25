@@ -3,10 +3,12 @@ import {SPORT_SERIES,seriesLessonPath} from './sportSeries';
 import {splitGradeQuery} from './gradeQuery';
 
 /**
- * 활동 검색에 함께 보여 줄 바로가기: 활동 목록에 없는 수업 도구·안전 수업·연속 차시.
- * 예: '줄넘기' → 모둠 이어 넘기, '수영' → 수영장 가기 전, '배드민턴' → 배드민턴 3차시.
+ * 활동 검색에 함께 보여 줄 바로가기: 활동 목록에 없는 수업 도구·인쇄물·점수판·기록·안내 화면과 연속 차시.
+ * 예: '줄넘기' → 모둠 이어 넘기, '점수판' → 점수판, '배드민턴' → 배드민턴 3차시.
+ * exact는 검색어가 이 말과 똑같을 때만 맞는 말이다. '소리'·'카드'처럼 활동 이름에도 흔한 말을 여기에 둔다.
+ * 로그인하거나 코드가 있어야 열리는 화면은 summary에 꼭 그렇게 적는다.
  */
-export interface FeatureShortcut {id:string;to:string;icon:string;title:string;summary:string;keywords:readonly string[]}
+export interface FeatureShortcut {id:string;to:string;icon:string;title:string;summary:string;keywords:readonly string[];exact?:readonly string[]}
 
 const TOOL_KEYWORDS:Record<string,readonly string[]>={
  'rope-relay':['줄넘기','줄','이어 넘기','이어넘기','모둠 줄넘기','급수'],
@@ -15,15 +17,64 @@ const TOOL_KEYWORDS:Record<string,readonly string[]>={
  league:['리그','대진표','토너먼트','경기 순서'],timer:['타이머','카운트다운','시간','초시계','시계'],race:['레이스','달리기','계주','기록'],
  ladder:['사다리','순서 정하기'],draw:['뽑기','번호','발표자'],groups:['모둠','팀 나누기','모둠 나누기'],dice:['주사위'],'quiz-bingo':['빙고','퀴즈','지식'],
 };
-export const FEATURE_SHORTCUTS:readonly FeatureShortcut[]=[
- ...CLASS_TOOLS.map(t=>({id:`tool-${t.id}`,to:`/tools?tool=${t.id}`,icon:t.icon,title:t.label,summary:t.summary,keywords:[t.label,...(TOOL_KEYWORDS[t.id]??[])]})),
- ...SPORT_SERIES.map(s=>({id:`series-${s.id}`,to:seriesLessonPath(s,1),icon:s.icon,title:s.name,summary:`종목 연속 차시 · ${s.summary}`,keywords:[s.name,s.name.replace(/\s*3차시$/,''),'연속 차시','차시']})),
+/** 도구를 다른 말로 찾을 때 쓰는 낱말. */
+const TOOL_SYNONYMS:Record<string,readonly string[]>={
+ league:['순위표','리그전'],timer:['남은 시간','알람'],race:['스톱워치','시간 재기'],draw:['제비뽑기'],groups:['모둠 만들기','모둠 짜기','조 나누기','조 편성','편 가르기'],
+};
+/** 점수판을 바로 보여 줄 활동 하나. 점수판은 활동마다 '수업 화면'에 붙어 있어, 아무것도 고르지 않아도 뜨는 화면이 따로 없다. */
+export const SCOREBOARD_SAMPLE={id:'target',name:'콩주머니 표적 던지기'} as const;
+/** 화면 바로가기. 같은 낱말에 똑같이 맞으면 위에 적은 것이 먼저 나온다. */
+const PAGES:readonly FeatureShortcut[]=[
+ {id:'scoreboard',to:`/hub/screen/${SCOREBOARD_SAMPLE.id}?returnTo=%2Fhub`,icon:'🏁',title:'점수판 · 시간 재기',summary:`청팀·홍팀 점수와 시간이 함께 나와요. 보기로 ‘${SCOREBOARD_SAMPLE.name}’가 열려요. 다른 활동은 카드의 ‘자세히’에서 ‘📺 수업 화면으로 띄우기’를 눌러요`,keywords:['점수판','스코어보드','스코어','득점판','득점','점수','점수 매기기','전광판']},
+ {id:'board',to:'/board',icon:'📺',title:'TV 점수판 · 모둠 휴대폰 수업용',summary:'학생 휴대폰을 연결한 수업의 모둠 점수를 TV에 띄워요. 수업방에서 받은 PIN과 코드가 있어야 열려요',keywords:['TV 점수판','티비 점수판','모둠 점수판','모둠 점수']},
+ {id:'lesson-plan',to:'/manual?tab=lesson',icon:'📝',title:'수업 지도안 만들기',summary:'학년과 영역을 고르면 지도안이 만들어져요. 고쳐서 인쇄하거나 파일로 받아요',keywords:['지도안','지도안 만들기','수업지도안','수업안','과정안','교수학습 과정안','약안','수업 설계']},
+ {id:'print',to:'/print',icon:'🖨',title:'인쇄물 모음',summary:'번호 표식, 안전 카드, 규칙 카드, 기록 종이를 골라 A4로 뽑아요',keywords:['인쇄','인쇄물','프린트','출력','표식','번호 표식','바닥 표식','번호판','숫자 카드','모양 카드','안전 카드','상황 카드'],exact:['카드']},
+ {id:'signature-cards',to:'/print/signature-cards',icon:'🃏',title:'대표 게임 규칙 카드 인쇄',summary:'벽에 붙이는 규칙 카드와 휴대폰 리모컨 안내를 뽑아요',keywords:['규칙 카드','규칙 인쇄','게임 규칙','안내지']},
+ {id:'favorites',to:'/hub/extras',icon:'⭐',title:'즐겨찾기 · 활동 뽑기',summary:'☆를 누른 활동이 모여 있어요. 활동 뽑기와 워밍업 룰렛도 있어요',keywords:['즐겨찾기','즐찾','북마크','찜','찜한 활동','별표','룰렛','활동 뽑기']},
+ {id:'class-progress',to:'/class-progress',icon:'👍',title:'우리 반 기록',summary:'활동마다 남긴 반응과 판 수를 모아 봐요. 반 추가와 기록 보관도 해요 · 이 기기에만 저장돼요',keywords:['우리 반 기록','반 기록','학급 기록','수업 기록','우리 반 반응','활동 발자국','통계','반 관리','학급 관리','기록 보관','백업'],exact:['우리 반','학급','기록','반응']},
+ {id:'term',to:'/class-progress?tab=term',icon:'📄',title:'학기 정리',summary:'한 학기 동안 우리 반이 한 활동을 한 장으로 모아 인쇄해요. 기록이 있어야 나와요',keywords:['학기 정리','학기말','평가 자료','학부모 안내']},
+ {id:'records',to:'/records',icon:'🏆',title:'내 활동 기록',summary:'최근에 한 활동을 20번까지 보여 줘요. 창을 닫거나 8시간이 지나면 지워져요',keywords:['내 활동 기록','내 기록','활동 기록','최근 활동','최근 기록'],exact:['최근','기록']},
+ {id:'fun-remote',to:'/fun-remote',icon:'📱',title:'휴대폰 리모컨',summary:'TV에서 대표 게임을 시작하고 ‘📱 휴대폰 리모컨’을 누르면 코드가 나와요. 선생님 휴대폰으로 이 화면을 열어 넣어요',keywords:['휴대폰 리모컨','리모컨','리모콘','폰 리모컨','스마트폰 리모컨']},
+ {id:'room',to:'/teacher',icon:'🧑‍🏫',title:'수업방 만들기',summary:'모둠마다 휴대폰을 연결해요. 학생은 QR로 들어와요 · 선생님 Google 로그인이 필요해요',keywords:['수업방','수업방 만들기','방 만들기','모둠 휴대폰','참여 QR','QR','QR코드','큐알','큐알코드','선생님 로그인','로그인','수업 준비']},
+ {id:'join',to:'/lobby',icon:'🚪',title:'학생 입장',summary:'학생이 QR이나 모둠 비밀번호로 들어오는 화면이에요. 선생님이 수업방을 먼저 열어야 해요',keywords:['학생 입장','입장','학생 참여','수업 참여','비밀번호','입장 코드'],exact:['QR','큐알','참여']},
+ {id:'paps-record',to:'/print?set=paps-record',icon:'📏',title:'체력 측정 기록 종이',summary:'한 반 기록을 번호로 적는 A4 한 장이에요. 인쇄해서 손으로 적어요',keywords:['체력 측정 기록 종이','체력 측정','체력 평가','학생건강체력평가','팝스','PAPS','측정 기록','기록 종이','기록지']},
+ {id:'room-remote',to:'/remote',icon:'🎛️',title:'모둠 수업 리모컨',summary:'수업방을 연 선생님이 휴대폰으로 진행해요 · 선생님 Google 로그인이 필요해요',keywords:['모둠 수업 리모컨','수업방 리모컨','선생님 리모컨']},
+ {id:'report',to:'/teacher',icon:'🖊️',title:'생활기록부 문장 초안',summary:'수업방으로 한 수업을 연 다음 ‘리포트’에서 만들어요 · 선생님 Google 로그인이 필요해요',keywords:['생활기록부','생기부','수업 리포트','리포트','보고서']},
+ {id:'voice',to:'/checks?tab=sound#teacher-voice-title',icon:'🎙️',title:'우리 선생님 목소리 녹음',summary:'‘준비’, ‘시작’ 같은 짧은 말을 녹음해 두면 음성 안내에 나와요 · 이 기기에만 저장돼요',keywords:['녹음','목소리','목소리 녹음','선생님 목소리','마이크']},
+ {id:'sound-check',to:'/checks?tab=sound',icon:'🔈',title:'소리 확인',summary:'효과음과 음성 안내가 나오는지 하나씩 들어 봐요',keywords:['소리 확인','소리 점검','소리 미리듣기','소리가 안 나와요','소리가 안 들려요','소리 안 나요','소리 크기','볼륨','음량','스피커','효과음','호루라기','음성 안내'],exact:['소리']},
+ {id:'display-check',to:'/checks?tab=display',icon:'👀',title:'화면·글씨 크기 확인',summary:'교실 맨 뒤에서 글씨가 보이는지 보고 크게 바꿔요. TV 모드도 여기서 켜요',keywords:['화면 확인','화면 점검','글씨 크기','글자 크기','글씨','글씨 크게','큰 글씨','글씨가 작아요','글씨가 안 보여요','화면이 작아요','TV 모드','티비 모드','전자칠판','빔프로젝터','프로젝터'],exact:['화면','TV','티비','칠판']},
+ {id:'device-check',to:'/checks?tab=device',icon:'📶',title:'기기·인터넷 확인',summary:'인터넷 연결과 카메라, 기울기가 되는지 수업 전에 봐요',keywords:['기기 확인','기기 점검','연결 확인','인터넷','와이파이','카메라 확인','수업 전 확인'],exact:['카메라','기기']},
+ {id:'today',to:'/today',icon:'📋',title:'오늘 수업 40분',summary:'학년과 장소를 고르면 준비운동부터 정리운동까지 차례로 열려요',keywords:['오늘 수업','40분 수업','한 시간 수업','바로 수업'],exact:['오늘','40분']},
+ {id:'start-lesson',to:'/start-lesson',icon:'▶️',title:'수업 시작',summary:'TV 한 대로 할지, 모둠마다 폰을 쓸지 골라요',keywords:['수업 시작','수업 방식','TV 한 대','티비 한 대']},
+ {id:'rain',to:'/today',icon:'☔',title:'비 오는 날 실내로 바꾸기',summary:'오늘 수업 진행 중 본게임을 체육관·교실용으로 바꿔요',keywords:['비','우천','실내','교실체육','비 오는 날']},
+ {id:'week',to:'/week',icon:'📅',title:'여러 차시 계획',summary:'반응을 보고 여러 차시를 한 번에 짜요 · 종목 연속 차시',keywords:['계획','수업 계획','단원 계획','여러 차시','주간','차시']},
+ {id:'journey',to:'/journey',icon:'🗺️',title:'우리 반 원정 지도',summary:'체육 수업을 마칠 때마다 도장을 찍어 일곱 섬을 건너요',keywords:['원정 지도','우리 반 원정 지도','우리 반 지도','학급 지도','도장 지도'],exact:['지도']},
  {id:'low-home',to:'/hub/low/home',icon:'🏠',title:'집에서 한 가지 카드',summary:'1~2학년이 집에서 준비물 없이 하는 놀이 카드 인쇄',keywords:['집에서','가족','가정','가정통신','숙제','놀이 카드']},
  {id:'low-stamps',to:'/hub/low/board',icon:'🎨',title:'우리 반 도장판',summary:'1~2학년이 놀이를 마칠 때마다 함께 채우는 그림',keywords:['도장판','도장','스티커판','칭찬 도장']},
  {id:'low',to:'/hub/low',icon:'🐣',title:'저학년 놀이터',summary:'1~2학년이 그림만 보고 따라 하는 놀이',keywords:['저학년','1~2학년','1학년','2학년','동물 걸음','이야기 놀이']},
  {id:'pool-prep',to:'/safety/pool',icon:'🏊',title:'수영장 가기 전',summary:'생존수영 사전 안내 · TV 확인 질문 · 참관 과제 인쇄',keywords:['수영','생존수영','수영장','물놀이','참관']},
- {id:'rain',to:'/today',icon:'☔',title:'비 오는 날 실내로 바꾸기',summary:'오늘 수업 진행 중 본게임을 체육관·교실용으로 바꿔요',keywords:['비','우천','실내','교실체육','비 오는 날']},
- {id:'week',to:'/week',icon:'📅',title:'여러 차시 계획',summary:'반응을 보고 여러 차시를 한 번에 짜요 · 종목 연속 차시',keywords:['계획','여러 차시','주간','차시']},
+ {id:'safety',to:'/safety',icon:'🛟',title:'안전 교실',summary:'사람이 많은 곳의 안전과 응급·건강 안전 수업이에요',keywords:['안전교육','안전 교육','할로윈','현장체험학습','수학여행','체육대회'],exact:['안전','안전 교실']},
+ {id:'sports',to:'/sports',icon:'🏅',title:'종목 교실',summary:'아시안게임 종목을 쉽게 바꾼 경기예요. 종목마다 점수판과 시상이 있어요',keywords:['종목 교실','아시안게임','메달','시상','종목별 점수판'],exact:['종목','스포츠']},
+ {id:'tools',to:'/tools',icon:'🧰',title:'수업 도구',summary:'시계, 뽑기, 모둠 나누기, 대진표를 모아 두었어요',keywords:['수업 도구','도구 모음'],exact:['도구']},
+ {id:'guide',to:'/guide',icon:'❓',title:'처음 쓰는 선생님 1분 안내',summary:'TV에 띄우고 오늘 수업을 시작하는 방법을 세 단계로 알려 줘요',keywords:['처음 안내','1분 안내','사용법','사용 방법','쓰는 법','도움말','처음 쓰는 선생님'],exact:['처음']},
+ {id:'manual',to:'/manual',icon:'📖',title:'이용 안내',summary:'기능마다 쓰는 법을 주제별로 적어 두었어요',keywords:['이용 안내','설명서','사용 설명서','매뉴얼','도움말'],exact:['안내']},
+ {id:'settings',to:'/manual#manual-settings',icon:'⚙️',title:'음악·링크 공유·앱 설치 안내',summary:'화면 맨 위 단추로 무엇을 바꿀 수 있는지 적어 두었어요',keywords:['배경음악','앱 설치','링크 공유']},
+ {id:'teacher-studio',to:'/teacher-ai',icon:'✨',title:'수업 준비실',summary:'AI로 활동 추천과 지도안 초안을 받아요 · 선생님 전용이라 Google 로그인이 필요해요',keywords:['수업 준비실','AI','인공지능']},
+ {id:'lessons',to:'/lessons',icon:'📦',title:'수업 꾸러미',summary:'공간과 기기에 맞춘 수업을 시간표까지 묶어 두었어요',keywords:['수업 꾸러미','꾸러미']},
+ {id:'expeditions',to:'/expeditions',icon:'🧭',title:'대표 원정',summary:'비밀지도, 바디루프, 학급 보스를 모둠이 힘을 모아 풀어요',keywords:['대표 원정','원정 모음'],exact:['원정']},
+ {id:'together',to:'/together',icon:'🖥️',title:'공용 화면 한 대로 수업',summary:'학생 기기와 로그인 없이 화면 하나를 보고 함께 움직여요',keywords:['공용 화면','함께 보는 화면']},
+ {id:'solo',to:'/solo',icon:'🙂',title:'혼자 해보기',summary:'수업 비밀번호 없이 혼자 바로 하는 활동이에요',keywords:['혼자 하기','혼자 해보기','5분 코스']},
+ {id:'angle',to:'/lab/angle',icon:'📐',title:'각도 실험',summary:'몇 도로 던져야 가장 멀리 가는지 화면에서 실험해요',keywords:['각도 실험','각도']},
+ {id:'demo',to:'/demo',icon:'👋',title:'예시 수업 체험',summary:'로그인 없이 수업방 과정을 미리 눌러 봐요',keywords:['예시 수업','체험 수업','미리 해 보기']},
+ {id:'privacy',to:'/privacy',icon:'🔒',title:'개인정보 안내 · 기기 정보 지우기',summary:'이 기기에 남은 기록을 확인하고 지워요',keywords:['개인정보','기기 정보 지우기','기록 지우기','공용 기기']},
+ {id:'more',to:'/more',icon:'🕹️',title:'쉬는 시간 · 다른 앱',summary:'엽쌤의 다른 수업 앱이 새 창으로 열려요',keywords:['쉬는 시간','다른 앱','오락실','엽쌤']},
+];
+/** '보자기 배구 3차시' → ['보자기 배구','배구']. */
+const sportWords=(name:string)=>{const sport=name.replace(/\s*3차시$/,'');return [...new Set([sport,sport.split(' ').at(-1)!])];};
+export const FEATURE_SHORTCUTS:readonly FeatureShortcut[]=[
+ ...CLASS_TOOLS.map(t=>({id:`tool-${t.id}`,to:`/tools?tool=${t.id}`,icon:t.icon,title:t.label,summary:t.summary,keywords:[t.label,...(TOOL_KEYWORDS[t.id]??[]),...(TOOL_SYNONYMS[t.id]??[])]})),
+ ...PAGES,
+ ...SPORT_SERIES.map(s=>({id:`series-${s.id}`,to:seriesLessonPath(s,1),icon:s.icon,title:s.name,summary:`종목 연속 차시 · ${s.summary}`,keywords:[s.name,...sportWords(s.name),'연속 차시','차시']})),
 ];
 const norm=(s:string)=>s.toLowerCase().replace(/\s+/g,'');
 /** 낱말이 시작되는 자리마다 붙여 쓴 꼴: '교실 체육' → ['교실체육','체육']. */
@@ -31,14 +82,25 @@ const fromWords=(s:string)=>{const words=s.toLowerCase().split(/\s+/).filter(Boo
 /**
  * 검색어에 맞는 바로가기(최대 limit개). 검색어로 시작하는 낱말이 키워드에 있거나, 키워드로 시작하는 낱말이 검색어에 있으면 맞는 것으로 본다.
  * 낱말 가운데에 우연히 든 글자는 맞지 않는다(예: '태권도장'의 '도장', '강강술래'의 '술래'). 세 글자가 넘는 키워드는 검색어 어디에 있어도 된다.
+ * exactOnly: 검색어로 찾은 활동이 이미 있을 때는 똑같은 말만 맞춘다. '숫자'·'바닥'처럼 활동을 찾는 말에 바로가기가 끼어들어 활동을 밀어내지 않게 한다.
+ * 순서: 똑같은 말 → 검색어로 시작하는 말 → 검색어로 시작하는 낱말이 든 말 → 검색어 안에 든 말(긴 말 먼저) → 위 목록의 차례.
  */
-export function matchShortcuts(query:string,limit=4):FeatureShortcut[]{
+export function matchShortcuts(query:string,limit=4,exactOnly=false):FeatureShortcut[]{
  const q=norm(query);
  if(!q)return [];
  // 한 글자 검색과 한 글자 키워드는 서로 똑같을 때만(예: '비' → 비 오는 날, '줄' → 이어 넘기. '준비물'의 '비'는 아니다).
  const starts=fromWords(query);
- const hit=(k:string)=>{const n=norm(k);if(q.length<2||n.length<2)return n===q;return fromWords(k).some(w=>w.startsWith(q))||starts.some(w=>w.startsWith(n))||(n.length>2&&q.includes(n));};
+ /** 맞는 정도. 작을수록 먼저 보여 주고, 맞지 않으면 Infinity. */
+ const rank=(k:string)=>{
+  const n=norm(k);
+  if(n===q)return 0;
+  if(exactOnly||q.length<2||n.length<2)return Infinity;
+  if(n.startsWith(q))return 1;
+  if(fromWords(k).some(w=>w.startsWith(q)))return 2;
+  return starts.some(w=>w.startsWith(n))||(n.length>2&&q.includes(n))?3+1/n.length:Infinity;
+ };
  // '초1'·'1,2학년'처럼 달리 적은 1~2학년도 '저학년'과 똑같이 저학년 놀이터를 보여 준다.
  const {grades}=splitGradeQuery(query),lowOnly=grades.length===1&&grades[0]==='1~2학년';
- return FEATURE_SHORTCUTS.filter(s=>(lowOnly&&s.id==='low')||s.keywords.some(hit)).slice(0,limit);
+ const best=(s:FeatureShortcut)=>(lowOnly&&s.id==='low')||s.exact?.some(k=>norm(k)===q)?0:Math.min(...s.keywords.map(rank));
+ return FEATURE_SHORTCUTS.map(s=>({s,at:best(s)})).filter(x=>x.at<Infinity).sort((a,b)=>a.at-b.at).slice(0,limit).map(x=>x.s);
 }
