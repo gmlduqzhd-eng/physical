@@ -74,7 +74,7 @@ export const PartnerRobotLab = ({ groupId, enqueueAction, onExit }: Props) => {
       safetyItems={[
         { id: 'no_grab', text: '친구의 몸을 잡아 움직이지 않고, 화면과 말로만 명령하나요?' },
         { id: 'space', text: '앞으로 세 걸음, 옆으로 한 걸음을 가도 부딪히지 않는 공간이 있나요?' },
-        { id: 'walk', text: '걸음은 천천히 걷고, 반 바퀴 돌기는 어지러우면 고개만 돌려도 되나요?' },
+        { id: 'walk', text: '천천히 걷고 천천히 도나요? 어지러우면 바로 멈추고 선생님께 알리나요?' },
         { id: 'device', text: '기기는 책상이나 바닥에 두고, 로봇은 기기를 들지 않나요?' },
         { id: 'ready', text: '불편하면 언제든 “멈춰!”라고 말하고 쉴 수 있나요?' },
       ]}

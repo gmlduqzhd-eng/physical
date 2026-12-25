@@ -284,3 +284,10 @@ test('the tool is in the list and found by the words teachers type, without fals
  for(const q of ['팝스','PAPS','paps','체력평가','학생건강체력평가','건강체력평가','왕복오래달리기','왕복 오래달리기','셔틀런','윗몸말아올리기','스텝검사','스텝 검사','악력','유연성','체력 측정','체력측정','오래달리기','앉아윗몸앞으로굽히기','앉아 윗몸 앞으로 굽히기','윗몸앞으로굽히기','제자리멀리뛰기','제자리 멀리뛰기','측정 순서','셔틀런소리'])assert.ok(ids(q).includes('tool-paps'),q);
  for(const q of ['달리기','이어달리기','줄넘기','체육','체조','건너기','제자리','멀리 던지기','앉아서','윗몸 돌리기','왕복 던지기','평가','기록','신호','균형'])assert.ok(!ids(q).includes('tool-paps'),q);
 });
+
+test('아프거나 어지러운 학생에게 작게 계속하라고 하지 않는다',()=>{
+ for(const file of ['src/domain/physicalActivityPlans.ts','src/data/lessonGameCatalog.ts','src/presentation/components/minigames/PartnerRobotLab.tsx','src/domain/papsHelper.ts']){
+  const text=readFileSync(file,'utf8');
+  assert.doesNotMatch(text,/(아프면|통증이 (있으면|느껴지면)|어지러우면|어지럽거나 아프면)[^.!?'\n]*(작은 (동작|원)|고개만|걸어요)/,file);
+ }
+});

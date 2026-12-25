@@ -281,7 +281,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
     intensity: '보통',
     movementSkills: ['어깨 회전', '가동성', '팔 뻗기'],
     learningKeywords: ['가동성', '어깨 유연성', '원운동'],
-    safetyNotes: ['팔을 돌릴 때 주변 친구와 충분한 거리를 유지한다.', '어깨에 통증이 느껴지면 작은 원으로 수정한다.'],
+    safetyNotes: ['팔을 돌릴 때 주변 친구와 충분한 거리를 유지한다.', '어깨에 통증이 느껴지면 바로 멈추고 선생님께 알린다.'],
     teachingTips: ['준비운동이나 중간 쉬는 시간 활동으로 적합하다.'],
     noDeviceAlternative: '교사 구호에 맞춰 팔 돌리기를 전체 학급이 함께 실시한다.',
   },

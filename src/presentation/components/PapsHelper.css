@@ -60,6 +60,8 @@ html[data-text-scale] .play-experiences .paps-status:empty{min-height:0}
 @container (max-width:300px){.paps-beats{grid-template-columns:repeat(2,minmax(0,1fr))}.paps-actions{gap:6px}.play-experiences .paps-actions button{padding-inline:8px}}
 /* 글씨를 키웠거나 화면이 낮아도 일시정지는 늘 손 닿는 곳에 둔다. */
 .paps-actions{position:sticky;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0}
+/* 작은 폰에서 글씨를 아주 크게 하면 두 줄이 된 단추가 '지금 그만두면' 글을 덮는다. 한 줄로 모은다. */
+@media(max-width:480px){html[data-text-scale=xlarge] .paps-actions{flex-wrap:nowrap;gap:6px}html[data-text-scale=xlarge] .play-experiences .paps-actions button{flex:1 1 0;min-width:0;padding-inline:4px;white-space:nowrap}}
 /* 끝난 뒤에는 서두를 단추가 없으니 결과 글을 덮지 않게 제자리에 둔다. */
 .paps-stage:is([data-paps-stage=stopped],[data-paps-stage=done]) .paps-actions{position:static}
 .paps-stage .paps-flow{justify-content:center}

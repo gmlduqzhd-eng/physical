@@ -65,7 +65,7 @@ try{
      if(await page.locator('.mq-setup-options:not([open]) summary').count())await page.locator('.mq-setup-options summary').click();
      const people=page.getByLabel('함께할 인원');
      assert.deepEqual(await people.locator('option').evaluateAll(options=>options.map(o=>Number((o as HTMLOptionElement).value))),Array.from({length:most-least+1},(_,i)=>least+i),`${id}: 고를 수 있는 인원`);
-     assert.equal(Number(await people.inputValue()),Math.min(Math.max(3,least),most),`${id}: 처음 골라 둔 인원`);
+     assert.equal(Number(await people.inputValue()),start,`${id}: 처음 골라 둔 인원`);
      await people.selectOption(String(most));
     }
     // 앉아서 하기는 '참여 방법 바꾸기' 접힌 칸 안에 있다.

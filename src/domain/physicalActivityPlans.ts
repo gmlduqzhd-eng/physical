@@ -69,7 +69,7 @@ const plans: PhysicalActivityPlan[] = [
     activity: '손가락 대신 팔이나 리본으로 공중에 원·파동을 좌우 각 2회 그리세요. 짝과 역할을 바꿉니다.',
     alternative: '앉아서 가능한 크기로 팔·손목을 움직이세요.',
     setup: '팔을 펼칠 공간 · 선택 사항: 짧은 리본',
-    safety: '어깨가 아프면 작은 동작으로 줄이고 몸을 억지로 회전하지 않습니다.', secondsPerTurn: 18,
+    safety: '어깨가 아프면 바로 멈추고 선생님께 알립니다. 몸을 억지로 회전하지 않습니다.', secondsPerTurn: 18,
   },
   {
     idea: 9, title: '활동 전후 신체 상태 살피기',
