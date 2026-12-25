@@ -462,6 +462,8 @@ async function playOne(browser, run, id) {
     await waitPhase(PHASE_ORDER[1]);
     phases.push(await phaseName());
     await measure();
+    // round 177: 본게임과 마지막 승부를 더해 5초가 안 되면 연습으로 보고 기록하지 않으므로, 5초 넘게 하고 넘어갑니다.
+    await page.waitForTimeout(5500);
     await page.keyboard.press('Space');
     await page.locator('.fun-skip-hint').waitFor({ timeout: 3000 });
     assert.equal(await phaseName(), PHASE_ORDER[1], `${id} ${run.name}: one Space does not skip the main game`);
