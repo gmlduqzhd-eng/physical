@@ -50,6 +50,7 @@
 }
 /* 수업 시간을 바로잡는 단추('지금부터 40분'·'5분 더'): 고칠 것이 있을 때만 남은 시간 옆에 나온다. 남은 시간과 이어진 말로 보이게 같은 주황 테두리를 쓴다. */
 .today-bar .today-bar-fix{border:2px solid var(--ui-signal);background:transparent;color:var(--ui-on-stage)}
+.today-bar .today-bar-fix:disabled{opacity:.55;cursor:default}
 .today-bar-left:focus{outline:none}
 /* 단추가 셋이 되면 좁은 화면에서는 단계 이름과 남은 시간이 밀려난다. 막대를 한 줄 늘려 아랫줄에 둔다(활동 화면도 그만큼 내려간다). 눕힌 휴대폰은 높이가 모자라므로 한 줄 그대로 두고, 점과 '오늘 수업'·'이번엔'을 뺀다. */
 @media (max-width:1023px) and (min-height:481px),(max-width:639px){

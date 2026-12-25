@@ -19,7 +19,7 @@ import {readStorage,writeStorage} from '../application/browserStorage';
 import {loadTodayMainStep,loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageMinute,endClockText,lessonOver,lessonPace,lessonPath,lowAgain,mainEnough,oneMainOnly,restartLesson,restartText,stageSpent,paceNote,pacedStage,pacedStages,shiftLessonEnd,stageUsed,END_SHIFT_STEP,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
+ addExtraMain,parseTodaySettings,advanceRun,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageMinute,endClockText,lessonOver,lessonPace,lessonPath,lastLessonPlayAt,lowAgain,mainEnough,oneMainOnly,restartLesson,restartText,stageSpent,paceNote,pacedStage,pacedStages,shiftLessonEnd,stageUsed,END_SHIFT_STEP,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
  type LeftOverReason,type MainKind,type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,type TodayStage,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
@@ -349,7 +349,7 @@ function TodayStageView({run:stored}:{run:TodayRun}){
  const mainPart=stage.kind==='main'||stage.kind==='play';
  const enough=stage.kind==='main'?mainEnough(run,rounds,now):mainPart&&over||rounds>0&&!lowAgain(stage,rounds,stageSpent(run,now),low?.slow?LOW_SLOW_PACE:1);
  // 수업 전에 미리 눌러 두고 기다렸으면 지금부터 다시 셀 수 있게 한다. 끝나는 시각이 바뀌므로 저절로 고치지 않고 선생님이 누른다.
- const restart=restartLesson(run,{now,rounds}),restartNow=()=>{restartTodayRun({rounds});window.requestAnimationFrame(()=>document.getElementById('today-stage-title')?.focus());};
+ const lastPlayAt=lastLessonPlayAt(run,progress.plays),restart=restartLesson(run,{now,rounds,lastPlayAt}),restartNow=()=>{movedAt.current=performance.now();restartTodayRun({rounds,lastPlayAt});window.requestAnimationFrame(()=>document.getElementById('today-stage-title')?.focus());};
  const nextFirst=paced?!!repeat&&!repeat.again:enough;
  const openButton=(cls:string)=>path&&<button type="button" className={cls} onClick={()=>navigate(path)}>{rounds>0?`🔁 ${again} · ${stage.title}`:`▶ ${stage.title} 열기`}</button>;
  const lead=ended?restart?'시작을 누르고 계획한 시간이 지났어요. 수업을 이제 시작하면 지금부터 다시 세어요.':'수업 시간이 끝났어요. 여기서 마쳐도 지금까지 한 것은 그대로 남아요.'

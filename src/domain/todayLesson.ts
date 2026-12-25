@@ -410,6 +410,8 @@ const playsInStage=<P extends {id:string;at:number}>(run:TodayRun,plays:readonly
 export const stageRounds=(run:TodayRun,plays:readonly {id:string;at:number}[]):number=>playsInStage(run,plays).length;
 /** 지금 단계에서 마지막으로 기록한 시각(없으면 0). */
 export const lastStagePlayAt=(run:TodayRun,plays:readonly {id:string;at:number}[]):number=>Math.max(0,...playsInStage(run,plays).map(x=>x.at));
+/** 이 수업에서 마지막으로 기록한 시각(어느 활동이든, 없으면 0). */
+export const lastLessonPlayAt=(run:TodayRun,plays:readonly {id:string;at:number}[]):number=>Math.max(0,...plays.map(x=>x.at).filter(at=>at>=recordsSince(run)));
 /** 지금 단계의 시간을 세기 시작한 때. 보통은 단계를 시작한 때이고, 끝난 수업을 이어 했으면 이어 한 때다. */
 export const stageFrom=(run:TodayRun)=>Math.max(run.stageStartedAt,run.clockAt??0);
 /** 지금 단계를 시작한 지 몇 분째인지(1분째부터 센다). */
@@ -444,17 +446,21 @@ const endClock=(run:TodayRun)=>{const d=new Date(lessonEndAt(run)),m=d.getMinute
 export const endClockText=(run:TodayRun,now:number)=>`${endClock(run)}에 ${lessonOver(run,now)?'끝났어요':'끝나요'}`;
 /** 첫 단계를 이만큼 넘게 띄워 두기만 했으면, 수업 전에 미리 눌러 둔 것일 수 있다고 본다. */
 const WAITED_MS=3*60000;
+/** 수업 시간이 지났어도 마지막 기록이 이보다 가까우면 이제 막 시작한 수업일 수 있다고 본다. */
+const JUST_PLAYED_MS=10*60000;
 /**
  * '지금부터 40분': 수업 전에 미리 눌러 둔 수업을 지금 시작한 것으로 다시 센다. 누를 까닭이 없으면 undefined(단추도 보이지 않는다).
  * 첫 단계를 3분 넘게 띄워 두고 아직 한 번도 기록하지 않았을 때만 권한다. playing이면 활동을 시작하기 전까지 기다린 시간으로 본다.
  * 수업 시간이 다 지나도록 첫 단계에 있으면 한 번 기록한 뒤에도 권한다. 이때는 단계 시작을 그대로 두어 기록한 것도 함께 센다.
+ * 다만 마지막 기록(lastPlayAt)이 오래되었으면 '다음 단계'를 누르지 않고 진짜로 마친 수업이므로 권하지 않는다.
  * 선생님이 옮긴 시각은 지우므로 끝나는 시각은 늘 '지금 + 계획한 시간'이다. 저절로 고치지는 않는다: 정말 늦게 시작한 수업이면 종보다 늦게 끝나기 때문이다.
  */
-export function restartLesson(run:TodayRun,{now,rounds,playing=false}:{now:number;rounds:number;playing?:boolean}):TodayRun|undefined{
+export function restartLesson(run:TodayRun,{now,rounds,playing=false,lastPlayAt=0}:{now:number;rounds:number;playing?:boolean;/** 이 수업에서 마지막으로 기록한 시각(어느 활동이든). 없으면 0. */lastPlayAt?:number}):TodayRun|undefined{
  if(run.index!==0||!currentStage(run))return undefined;
  const at=Math.max(now,stageFrom(run)),waited=(playing?run.playedAt??0:at)-stageFrom(run);
- if(!lessonOver(run,at)&&(rounds>0||waited<WAITED_MS))return undefined;
- const next:TodayRun=rounds>0?{...run,clockAt:at,keptEndAt:at+planMinutes(run)*60000,endShift:undefined}
+ const played=rounds>0||lastPlayAt>=run.stageStartedAt;
+ if(lessonOver(run,at)?lastPlayAt>0&&at-lastPlayAt>JUST_PLAYED_MS:played||waited<WAITED_MS)return undefined;
+ const next:TodayRun=played?{...run,clockAt:at,keptEndAt:at+planMinutes(run)*60000,endShift:undefined}
   :{...run,recordsSince:recordsSince(run),startedAt:at,stageStartedAt:at,clockAt:undefined,keptEndAt:undefined,endShift:undefined,...(run.playedAt!==undefined&&run.playedAt>=run.stageStartedAt?{playedAt:at}:{})};
  return Math.abs(lessonEndAt(next)-lessonEndAt(run))<60000?undefined:next;
 }
@@ -518,7 +524,7 @@ export function paceNote(run:TodayRun,plan:number,minutes:number):string{
  const d=Math.round(minutes-plan);
  if(!d)return '';
  if(minutes<=0)return '이번에는 할 시간이 없어요';
- const why=(run.endShift??0)*d>0?'끝나는 시각에 맞춰':d<0?'늦어져서':run.keptEndAt!==undefined&&run.clockAt===undefined?'이어 해서':'시간이 남아';
+ const why=(run.endShift??0)*d>0?'끝나는 시각에 맞춰':d<0?'늦어져서':run.keptEndAt===undefined||run.clockAt!==undefined?'시간이 남아':run.keptAt===undefined?'끝나는 시각에 맞춰':'이어 해서';
  return `${why} ${Math.abs(d)}분 ${d<0?'줄였어요':'늘렸어요'}`;
 }
 /** 지금 단계에서 지난 시간(ms). 화면의 시계는 15초마다 바뀌어 방금 연 단계보다 앞설 수 있으므로 0보다 작아지지 않는다. */

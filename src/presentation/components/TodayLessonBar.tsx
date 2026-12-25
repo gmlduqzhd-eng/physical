@@ -52,7 +52,7 @@ export function TodayLessonBar(){
  // 확인 창을 열며 게임 시간을 멈췄는지(이미 멈춰 있던 판은 취소해도 그대로 둔다).
  const held=useRef(false);
  const nextRef=useRef<HTMLButtonElement>(null);
- const refocus=useRef(false),movedAt=useRef(-Infinity);
+ const refocus=useRef(false),movedAt=useRef(-Infinity),fixedAt=useRef(-Infinity);
  const release=()=>{if(held.current){held.current=false;getLessonActivity()?.release?.();}};
  const cancel=()=>{release();refocus.current=true;setAsking(null);};
  const dialogRef=useModalDialog(!!ask,cancel);
@@ -95,6 +95,8 @@ export function TodayLessonBar(){
  const recordAndGo=()=>{getLessonActivity()?.record?.();go('done');};
  // 진행 중이거나 결과를 아직 기록하지 않았으면 바로 넘어가지 않고 묻는다(묻는 동안 게임 시간은 멈춘다).
  const step=(status:'done'|'skipped')=>{
+  // 시간 단추를 두 번 누른 것이면 단계를 넘기지 않는다.
+  if(performance.now()-fixedAt.current<JUST_MOVED_MS)return;
   // 다 하고 기록만 남은 1~2학년 놀이는 묻지 않고 도장을 찍은 뒤 넘어간다.
   if(status==='done'&&unrecorded&&mine?.record){recordAndGo();return;}
   // 두 번 이어 누르면 다음 활동까지 열어 보지도 않고 지나간다. 방금 넘어왔고 아직 시작하지 않은 활동은 넘기지 않는다.
@@ -121,7 +123,7 @@ export function TodayLessonBar(){
    <button type="button" className="today-bar-skip" onClick={()=>go(ask.status)}>기록 없이 넘어가기</button>
    <button ref={cancelRef} type="button" className="today-bar-skip" onClick={cancel}>취소</button>
   </div>:<>
-   <LessonTimeFix run={run} playing={playing} result={unrecorded}/>
+   <LessonTimeFix run={run} playing={playing} result={unrecorded} holdMs={JUST_MOVED_MS} onFix={()=>{fixedAt.current=performance.now();}}/>
    <button ref={nextRef} type="button" className="today-bar-next" onClick={()=>step('done')}>{playing?'이 활동 마치고 다음 활동':unrecorded&&!mine?.record?'다음 활동으로':'했어요 · 다음 단계 ▶'}</button>
    {!started&&<button type="button" className="today-bar-skip" onClick={()=>step('skipped')}><span className="today-bar-word">이번엔 </span>건너뛰기</button>}
   </>}
