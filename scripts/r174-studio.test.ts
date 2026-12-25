@@ -2,7 +2,7 @@
 import {renderHtml,textOf} from './render-for-test';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createElement,type ReactElement} from 'react';
+import React,{createElement,type ReactElement} from 'react';
 import {execFile} from 'node:child_process';
 import {createServer} from 'node:http';
 import {promisify} from 'node:util';
@@ -140,6 +140,92 @@ test('연결이 끊기거나 서버가 엉뚱한 답을 해도 한국어 문장�
   const waiting=requestStudio('generate',{},(_url,options)=>new Promise((_,reject)=>options!.signal!.addEventListener('abort',()=>reject(new DOMException('stopped','AbortError')))),stop.signal);
   stop.abort();await assert.rejects(waiting,(error:Error)=>error.name==='AbortError');
  }finally{if(any)Object.defineProperty(AbortSignal,'any',any);if(timeout)Object.defineProperty(AbortSignal,'timeout',timeout);}
+});
+
+/* ── 실제로 눌러 보기 ── */
+type Node={type:unknown;props:Record<string,any>};
+/** 화면 하나를 브라우저 없이 살려 둔다: 상태와 효과가 돌고, 안의 다른 화면은 그리지 않고 넘겨받은 값만 본다. */
+function live(Screen:(props:any)=>unknown,props:object={}){
+ const inner=(React as unknown as Record<string,{H:unknown}>).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+ const slots:any[]=[];let at=0,tree:unknown,effects:(()=>void)[]=[];
+ const hooks={
+  useState:(first:unknown)=>{const slot=slots[at]??={value:typeof first==='function'?first():first};at++;slot.set??=(next:unknown)=>{slot.value=typeof next==='function'?next(slot.value):next;};return [slot.value,slot.set];},
+  useRef:(first:unknown)=>slots[at++]??={current:first},
+  useId:()=>`id${at++}`,
+  useEffect:(run:()=>unknown,deps?:unknown[])=>{const i=at++,old=slots[i];if(!old||!deps||deps.some((dep,k)=>!Object.is(dep,old.deps[k])))effects.push(()=>{old?.stop?.();slots[i]={deps,stop:run()};});},
+ };
+ const draw=()=>{const before=inner.H;inner.H=hooks;at=0;effects=[];try{tree=Screen(props);}finally{inner.H=before;}effects.forEach(run=>run());};
+ const under=(node:unknown):Node[]=>Array.isArray(node)?node.flatMap(under):node&&typeof node==='object'&&'props' in node?[node as Node,...under((node as Node).props.children)]:[],nodes=()=>under(tree);
+ const words=(node:unknown):string=>Array.isArray(node)?node.map(words).join(''):node&&typeof node==='object'&&'props' in node?words((node as Node).props.children):typeof node==='string'||typeof node==='number'?String(node):'';
+ const settle=async()=>{for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,0));draw();}};
+ const find=(name:string)=>{const button=nodes().find(node=>node.type==='button'&&words(node).includes(name));assert(button,name);return button;};
+ draw();
+ return {settle,find,words:()=>words(tree),
+  part:(type:unknown)=>nodes().find(node=>node.type===type)!.props,
+  alerts:()=>nodes().filter(node=>node.props.role==='alert').map(words),
+  press:async(name:string)=>{const button=find(name);assert(!button.props.disabled,`${name} 단추를 누를 수 있어야 한다`);button.props.onClick();await settle();},
+  check:async(label:string)=>{const box=under(nodes().find(node=>node.type==='label'&&words(node).includes(label))).find(node=>node.type==='input')!;box.props.onChange({target:{checked:true}});await settle();},
+ };
+}
+/** 화면이 쓰는 브라우저 기능만 잠깐 넣고, 서버 답은 answer가 정한다. */
+async function withBrowser(answer:(action:string,options?:RequestInit)=>Response|Promise<Response>,run:()=>Promise<void>){
+ const data=new Map<string,string>(),store={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>void data.set(k,v),removeItem:(k:string)=>void data.delete(k)};
+ const fakes:Record<string,unknown>={sessionStorage:store,localStorage:store,location:new URL(ORIGIN+'/'),history:{replaceState(){}},matchMedia:()=>({matches:false}),addEventListener(){},removeEventListener(){},dispatchEvent(){},
+  fetch:async(url:string,options?:RequestInit)=>answer(new URL(url,ORIGIN).searchParams.get('action')!,options)};
+ const old=Object.keys(fakes).map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)] as const);
+ for(const [name,value] of Object.entries(fakes))Object.defineProperty(globalThis,name,{configurable:true,writable:true,value});
+ try{await run();}finally{for(const [name,was] of old)if(was)Object.defineProperty(globalThis,name,was);else Reflect.deleteProperty(globalThis,name);}
+}
+const offline=async():Promise<Response>=>{throw new TypeError('Failed to fetch');};
+const badGateway=async()=>new Response('<html>Bad gateway</html>',{status:502});
+const reply=(body:object,status=200)=>new Response(JSON.stringify(body),{status});
+test('Google 로그인 단추를 눌러 실패해도 영어 오류가 보이지 않는다',async()=>{
+ const {TeacherAccountForm}=await import('../src/presentation/components/TeacherAccountForm');
+ for(const endpoint of ['studio','teacher'])for(const [answer,shown] of [
+  [offline,'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'],[badGateway,'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'],
+  [async()=>reply({enabled:false}),/^Google 로그인 연결을 준비 중입니다/], // 우리가 쓴 한국어 문장은 그대로 보인다.
+ ] as [()=>Promise<Response>,string|RegExp][])await withBrowser(answer,async()=>{
+  const page=live(TeacherAccountForm,{endpoint});await page.check('저는 교사이고');await page.press('Google로 계속하기');
+  const alerts=page.alerts();assert.equal(alerts.length,1);if(typeof shown==='string')assert.equal(alerts[0],shown);else assert.match(alerts[0],shown);
+  assert.equal(page.find('Google로 계속하기').props.disabled,false,'다시 누를 수 있다');
+ });
+});
+const signedIn=()=>reply({authenticated:true,configured:true,aiReady:true,model:'시험 모델',localSetup:false});
+async function openStudio(step=2){
+ rememberStudio({form:form(),step,chosen:true,response,draft:draft()});
+ const {Studio}=await import('../teacher-studio/Studio'),{StudioResult}=await import('../teacher-studio/StudioResult');
+ const page=live(Studio);await page.settle();return {...page,result:()=>page.part(StudioResult)};
+}
+test('초안을 다시 만들다 실패하거나 멈춰도 고쳐 둔 초안이 남고, 새 초안은 다시 검토해야 채택된다',async()=>{
+ const mine='내가 고친 문장이에요.',renewed=draft({title:'새로 만든 초안'});
+ let generate:()=>Promise<Response>=offline;
+ await withBrowser(action=>action==='generate'?generate():signedIn(),async()=>{
+  for(const [name,fail] of [['끊김',offline],['502',badGateway],['429',async()=>reply({error:'잠시 후 다시 시도하세요.'},429)],['멈춤',()=>new Promise<Response>(()=>{})]] as const){
+   generate=fail;const page=await openStudio();
+   page.result().onEdit({sections:[{...draft().sections[0],content:mine}]});await page.settle();
+   page.result().onReviewed(true);page.result().onAdopt();await page.settle();
+   await page.check('전송 조건에 학생 개인정보가 없고');await page.press('Gemini AI 초안 생성');
+   if(name==='멈춤')await page.press('생성 응답 기다리기 중단');else assert.equal(page.alerts().length,1,name);
+   assert.equal(page.result().draft?.sections[0].content,mine,name);assert.equal(page.result().adopted,true,name);
+   assert.equal(recallStudio()?.draft?.sections[0].content,mine,`${name}: 화면이 멈춰도 되찾을 수 있다`);
+  }
+  // 기다리는 동안 앞 초안을 채택해 두어도 새 초안까지 채택된 것으로 나오지 않는다.
+  let answer:(value:Response)=>void=()=>{};generate=()=>new Promise(done=>{answer=done;});
+  const page=await openStudio();await page.check('전송 조건에 학생 개인정보가 없고');await page.press('Gemini AI 초안 생성');
+  page.result().onReviewed(true);page.result().onAdopt();await page.settle();assert.equal(page.result().adopted,true);
+  answer(reply({...response,result:renewed}));await page.settle();
+  assert.equal(page.result().draft.title,'새로 만든 초안');assert.equal(page.result().reviewed,false);assert.equal(page.result().adopted,false);
+ });
+});
+test('사용량 확인이 실패하면 어느 단계에서든 그 칸에 알리고, 생성 단추 아래에는 남기지 않는다',async()=>{
+ let usage:()=>Promise<Response>=offline;
+ await withBrowser(action=>action==='usage'?usage():signedIn(),async()=>{
+  const page=await openStudio(0),said='연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+  await page.press('사용량 확인');assert.deepEqual(page.alerts(),[said]);
+  usage=async()=>reply({used:7,dailyLimit:100,busySeconds:0,resetAt:'2026-12-25T00:00:00Z'});
+  await page.press('사용량 확인');assert.deepEqual(page.alerts(),[]);assert.match(page.words(),/오늘 7\/100요청/);
+  await page.press('다음 조건 확인');await page.press('다음 조건 확인');page.find('Gemini AI 초안 생성');assert.deepEqual(page.alerts(),[]);
+ });
 });
 
 /* ── 두 가지 배포 방법 ── */

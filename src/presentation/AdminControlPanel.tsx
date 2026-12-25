@@ -20,6 +20,7 @@ import { QuickStart } from './components/admin/QuickStart';
 import { GameIcons as LucideIcons } from './icons';
 import { ClassReportModal } from './components/ClassReportModal';
 import { buildComprehensiveReportText } from '../application/classReport';
+import { draftComments } from '../application/reportDraft';
 
 const QUIZ_LIST = [
   { question: "다음 중 달리기 전 가장 알맞은 준비운동은?", options: ["가만히 누워있기", "가볍게 걷기와 스트레칭", "전력 질주하기", "물 1리터 원샷하기"], answer: 1, reward: 300 },
@@ -212,13 +213,14 @@ export const AdminControlPanel = () => {
     }
   };
 
-  // #5 수업 리포트와 생활기록부 문장 초안을 글 파일로 저장
+  // #5 수업 리포트와 생활기록부 문장 초안을 글 파일로 저장. 문장 초안 창에서 고른 수준·이름·고친 글을 그대로 담는다.
   const generateReport = () => {
     if (!currentRoom || roomGroups.length === 0) {
       alert('저장할 모둠 점수나 수업 데이터가 없습니다.');
       return;
     }
-    const reportText = buildComprehensiveReportText(currentRoom, roomGroups, undefined, undefined, currentTemplate?.buttons);
+    const missions = currentTemplate?.buttons;
+    const reportText = buildComprehensiveReportText(currentRoom, roomGroups, undefined, undefined, missions, draftComments(roomGroups, missions));
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
     

@@ -20,7 +20,7 @@ export function TeacherAccountForm({endpoint}:{endpoint:'teacher'|'studio'}){
  // 30일 유지는 교사 화면(반 만들기·관리)에만 있다. AI 수업 준비실은 지금처럼 짧게 유지한다.
  const canStay=endpoint==='teacher';
  const [stay,setStay]=useState(staySignedInPreferred);
- const go=async(chooseAccount=false)=>{setBusy(true);setError('');try{rememberTeacherConfirmed();if(canStay)rememberStaySignedIn(stay);await beginTeacherGoogle(endpoint,{chooseAccount,staySignedIn:canStay&&stay});}catch(e){setError(e instanceof Error?e.message:'Google 로그인 연결을 확인해 주세요.');setBusy(false);}};
+ const go=async(chooseAccount=false)=>{setBusy(true);setError('');try{rememberTeacherConfirmed();if(canStay)rememberStaySignedIn(stay);await beginTeacherGoogle(endpoint,{chooseAccount,staySignedIn:canStay&&stay});}catch(e){/* 브라우저가 만든 영어 오류는 보이지 않는다. */setError(e instanceof Error&&/[가-힣]/.test(e.message)?e.message:'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');setBusy(false);}};
  const notes=<><p>Google 계정 하나로 가입과 로그인을 한 번에 해요. 따로 교사 승인이나 앱 비밀번호는 필요 없어요.</p><p>예전 공유 코드로 만든 수업은 교사 관리 화면의 복구키로 가져올 수 있어요. Google 이메일은 회원 관리에만 쓰고 AI로 보내지 않아요.</p></>;
  return <section className="teacher-account-form" aria-label="Google 교사 로그인">
   {!confirmedBefore&&<label className="ai-check"><input type="checkbox" checked={teacher} onChange={e=>setTeacher(e.target.checked)}/><span>{CONFIRM_TEXT}</span></label>}

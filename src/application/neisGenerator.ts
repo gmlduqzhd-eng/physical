@@ -1,6 +1,6 @@
 // 학교생활기록부에 옮겨 적기 전에 고쳐 쓰는 문장 초안.
 // 모둠 기록만 알고 학생 한 명 한 명은 모른다. 그래서 기록에 없는 일은 쓰지 않고, 성취수준은 선생님이 고른 때에만 넣는다.
-import type { GameRoom, MissionButton, RoomGroup } from '../domain/types';
+import type { MissionButton, RoomGroup } from '../domain/types';
 
 export type GradeGroupKey = '1~2학년' | '3~4학년군' | '5~6학년군';
 export type DomainKey = 'all' | 'exercise' | 'sports' | 'expression';
@@ -36,7 +36,7 @@ export interface NeisCommentResult {
 export interface NeisGeneratorOptions {
   gradeGroup: GradeGroupKey;
   domain: DomainKey;
-  /** 이 방에서 이어서 한 활동들. 여러 개면 모둠이 마친 활동만 문장에 적는다. */
+  /** 이 방의 미션들. '… 활동 완료' 미션의 활동 이름만 문장에 적는다. 미션이 여러 개면 모둠이 마친 활동만 적는다. */
   missions?: readonly MissionButton[] | null;
   /** 선생님이 고른 것과 적은 것. 모두 모둠 id로 찾는다. */
   levels?: Readonly<Record<string, AchievementLevel>>;
@@ -95,19 +95,21 @@ const missionIds = (group: RoomGroup) =>
 const hasGroupRecord = (group: RoomGroup) => (Number.isFinite(group.score) && group.score > 0) || missionIds(group).length > 0 || Boolean(group.is_defused);
 
 const DONE = ' 활동 완료';
-/** 수업방 하나로 활동을 여러 개 이어서 했으면 그 활동들. 하나뿐이면 방 이름이 곧 활동 이름이라 비워 둔다. */
-function lessonActivities(missions: NeisGeneratorOptions['missions']): { id: string; name: string }[] {
-  const list = (missions ?? []).filter(item => item.requires_approval && item.title?.endsWith(DONE)).map(item => ({ id: item.id, name: item.title.slice(0, -DONE.length) }));
-  return list.length > 1 ? list : [];
+/**
+ * 문장에 적을 활동 이름. 방 이름은 '오늘의 원정대 (12/24)'나 '3학년 2반'일 수 있어 쓰지 않는다.
+ * 미션이 그 활동 하나뿐이면 기록이 곧 그 활동이다. 여러 개면 무엇을 했는지 완료 기록으로만 알 수 있다.
+ */
+function activityNames(missions: NeisGeneratorOptions['missions'], doneIds: readonly string[]): string[] {
+  const list = missions ?? [];
+  const activities = list.filter(item => item.requires_approval && item.title?.endsWith(DONE) && item.title.length > DONE.length);
+  const known = list.length === 1 ? activities : activities.filter(item => doneIds.includes(item.id));
+  return [...new Set(known.map(item => item.title.slice(0, -DONE.length)))];
 }
-const roomActivity = (gameRoom: GameRoom | null) => gameRoom?.name?.trim() || '모둠 신체활동';
 
 /** 기록에 남은 사실만 적는다. 판단하는 말과 0개짜리 미션 수는 쓰지 않는다. */
-function recordedFacts(group: RoomGroup, gameRoom: GameRoom | null, missions: NeisGeneratorOptions['missions']): string {
+function recordedFacts(group: RoomGroup, missions: NeisGeneratorOptions['missions']): string {
   if (!hasGroupRecord(group)) return '';
-  const done = missionIds(group), lesson = lessonActivities(missions);
-  // 활동을 여러 개 한 방에서는 이 모둠이 마친 것만 이름을 적는다. 첫 활동 이름(방 이름)을 모두에게 적으면 틀릴 수 있다.
-  const names = lesson.length ? [...new Set(lesson.filter(item => done.includes(item.id)).map(item => item.name))] : [roomActivity(gameRoom)];
+  const done = missionIds(group), names = activityNames(missions, done);
   const where = group.group_name.endsWith('모둠') ? `'${group.group_name}'에서` : `'${group.group_name}' 모둠에서`;
   const facts = [names.length ? `${where} ${quoted(names)} 활동에 참여함.` : `${where} 신체활동에 참여함.`];
   if (done.length) facts.push(`모둠이 함께 미션 ${done.length}개를 완료함.`);
@@ -118,7 +120,6 @@ function recordedFacts(group: RoomGroup, gameRoom: GameRoom | null, missions: Ne
 /** 모둠마다 문장 초안 하나. 등수가 드러나지 않게 이름 순서로 놓는다(점수가 바뀌어도 자리가 움직이지 않는다). */
 export function generateNeisGroupComments(
   groups: readonly RoomGroup[],
-  gameRoom: GameRoom | null,
   options: NeisGeneratorOptions
 ): NeisCommentResult[] {
   const standard = STANDARDS[options.gradeGroup][options.domain];
@@ -126,7 +127,7 @@ export function generateNeisGroupComments(
     const level = options.levels?.[group.id] ?? null;
     const studentName = options.names?.[group.id]?.trim() ?? '';
     const edited = options.edits?.[group.id];
-    const draft = [recordedFacts(group, gameRoom, options.missions), level ? levelSentence(standard, level) : ''].filter(Boolean).join(' ');
+    const draft = [recordedFacts(group, options.missions), level ? levelSentence(standard, level) : ''].filter(Boolean).join(' ');
     // 선생님이 고친 글은 그대로 쓴다. 이름·수준·학년군을 바꿔도 손대지 않는다.
     const comment = edited !== undefined ? (edited.trim() ? edited : '') : draft && studentName ? `${studentName} 학생은 ${draft}` : draft;
     const usesStandard = level !== null && edited === undefined;
@@ -150,19 +151,18 @@ export function generateNeisGroupComments(
 
 /** 우리 반 활동 기록. 기록이 하나도 없으면 빈 목록이다. */
 export function generateClassGeneralComment(
-  gameRoom: GameRoom | null,
   groups: readonly RoomGroup[],
   missions?: NeisGeneratorOptions['missions']
 ): { title: string; lines: string[] } {
   const title = '우리 반 활동 기록';
   const recorded = groups.filter(hasGroupRecord);
   if (!recorded.length) return { title, lines: [] };
-  const lesson = lessonActivities(missions);
-  const names = lesson.length ? [...new Set(lesson.map(item => item.name))] : [roomActivity(gameRoom)];
+  // 고르기만 하고 바꾼 활동이 섞이지 않게, 한 모둠이라도 마친 활동만 적는다.
+  const names = activityNames(missions, recorded.flatMap(missionIds));
   const missionTotal = recorded.reduce((sum, group) => sum + missionIds(group).length, 0);
   const finished = recorded.filter(group => group.is_defused).length;
   const lines = [
-    `${quoted(names)} 활동을 함.`,
+    names.length ? `${quoted(names)} 활동을 함.` : '신체활동을 함.',
     recorded.length === groups.length ? `모둠 ${groups.length}개 모두 활동 기록이 있음.` : `모둠 ${groups.length}개 가운데 ${recorded.length}개에 활동 기록이 있음.`,
   ];
   if (missionTotal) lines.push(`모둠이 완료한 미션은 모두 ${missionTotal}개임.`);
