@@ -209,7 +209,7 @@ export async function openPart(file:string,name:string,{path='/',state=null,part
  const hooks:Record<string,Hook>={
   useState:(init:unknown)=>{const [c,i]=cell(()=>typeof init==='function'?init():init);return [c[i],(n:unknown)=>{const v=typeof n==='function'?n(c[i]):n;if(!Object.is(v,c[i])){c[i]=v;dirty=true;}}];},
   useRef:(current:unknown)=>{const [c,i]=cell(()=>({current}));return c[i];},useMemo:(make:()=>unknown)=>make(),useCallback:(fn:unknown)=>fn,useEffect:effect,useLayoutEffect:effect,
-  useLocation:()=>{const u=new URL(path,'http://localhost');return {pathname:u.pathname,search:u.search,hash:u.hash,state,key:'default'};},useNavigate:()=>()=>{},useSearchParams:()=>[new URL(path,'http://localhost').searchParams,(next:URLSearchParams)=>{const query=next.toString();path=path.split('?')[0]+(query&&'?'+query);dirty=true;}],
+  useLocation:()=>{const u=new URL(path,'http://localhost');return {pathname:u.pathname,search:u.search,hash:u.hash,state,key:'default'};},useNavigate:()=>()=>{},useSearchParams:()=>[new URL(path,'http://localhost').searchParams,(next:URLSearchParams)=>{const query=next.toString();path=path.split('?')[0]+(query&&'?'+query);setAddress(path);dirty=true;}],
  };
  const lent=(real:Record<string,unknown>)=>({...real,...Object.fromEntries(Object.entries(hooks).filter(([k])=>k in real).map(([k,f])=>[k,(...a:never[])=>(on?f:real[k] as Hook)(...a)]))});
  for(const n of ['react','react-router-dom'])if(mods.has(n)){const m=lent(mods.get(n)!);mods.set(n,{...m,default:m});}
@@ -225,9 +225,9 @@ export async function openPart(file:string,name:string,{path='/',state=null,part
   /** 이 조각이 직접 그린 것들(안쪽 조각이 그리는 것은 빼고). */
   parts:()=>inTree(tree),
   /** 누른 뒤 다시 그릴 때까지 기다린다. */
-  press:async(which:(e:Element)=>boolean)=>{const found=inTree(tree).filter(which);if(found.length!==1)throw Error(`누를 것이 ${found.length}개다`);(found[0].props.onClick as (e:object)=>void)({preventDefault(){}});await settle();},
+  press:async(which:(e:Element)=>boolean)=>{const found=inTree(tree).filter(which);if(found.length!==1)throw Error(`누를 것이 ${found.length}개다`);setAddress(path);(found[0].props.onClick as (e:object)=>void)({preventDefault(){}});await settle();},
   /** 고르기·적기처럼 누르기가 아닌 일을 하고, 다시 그릴 때까지 기다린다. */
-  act:async(run:(all:Element[])=>void)=>{run(inTree(tree));await settle();},
+  act:async(run:(all:Element[])=>void)=>{setAddress(path);run(inTree(tree));await settle();},
   /** 지금 주소. 조건을 고르면 ?값이 바뀐다. */
   address:()=>path,
  };

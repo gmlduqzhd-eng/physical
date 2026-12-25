@@ -132,7 +132,8 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   // 검색칸만 따로 들고 있는다. 주소를 거쳐 돌아오면 한글을 조합하는 도중에 글자가 끊긴다.
   const [query,setQuery]=useState(()=>params.get('q')||'');
   const PAGE=12; const [limit, setLimit] = useState(PAGE);
-  const changeParams=(change:(next:URLSearchParams)=>void)=>{const next=new URLSearchParams(params);change(next);setParams(next,{replace:true});setLimit(PAGE);};
+  // 화면에 그려진 값이 아니라 지금 주소를 고친다. 주소는 바로 바뀌고 화면은 조금 늦어서, 빠르게 이어 누르면 방금 지운 조건이 되살아났다.
+  const changeParams=(change:(next:URLSearchParams)=>void)=>{const next=new URLSearchParams(globalThis.location.search);change(next);setParams(next,{replace:true});setLimit(PAGE);};
   const updateFilter=(key:string,value:string)=>changeParams(next=>{if(!value||value==='전체')next.delete(key);else next.set(key,value);if(key==='where'&&legacyClassroom)next.delete('purpose');});
   const togglePhone=()=>changeParams(next=>{if(phoneOnly)PHONE_KEYS.forEach(k=>next.delete(k));else next.set('collection','phone');});
   const clearFilters=()=>{setQuery('');changeParams(next=>[...FILTER_KEYS,...PHONE_KEYS].forEach(k=>next.delete(k)));};

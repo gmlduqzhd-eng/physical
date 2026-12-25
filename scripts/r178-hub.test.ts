@@ -321,3 +321,19 @@ test('이 기기에서 연 활동이 없으면 최근 순으로 골라도 그렇
   assert.match(has(page, 'data-no-recent')[0].text, /아직 이 기기에서 연 활동이 없어요/); assert.equal(total(page), total(await open('/hub')));
   assert.equal(has(await open('/hub'), 'data-no-recent').length, 0);
 });
+
+test('화면이 다시 그려지기 전에 이어서 골라도 방금 지운 조건이 되살아나지 않는다(활동 찾기·종목 교실)', async () => {
+  const hub = await use('/hub?fav=1&where=' + enc('교실'), { stars: ['sig-move-bingo'] });
+  // 같은 그림에서 두 번 누른다: 즐겨찾기 칩을 지우고 곧바로 정렬을 고른다.
+  await hub.act(all => {
+    (all.find(e => e.props['data-chosen'] === 'fav')!.props.onClick as () => void)();
+    (all.find(e => e.type === 'select' && e.props['aria-label'] === '정렬')!.props.onChange as (e: object) => void)({ target: { value: 'recent' } });
+  });
+  assert.equal(decodeURIComponent(hub.address()), '/hub?where=교실&order=recent');
+  const sports = await openPart('src/presentation/SportsClassroom.tsx', 'SportsClassroom', { path: '/sports?grade=1-2', parts: { storageSync: { useStorageWatch: () => {} } } });
+  await sports.act(all => {
+    (all.find(e => e.type === 'select' && e.props['aria-label'] === '학년군')!.props.onChange as (e: object) => void)({ target: { value: 'all' } });
+    (all.filter(e => e.type === 'button' && 'aria-pressed' in e.props).at(-1)!.props.onClick as () => void)();
+  });
+  assert.match(sports.address(), /^\/sports\?filter=[a-z-]+$/);
+});
