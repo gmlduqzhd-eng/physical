@@ -1,0 +1,15 @@
+/* 네 구역 순환 안내문: 화면에는 없고 종이에만 나온다. station-printing은 '인쇄용 안내'가 열려 있는 동안에만 붙어, 다른 화면의 인쇄에는 닿지 않는다. */
+.station-sheet{display:none}
+@media print{
+ html.station-printing{color-scheme:light!important}
+ html.station-printing,html.station-printing body{height:auto!important;overflow:visible!important;background:white!important}
+ html.station-printing body>:not(.station-sheet){display:none!important}
+ html.station-printing .station-sheet{display:block;color:black;text-align:center;word-break:keep-all}
+ .station-sheet h1{margin:0;color:black;font-size:20px;font-weight:800}
+ .station-sheet p{margin:1mm 0 0;color:black;font-size:16px;line-height:1.5}
+ .station-sheet>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:3mm}
+ .station-sheet article{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;min-height:112mm;padding:5mm;border:1px dashed gray;break-inside:avoid}
+ .station-sheet strong{font-size:88px;line-height:1.1;white-space:nowrap}
+ .station-sheet h2{margin:0;color:black;font-size:28px;font-weight:800}
+ .station-sheet article p{margin:0;font-size:20px}
+}

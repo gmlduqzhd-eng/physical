@@ -8,6 +8,7 @@ import {activitySearch} from '../src/domain/activitySearch';
 import {CLASS_TOOLS} from '../src/domain/classTools';
 import {FEATURE_SHORTCUTS,SCOREBOARD_SAMPLE,matchShortcuts} from '../src/domain/featureShortcuts';
 import {PRINT_GROUPS,PRINT_ITEMS,RECORD_SHEETS,recordSheet} from '../src/domain/printCatalog';
+import {PREVIOUS_GAME_NAMES} from '../src/domain/previousGameNames';
 import {PRINT_FOR_ACTIVITY,PRINT_SET_IDS,printSet} from '../src/domain/printSets';
 import {SAFETY_LESSON_IDS} from '../src/domain/safetyLessons';
 
@@ -21,7 +22,7 @@ const routeOf=(to:string)=>ROUTES.find(r=>r.re.test(to.split(/[?#]/)[0]));
 const isGame=(id:string)=>AVAILABLE_GAMES.some(g=>g.type===id);
 const page=async(path:string)=>{const [{PrintCards},{BackgroundMusicProvider}]=await Promise.all([import('../src/presentation/PrintCards'),import('../src/application/BackgroundMusicContext')]);return renderHtml(createElement(BackgroundMusicProvider,null,createElement(PrintCards)),path);};
 const hub=async(q:string,solo=false)=>{const {ActivityPicker}=await import('../src/presentation/ActivityLibrary');return renderHtml(createElement(ActivityPicker,{solo}),`/hub?q=${encodeURIComponent(q)}`);};
-/** 활동 고르기 검색칸과 같은 방법: 찾은 활동이 있으면 똑같은 말만 맞춘다. */
+/** 활동 고르기 검색칸과 같은 방법: 찾은 활동이 있으면 똑같은 말(과 통째로 똑같은 낱말)만 맞춘다. */
 const found=(q:string)=>matchShortcuts(q,4,AVAILABLE_GAMES.some(activitySearch(q))).map(s=>s.id);
 /** 주소가 정말 있는 화면이고, 화면 안의 갈래·자리표·묶음까지 있는지 본다. */
 function assertOpens(to:string,label:string){
@@ -88,11 +89,39 @@ test('활동을 찾는 말에는 바로가기가 끼어들지 않는다',()=>{
  assert.match(read('src/presentation/ActivityLibrary.tsx'),/matchShortcuts\(query,4,games\.length>0\)/);
 });
 
+test('활동이 몇 개 걸려도 찾던 바로가기는 사라지지 않는다',()=>{
+ // [검색어, 꼭 나와야 할 바로가기]. 모두 활동도 함께 걸리는 말이다.
+ const KEEP:readonly [string,...string[]][]=[
+  ['3분 타이머','tool-timer'],['5분 타이머','tool-timer'],['타이머 3분','tool-timer'],['교실 타이머','tool-timer'],['정리운동 타이머','tool-timer'],['시계','tool-timer','tool-race'],
+  ['실내 체육','rain'],['실내체육','rain'],['실내 놀이','rain'],['비 오는 날 체육','rain'],['비 오는 날 공','rain'],['물놀이 안전','pool-prep'],
+  ['보자기','series-volleyball-3'],['3학년 티볼','series-teeball-3'],['3학년 줄넘기','tool-rope-relay'],['음악 줄넘기','tool-rope-relay'],['초4 셔틀런','tool-paps'],['셔틀런 소리','tool-paps'],['셔틀런 신호','tool-paps'],
+  ['팀 점수','scoreboard'],['모둠 점수','board'],['모둠 활동','tool-groups'],['모둠활동','tool-groups'],['표현 활동','tool-beat-moves'],['순서','tool-role-swap','tool-league','tool-ladder'],['모둠','tool-groups','tool-rope-relay'],['개인 기록','tool-race'],['술래잡기','tool-role-swap'],['칭찬','low-stamps'],
+ ];
+ for(const [q,...want] of KEEP){
+  if(!['실내 놀이','교실 타이머'].includes(q))assert.ok(AVAILABLE_GAMES.some(activitySearch(q)),`${q}: 활동도 걸리는 말이어야 이 검사가 뜻이 있다`);
+  const got=found(q);for(const id of want)assert.ok(got.includes(id),`${q} → ${id} (${got})`);
+ }
+ // 낱말이 통째로 똑같아 보여 주는 것은 둘까지다.
+ assert.ok(matchShortcuts('모둠 순서 번호 역할 시간',4,true).length<=2);
+ // 팝스 도우미 화면에 적힌 이름과, 종이를 찾는 말로도 찾는다.
+ for(const q of ['앉아윗몸앞으로굽히기','윗몸앞으로굽히기','제자리멀리뛰기','제자리 멀리뛰기','측정 순서'])assert.equal(found(q)[0],'tool-paps',q);
+ for(const q of ['기록표','기록 용지','팝스 기록지','개인 기록표'])assert.ok(found(q).includes('paps-record'),q);
+ // 한 낱말 검색은 예전처럼 똑같은 말만 맞는다. '체육'처럼 뜻이 넓은 말은 붙여 써도 바로가기를 부르지 않는다.
+ for(const q of ['체육','체육 활동','교실 놀이','3학년 체육 수업','5분 놀이','공 놀이','기억 놀이'])assert.deepEqual(matchShortcuts(q,4,true).map(s=>s.id),[],q);
+});
+
+test('활동 이름에 다른 말을 붙이거나 한 토막만 쳐도, 활동이 걸리면 바로가기가 끼어들지 않는다',()=>{
+ for(const g of AVAILABLE_GAMES)for(const word of ['활동','체육','3분','하기'])assert.deepEqual(matchShortcuts(`${g.name} ${word}`,4,true),[],`${g.name} ${word}`);
+ for(const name of new Set(Object.values(PREVIOUS_GAME_NAMES)))assert.deepEqual(matchShortcuts(name,4,true),[],`예전 이름 ${name}`);
+ for(const q of ['콘 순서','박자 채우기','걷기 술래','비 오는 날 산책'])assert.deepEqual(found(q),[],q);
+});
+
 test('활동 고르기 화면: 기능을 찾으면 바로가기를, 아무것도 없으면 기능 이름으로도 찾을 수 있다고 알려 준다',async()=>{
  const score=await hub('점수판');
  assert.match(score,/data-shortcut="scoreboard"/);assert.match(textOf(score),/검색칸 아래 바로가기에서 열 수 있어요/);assert.doesNotMatch(score,/data-feature-hint/);
  assert.match(await hub('가나다라'),/data-feature-hint/);
  assert.doesNotMatch(await hub('풍선'),/data-feature-hint|data-search-shortcuts/);
+ const timer=await hub('3분 타이머');assert.match(timer,/data-shortcut="tool-timer"/);assert.match(timer,/스트레칭 타이머/);
  assert.doesNotMatch(await hub('점수판',true),/data-shortcut|data-feature-hint/,'혼자 하기에는 선생님 기능을 보이지 않는다');
 });
 
@@ -104,6 +133,31 @@ test('인쇄물 모음에는 표식·안전 카드·기록 종이 묶음이 모�
  for(const item of PRINT_ITEMS){assertOpens(item.to,item.id);assert.match(html,new RegExp(`data-print-item="${item.id}"`));if(!item.set)assert.ok(item.title&&item.use,item.id);}
  for(const [activity,set] of Object.entries(PRINT_FOR_ACTIVITY)){assert.ok(PRINT_ITEMS.find(i=>i.id===set)!.activities.some(a=>a.id===activity),activity);assert.match(html,new RegExp(`href="/play/${activity}"`),activity);}
  assert.match(html,/<h1>인쇄물 모음<\/h1>/);assert.match(textOf(html),/Google 로그인이 필요해요/);
+});
+
+test('표식 묶음의 제목과 쓰임새는 지금 활동 이름만 쓴다',()=>{
+ const old=[...new Set(Object.values(PREVIOUS_GAME_NAMES))].filter(n=>!AVAILABLE_GAMES.some(g=>g.name===n));
+ for(const id of PRINT_SET_IDS){const s=printSet(id)!;for(const n of old)assert.ok(!`${s.title} ${s.note}`.includes(n),`${id}: 예전 이름 ${n}`);}
+ for(const i of PRINT_ITEMS)for(const n of old)assert.ok(!`${i.title} ${i.use} ${i.how??''}`.includes(n),`${i.id}: 예전 이름 ${n}`);
+ // 쓰임새에 활동 이름을 적은 묶음은, 바로 아래 활동 링크와 같은 이름을 빠짐없이 적는다.
+ for(const id of ['numbers9','numbers8','numbers6','numbers4','shapes4'])for(const a of PRINT_ITEMS.find(i=>i.id===id)!.activities)assert.ok(printSet(id)!.note.includes(a.name),`${id}: ${a.name}`);
+ assert.equal(printSet('numbers6')!.title,'번호 표식 1~6 · 숫자 암호 우편·서로 다른 섬에 서기용');
+});
+
+test('네 구역 순환 안내문은 단추와 뒤 화면 없이 한 장에 네 표지로 나오고, 다른 화면의 인쇄에는 닿지 않는다',()=>{
+ const src=read('src/presentation/components/StationCircuitMode.tsx'),css=read('src/presentation/components/StationCircuitMode.css').replace(/\/\*[\s\S]*?\*\//g,'');
+ // 인쇄용 안내를 펼친 동안에만 종이가 있고, 닫으면 표시도 걷는다.
+ assert.match(src,/\{printMode \? \([\s\S]*<StationSheet \/>[\s\S]*\) : \(/);assert.equal(src.match(/<StationSheet \/>/g)!.length,1);
+ assert.match(src,/classList\.add\('station-printing'\);\s*return \(\) => document\.documentElement\.classList\.remove\('station-printing'\)/);
+ const sheet=src.slice(src.indexOf('const StationSheet'),src.indexOf('export const StationCircuitMode'));assert.match(sheet,/document\.body/);assert.doesNotMatch(sheet,/<button/);
+ // 규칙은 모두 표지이거나 표지가 열린 때에만 맞는다. 종이 크기(@page)는 다른 화면에도 남으므로 여기서 정하지 않는다.
+ const rules=[...css.replace(/@media print\{/,'').matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap(m=>m[1].split(',')).map(s=>s.trim());
+ assert.ok(rules.length>8);for(const rule of rules)assert.match(rule,/^(html\.station-printing\b|\.station-sheet\b)/,rule);
+ assert.doesNotMatch(css,/@page|:has\(/);assert.match(css,/html\.station-printing body>:not\(\.station-sheet\)\{display:none!important\}/);
+ // 표지에 적는 활동 이름은 그 구역이 여는 활동의 지금 이름이다.
+ const zones=[...src.matchAll(/targetGame: '([^']+)',\s*desc: '([^:']+):/g)];assert.equal(zones.length,4);
+ for(const [,id,name] of zones)assert.equal(name,AVAILABLE_GAMES.find(g=>g.type===id)?.name,id);
+ assert.match(PRINT_ITEMS.find(i=>i.id==='station')!.how!,/QR 스테이션 서킷.*인쇄용 안내.*안내문 인쇄/);
 });
 
 test('인쇄 단추가 있는 화면은 모두 인쇄물 모음에서 찾을 수 있다',()=>{

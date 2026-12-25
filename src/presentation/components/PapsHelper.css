@@ -38,6 +38,11 @@ html[data-text-scale=xlarge] .paps-stage{--paps-h:22vh}
 .paps-stage[data-lead] .paps-big{color:var(--ui-muted)}
 .play-experiences .paps-status{min-height:1.4em;margin:0;font-size:clamp(20px,3vw,40px);font-weight:800;line-height:1.4}
 html[data-text-scale] .play-experiences .paps-status:empty{min-height:0}
+/* 적을 횟수: 큰 숫자는 지금 뛰는 회라, 끝난 학생의 결과를 따로 한 줄로 보여 준다. */
+.play-experiences .paps-result{margin:2px 0 0;font-size:clamp(16px,1.8vw,24px);line-height:1.4;font-variant-numeric:tabular-nums;word-break:keep-all}
+/* 낮은 화면에서는 그 한 줄만큼 큰 숫자를 줄여, 아래에 붙는 단추가 글을 덮지 않게 한다. */
+@media(max-height:760px){.paps-stage[data-kind=shuttle]{--paps-h:28vh}html[data-text-scale=large] .paps-stage[data-kind=shuttle]{--paps-h:19vh}html[data-text-scale=xlarge] .paps-stage[data-kind=shuttle]{--paps-h:12vh}}
+@media(max-height:430px){.paps-stage[data-kind=shuttle]{--paps-h:20vh}}
 .paps-stage[data-flash] .paps-face{background:var(--ui-tint)}
 .play-experiences .paps-stage[data-faster] .paps-status{width:fit-content;margin-inline:auto;padding:0 .8em;border-radius:var(--ui-radius-pill,999px);background:var(--ui-signal);color:var(--ui-stage)}
 .paps-track{--paps-size:clamp(40px,5vw,76px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:10px;margin:0 0 12px;font-size:clamp(15px,1.8vw,24px);font-weight:700}
@@ -55,6 +60,8 @@ html[data-text-scale] .play-experiences .paps-status:empty{min-height:0}
 @container (max-width:300px){.paps-beats{grid-template-columns:repeat(2,minmax(0,1fr))}.paps-actions{gap:6px}.play-experiences .paps-actions button{padding-inline:8px}}
 /* 글씨를 키웠거나 화면이 낮아도 일시정지는 늘 손 닿는 곳에 둔다. */
 .paps-actions{position:sticky;bottom:8px;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0}
+/* 끝난 뒤에는 서두를 단추가 없으니 결과 글을 덮지 않게 제자리에 둔다. */
+.paps-stage:is([data-paps-stage=stopped],[data-paps-stage=done]) .paps-actions{position:static}
 .paps-stage .paps-flow{justify-content:center}
 
 /* 측정 순서 */
