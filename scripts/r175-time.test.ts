@@ -187,7 +187,7 @@ async function app(start:TodayRun|null,now:number,{cls='a',path='/today'}:{cls?:
  const jsx=(type:unknown,props:Record<string,unknown>,key?:unknown)=>({type,props,key}),blank=new Proxy({},{get:()=>()=>null}),loaded=new Map<string,Record<string,unknown>>();
  const setTimeout=(fn:Fn,ms:number)=>{timers.set(++timer,{at:env.now+ms,fn});return timer;},clearTimeout=(id:number)=>timers.delete(id);
  const listen={addEventListener(){},removeEventListener(){}},focusOn=(q:string)=>({focus:()=>{env.focused=q;}}),document={visibilityState:'visible',getElementById:focusOn,querySelector:focusOn,...listen},window={/* 요즘 Chrome의 scrollTo는 Promise를 돌려준다. */async scrollTo(){env.scrolled++;},requestAnimationFrame:(fn:Fn)=>fn(),setTimeout,clearTimeout,...listen,localStorage:bag()};
- const real=/\/(TodayLesson|TodayLessonBar|LessonMainMore|LessonRound|LessonAgainCard|UndoNotice|LessonTimeFix|todayLessonStore|todayLessonUndo|todayLessonRestart)$/;
+ const real=/\/(TodayLesson|TodayLessonBar|LessonMainMore|LessonRound|LessonAgainCard|UndoNotice|LessonTimeFix|lessonNext|pressGuard|todayLessonStore|todayLessonUndo|todayLessonRestart)$/;
  const load=(file:string):Record<string,unknown>=>{
   if(loaded.has(file))return loaded.get(file)!;
   const exports:Record<string,unknown>={};loaded.set(file,exports);
@@ -232,26 +232,27 @@ test('늦은 본게임: 수업 화면·결과 줄·수업 도구 줄·막대가 
  for(const [m,wrap,enough] of [[14,false,false],[27.9,false,false],[28.1,false,true],[30.9,false,true],[31,true,true],[35,true,true]] as const){
   const a=await app(run,at(m));a.env.plays=[{id,at:at(13)}];
   const screen=a.show();assert.match(screen.text,new RegExp(`지금 ${stageMinute(run,at(m))}분째 · 계획 19분 \\(늦어져서 6분 줄였어요\\)`));assert.match(screen.text,/여러 판 · 약 19분 \(늦어져서 6분 줄였어요\)/);
-  assert.match(screen.big()[0],enough?/^다음 단계/:/^🔁 한 판 더/,`${m}분`);assert.equal(/다른 본게임으로 한 판 더/.test(screen.text),!enough);assert.equal(/이제 정리할 시간이에요/.test(screen.text),wrap);assert.equal(/이만하면 충분해요\. 다음 단계로 가요/.test(screen.text),enough&&!wrap);
+  assert.match(screen.big()[0],enough?/^다음 ▶$/:/^🔁 한 판 더/,`${m}분`);assert.equal(/다른 본게임으로 한 판 더/.test(screen.text),!enough);assert.equal(/이제 정리할 시간이에요/.test(screen.text),wrap);assert.equal(/이만하면 충분해요\. 다음 단계로 가요/.test(screen.text),enough&&!wrap);
   const more=a.show('components/LessonMainMore',{gameId:id});assert.match(more.text,new RegExp(`본게임 ${stageMinute(run,at(m))}분째 · 계획 19분 · 1판 했어요`));assert.equal(/계획한 시간을 다 썼어요/.test(more.text),wrap);assert.equal(/이만하면 충분해요/.test(more.text),enough&&!wrap);assert.equal(more.has('data-lesson-more-main'),!enough);assert.equal(more.all.some(n=>n.props['data-enough']===true),enough);
-  assert.match(a.show('components/LessonRound',{gameId:id}).text,/계획 19분/);
+  // 수업 화면에서 한 판이 끝난 자리도 같은 때에 같은 단추를 눈에 띄게 둔다.
+  const end=a.show('components/LessonRound',{gameId:id,onAgain(){}});assert.deepEqual([...end.find(/^🔁 한 판 더$/),...end.find(/^다음 ▶$/)].map(b=>b.props.className==='primary'),[!enough,enough],`${m}분`);
   a.env.path=`/play/${id}`;const bar=a.show('components/TodayLessonBar',{}),timer=bar.all.find(n=>n.props.role==='timer')!;
   assert.equal(timer.props['data-pace'],wrap?'wrap':'ok');assert.equal(timer.props['aria-label'],`${wrap?'이제 정리할 시간이에요. ':''}수업 끝까지 ${remainingMinutes(run,at(m))}분 남았어요`);assert.equal(timer.props['aria-live'],'off');
  }
 });
 
 test('본게임을 한 판도 기록하지 않았어도 시간을 다 쓰면 다음 단계를 권하고, 할 시간이 없으면 그렇게 말한다',async()=>{
- const used=(await app(after(lesson(),12),at(31))).show();assert.match(used.big()[0],/^다음 단계/);assert.equal(used.find(/열기$/).length,1);
- const none=(await app(after(lesson(),34),at(34))).show();assert.match(none.text,/본게임 할 시간이 없어요/);assert.match(none.big()[0],/^다음 단계/);assert.doesNotMatch(none.text,/(계획|약) 0분/);
+ const used=(await app(after(lesson(),12),at(31))).show();assert.match(used.big()[0],/^다음 ▶$/);assert.equal(used.find(/열기$/).length,1);
+ const none=(await app(after(lesson(),34),at(34))).show();assert.match(none.text,/본게임 할 시간이 없어요/);assert.match(none.big()[0],/^다음 ▶$/);assert.doesNotMatch(none.text,/(계획|약) 0분/);
  // 준비운동은 늦어도 한 번은 한다.
  const warm=(await app(lesson(),at(12))).show();assert.match(warm.big()[0],/열기$/);assert.match(warm.text,/한 번만 해요/);
 });
 
-test("수업 시간이 끝나면 그렇게 말하고 '여기서 수업 마치기'를 하나만 크게 둔다",async()=>{
+test("수업 시간이 끝나면 그렇게 말하고 '수업 끝내기'를 하나만 크게 둔다",async()=>{
  const a=await app(after(lesson(),12),at(43)),end=a.show();
- assert.match(end.text,/수업 시간이 끝났어요/);assert.deepEqual(end.big(),['여기서 수업 마치기']);assert.equal(end.find(/마치기/).length,1);assert.doesNotMatch(end.text,/-\d+분|0분 남음/);
+ assert.match(end.text,/수업 시간이 끝났어요/);assert.deepEqual(end.big(),['수업 끝내기']);assert.equal(end.find(/마치기|끝내기/).length,1);assert.doesNotMatch(end.text,/-\d+분|0분 남음/);
  a.env.path='/hub';const bar=a.show('components/TodayLessonBar',{}).all.find(n=>n.props.role==='timer')!;assert.equal(bar.props['aria-label'],'수업 시간이 끝났어요');
- a.env.path='/today';a.show('TodayLesson',{});a.click(/여기서 수업 마치기/);assert.deepEqual(a.run()!.results.map(r=>r.seconds),[720,31*60,0,0]);
+ a.env.path='/today';a.show('TodayLesson',{});a.click(/^수업 끝내기$/);assert.deepEqual(a.run()!.results.map(r=>r.seconds),[720,31*60,0,0]);
 });
 
 test("끝나는 시각 단추: '−5분'·'+5분'이 저장되고, 못 옮기는 쪽은 막힌다",async()=>{
@@ -302,7 +303,7 @@ test('그사이 새 수업을 시작했거나 반을 바꿨으면 되돌리기�
 });
 
 test('막대는 저절로 다시 그려지되 그 조각만 다시 그리고, 저장소를 건드리거나 소리를 내지 않는다',()=>{
- const bar=read('src/presentation/components/TodayLessonBar.tsx'),part=bar.slice(bar.indexOf('function LessonLeft'),bar.indexOf('/** 다음 단계로 넘어온 직후'));
+ const bar=read('src/presentation/components/TodayLessonBar.tsx'),part=bar.slice(bar.indexOf('function LessonLeft'),bar.indexOf('/**\n * 앱 전체에 하나 둔다'));
  assert.match(part,/useNow\(15000\)/);assert.equal((bar.match(/useNow\(/g)??[]).length,1,'시계는 남은 시간 조각에만 있다');
  assert.doesNotMatch(part,/saveTodayRun|navigate|speak|sfx|role="(status|alert)"|aria-live="(polite|assertive)"/);assert.equal((bar.match(/<LessonLeft run=\{run\}\/>/g)??[]).length,2,'지금 단계 화면과 다른 화면 모두');
 });
@@ -322,10 +323,10 @@ test("늦어서 '한 판만' 하기로 한 본게임: 한 판을 기록하면 �
  const run=after(lesson(),25),id=currentStage(run)!.gameId!,a=await app(run,at(25));
  const first=a.show();assert.match(first.text,/약 6분 동안 한 판만 해요/);assert.match(first.big()[0],/열기$/);
  a.env.now=at(29);a.env.plays=[{id,at:at(29)}];const then=a.show();
- assert.match(then.text,/이만하면 충분해요\. 다음 단계로 가요\./);assert.deepEqual(then.big(),['다음 단계 ▶']);assert.doesNotMatch(then.text,/시간이 남았어요|다른 본게임으로 한 판 더/);assert.equal(then.find(/^🔁 한 판 더/).length,1,'그래도 하고 싶으면 작은 단추로 할 수 있다');
- const more=a.show('components/LessonMainMore',{gameId:id});assert.match(more.text,/이만하면 충분해요\. 오늘 수업으로 가서 다음 단계를 열어요\./);assert.ok(!more.has('data-lesson-more-main'));
+ assert.match(then.text,/이만하면 충분해요\. 다음 단계로 가요\./);assert.deepEqual(then.big(),['다음 ▶']);assert.doesNotMatch(then.text,/시간이 남았어요|다른 본게임으로 한 판 더/);assert.equal(then.find(/^🔁 한 판 더/).length,1,'그래도 하고 싶으면 작은 단추로 할 수 있다');
+ const more=a.show('components/LessonMainMore',{gameId:id});assert.match(more.text,/이만하면 충분해요/);assert.doesNotMatch(more.text,/오늘 수업으로/);assert.ok(!more.has('data-lesson-more-main'));
  // 한 판도 못 하고 시간이 거의 갔을 때도 여는 단추를 크게 두지 않는다.
- const late=(await app(after(lesson(),6),at(29))).show();assert.match(late.text,/본게임 시간이 거의 끝났어요\. 다음 단계로 가요\./);assert.deepEqual(late.big(),['다음 단계 ▶']);assert.equal(late.find(/열기$/).length,1);
+ const late=(await app(after(lesson(),6),at(29))).show();assert.match(late.text,/본게임 시간이 거의 끝났어요\. 다음 단계로 가요\./);assert.deepEqual(late.big(),['다음 ▶']);assert.equal(late.find(/열기$/).length,1);
  // 대표 게임의 결과 화면은 같은 때에 '한 판 더 하거나'를 감춘다.
  assert.match(read('src/presentation/components/fun/fun.css'),/\.lesson-more\[data-enough\]\) \.fun-note-next\{display:none\}/);assert.match(read('src/presentation/components/fun/ResultCeremony.tsx'),/className="fun-note-next"> 한 판 더 하거나/);
 });
@@ -333,8 +334,10 @@ test("늦어서 '한 판만' 하기로 한 본게임: 한 판을 기록하면 �
 test("수업 화면(공·도구 본게임): 다음 단계로 가라고 할 때는 '다음 판은 이렇게'를 함께 적지 않는다",async()=>{
  const base=lesson(),i=1,tool='exp-phone-33',run=after({...base,plan:{...base.plan,stages:base.plan.stages.map((s,k)=>k===i?{...s,gameId:tool,title:'공 굴리기'}:s)}},6);
  for(const [m,idea] of [[20,true],[27.9,true],[28.5,false],[33,false],[41,false]] as const){
-  const a=await app(run,at(m));a.env.path=`/hub/screen/${tool}`;a.env.plays=[{id:tool,at:at(12)}];a.show('components/LessonRound',{gameId:tool});
-  const card=a.click(/^✅ 한 판 끝 · 기록하기$/);assert.match(card.text,/기록했어요/);assert.equal(/다음 판은 이렇게/.test(card.text),idea,`${m}분`);assert.equal(/다른 본게임으로 바로 이어 하기/.test(card.text),idea,`${m}분`);assert.equal(card.find(/^🔁 한 판 더$/).length,1);
+  // 한 판은 시계가 끝나는 순간 저절로 기록된다(ClassScreenPage). 끝난 자리와 '더보기'가 같은 때에 같은 것을 권한다.
+  const a=await app(run,at(m));a.env.path=`/hub/screen/${tool}`;a.env.plays=[{id:tool,at:at(12)}];
+  const card=a.show('components/LessonRound',{gameId:tool,onAgain(){}});assert.match(card.text,/^🎉 1판째 끝! 모두 멈춰요/);assert.equal(/다음 판은 이렇게/.test(card.text),idea,`${m}분`);assert.deepEqual(card.all.filter(n=>n.tag==='button').length,2);assert.equal(card.find(/^🔁 한 판 더$/).length,1);
+  assert.equal(/다른 본게임 고르기/.test(a.show('components/LessonMainMore',{gameId:tool}).text),idea,`${m}분`);
  }
 });
 
@@ -368,7 +371,7 @@ test("미리 눌러 둔 수업을 '오늘 수업' 화면에서 고친다: 단추
  // 다른 단계에서는 나오지 않는다.
  assert.ok(!(await app(after(lesson(),6),at(20))).show().has('data-restart'));
  // 계획한 시간이 다 지났어도 고칠 수 있고, 큰 단추는 하나다.
- const b=await app(lesson(),at(42)),end=b.show();assert.match(end.text,/시작을 누르고 계획한 시간이 지났어요\. 수업을 이제 시작하면 지금부터 다시 세어요\./);assert.deepEqual(end.big(),['지금부터 40분 · 11시 22분까지']);assert.equal(end.find(/^여기서 수업 마치기$/).length,1);
+ const b=await app(lesson(),at(42)),end=b.show();assert.match(end.text,/시작을 누르고 계획한 시간이 지났어요\. 수업을 이제 시작하면 지금부터 다시 세어요\./);assert.deepEqual(end.big(),['지금부터 40분 · 11시 22분까지']);assert.equal(end.find(/^수업 끝내기$/).length,1);
  const on=b.click(/^지금부터 40분/);assert.doesNotMatch(on.text,/끝났어요|지났어요/);assert.match(on.big()[0],/열기$/);assert.equal(remainingMinutes(b.run()!,at(42)),40);
 });
 
@@ -389,8 +392,8 @@ test("미리 눌러 둔 수업을 활동 화면의 막대에서 고친다. 제�
  for(const r of [after(run,6),after(run,6,31),after(lesson(40,'1~2학년'),7,14)]){
   const b=await open(r,41);assert.deepEqual(fixes(b),['5분 더 · 10시 45분까지']);const s=b.click(/^5분 더/);assert.equal(lessonOver(b.run()!,at(41)),false);assert.equal(s.all.find(n=>n.props.role==='timer')!.props['aria-label'],`${lessonPace(b.run()!,at(41))==='wrap'?'이제 정리할 시간이에요. ':''}수업 끝까지 4분 남았어요`);
  }
- // 다른 화면에 가 있을 때는 '오늘 수업 보기'가 있다. 거기에 끝나는 시각 단추가 있다.
- const c=await app(after(run,6),at(41));c.env.path='/hub';const away=c.show(bar,{});assert.equal(away.find(/^오늘 수업 보기$/).length,1);assert.deepEqual(fixes(c),[]);
+ // 다른 화면에 가 있을 때도 단계 이름을 누르면 오늘 수업 화면이다. 거기에 끝나는 시각 단추가 있다.
+ const c=await app(after(run,6),at(41));c.env.path='/hub';const away=c.show(bar,{});assert.deepEqual(away.all.filter(n=>'data-lesson-home' in n.props).map(n=>[n.tag,n.props.to,n.props['aria-label']]),[['a','/today','오늘 수업 보기']]);assert.deepEqual(fixes(c),[]);
 });
 
 test('끝난 수업을 늦추면 한 번에 지금보다 뒤로 가고, 30분을 넘겨도 된다',()=>{
@@ -411,15 +414,15 @@ test("할 시간이 없는 단계는 활동을 열지 않고 '오늘 수업' 화
  assert.equal(stageBudget(late),0);assert.equal(lessonPath(late),'/today');assert.equal(lessonPath(fine),stagePath(currentStage(fine)!,2));
  assert.equal(lessonPath(after(lesson(),6,31,37)),'/today','돌아보기');assert.equal(lessonPath(endRun(fine,at(9))),'/today');
  // 막대에서 넘기면
- const a=await app(lesson(),at(34));a.env.path=`/play/${lesson().plan.stages[0].gameId}`;a.show('components/TodayLessonBar',{});a.click(/^했어요 · 다음 단계/);
+ const a=await app(lesson(),at(34));a.env.path=`/play/${lesson().plan.stages[0].gameId}`;a.show('components/TodayLessonBar',{});a.click(/^다음 ▶$/);
  assert.equal(a.env.path,'/today');assert.equal(a.run()!.index,1);const s=a.show('TodayLesson',{});assert.match(s.text,/본게임 할 시간이 없어요\. 다음 단계로 넘어가요\./);
  // 거기서 넘기면 정리운동은 바로 열린다.
- a.click(/^다음 단계/);assert.match(a.env.path,/^\/play\//);assert.equal(a.run()!.index,2);
+ a.env.now+=1000;a.click(/^다음 ▶$/);assert.match(a.env.path,/^\/play\//);assert.equal(a.run()!.index,2);
  // '오늘 수업' 화면에서 넘길 때도 같고, 두 번 이어 눌러도 그 말을 보기 전에 지나가지 않는다.
- const b=await app(lesson(),at(34));b.click(/^다음 단계/);assert.equal(b.env.path,'/today');b.click(/^다음 단계/);assert.equal(b.run()!.index,1);b.env.now+=1000;b.click(/^다음 단계/);assert.equal(b.run()!.index,2);
- // 1~2학년도 같다. 결과 카드의 '다음 단계로'는 같은 함수로 간다.
+ const b=await app(lesson(),at(34));b.click(/^다음 ▶$/);assert.equal(b.env.path,'/today');b.click(/^다음 ▶$/);assert.equal(b.run()!.index,1);b.env.now+=1000;b.click(/^다음 ▶$/);assert.equal(b.run()!.index,2);
+ // 1~2학년도 같다. 넘어가는 길은 하나(lessonNext)다: 막대·활동 끝 화면·오늘 수업 화면이 모두 이것을 부른다.
  const low=after(lesson(40,'1~2학년'),14,24,33.5);assert.equal(stageBudget(low),0);assert.equal(lessonPath(low),'/today');
- const page=read('src/presentation/GamePlayPage.tsx');assert.match(page.slice(page.indexOf('handleLessonNext')),/advanceRun\([^\n]*\n[^]{0,400}navigate\(lessonPath\(next\)\)/);
+ for(const f of ['GamePlayPage','TodayLesson','ClassScreenPage','components/LessonRound','components/minigames/signature/SignaturePlay','components/TodayLessonBar']){const src=read(`src/presentation/${f}.tsx`);assert.doesNotMatch(src,/advanceRun\(/,f);if(f!=='ClassScreenPage')assert.match(src,/useLessonNext\(\)/,f);}
 });
 
 test('방금 연 0분 단계도 열자마자 시간을 다 쓴 것으로 본다(화면 시계는 15초마다 바뀐다)',()=>{
@@ -450,7 +453,7 @@ test("1~2학년 '천천히 하기': 빠르기를 함께 적어 두고, 놀이의
  assert.ok(differ>0,'빠르기를 모르면 두 화면이 달랐다');
  // 화면: 보통 빠르기로는 한 번 더 할 수 있지만 천천히로는 안 되는 때
  let sec=0;while(!(lowAgain(stage,1,sec*1000)&&!lowAgain(stage,1,sec*1000,LOW_SLOW_PACE)))sec+=5;
- for(const [slow,big] of [[true,/^다음 단계/],[undefined,/^🔁 한 번 더/]] as const){const a=await app(run,at(7)+sec*1000);a.env.low={rounds:1,slow};assert.match(a.show().big()[0],big);}
+ for(const [slow,big] of [[true,/^다음 ▶$/],[undefined,/^🔁 한 번 더/]] as const){const a=await app(run,at(7)+sec*1000);a.env.low={rounds:1,slow};assert.match(a.show().big()[0],big);}
 });
 
 test('저장: 놀이의 빠르기는 예전에 적은 값과 섞여도 되고, 이어 하기 자리는 그 활동의 것만 옮긴다',()=>{
@@ -478,14 +481,14 @@ test('시간 단추를 두 번 눌러도 단계가 넘어가지 않고, 단추 �
   assert.ok(!a.show().all.some(n=>n.props.role==='alertdialog'),'묻지도 않는다');assert.equal(a.run()!.index,run.index);assert.equal(recorded,0);assert.equal(a.env.path,path);assert.equal(lessonEndAt(a.run()!),end);
   // 잠시 뒤에는 자리가 비고, 다음 단계도 눌린다.
   const later=a.wait(900);assert.equal(later.all.filter(n=>n.props.className==='today-bar-fix').length,0);
-  if(!phase){a.click(/^했어요 · 다음 단계/);assert.equal(a.run()!.index,run.index+1);}
+  if(!phase){a.click(/^다음 ▶$/);assert.equal(a.run()!.index,run.index+1);}
  }
 });
 
-test("다 하고 '다음 단계'를 안 누른 수업은 종이 울려도 다시 세라고 하지 않는다",async()=>{
+test("다 하고 '다음 ▶'을 안 누른 수업은 종이 울려도 다시 세라고 하지 않는다",async()=>{
  const run=lesson(),id=run.plan.stages[0].gameId!,main=run.plan.stages[1].gameId!,taught=[{id,at:at(3.5)},{id:main,at:at(30)}];
  const a=await app(run,at(41));a.env.plays=taught;const end=a.show();
- assert.ok(!end.has('data-restart'));assert.deepEqual(end.big(),['여기서 수업 마치기']);assert.match(end.text,/수업 시간이 끝났어요\. 여기서 마쳐도/);
+ assert.ok(!end.has('data-restart'));assert.deepEqual(end.big(),['수업 끝내기']);assert.match(end.text,/수업 시간이 끝났어요\. 여기서 마쳐도/);
  a.env.path=`/play/${id}`;assert.deepEqual([...a.show('components/TodayLessonBar',{}).all.filter(n=>'data-time-fix' in n.props).map(n=>n.kids.join(''))],['5분 더 · 10시 45분까지']);
  // 방금 준비운동을 한 반은 이제 막 시작한 수업일 수 있다.
  const b=await app(run,at(41));b.env.plays=[{id,at:at(39)}];assert.deepEqual(b.show().big(),['지금부터 40분 · 11시 21분까지']);

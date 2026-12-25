@@ -31,7 +31,7 @@ test('1분 안내의 세 단계는 어느 수업에서나 맞는 말이다: 리�
  assert.match(list[0],/TV에 띄워요/);
  assert.match(list[1],/▶ 수업 시작을 눌러요/);
  for(const word of ['규칙','시작','기록'])assert.ok(list[1].includes(word),word);
- assert.match(list[2],/맨 위/);assert.match(list[2],/‘했어요 · 다음 단계 ▶’/);assert.match(list[2],/‘건너뛰기’/);
+ assert.match(list[2],/맨 위/);assert.match(list[2],/‘다음 ▶’/);assert.doesNotMatch(list[2],/건너뛰기|했어요 ·/);
  for(const s of list)assert.doesNotMatch(s,/리모컨|QR|허용|\+1|Space|본게임/,s);
  assert.match(more,/대표 게임을 시작하면 ‘휴대폰 리모컨’/);assert.match(more,/싶을 때만/);
 });
@@ -40,9 +40,10 @@ test('안내가 말하는 막대 버튼은 실제 막대에 있는 이름이다'
  const {readFileSync}=await import('node:fs');
  const bar=readFileSync('src/presentation/components/TodayLessonBar.tsx','utf8'),today=readFileSync('src/presentation/TodayLesson.tsx','utf8');
  const [, , third]=(await steps('lesson')).list;
- const names=[...third.matchAll(/‘([^’]+)’ ?를/g)].map(m=>m[1]);
- assert.deepEqual(names,['했어요 · 다음 단계 ▶','건너뛰기']);
- for(const name of names)assert.match(bar,new RegExp(`[>']${name}'?}?</button>`),name);
+ // round 177: 넘어가는 단추는 '다음 ▶' 하나다. 안내도 그 이름만 부른다.
+ const names=[...third.matchAll(/‘([^’]+)’/g)].map(m=>m[1]);
+ assert.deepEqual([...new Set(names)],['다음 ▶']);
+ assert.match(bar,/data-lesson-next="bar">다음 ▶<\/button>/);
  // round 176: 시작 버튼 이름은 '▶ 수업 시작'이다. 안내의 2단계 제목이 그 이름을 그대로 부른다.
  assert.ok(today.includes('>▶ 수업 시작</button>'));assert.match((await steps('lesson')).list[1],/▶ 수업 시작을 눌러요/);
 });

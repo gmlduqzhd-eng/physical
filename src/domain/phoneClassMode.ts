@@ -24,7 +24,12 @@ export const classMovementSeconds=(taskSeconds:number)=>classTaskSeconds(taskSec
  * One confirmation for the whole class. It keeps the existing scale (100 per task, 50 for a partial task)
  * and never reports completion for a class that rested or only partly took part.
  */
-export function classOutcomeResult(play:PhonePlay,outcome:ClassOutcome,run:{taskSeconds:number;seated:boolean;level:string;movedMs:number}):{amount:number;details:GameResultDetails}{
+/** 세 과제를 '다음 과제로'만 눌러 넘긴 판은 끝까지 갔어도 참여로 적지 않는다. 표현 활동이 한 단계를 했다고 보는 시간과 같다. */
+export const CLASS_MIN_MOVED_MS=5000;
+/** 선생님이 진행한 판이 끝났을 때 묻지 않고 적는 결과. 첫 번째 기록 단추(모두 함께 했어요)와 같다. */
+export const classRunOutcome=(movedMs:number):ClassOutcome=>movedMs>=CLASS_MIN_MOVED_MS?'all':'rest';
+/** auto: 끝까지 진행해 저절로 남기는 기록. 선생님이 확인했다고 적지 않는다. */
+export function classOutcomeResult(play:PhonePlay,outcome:ClassOutcome,run:{taskSeconds:number;seated:boolean;level:string;movedMs:number;auto?:boolean}):{amount:number;details:GameResultDetails}{
  const seconds=classTaskSeconds(run.taskSeconds),moved=Math.max(0,Math.min(Math.round(run.movedMs/1000),seconds*3));
  const amount=outcome==='all'?300:outcome==='some'?150:0;
  return {amount,details:{
@@ -37,7 +42,7 @@ export function classOutcomeResult(play:PhonePlay,outcome:ClassOutcome,run:{task
    '참여 방식':'반 전체 · 교사 화면 1대',
    '과제 시간':`과제마다 ${seconds}초 · 실제 진행 ${moved}초`,
    '참여 동작':`${run.seated?'앉은 동작':'기본 움직임'} · ${run.level}`,
-   '수행 확인':outcome==='all'?'교사가 반 전체 참여를 확인 · 자동 측정 아님':outcome==='some'?'교사가 일부 참여를 확인 · 자동 측정 아님':'휴식·관찰로 기록',
+   '수행 확인':run.auto?outcome==='all'?'세 과제를 끝까지 진행 · 자동 측정 아님':outcome==='some'?'두 과제까지 진행하고 다음으로 넘어감 · 자동 측정 아님':'움직이지 않고 넘김':outcome==='all'?'교사가 반 전체 참여를 확인 · 자동 측정 아님':outcome==='some'?'교사가 일부 참여를 확인 · 자동 측정 아님':'휴식·관찰로 기록',
   },
  }};
 }

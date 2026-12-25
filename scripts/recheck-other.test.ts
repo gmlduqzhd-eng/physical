@@ -80,7 +80,7 @@ test('expression: no result without every rating, and quick skips are not counte
  assert.match(src,/ratings\.length===assessment\.length&&ratings\.every\(rating=>rating>=1\)/);
  assert.match(src,/disabled=\{!ratingsReady\}/);
  assert.match(src,/MIN_STEP_SECONDS=5/);
- assert.match(src,/\(spent\[i\]\?\?0\)>=MIN_STEP_SECONDS/);
+ assert.match(src,/\(stepSecondsRef\.current\[i\]\?\?0\)>=MIN_STEP_SECONDS/);
  assert.match(src,/useState<number\[\]>\(\(\)=>expressionAssessment\(/,'ratings start as zeros, one per criterion');
 });
 

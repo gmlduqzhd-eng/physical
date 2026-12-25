@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {COMBO_MAX,SURPRISE_INFO,TEAM_COLORS,TEAM_NAMES,type FunState,type SurpriseKind} from '../../../domain/funLoop';
 import type {ExternalFunCommand} from '../../../application/funCommandBus';
 import type {DemoFrame} from '../../../domain/signature/types';
@@ -91,11 +91,19 @@ export function DemoLoop({frames,onSkip,skipLabel,seated=false}:{frames:readonly
 }
 
 export interface TeacherButton {label:string;command:ExternalFunCommand;disabled?:boolean;hint?:string;tone?:'primary'|'gold'|'danger'}
-/** 선생님 버튼 줄. 키보드 단축키를 버튼에 적어 둔다. */
-export function TeacherControls({buttons,dispatch}:{buttons:TeacherButton[];dispatch:(c:ExternalFunCommand)=>void}){
- return <div className="fun-controls" role="group" aria-label="선생님 버튼">
-  {buttons.map(b=><button key={b.label} type="button" data-tone={b.tone} data-command={b.command.type} disabled={b.disabled} onClick={()=>dispatch(b.command)}>
+/**
+ * 선생님 버튼 줄. 키보드 단축키를 버튼에 적어 둔다.
+ * more: 가끔 쓰는 버튼(모든 팀 +1·깜짝 이벤트·끝내기). '더보기'로 접어 두고, 펼치면 버튼 줄 위에 한 줄로 나온다(키보드·리모컨은 접혀 있어도 된다).
+ */
+export function TeacherControls({buttons,more,dispatch}:{buttons:TeacherButton[];more?:TeacherButton[];dispatch:(c:ExternalFunCommand)=>void}){
+ const menu=useRef<HTMLDetailsElement>(null);
+ // 깜짝 이벤트와 모든 팀 +1은 한 번 누르면 끝이라 접어서, 신호와 점수판이 다시 넓게 보이게 한다.
+ const press=(b:TeacherButton)=>{dispatch(b.command);if((b.command.type==='event'||b.command.type==='scoreAll')&&menu.current?.open){menu.current.open=false;menu.current.querySelector('summary')?.focus({preventScroll:true});}};
+ const button=(b:TeacherButton)=><button key={b.command.type+b.label} type="button" data-tone={b.tone} data-command={b.command.type} disabled={b.disabled} onClick={()=>press(b)}>
    {b.label}{b.hint&&<kbd>{b.hint}</kbd>}
-  </button>)}
+  </button>;
+ return <div className="fun-controls" role="group" aria-label="선생님 버튼">
+  {buttons.map(button)}
+  {!!more?.length&&<details ref={menu} className="fun-controls-more"><summary>더보기</summary><div className="fun-controls-panel">{more.map(button)}</div></details>}
  </div>;
 }

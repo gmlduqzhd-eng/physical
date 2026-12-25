@@ -10,9 +10,10 @@ import {ComboGauge,DemoLoop,FinalCountdown,ResultCeremony,StickFigure,SurpriseBa
 import {RemoteLink} from '../../fun/RemoteLink';
 import {funDockHost,useDockInsets,useInertBehindStage} from '../../fun/dockLayout';
 import {requestRemotePanelClose,useRemotePanelOpen} from '../../fun/remotePanelState';
-import {ClassFeedbackSlot} from '../../ClassFeedbackSlot';
+import {ClassFeedbackSlot,ClassMapLink} from '../../ClassFeedbackSlot';
+import {ProgressSaveNote} from '../../LessonAgainCard';
 import {StartLabel} from '../../StartLabel';
-import {holdPlayId,newPlayId,releasePlayId} from '../../../../application/classProgressStore';
+import {holdPlayId,newPlayId,releasePlayId,useClassProgress} from '../../../../application/classProgressStore';
 import type {SignatureCue} from '../../../../domain/signatureGames';
 import {SIGNATURE_MODULES} from './modules';
 import {cueOf,shortcutHelp} from './signatureCue';
@@ -22,11 +23,15 @@ import {tvAnnouncer,useTvVoice} from '../../../../application/useTvVoice';
 import {countdownSpeech,surpriseSpeech} from '../../../../application/speechAnnouncer';
 import {TvVoiceToggle} from '../../TvVoiceToggle';
 import {LessonMainMore} from '../../LessonMainMore';
+import {useLessonNext} from '../../lessonNext';
+import {useTodayRun} from '../../../../application/todayLessonStore';
+import {useNow} from '../../../../application/useNow';
+import {isStageGame,mainEnough,stageRounds} from '../../../../domain/todayLesson';
 import {getLessonActivity,setLessonConfirming,useLessonConfirming,useReportLessonActivity} from '../../todayLessonActivity';
 import {useModalDialog} from '../../../../application/useModalDialog';
 import '../../fun/fun.css';
 
-interface Props {gameId:string;/** 혼자 해 보기: 선생님 반응·활동 발자국 칸을 보이지 않는다. */solo?:boolean;groupId?:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;
+interface Props {gameId:string;/** 혼자 해 보기: 선생님 반응·활동 발자국 칸을 보이지 않는다. */solo?:boolean;/** 수업방 학생 폰. 혼자 하기와 함께 전과 같은 화면을 쓴다(선생님 화면만 단추를 줄이고 저절로 기록한다). */pupil?:boolean;groupId?:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;
  /** '한 판 더'를 누르면 부른다(게임 화면 바깥이 '이미 기록함' 상태를 풀어 다음 판도 기록되게). */
  onRoundReset?:()=>void}
 const PHASE_LABEL:Record<FunState['phase'],string>=FUN_PHASE_LABEL;
@@ -43,6 +48,8 @@ const noTurnTeam=():number|null=>null;
 const fromTodayLesson=()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('returnTo')==='/today';
 /** '■ 끝내기'를 한 번 누른 뒤 이 시간 안에 한 번 더 눌러야 판이 끝난다. */
 export const END_CONFIRM_MS=3000;
+/** 선생님 화면은 저절로 기록하므로, 본게임을 이만큼도 하지 않고 끝낸 판은 연습만 한 것으로 본다(휴대폰 놀이의 CLASS_MIN_MOVED_MS와 같은 뜻). */
+const MIN_MAIN_MS=5000;
 const lengthOf=(t:string)=>t.length>16?'long':t.length>9?'medium':undefined;
 /** 진행 중 신호(시범·결과 제외). */
 const isCuePhase=(p:FunState['phase']):p is 'tutorial'|'play'|'climax'=>p==='tutorial'||p==='play'||p==='climax';
@@ -54,7 +61,7 @@ function resultHeadlineOf(game:SignatureGameDef,state:FunState):string{
 
 
 /** 대표 게임 화면: 시작 화면 → (시범 → 연습 판 → 본게임 → 마지막 승부 → 결과). */
-export function SignaturePlay({gameId,solo=false,groupId='standalone-player',enqueueAction,onExit,onRoundReset}:Props){
+export function SignaturePlay({gameId,solo=false,pupil=false,groupId='standalone-player',enqueueAction,onExit,onRoundReset}:Props){
  const game=getSignatureGame(gameId);
  const [setup,setSetup]=useState<FunSetup|null>(null);
  // '오늘 수업'에서 고른 팀 수(?teams=1~4)가 있으면 처음 값으로 쓴다. 없거나 맞지 않으면 게임 기본값.
@@ -93,6 +100,7 @@ export function SignaturePlay({gameId,solo=false,groupId='standalone-player',enq
   const keep=(e:MouseEvent)=>{const t=e.target instanceof Element?e.target:null;if(!t?.closest('[role="alertdialog"],[aria-modal="true"]'))e.preventDefault();};
   document.addEventListener('mousedown',keep,true);return ()=>document.removeEventListener('mousedown',keep,true);
  },[lessonConfirming]);
+ const teacher=!solo&&!pupil;
  if(!game)return <div className="fun-arena"><p>이 대표 게임은 아직 준비 중이에요.</p><button type="button" className="fun-primary" onClick={onExit}>활동 목록으로</button></div>;
  // 목록으로 나가면 이어 할 판을 지운다(새로고침은 그대로 남는다).
  // '오늘 수업' 막대로 다음 단계에 가거나 목록으로 나가면 이어 할 판과 리모컨 방을 지운다(새로고침은 그대로 남는다).
@@ -125,18 +133,34 @@ export function SignaturePlay({gameId,solo=false,groupId='standalone-player',enq
   <RemoteLink bus={bus} initialCode={room} onCodeChange={code=>{saveRemoteRoom(game.id,code);setRoom(code);}} announceStop={()=>!loadRemoteRoom(game.id)}/>
  </div>):null;
  if(setup)return <>{dock}{leaveDialog}
-  <SignatureArena key={setup.round} game={game} bus={bus} setup={setup} restore={resume&&resume.setup.round===setup.round?resume:null} solo={solo} groupId={groupId} enqueueAction={enqueueAction} onExit={exit} onLeave={leave}
+  <SignatureArena key={setup.round} game={game} bus={bus} setup={setup} restore={resume&&resume.setup.round===setup.round?resume:null} solo={solo} teacher={teacher} groupId={groupId} enqueueAction={enqueueAction} onExit={exit} onLeave={leave}
    onSeed={seed=>{seedRef.current=seed;}}
    onReplay={()=>{disposeRound();onRoundReset?.();setResume(null);setSetup(s=>s&&{...s,skipDemo:true,round:s.round+1});}}/>
  </>;
  const merged=game.mergedFrom.map(id=>GAMES.find(g=>g.type===id)?.name).filter(Boolean);
  const start=(skipDemo:boolean)=>{unlockAudio();clearFunSession(game.id);setSaved(null);setResume(null);setSetup({teams,seated,skipDemo,round:0});};
  const resumeSaved=()=>{if(!saved)return;unlockAudio();setResume(saved);setSetup(saved.setup);};
- return <>{dock}<main className="fun-intro" data-game={game.id}>
+ const setupFields=<>
+  <fieldset className="fun-setup">
+   <legend>팀 수</legend>
+   <div className="fun-choice">{[1,2,3,4].filter(n=>n>=game.teamsMin).map(n=><button type="button" key={n} aria-pressed={teams===n} onClick={()=>setTeams(n)}>{n===1?<strong>반 전체 한 팀</strong>:<><strong>{n}팀</strong><small>{TEAM_NAMES.slice(0,n).join('·')}</small></>}</button>)}</div>
+  </fieldset>
+  <label className="fun-check"><input type="checkbox" checked={seated} onChange={e=>setSeated(e.target.checked)}/>앉아서 하기 · {game.seatedNote}</label>
+ </>;
+ const guide=<ul>
+    <li>흐름: {teacher?'':'시범 → '}연습 판(점수 연습) → 본게임 {game.timing.play}초 → 마지막 승부 {game.timing.climax}초 → 결과 발표</li>
+    <li>점수 기준: {game.scoringHint}</li>
+    <li>단축키: {shortcutHelp(game,SIGNATURE_MODULES[game.id]??{})}</li>
+    {game.safetyTips.map(t=><li key={t}>안전: {t}</li>)}
+    {merged.length>0&&<li>이 게임은 {merged.join(', ')} 놀이를 한 판으로 합쳤어요.</li>}
+   </ul>;
+ const startClass=saved?'fun-secondary fun-big':'fun-primary fun-big';
+ // 선생님 화면에는 규칙과 '▶ 시작'만 둔다. 시작하면 시범 없이 연습 판으로 간다: 시범은 바로 위 규칙을 그림으로 되풀이하는 것이라 '더보기'에서 고를 때만 보여 준다.
+ return <>{dock}<main className="fun-intro" data-game={game.id} data-short={teacher||undefined}>
   {/* 나가는 버튼은 늘 왼쪽 위, TV 모드는 오른쪽 위. 보통 화면에서는 앱 도구 막대의 ←가 왼쪽 위에 있어, 이 버튼은 그 막대를 덮는 TV 모드에서만 보인다. */}
   <div className="fun-intro-top">
    <button type="button" className="fun-exit" aria-label={inLesson?'오늘 수업으로':'활동 목록으로'} onClick={onExit}>{inLesson?'← 오늘 수업':'← 목록'}</button>
-   <p className="fun-eyebrow">대표 게임 · TV 하나로 반 전체가 함께</p>
+   {!teacher&&<p className="fun-eyebrow">대표 게임 · TV 하나로 반 전체가 함께</p>}
    <TvModeControl className="fun-tv-btn"/>
   </div>
   <h1><span aria-hidden="true">{game.emoji}</span> {game.name}</h1>
@@ -147,31 +171,26 @@ export function SignaturePlay({gameId,solo=false,groupId='standalone-player',enq
     <button type="button" className="fun-secondary" onClick={()=>{clearFunSession(game.id);setSaved(null);}}>새로 시작 (남은 판 지우기)</button>
    </div>
   </section>}
-  <p className="fun-oneline">{game.oneLine}</p>
+  {!teacher&&<p className="fun-oneline">{game.oneLine}</p>}
   <ol className="fun-rule-card">{(['무엇을','어떻게','언제 끝'] as const).map((h,i)=><li key={h}><b>{h}</b>{game.rules[i]}</li>)}</ol>
   <div className="fun-start">
    {/* 주 버튼은 하나만: 이어 할 판이 있으면 '이어 하기'가 주 버튼이고, 새로 시작은 보조 버튼이 된다. */}
-   <button type="button" className={saved?'fun-secondary fun-big':'fun-primary fun-big'} onClick={()=>start(false)}><StartLabel sub="시범 보고 연습 판"/></button>
-   <button type="button" className="fun-secondary" onClick={()=>start(true)}>시범 건너뛰고 연습 판부터</button>
+   {teacher?<button type="button" className={startClass} onClick={()=>start(true)}><StartLabel/></button>:<>
+   <button type="button" className={startClass} onClick={()=>start(false)}><StartLabel sub="시범 보고 연습 판"/></button>
+   <button type="button" className="fun-secondary" onClick={()=>start(true)}>시범 건너뛰고 연습 판부터</button></>}
   </div>
-  <fieldset className="fun-setup">
-   <legend>팀 수</legend>
-   <div className="fun-choice">{[1,2,3,4].filter(n=>n>=game.teamsMin).map(n=><button type="button" key={n} aria-pressed={teams===n} onClick={()=>setTeams(n)}>{n===1?<strong>반 전체 한 팀</strong>:<><strong>{n}팀</strong><small>{TEAM_NAMES.slice(0,n).join('·')}</small></>}</button>)}</div>
-  </fieldset>
-  <label className="fun-check"><input type="checkbox" checked={seated} onChange={e=>setSeated(e.target.checked)}/>앉아서 하기 · {game.seatedNote}</label>
-  <details className="fun-more"><summary>선생님 안내 · 단축키 · 안전</summary>
-   <ul>
-    <li>흐름: 시범 → 연습 판(점수 연습) → 본게임 {game.timing.play}초 → 마지막 승부 {game.timing.climax}초 → 결과 발표</li>
-    <li>점수 기준: {game.scoringHint}</li>
-    <li>단축키: {shortcutHelp(game,SIGNATURE_MODULES[game.id]??{})}</li>
-    {game.safetyTips.map(t=><li key={t}>안전: {t}</li>)}
-    {merged.length>0&&<li>이 게임은 {merged.join(', ')} 놀이를 한 판으로 합쳤어요.</li>}
-   </ul>
-  </details>
+  {teacher?<details className="fun-more fun-options"><summary>더보기</summary>
+   <button type="button" className="fun-secondary" onClick={()=>start(false)}>시범 보고 시작</button>
+   {setupFields}
+   <TvModeControl className="fun-tv-btn"/>
+   <p className="fun-oneline">{game.oneLine}</p>
+   {guide}
+  </details>:<>{setupFields}
+  <details className="fun-more"><summary>선생님 안내 · 단축키 · 안전</summary>{guide}</details></>}
  </main></>;
 }
 
-function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExit,onLeave,onReplay,onSeed}:{game:SignatureGameDef;bus:FunCommandBus;setup:FunSetup;restore:FunSession|null;solo:boolean;groupId:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;onLeave:()=>void;onReplay:()=>void;onSeed:(seed:number)=>void}){
+function SignatureArena({game,bus,setup,restore,solo,teacher,groupId,enqueueAction,onExit,onLeave,onReplay,onSeed}:{game:SignatureGameDef;bus:FunCommandBus;setup:FunSetup;restore:FunSession|null;solo:boolean;teacher:boolean;groupId:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;onLeave:()=>void;onReplay:()=>void;onSeed:(seed:number)=>void}){
  const {teams,seated,skipDemo}=setup;
  const seed=useMemo(()=>restore?.seed??Math.floor(Math.random()*1e9),[restore]);
  const mod=SIGNATURE_MODULES[game.id]??{};
@@ -190,7 +209,7 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  const cueNameRef=useRef('');
  // 안내기의 말하는 순서(director)는 아래에서 만든다. 엔진은 틱마다 '지금 말하는 중인지'만 묻는다.
  const talking=useRef<()=>boolean>(()=>false);
- const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,mustShow,roomSeconds,wholeTurns:game.wholeTurns,speaking:()=>talking.current(),surprises:game.surprises,initialState:restore?.state,
+ const engine=useFunEngine({teams,timing:game.timing,seed,keyboard:true,isComplete:game.isComplete,bus,gate,cueSeconds,allowsEvent,mustShow,roomSeconds,wholeTurns:game.wholeTurns,speaking:()=>talking.current(),surprises:game.surprises,minMainMs:teacher?MIN_MAIN_MS:undefined,initialState:restore?.state,
   voiceCounts:canSpeak,milestone:s=>mod.milestone?.(s)??game.milestone?.(s)??0,comboSound:!!mod.special,cueName:()=>cueNameRef.current});
  const {state,dispatch}=engine;
  const [recorded,setRecorded]=useState(restore?.recorded??false);
@@ -205,12 +224,30 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   if(state.phase==='result'&&(recorded||practiceOnly)){clearFunSession(game.id);return;}
   saveFunSession({gameId:game.id,setup,seed,state,recorded,module:mod.snapshot?.(seed),playId});
  });
+ // 결과 화면이 열리면 스스로 한 번 기록한다(연습만 한 판은 빼고). 선생님에게 누가 참여했는지 묻지 않는다.
+ const record=(participation:'performed'|'rested')=>{
+  const summary=resultSummary(state,game);
+  if(recorded||summary.practiceOnly)return;setRecorded(true);clearFunSession(game.id);
+  enqueueAction?.({id:Math.random().toString(),type:'INCREMENT_SCORE',timestamp:Date.now(),payload:{id:groupId,amount:100,details:{
+   participation,completion:state.endedBy==='teacher'||summary.practiceOnly?'partial':'complete',
+   metrics:{'대표 게임':game.name,'팀 점수':state.scores.map((v,i)=>`${teams===1?'우리 반':TEAM_NAMES[i]} ${v}`).join(' · '),'결과':resultHeadlineOf(game,state),'배운 개념':game.concept,'진행 방법':seated?'앉아서':'서서','기록 기준':`${teacher?'반이 함께 한 판':'선생님이 확인한 참여'} · 신체 능력 측정 아님`},
+  }}});
+ };
+ const recordRef=useRef(record);recordRef.current=record;
+ const autoRecorded=useRef(false);
+ useEffect(()=>{if(!teacher||state.phase!=='result'||autoRecorded.current)return;autoRecorded.current=true;recordRef.current('performed');},[teacher,state.phase]);
+ // '오늘 수업'의 지금 단계로 연 게임이면 결과 화면이 '다음 ▶'을 직접 보여 준다(막대의 단추는 숨는다). 본게임을 충분히 했으면 그 단추를 채운다.
+ const run=useTodayRun(),goNext=useLessonNext(),progress=useClassProgress(),now=useNow(15000);
+ const lessonNow=teacher&&run&&isStageGame(run,game.id)?run:null,lessonRef=useRef(lessonNow);
+ // '다음 ▶'을 누르면 새 화면이 열리기까지 잠깐, 결과 화면이 '수업이 아닌 화면'의 단추로 바뀌어 비치지 않게 그대로 둔다.
+ if(lessonNow||state.phase!=='result')lessonRef.current=lessonNow;
+ const lessonRun=lessonRef.current;
  // '오늘 수업' 막대가 진행 중인지 알 수 있게 알린다(진행 중이면 다음 단계 전에 확인을 받는다).
  // 막대의 확인 창이 떠 있는 동안에는 시간을 멈춘다. 이때는 일시정지 덮개가 초점을 가져가지 않는다(초점은 확인 창에).
  const pausedRef=useRef(state.paused);pausedRef.current=state.paused;
  const quietPause=useRef(false);
  const dispatchRef=useRef(dispatch);dispatchRef.current=dispatch;
- useReportLessonActivity({gameId:game.id,phase:state.phase!=='result'?'playing':recorded||practiceOnly?'recorded':'result',finish:()=>{quietPause.current=false;dispatchRef.current({type:'end'});},cleanup:onLeave,
+ useReportLessonActivity({gameId:game.id,phase:state.phase!=='result'?'playing':recorded||practiceOnly?'recorded':'result',ownsNext:!!lessonRun&&state.phase==='result',finish:()=>{quietPause.current=false;dispatchRef.current({type:'end'});},cleanup:onLeave,
   hold:()=>{if(pausedRef.current)return false;quietPause.current=true;dispatchRef.current({type:'pause'});return true;},
   release:()=>{if(pausedRef.current){quietPause.current=true;dispatchRef.current({type:'resume'});}}});
  const confirming=useLessonConfirming();
@@ -279,7 +316,8 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   const root=arenaRef.current,controls=root?.querySelector<HTMLElement>('.fun-controls');
   if(!root||!controls||typeof ResizeObserver==='undefined')return;
   const set=()=>root.style.setProperty('--fun-controls-h',`${controls.offsetHeight}px`);
-  set();const ro=new ResizeObserver(set);ro.observe(controls);return ()=>ro.disconnect();
+  // '더보기'를 펼치면 줄의 안쪽 여백이 늘어난다: 그것까지 재도록 테두리 크기를 본다.
+  set();const ro=new ResizeObserver(set);ro.observe(controls,{box:'border-box'});return ()=>ro.disconnect();
  },[state.phase]);
  useEffect(()=>{if(state.phase!=='result')titleRef.current?.focus({preventScroll:true});},[state.phase]);
  // 일시정지하면 덮개의 '다시 시작'으로 초점을 옮긴다(덮개 뒤 버튼은 inert라 누를 수 없다).
@@ -323,16 +361,10 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   const mvpGame=game.mvpMove?.(state);
   const mvp=mvpGame?{move:mvpGame,text:mvpGame}:Object.entries(state.cueHits).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([k])=>{const [phase,index]=k.split(':');return cueOf(game,state,seated,{phase:phase as 'play'|'climax',index:Number(index)});}).find(c=>c.scorable!==false);
   const Extra=mod.Result;
-  const record=(participation:'performed'|'rested')=>{
-   if(recorded||summary.practiceOnly)return;setRecorded(true);clearFunSession(game.id);
-   enqueueAction?.({id:Math.random().toString(),type:'INCREMENT_SCORE',timestamp:Date.now(),payload:{id:groupId,amount:100,details:{
-    participation,completion:state.endedBy==='teacher'||summary.practiceOnly?'partial':'complete',
-    metrics:{'대표 게임':game.name,'팀 점수':state.scores.map((v,i)=>`${teams===1?'우리 반':TEAM_NAMES[i]} ${v}`).join(' · '),'결과':headline,'배운 개념':game.concept,'진행 방법':seated?'앉아서':'서서','기록 기준':'선생님이 확인한 참여 · 신체 능력 측정 아님'},
-   }}});
-  };
   return arena(<div className="fun-arena" data-phase="result">
    <ResultCeremony summary={{...summary,headline}} teams={teams} scoreLabel={game.scoreLabel} mvpMove={mvp?.move??mvp?.text} mvpLabel={game.mvpLabel} endedBy={state.endedBy}
-    extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:<><ClassFeedbackSlot gameId={game.id} playId={playId}/>{recorded&&<LessonMainMore gameId={game.id}/>}</>} recorded={recorded} onRecord={record} onReplay={onReplay} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
+    extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:teacher?<>{!lessonRun&&<ClassFeedbackSlot gameId={game.id} playId={playId} showMap={false}/>}<ProgressSaveNote/></>:<><ClassFeedbackSlot gameId={game.id} playId={playId}/>{recorded&&<LessonMainMore gameId={game.id}/>}</>}
+    teacher={teacher?lessonRun?{next:()=>{if(goNext())onLeave();},enough:mainEnough(lessonRun,stageRounds(lessonRun,progress.plays),now),more:<LessonMainMore gameId={game.id}/>}:{more:<ClassMapLink progress={progress}/>}:undefined} recorded={recorded} onRecord={record} onReplay={onReplay} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
   </div>);
  }
 
@@ -341,16 +373,19 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
  // 버튼으로 일으킬 깜짝 이벤트는 이 게임이 쓰는 목록 가운데 지금 신호에 맞는 것에서 고른다(눌러도 아무 일이 없는 버튼이 되지 않게).
  const allowedEvents=surprisesNow(state).filter(k=>allowsEvent(state,k));
  const surpriseKind=allowedEvents[Math.floor(seededRandom(state.seed+state.eventSeq*17)()*allowedEvents.length)]??'golden';
- const buttons:TeacherButton[]=[
+ const steps:TeacherButton[]=[
   // 본게임 중 '마지막 승부로'는 일찍 끝내는 버튼이라 눈에 띄는 노란색으로 두지 않는다(시간이 되면 저절로 넘어간다).
   {label:resultArmed?'▶ 한 번 더 누르면 결과 발표':skipArmed?'⏭ 한 번 더 누르면 넘어가요':`${state.phase==='play'?'⏭':'▶'} ${NEXT_LABEL[state.phase]}`,command:{type:'next'},hint:'Space',tone:state.phase==='play'?undefined:'primary'},
   {label:state.paused?'▶ 다시 시작':'⏸ 일시정지',command:{type:'pause'},hint:'P'},
+ ];
+ // 시범에는 점수가 없어 점수·이벤트·놀이 버튼을 두지 않는다.
+ const extras:TeacherButton[]=state.phase==='demo'?[]:[
   // 점수판 ± 없이 판에서만 점수를 주는 놀이(빙고)는 '모든 팀 +1'도 두지 않는다.
   ...(mod.scoreButtons===false||mod.scoreAllButton===false?[]:[{label:'👍 모든 팀 +1',command:{type:'scoreAll',delta:1},hint:'A',disabled:!scoring||!allows({type:'scoreAll',delta:1})} satisfies TeacherButton]),
   {label:'🎲 깜짝 이벤트',command:{type:'event',event:surpriseKind},disabled:!scoring||!!state.event||!allowedEvents.length||!allows({type:'event',event:surpriseKind})},
-  ...(mod.controls?.(props)??[]),
-  {label:endArmed?'■ 한 번 더 누르면 끝나요':'■ 끝내기',command:{type:'end'},tone:'danger'},
  ];
+ const needed=(mod.controls?.(props)??[]).filter(b=>state.phase!=='demo'||b.tone!=='gold');
+ const end:TeacherButton={label:endArmed?'■ 한 번 더 누르면 끝나요':'■ 끝내기',command:{type:'end'},tone:'danger'};
  const Panel=mod.Panel;
  return arena(<div ref={arenaRef} className="fun-arena" data-phase={state.phase} data-tone={shown.tone} data-paused={state.paused||undefined} data-final={engine.finalCountdown||undefined}
   data-confirming={confirming||undefined} inert={confirming||undefined} data-turn={turnTeam??undefined} style={turnTeam!==null?{'--fun-turn':TEAM_COLORS[turnTeam]} as React.CSSProperties:undefined}>
@@ -379,7 +414,7 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
    </div>
    <TeamScoreboard state={state} label={game.scoreLabel} dispatch={dispatch} readOnly={mod.scoreButtons===false} turnTeam={turnTeam} canScore={(team,delta)=>allows({type:'score',team,delta})}/>
    <div className="fun-meta">
-    <p className="fun-hint">{state.phase==='tutorial'?'연습 판이에요. 점수 버튼을 눌러 보세요 · 본게임에서 0점부터 다시 시작해요':`점수 기준: ${game.scoringHint}`}</p>
+    <p className="fun-hint">{state.phase==='tutorial'?`연습 판이에요${mod.scoreButtons===false?'':'. 점수 버튼을 눌러 보세요'} · 본게임에서 0점부터 다시 시작해요`:`점수 기준: ${game.scoringHint}`}</p>
     {mod.special&&<ComboGauge combo={state.combo}/>}
    </div>
   </>}
@@ -387,7 +422,8 @@ function SignatureArena({game,bus,setup,restore,solo,groupId,enqueueAction,onExi
   {resultArmed&&<p className="fun-skip-hint" data-kind="end" role="status">‘결과 발표’를 한 번 더 누르면 판이 끝나요</p>}
   {skipArmed&&<p className="fun-skip-hint" role="status">‘마지막 승부로’를 한 번 더 누르면 남은 본게임을 건너뛰어요</p>}
   {engine.skipArmed&&<p className="fun-skip-hint" role="status">Space를 한 번 더 누르면 {state.phase==='climax'?'결과 발표로':'마지막 승부로'} 넘어가요</p>}
-  <TeacherControls buttons={state.phase==='demo'?buttons.filter(b=>b.command.type!=='scoreAll'&&b.command.type!=='event'&&b.tone!=='gold'):buttons} dispatch={controlDispatch}/>
+  {/* 선생님 화면: 다음·일시정지와 그 놀이에 꼭 필요한 버튼만 줄에 두고, 나머지는 '더보기'에 둔다. */}
+  <TeacherControls buttons={teacher?[...steps,...needed]:[...steps,...extras,...needed,end]} more={teacher?[...extras,end]:undefined} dispatch={controlDispatch}/>
   </div>
   {/* 이벤트 번호(seq)로 구분한다: 필살기처럼 다른 기록이 늘어도 같은 알림을 두 번 읽지 않는다. */}
   <SurpriseBanner key={state.event?`${state.event.kind}-${state.event.seq}`:'none'} event={state.event?.kind??null}/>

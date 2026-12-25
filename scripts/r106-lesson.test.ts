@@ -62,7 +62,7 @@ test('끝 화면·단계 이름: 링크만 눌렀다가 나온 대표 게임은 
  assert.equal(stageTitle(run,run.index,()=>false),planned,'아무것도 안 했으면 계획한 이름 그대로');
  assert.equal(stageTitle(run,run.index),`${planned} + ${a.name} + ${b.name}`,'걸러 주지 않으면 모두(예전 동작)');
  const lesson=read('src/presentation/TodayLesson.tsx');
- assert.match(lesson,/run\.extraMains\?\?\[\]\)\.map\(\(id,k\)=>did\(id\)&&/,'반응 칸도 실제로 한 게임만');
+ assert.match(lesson,/run\.extraMains\?\?\[\]\)\.flatMap\(\(gameId,k\)=>did\(gameId\)\?/,'반응도 실제로 한 게임에만');
  assert.match(lesson,/shown=\{did\}/,'끝 화면 단계 이름도 실제로 한 게임만');
 });
 
@@ -90,7 +90,7 @@ test('활동 목록에서 직접 연 대표 게임도 본게임 시간 안에 �
 
 test('끝 화면: 건너뛴 단계는 반응 칸을 두지 않는다(이미 남긴 반응이 있으면 보여 준다)',()=>{
  const lesson=read('src/presentation/TodayLesson.tsx');
- assert.match(lesson,/s\.gameId&&\(outcomes\[i\]!=='skipped'\|\|did\(s\.gameId\)\)&&/);
+ assert.match(lesson,/s\.gameId&&\(did\(s\.gameId\)\|\|outcomes\[i\]!=='skipped'&&/);
 });
 
 test('반 전체 진행 화면에서도 밝기를 바꿀 수 있다',()=>{

@@ -17,9 +17,10 @@ export interface TodayMain {id:string;name:string;emoji:string;kind:MainKind;one
  /** 공·도구 활동을 한 반이 함께 하는 방법. */ how?:string;
  /** 수업 화면에 보일 규칙. 활동 자료의 규칙이 앱 화면(라운드·교대 소리)을 전제로 할 때만 따로 적는다. */ rules?:readonly string[];
  /** 판마다 바꿔 볼 한 가지(2판째부터 차례로). 같은 것을 되풀이하면 다섯 판을 하기 전에 지루해진다. */ rounds:readonly string[];
+ /** 두 편이 점수를 겨루는 활동('1점'이 규칙에 있다). 수업 화면이 점수판을 처음부터 보여 주고, 나머지 활동은 '더보기'에서 연다. */ scores?:boolean;
  /** 준비물 종류와 넉넉함(marker-many 사람 수만큼의 표식, ball-pair 둘에 하나씩인 공). 지금 꺼내 둔 준비물로 이어서 할 수 있는 활동을 찾는 데 쓴다. */ kit:readonly string[]}
 
-interface ToolPick {id:string;kit:readonly string[];gear?:readonly string[];rules?:readonly string[];how:string;seated:string;reflection:string;rounds:readonly string[];
+interface ToolPick {id:string;kit:readonly string[];gear?:readonly string[];rules?:readonly string[];how:string;seated:string;reflection:string;rounds:readonly string[];scores?:boolean;
  /** 여기에만 권한다. 앉아서 하는 활동은 체육관에서도 되지만, 넓은 곳에서는 크게 움직이는 활동을 먼저 권한다. */ only?:FitSpace}
 const TOOL_PICKS:readonly ToolPick[]=[
  {id:'pass-gate-rescue',kit:['ball','marker','marker-many'],how:'4~6명씩 둥글게 서고 모둠마다 공 하나를 써요. 한 판이 끝나면 원을 조금 넓혀요.',seated:'책상을 둥글게 두고 앉아서 공을 굴려요.',reflection:'공을 보낸 다음 빈자리를 어떻게 찾았나요?',
@@ -41,20 +42,20 @@ const TOOL_PICKS:readonly ToolPick[]=[
  {id:'badminton-drop-clear',kit:['shuttle','marker'],gear:['스카프나 셔틀 1개 · 짝당','표적 2개(앞·뒤) · 짝당','선택(체육관에서만): 어린이 라켓'],how:'둘씩 3~4걸음 떨어져 마주 서고, 앞 표적과 뒤 표적을 하나씩 놓아요. 교실에서는 라켓 없이 손으로 스카프를 보내요. 체육관에서 라켓을 쓰면 옆 짝과 두 걸음 넘게 떨어져요. 세 번 보내면 역할을 바꾸고, 판마다 짝을 새로 만나요.',seated:'앉아서 스카프를 가까운 책상과 먼 책상 표적으로 보내요.',reflection:'상대가 어디에 있을 때 빈 곳이 잘 보였나요?',
   rounds:['상대가 말없이 자리를 옮겨요.','반대 손으로 보내요.','앞 표적은 1점, 뒤 표적은 2점이에요.','한 걸음 더 떨어져 서요.','보낸 뒤 손뼉을 한 번 치고 다시 준비해요.']},
  // 교실에서 책상에 앉아 하는 활동 네 가지: 네트 넘기기 · 힘 조절 · 협동 · 막기.
- {id:'desk-balloon-volley',kit:['balloon','tape'],only:FIT_SPACES[0],how:'4~6명이 두 편으로 나눠 앉고, 모둠마다 풍선 하나로 한꺼번에 해요. 책상 두세 개를 붙여 가운데에 테이프 선을 붙여요. 한 판이 끝나면 같은 편끼리 앉은 자리를 바꿔요. 세 명뿐인 모둠은 혼자인 편이 두 번 쳐서 넘겨요.',seated:'처음부터 앉아서 해요. 팔을 들기 어려우면 책상 위에서 밀어 넘겨요.',reflection:'같은 편이 치기 쉽게 하려고 풍선을 어떻게 띄웠나요?',
+ {id:'desk-balloon-volley',kit:['balloon','tape'],scores:true,only:FIT_SPACES[0],how:'4~6명이 두 편으로 나눠 앉고, 모둠마다 풍선 하나로 한꺼번에 해요. 책상 두세 개를 붙여 가운데에 테이프 선을 붙여요. 한 판이 끝나면 같은 편끼리 앉은 자리를 바꿔요. 세 명뿐인 모둠은 혼자인 편이 두 번 쳐서 넘겨요.',seated:'처음부터 앉아서 해요. 팔을 들기 어려우면 책상 위에서 밀어 넘겨요.',reflection:'같은 편이 치기 쉽게 하려고 풍선을 어떻게 띄웠나요?',
   rounds:['두 손으로만 쳐요.','반대 손으로만 쳐요.','두 번 말고 세 번 만에 넘겨요.','선에서 한 팔 더 떨어져 앉아요.','말하지 않고 눈으로만 신호를 보내요.']},
- {id:'desk-beanbag-curling',kit:['beanbag','tape'],only:FIT_SPACES[0],how:'4~6명이 두 편으로 나눠 모둠마다 과녁 하나를 써요. 책상 사이 바닥이나 이어 붙인 책상 서너 개 위에서 밀어요. 기다리는 사람은 과녁 옆에서 어느 것이 가까운지 봐요. 세 명뿐인 모둠은 혼자인 편이 세 개를 모두 밀어요.',seated:'이어 붙인 책상 위에서 앉은 채로 밀어요.',reflection:'콩주머니가 지나치거나 모자랄 때 힘을 어떻게 바꿨나요?',
+ {id:'desk-beanbag-curling',kit:['beanbag','tape'],scores:true,only:FIT_SPACES[0],how:'4~6명이 두 편으로 나눠 모둠마다 과녁 하나를 써요. 책상 사이 바닥이나 이어 붙인 책상 서너 개 위에서 밀어요. 기다리는 사람은 과녁 옆에서 어느 것이 가까운지 봐요. 세 명뿐인 모둠은 혼자인 편이 세 개를 모두 밀어요.',seated:'이어 붙인 책상 위에서 앉은 채로 밀어요.',reflection:'콩주머니가 지나치거나 모자랄 때 힘을 어떻게 바꿨나요?',
   rounds:['과녁을 조금 더 멀리 옮겨 붙여요.','작은 네모는 3점, 큰 네모는 1점이에요.','반대 손으로 밀어요.','상대 콩주머니를 맞혀 밀어내 봐요.','같은 편이 어디에 세울지 손가락으로 알려 줘요.']},
  {id:'desk-balloon-relay',kit:['balloon'],only:FIT_SPACES[0],how:'4~6명이 의자나 바닥에 둥글게 앉고, 모둠마다 풍선 하나로 한꺼번에 해요. 3분 동안 가장 많이 이은 수를 모둠 기록으로 남겨요. 세 명뿐인 모둠도 같은 방법으로 해요.',seated:'처음부터 앉아서 해요. 팔을 들기 어려우면 책상 위에서 밀어 보내요.',reflection:'오래 이어 가려고 서로 어떤 말을 해 줬나요?',
   rounds:['손등으로만 쳐요.','치면서 다음 사람 이름을 불러요.','팔꿈치로만 쳐요.','치는 차례를 반대 방향으로 바꿔요.','말하지 않고 눈으로 신호를 보내요. 수는 마음속으로 세어요.']},
- {id:'desk-paper-ball-gate',kit:['paperball','cup'],only:FIT_SPACES[0],how:'둘씩 책상 하나를 사이에 두고 앉아, 온 반이 한꺼번에 해요. 세 번 굴리면 굴리기와 막기를 바꾸고, 판마다 마주 앉은 두 줄 가운데 한 줄만 옆으로 한 자리씩 옮겨 새 상대를 만나요. 끝 사람은 반대쪽 끝으로 가요.',seated:'처음부터 앉아서 해요. 손을 뻗기 어려우면 공책을 문 옆에 세워 두었다가 밀어 막아요.',reflection:'공이 어디로 올지 무엇을 보고 알았나요?',
+ {id:'desk-paper-ball-gate',kit:['paperball','cup'],scores:true,only:FIT_SPACES[0],how:'둘씩 책상 하나를 사이에 두고 앉아, 온 반이 한꺼번에 해요. 세 번 굴리면 굴리기와 막기를 바꾸고, 판마다 마주 앉은 두 줄 가운데 한 줄만 옆으로 한 자리씩 옮겨 새 상대를 만나요. 끝 사람은 반대쪽 끝으로 가요.',seated:'처음부터 앉아서 해요. 손을 뻗기 어려우면 공책을 문 옆에 세워 두었다가 밀어 막아요.',reflection:'공이 어디로 올지 무엇을 보고 알았나요?',
   rounds:['컵 문을 손바닥 하나 너비로 좁혀요.','반대 손으로 굴리고 막아요.','굴리기 전에 다른 쪽을 보며 속여요.','손등으로만 막아요.','종이공 두 개를 이어서 굴려요.']},
 ];
 
 const GAME_BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
 const SCREEN_MAINS:readonly TodayMain[]=READY_SIGNATURE_GAMES.map(g=>({id:g.id,name:g.name,emoji:g.emoji,kind:'screen',oneLine:g.oneLine,reflection:g.reflection,seatedNote:g.seatedNote,gear:[],kit:[],rounds:[]}));
 // 정리되어 목록에서 빠진 활동은 후보에서도 저절로 빠진다.
-const TOOL_MAINS:readonly TodayMain[]=TOOL_PICKS.flatMap(t=>{const g=GAME_BY_ID.get(t.id);return g?[{id:t.id,name:g.name,emoji:g.emoji,kind:'tool' as const,oneLine:g.desc,reflection:t.reflection,seatedNote:t.seated,gear:t.gear??g.equipment??[],how:t.how,...(t.rules?{rules:t.rules}:{}),kit:t.kit,rounds:t.rounds}]:[];});
+const TOOL_MAINS:readonly TodayMain[]=TOOL_PICKS.flatMap(t=>{const g=GAME_BY_ID.get(t.id);return g?[{id:t.id,name:g.name,emoji:g.emoji,kind:'tool' as const,oneLine:g.desc,reflection:t.reflection,seatedNote:t.seated,gear:t.gear??g.equipment??[],how:t.how,...(t.rules?{rules:t.rules}:{}),...(t.scores?{scores:true}:{}),kit:t.kit,rounds:t.rounds}]:[];});
 const ONLY=new Map(TOOL_PICKS.flatMap(t=>t.only?[[t.id,t.only] as const]:[]));
 const MAIN_BY_ID=new Map([...SCREEN_MAINS,...TOOL_MAINS].map(m=>[m.id,m]));
 export const mainOf=(id:string|undefined):TodayMain|undefined=>id===undefined?undefined:MAIN_BY_ID.get(id);

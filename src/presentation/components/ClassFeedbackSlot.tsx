@@ -75,10 +75,39 @@ function ReasonPicker({progress,gameId,play,vote}:{progress:ClassProgress;gameId
 export function ClassMapLink({progress}:{progress:ClassProgress}){
  const map=mapView(progress);
  const week=weekCompare(progress,Date.now());
- return <>{progressSaveFailed()&&<SaveFailedNote what="우리 반 기록을" retry={retryProgress}/>}
+ return <><ProgressSaveFailed/>
  <Link className="class-feedback-map" to="/class-progress?tab=map">
   <span aria-hidden="true">{map.current.icon}</span>
   <span><b>활동 발자국 {map.opened}/{map.tiles.length}칸</b>{map.lap>1?` · ${map.lap}바퀴째`:''} · {week.line}</span>
   <span aria-hidden="true">→</span>
  </Link></>;
+}
+/** 판과 반응을 저장하지 못했다는 알림(저장이 되었으면 아무것도 없다). */
+export function ProgressSaveFailed(){
+ useClassProgress();
+ return progressSaveFailed()?<SaveFailedNote what="우리 반 기록을" retry={retryProgress}/>:null;
+}
+
+/**
+ * 수업이 끝날 때 한 번만 묻는 반응. 이 수업에서 한 본게임(1~2학년은 짧은 놀이) 모두에 같은 반응을 남긴다.
+ * 활동마다 다르게 남겼으면 어느 쪽도 눌린 것으로 보이지 않고, 누르면 모두 그 반응으로 맞춘다.
+ */
+export function LessonVote({targets}:{targets:readonly {gameId:string;playId:string}[]}){
+ const progress=useClassProgress(),roster=useClassRoster();
+ const votes=targets.map(t=>currentVote(progress,t.gameId,t.playId)),vote=votes.every(v=>v===votes[0])?votes[0]:null;
+ const cast=(v:Vote)=>targets.forEach(({gameId,playId},i)=>{
+  if(votes[i]===v)return;
+  recordVote(gameId,v,Date.now(),playId);
+  // 반응을 바꾸면 앞 반응에 고른 이유는 뺀다(메모는 남긴다).
+  const saved=reasonsOf(progress,playId);
+  if(saved)recordReasons(gameId,playId,saved.reasons.filter(r=>VOTE_OF.get(r)===v),saved.note);
+ });
+ return <section className="class-feedback" data-tone="light" aria-label="오늘 수업 반응" data-lesson-vote>
+  <p className="class-feedback-q">오늘 수업, {roster.classes.length>1?`‘${currentClass(roster).name}’에`:'우리 반에'} 잘 맞았나요?</p>
+  <div className="class-feedback-votes" role="group" aria-label="반응 남기기">
+   <button type="button" aria-pressed={vote==='up'} onClick={()=>cast('up')}>👍 또 할래요</button>
+   <button type="button" aria-pressed={vote==='down'} onClick={()=>cast('down')}>👎 별로였어요</button>
+  </div>
+  {vote&&<p role="status" className="class-feedback-done">{vote==='up'?'좋아요!':'알려 주셔서 고마워요.'} 추천에 반영할게요.</p>}
+ </section>;
 }

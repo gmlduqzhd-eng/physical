@@ -208,15 +208,16 @@ export function parsePlannedLesson(q:URLSearchParams):PlannedLesson|null{
  return {no,seed:Number(rawSeed),settings:{...s,...(main?{mainId:main}:{}),...(gear?{noGear:true}:{})}};
 }
 
-/** 단계 하나의 결과: 다 했어요 / 건너뛰었어요. 걸린 시간(초)을 함께 남긴다. */
-export interface TodayStageResult {status:'done'|'skipped';seconds:number}
+/** 단계 하나의 결과: 다 했어요 / 건너뛰었어요. 걸린 시간(초)을 함께 남긴다. game: 계획한 것 말고 다른 본게임을 시작했으면 그 게임. */
+export interface TodayStageResult {status:'done'|'skipped';seconds:number;game?:string}
 /**
  * recordsSince: 이 수업의 판·반응을 찾을 때 쓰는 시작 시각. '이어 하기'로 startedAt(표시용)을 당겨도 처음 시작한 때를 지킨다.
  * stagePlays: 끝 화면에서 단계마다 반응을 붙일 판 id. 한 번 정하면 그대로 두어, 다시 누르거나 새로고침해도 같은 판의 반응만 바뀐다.
  * extraMains: 본게임 단계에서 '다른 본게임으로 한 판 더'로 연 게임(연 순서대로, 겹치지 않게). 이 게임들도 본게임으로 친다.
  * extraPlays: 끝 화면에서 extraMains마다 반응을 붙일 판 id(extraMains와 같은 순서·같은 길이).
+ * begunAt·begunGame: 이 단계의 활동을 정말 시작한 시각(화면을 열기만 한 때가 아니라 '▶ 시작'을 누른 뒤)과 그 활동. 단계를 넘어가거나 다른 활동으로 바꾸면 쓰이지 않는다.
  */
-export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageStartedAt:number;results:TodayStageResult[];finishedAt?:number;recordsSince?:number;stagePlays?:string[];extraMains?:string[];extraPlays?:string[];
+export interface TodayRun {plan:TodayPlan;index:number;startedAt:number;stageStartedAt:number;results:TodayStageResult[];finishedAt?:number;recordsSince?:number;begunAt?:number;begunGame?:string;stagePlays?:string[];extraMains?:string[];extraPlays?:string[];
  /** 비가 와서 교실로 바꾼 수업이면 원래 본게임 id(끝 화면에 '교실로 바꿨어요'를 적는다). */ rainFrom?:string;
  /** 본게임 갈래(화면 게임 ↔ 공·도구 활동)를 바꾸기 전의 본게임 id. 다시 바꾸면 이것으로 돌아온다. */ swapFrom?:string;
  /** 여러 차시 계획에서 연 수업이면 어느 반의 어느 차시인지. 반마다 같은 차시의 주소가 닮아서 이것으로 구분한다. */ planKey?:string;
@@ -235,11 +236,26 @@ export function startRun(plan:TodayPlan,now:number):TodayRun{return {plan,index:
 export function advanceRun(run:TodayRun,status:'done'|'skipped',now:number):TodayRun{
  if(run.finishedAt!==undefined||run.index>=run.plan.stages.length)return run;
  const seconds=Math.max(0,Math.round((now-run.stageStartedAt)/1000));
- const results=[...run.results,{status,seconds}];
+ const other=stageBegun(run)&&run.begunGame!==run.plan.stages[run.index].gameId?run.begunGame:undefined;
+ const results=[...run.results,{status,seconds,...(other?{game:other}:{})}];
  const index=run.index+1;
  return {...run,index,results,stageStartedAt:now,finishedAt:index>=run.plan.stages.length?now:undefined};
 }
 export const currentStage=(run:TodayRun):TodayStage|undefined=>run.finishedAt===undefined?run.plan.stages[run.index]:undefined;
+/** 지금 단계의 활동을 시작했다고 적는다. 이미 적었으면 같은 객체다(다시 저장하지 않게). 본게임을 바꿔 가며 했으면 마지막에 시작한 것이 남는다. */
+export function markBegun(run:TodayRun,now:number,gameId=currentStage(run)?.gameId):TodayRun{
+ const begun=stageBegun(run);
+ if(!currentStage(run)||(begun&&run.begunGame===gameId))return run;
+ return {...run,begunAt:begun?run.begunAt:Math.max(now,run.stageStartedAt),begunGame:gameId};
+}
+/** 지금 단계의 활동을 시작했는지(화면만 열어 본 것은 아니다). 시작한 뒤 다른 활동으로 바꿨으면 새 활동은 아직 시작하지 않은 것이다. */
+export const stageBegun=(run:TodayRun)=>run.begunAt!==undefined&&run.begunAt>=run.stageStartedAt&&(run.begunGame===undefined||stageGameIds(run,run.index).includes(run.begunGame));
+/**
+ * '다음 ▶' 하나로 넘어갈 때 이 단계를 어떻게 남길지. 선생님에게 '했어요'와 '건너뛰기' 가운데 고르게 하지 않고 앱이 정한다.
+ * 기록한 판이 있거나 활동을 시작했으면 done, 화면만 보고 넘어갔으면 skipped다(1초 만에 넘긴 본게임이 '했어요'로 남지 않게).
+ * 활동이 없는 돌아보기는 그 화면에서 넘어가면 한 것이다.
+ */
+export const stepStatus=(run:TodayRun,plays:readonly {id:string;at:number}[]):'done'|'skipped'=>!currentStage(run)?.gameId||stageBegun(run)||stageRounds(run,plays)>0?'done':'skipped';
 /** 활동 화면 주소. 활동을 마치고 나가면 '오늘 수업'으로 돌아온다. */
 export function stagePath(stage:TodayStage,teams:number):string|undefined{
  if(!stage.gameId)return undefined;
@@ -277,11 +293,19 @@ export function isStageGame(run:TodayRun,gameId:string):boolean{
  * shown(gameId): 실제로 한(기록했거나 반응을 남긴) 게임만 이름에 넣는다. '한 판 더' 링크를 눌렀다가 바로 나온 게임은 빼려고 쓴다.
  */
 export function stageTitle(run:TodayRun,i:number,shown:(gameId:string)=>boolean=()=>true):string{
+ return stageGames(run,i,shown).map(g=>g.name).join(' + ');
+}
+/** 단계 이름 앞에 두는 그림: 처음 적는 활동의 것. */
+export const stageEmoji=(run:TodayRun,i:number,shown?:(gameId:string)=>boolean)=>stageGames(run,i,shown)[0]?.emoji??'';
+/** 단계 이름에 적을 활동들. 끝난 단계에서는 정말 한 것만 적는다: 비가 와서 바꾸거나 다른 본게임만 했으면 계획한 것은 뺀다. */
+function stageGames(run:TodayRun,i:number,shown:(gameId:string)=>boolean=()=>true):{name:string;emoji:string}[]{
  const s=run.plan.stages[i];
- if(!s)return '';
- const extras=s.kind==='main'?(run.extraMains??[]).filter(shown):[];
- if(!extras.length)return s.title;
- return [s.title,...extras.map(id=>mainOf(id)?.name??id)].join(' + ');
+ if(!s)return [];
+ const planned={name:s.title,emoji:s.emoji},result=run.results[i];
+ const extras=s.kind==='main'?(run.extraMains??[]).filter(shown).map(id=>({name:mainOf(id)?.name??id,emoji:mainOf(id)?.emoji??s.emoji})):[];
+ if(!result||!s.gameId||shown(s.gameId))return [planned,...extras];
+ const begun=mainOf(result.game);
+ return extras.length?extras:[begun??planned];
 }
 /**
  * i번째 단계의 시간 창(ms). 단계마다 남긴 걸린 시간을 지금 단계 시작 시각에서 거꾸로 빼서 구한다(1초 반올림 여유를 둔다).
@@ -323,7 +347,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(typeof r.index!=='number'||!Number.isInteger(r.index)||r.index<0||r.index>p.stages.length)return null;
  if(!isTime(r.startedAt)||!isTime(r.stageStartedAt)||!Array.isArray(r.results))return null;
  if(r.results.length!==r.index)return null;
- if(!r.results.every(x=>!!x&&(x.status==='done'||x.status==='skipped')&&typeof x.seconds==='number'&&Number.isFinite(x.seconds)&&x.seconds>=0))return null;
+ if(!r.results.every(x=>!!x&&(x.status==='done'||x.status==='skipped')&&typeof x.seconds==='number'&&Number.isFinite(x.seconds)&&x.seconds>=0&&(x.game===undefined||isMainId(x.game))))return null;
  // 끝 표시와 단계 위치가 서로 맞아야 한다: 마지막 단계 뒤면 끝난 수업, 아니면 진행 중.
  if(r.finishedAt!==undefined&&(!isTime(r.finishedAt)||r.finishedAt<r.startedAt))return null;
  if(r.recordsSince!==undefined&&(!isTime(r.recordsSince)||r.recordsSince>r.startedAt))return null;
@@ -333,7 +357,7 @@ export function parseRun(raw:unknown):TodayRun|null{
  if(r.rainFrom!==undefined&&!isMainId(r.rainFrom)||r.swapFrom!==undefined&&!isMainId(r.swapFrom))return null;
  if(r.planKey!==undefined&&(typeof r.planKey!=='string'||r.planKey.length>300))return null;
  if(r.cls!==undefined&&(typeof r.cls!=='string'||!r.cls||r.cls.length>100))return null;
- if(r.playedAt!==undefined&&!isTime(r.playedAt)||r.keptAt!==undefined&&!isTime(r.keptAt)||r.clockAt!==undefined&&!isTime(r.clockAt))return null;
+ if(r.playedAt!==undefined&&!isTime(r.playedAt)||r.keptAt!==undefined&&!isTime(r.keptAt)||r.clockAt!==undefined&&!isTime(r.clockAt)||r.begunAt!==undefined&&!isTime(r.begunAt)||r.begunGame!==undefined&&typeof r.begunGame!=='string')return null;
  if(r.keptEndAt!==undefined&&!isTime(r.keptEndAt)||r.endShift!==undefined&&(!Number.isInteger(r.endShift)||Math.abs(r.endShift)>MAX_END_SHIFT))return null;
  if(r.aside!==undefined&&r.aside!==true)return null;
  if((r.index===p.stages.length)!==(r.finishedAt!==undefined))return null;
@@ -473,7 +497,7 @@ export function restartLesson(run:TodayRun,{now,rounds,playing=false,lastPlayAt=
  const played=rounds>0||lastPlayAt>=run.stageStartedAt;
  if(lessonOver(run,at)?lastPlayAt>0&&at-lastPlayAt>JUST_PLAYED_MS:played||waited<WAITED_MS)return undefined;
  const next:TodayRun=played?{...run,clockAt:at,keptEndAt:at+planMinutes(run)*60000,endShift:undefined}
-  :{...run,recordsSince:recordsSince(run),startedAt:at,stageStartedAt:at,clockAt:undefined,keptEndAt:undefined,endShift:undefined,...(run.playedAt!==undefined&&run.playedAt>=run.stageStartedAt?{playedAt:at}:{})};
+  :{...run,recordsSince:recordsSince(run),startedAt:at,stageStartedAt:at,clockAt:undefined,keptEndAt:undefined,endShift:undefined,...(run.playedAt!==undefined&&run.playedAt>=run.stageStartedAt?{playedAt:at}:{}),...(stageBegun(run)?{begunAt:at}:{})};
  return Math.abs(lessonEndAt(next)-lessonEndAt(run))<60000?undefined:next;
 }
 const planMinutes=(run:TodayRun)=>sum(run.plan.stages.map(s=>s.minutes));
@@ -607,13 +631,13 @@ export function lowRainTargets(run:TodayRun):FitSpace[]{
  const {space}=run.plan.settings;
  return space===FIT_SPACES[2]?[GYM_SPACE,CLASSROOM_SPACE]:space===GYM_SPACE?[CLASSROOM_SPACE]:[];
 }
-/** 짧은 놀이 수업을 실내로: 아직 안 한 놀이 가운데 그 공간에서 못 하는 것만, 되도록 같은 묶음의 다른 놀이로 바꾼다. */
-export function swapLowToSpace(run:TodayRun,space:FitSpace):TodayRun{
+/** did: 지금 단계의 놀이를 이미 했는지(했으면 그 단계는 그대로 둔다). 짧은 놀이 수업을 실내로: 아직 안 한 놀이 가운데 그 공간에서 못 하는 것만, 되도록 같은 묶음의 다른 놀이로 바꾼다. */
+export function swapLowToSpace(run:TodayRun,space:FitSpace,did=false):TodayRun{
  if(!lowRainTargets(run).includes(space))return run;
  const used=new Set(run.plan.stages.map(s=>s.gameId));
  const stages=run.plan.stages.map((s,i)=>{
   const g=s.gameId?BY_ID.get(s.gameId):undefined;
-  if(i<run.index||!g||fitsSpace(g,space))return s;
+  if(i<run.index||(did&&i===run.index)||!g||fitsSpace(g,space))return s;
   if(s.kind==='cooldown'){const alt=stageCandidates('cooldown',run.plan.settings.grade,space)[0];return alt?{...s,title:alt.name,gameId:alt.type,emoji:alt.emoji||s.emoji}:s;}
   const pack=LOW_PLAY_BY_ID.get(g.type)?.pack;
   const {noGear}=run.plan.settings;
@@ -676,7 +700,7 @@ export function resumeRun(run:TodayRun,now:number):TodayRun{
  const spent=run.results.reduce((a,r)=>a+r.seconds,0)*1000;
  // 한 단계를 아주 오래 띄워 둔 수업도 오늘 수업으로 보이게, 표시용 시작 시각은 오늘 0시보다 앞서지 않는다(이어 하기 안내가 되풀이되지 않게).
  const day=new Date(now);day.setHours(0,0,0,0);
- return {...run,recordsSince:recordsSince(run),startedAt:Math.max(now-spent,day.getTime()),stageStartedAt:now};
+ return {...run,recordsSince:recordsSince(run),startedAt:Math.max(now-spent,day.getTime()),stageStartedAt:now,...(stageBegun(run)?{begunAt:now}:{})};
 }
 /* ── 종이 울려도 마치지 않은 앞 수업 ── */
 /** 계획보다 이만큼 지났고, 이만큼 아무 일도 없었으면 앞 시간에 하던 수업으로 본다. */

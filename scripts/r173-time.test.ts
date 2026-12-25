@@ -71,7 +71,7 @@ test('계획 글과 안내 글은 규칙과 같은 말을 한다',()=>{
  for(const file of ['src/domain/todayLesson.ts','src/presentation/TodayLesson.tsx'])assert.doesNotMatch(read(file),/2~3번 되풀이|2~3분쯤/,file);
  // 결과 카드와 '오늘 수업' 화면이 같은 규칙 하나를 쓴다.
  for(const file of ['src/presentation/TodayLesson.tsx','src/presentation/components/LessonAgainCard.tsx'])assert.match(read(file),/stageRepeat\(run,/,file);
- assert.match(read('src/presentation/GamePlayPage.tsx'),/pacedLesson&&todayRun\?<LessonAgainCard run=\{todayRun\}/);
+ assert.match(read('src/presentation/GamePlayPage.tsx'),/\{lessonStage&&todayRun&&<LessonAgainCard run=\{todayRun\}/);
 });
 
 test("준비물 없는 놀이의 '한 번 더'는 방금 고른 시간·방법을 이어받아 첫 과제부터 새로 시작한다",()=>{

@@ -23,6 +23,8 @@ import {ActivityProgress} from './ActivityProgress';
 import {ExpressionPoseCards,JoinOrderChart} from '../expression/ExpressionPoseCards';
 import {RULE_LABELS,stepCue} from '../expression/expressionKidText';
 import {expressionSay} from '../expression/expressionSay';
+import {useReportLessonActivity} from '../../todayLessonActivity';
+import {LESSON_EXPRESSIONS,isTeacherRun} from './teacherRun';
 /** 이보다 짧게 머문 단계는 참여 확인을 꺼 둔다('다음'만 눌러 넘긴 단계가 '참여·완료'로 기록되지 않게). */
 export const MIN_STEP_SECONDS=5;
 
@@ -37,8 +39,12 @@ export const ExpressionActivityLayout = ({
   game,
   onComplete,
   onExit,
+  prepared=false,
 }: ExpressionActivityLayoutProps) => {
   const classroomPaused=useActivityPause();
+  // 선생님이 진행하는 화면은 준비 화면에서 이미 보여 준 규칙을 3초를 세는 동안 또 보여 주지 않는다.
+  // 오늘 수업의 준비·정리운동으로 쓰는 놀이(날씨 탐험대·씨앗의 성장)는 끝에서 별점을 묻지 않고 바로 기록한다.
+  const [teacher]=useState(isTeacherRun),autoRecord=teacher&&LESSON_EXPRESSIONS.includes(game.id);
   // 짧은 동작 카드가 기본이다. 자세한 설명은 펼쳐서 본다.
   const [pace,setPace]=useState(1),[compact,setCompact]=useState(true);
   const scheduleTimeout = useGameTimeouts();
@@ -63,13 +69,14 @@ export const ExpressionActivityLayout = ({
   const allSteps=()=>game.steps.map((_,i)=>i);
   const stepSecondsRef=useRef<number[]>([]);
   const [skippedQuickly,setSkippedQuickly]=useState(0);
+  /** MIN_STEP_SECONDS 넘게 머문 단계. */
+  const spentSteps=useCallback(()=>game.steps.map((_,i)=>i).filter(i=>(stepSecondsRef.current[i]??0)>=MIN_STEP_SECONDS),[game.steps]);
   const enterRubric=useCallback(()=>{
-   const spent=stepSecondsRef.current;
-   const done=game.steps.map((_,i)=>i).filter(i=>(spent[i]??0)>=MIN_STEP_SECONDS);
+   const done=spentSteps();
    setPerformed(done);setSkippedQuickly(game.steps.length-done.length);
    setRatings(expressionAssessment(game.steps,game.rubric,done).map(()=>0));
    setPhase('rubric');
-  },[game.steps,game.rubric]);
+  },[game.steps,game.rubric,spentSteps]);
   const [performed,setPerformed]=useState<number[]>(allSteps);
   const [groupRound,setGroupRound]=useState(1);
   const assessment=expressionAssessment(game.steps,game.rubric,performed);
@@ -156,11 +163,17 @@ export const ExpressionActivityLayout = ({
 
   // 돌아보기(별점) 제출 및 완료
   const ratingsReady=performed.length===0||(ratings.length===assessment.length&&ratings.every(rating=>rating>=1));
+  /** 저절로 남기는 기록: 5초 넘게 한 단계만 적는다. */
+  const completeAuto=(done:number[])=>onComplete(Math.round(done.length/game.steps.length*100),{
+    completion:done.length===game.steps.length?'complete':'partial',participation:done.length?'performed':'observed',criteria:expressionAssessment(game.steps,game.rubric,done).map(item=>item.criterion),totalTime:totalElapsedTime,
+    metrics:{'진행 확인':game.steps.map((_,i)=>`${i+1}단계 ${done.includes(i)?'진행함':'넘김'}`).join(' / '),'기록 기준':`${MIN_STEP_SECONDS}초 넘게 한 단계만 적었어요. 자동 운동 능력 평가가 아니에요.`,'참여 방법':smallMovement?'앉아서 또는 작은 동작':'기본 표현'},
+  });
   const handleFinishRubric = () => {
-    if (completedRef.current || !ratingsReady) return;
+    if (completedRef.current || !(ratingsReady||autoRecord)) return;
     completedRef.current = true;
     // 기록 소리는 결과를 받는 화면이 한 번 낸다(여기서 또 내면 두 번 겹친다).
     setPhase('result');
+    if(autoRecord){completeAuto(performed);return;}
     const avgScore = (ratings.length?Math.round((ratings.reduce((a, b) => a + b, 0) / (ratings.length * 5)) * 100):0);
     onComplete(performed.length?avgScore:0, {
       completion:performed.length===game.steps.length?'complete':'partial',participation:performed.length?'performed':'observed',
@@ -180,6 +193,12 @@ export const ExpressionActivityLayout = ({
   const showPoses=!!game.poses&&!(game.id==='kpop_easy_challenge'&&useVideo);
   // 읽는 말은 화면 글과 따로 둔다. 작은 동작을 고르면 그 동작을 어떻게 하는지 말해 준다.
   const sayLine=expressionSay(game.id,currentStepIdx,currentStep,smallMovement);
+  // '오늘 수업' 막대가 '다음 ▶'을 누를지 묻는 동안에는 활동 시간을 멈춘다. 3초를 세는 동안과 끝난 뒤는 활동 페이지가 알린다.
+  const runningRef=useRef(isTimerRunning);runningRef.current=isTimerRunning;
+  // 단계를 반 넘게 마쳤으면 넘어갈 때 한 데까지 기록한다. 그보다 적으면 기록되지 않는다고 막대가 먼저 알린다.
+  const leaveRef=useRef(()=>{}),mostlyDone=autoRecord&&phase==='active'&&currentStepIdx*2>=game.steps.length;
+  leaveRef.current=()=>{const done=spentSteps();if(completedRef.current||done.length*2<game.steps.length)return;completedRef.current=true;clearPlayResume(game.id);completeAuto(done);};
+  useReportLessonActivity(phase==='active'||(phase==='rubric'&&!autoRecord)?{gameId:game.id,phase:'playing',...(mostlyDone?{record:()=>leaveRef.current()}:{}),hold:()=>{if(!runningRef.current)return false;setIsTimerRunning(false);return true;},release:()=>setIsTimerRunning(true)}:null);
   // 하는 중에 멈추면 말과 놀이 음악이 함께 멈춘다. 돌아보기로 넘어가면 풀어서 마무리 말이 막히지 않게 한다. 3-2-1을 세는 동안에도 음악은 쉰다.
   const {speak,stop:stopVoice,enabled:voiceOn,busy}=useVoiceCoach({paused:phase==='active'&&!isTimerRunning});
   useBgmHold(phase==='countdown');
@@ -189,14 +208,17 @@ export const ExpressionActivityLayout = ({
   // 한 순간에 소리 하나: 시작은 호루라기 뒤 첫 동작, 단계가 바뀌면 새 동작만 읽는다. 말이 꺼져 있거나 영상과 함께 하면(음악과 겹치지 않게) 손뼉으로 알린다.
   const moment=useRef('');
   useEffect(()=>{
-   if(phase==='rubric'){if(moment.current){moment.current='';sfxStop();speak(VOICE_LINES.done,true);}return;}
+   if(phase==='rubric'){if(moment.current){moment.current='';sfxStop();if(!autoRecord)speak(VOICE_LINES.done,true);}return;}
    if(phase!=='active')return;
    if(!isTimerRunning||classroomPaused||withVideo)stopVoice();
    if(!isTimerRunning||classroomPaused)return;
    const key=`${groupRound}|${currentStepIdx}`,first=!moment.current,changed=moment.current!==key;moment.current=key;
    if(first)sfxGo();
    if(!(!withVideo&&speak(sayLine,true))&&changed&&!first)sfxChange();
-  },[phase,currentStepIdx,groupRound,isTimerRunning,classroomPaused,withVideo,sayLine,speak,stopVoice]);
+  },[phase,currentStepIdx,groupRound,isTimerRunning,classroomPaused,withVideo,sayLine,speak,stopVoice,autoRecord]);
+  // 끝 호루라기를 낸 뒤 바로 기록한다. 마무리 말('수고했어요!')은 기록을 받는 화면이 한 번 한다.
+  const finishRef=useRef(handleFinishRubric);finishRef.current=handleFinishRubric;
+  useEffect(()=>{if(autoRecord&&phase==='rubric')finishRef.current();},[autoRecord,phase]);
   useEffect(()=>()=>stopVoice(),[stopVoice]);
   const stepTotal=Math.max(1,Math.ceil((currentStep.durationSeconds||30)*pace));
   const rules=game.rules3&&<ol className="expression-rules3" aria-label="놀이 규칙 3줄">{game.rules3.map((rule,i)=><li key={i}><strong>{RULE_LABELS[i]}</strong><span>{rule}</span></li>)}</ol>;
@@ -243,14 +265,14 @@ export const ExpressionActivityLayout = ({
         <div className="expression-countdown bg-slate-900/90 border border-purple-500/40 rounded-3xl p-8 shadow-2xl flex flex-col items-center justify-center text-center space-y-4">
           <h2 ref={title} tabIndex={-1} data-play-title className="text-2xl font-black text-white"><span aria-hidden="true">{game.emoji}</span> {game.name}</h2>
           <PlayResumeCard label={resume.step===game.steps.length?'돌아보기':`${resume.group>1?`${resume.group}번째 모둠 `:''}${resume.step+1}번째 단계`} onResume={resumeRun} onRestart={()=>{unlockAudio();clearPlayResume(game.id);setResume(null);}}/>
-          {rules}
+          {!(teacher&&prepared)&&rules}
         </div>
       )}
       {/* 1. 3초 카운트다운 단계: 규칙 3줄과 첫 단계를 보여 준 뒤 시간이 흐른다. */}
       {phase === 'countdown' && !resume && (
         <div className="expression-countdown bg-slate-900/90 border border-purple-500/40 rounded-3xl p-8 shadow-2xl flex flex-col items-center justify-center text-center space-y-4 animate-in zoom-in-95 duration-200">
           <h2 ref={title} tabIndex={-1} data-play-title className="text-2xl font-black text-white"><span aria-hidden="true">{game.emoji}</span> {game.name}</h2>
-          {rules}
+          {!(teacher&&prepared)&&rules}
           <div className="expression-countdown-number text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-purple-200 to-indigo-400" aria-hidden="true">
             {countdown}
           </div>
@@ -303,7 +325,7 @@ export const ExpressionActivityLayout = ({
                 onClick={handleNextStep}
                 className="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-black shadow-md flex items-center gap-1 active:scale-95 transition-all"
               >
-                <span>{lastStep ? (game.repeatPerGroup?'모든 모둠 끝 · 돌아보기':'활동 마치고 돌아보기') : '다음 단계'}</span>
+                <span>{lastStep ? (game.repeatPerGroup?'모든 모둠 끝 · 돌아보기':autoRecord?'마치기':'활동 마치고 돌아보기') : '다음 단계'}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -374,7 +396,7 @@ export const ExpressionActivityLayout = ({
       </details>}
 
       {/* 4. 자기·짝 돌아보기(별점) 단계 */}
-      {phase === 'rubric' && (
+      {phase === 'rubric' && !autoRecord && (
         <div className="expression-rubric bg-slate-900/90 border border-purple-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in fade-in duration-200">
           <div className="text-center pb-4 border-b border-slate-800 space-y-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950 text-purple-300 text-sm font-bold border border-purple-800 mb-2">

@@ -16,6 +16,19 @@ const openChange = async page => {
   await page.locator('[data-today-change][open]').waitFor();
 };
 
+/**
+ * 1~2학년 놀이를 끝 화면까지 넘긴다. 첫 동작은 정한 시간의 반을 정말로 한다: 하나도 하지 않고 넘기기만 하면 도장도 횟수도 남지 않는다(round 177).
+ * 끝 화면에서는 두 번 누른 것으로 세지 않게 1초 쉰다.
+ */
+const playLow = async (page, end = '.low-done') => {
+  const left = () => page.locator('.low-time span').innerText().then(t => parseInt(t, 10));
+  if (await page.locator('.low-play[data-phase="watch"]').count()) await page.click('[data-low-next]');
+  await page.waitForSelector('.low-play[data-phase="do"]'); const whole = await left();
+  await page.waitForFunction(n => parseInt(document.querySelector('.low-time span').textContent, 10) <= n, Math.floor(whole / 2) - 1);
+  for (let i = 0; i < 24 && !(await page.locator(end).count()); i++) await page.click('[data-low-next]');
+  await page.waitForSelector(end); await page.waitForTimeout(1000);
+};
+
 let passed = 0; const pass = name => { passed++; console.log(`PASS ${name}`); };
 async function scene(browser, name, viewport, run) {
   const context = await browser.newContext({ viewport });
@@ -71,7 +84,7 @@ async function scene(browser, name, viewport, run) {
       await p.click('button[aria-pressed] >> text=체육관');
       await p.click('.today-primary'); await p.waitForURL(/\/play\//);
       await p.goto(base + '/today', { waitUntil: 'networkidle' });
-      await p.waitForSelector('[data-rain-open]'); await p.click('[data-rain-open]');
+      await p.waitForSelector('[data-stage-change]'); assert.equal(await p.locator('[data-rain-open]').isVisible(), false, 'rainy-day change is folded away'); await p.click('[data-stage-change] > summary'); await p.click('[data-rain-open]');
       const picks = await p.locator('[data-rain-pick]').count();
       assert.ok(picks >= 2 && picks <= 3, `two or three classroom games (${picks})`);
       assert.match(await p.textContent('[data-rain-swap]'), /남은 시간 약 \d+분/);
@@ -83,19 +96,23 @@ async function scene(browser, name, viewport, run) {
       const saved = await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('physical_today_run')) || 'null') || sessionStorage.getItem(Object.keys(sessionStorage).find(k => k.startsWith('physical_today_run'))) || 'null'));
       if (saved) { assert.equal(saved.plan.settings.space, '교실'); assert.ok(saved.rainFrom); assert.equal(saved.plan.stages.find(s => s.kind === 'main').gameId, id); }
       // 끝까지 넘기면 끝 화면에 교실로 바꿨다고 적힌다
-      // 단계마다 다음 화면(활동 화면의 '다음 단계' 띠는 늦게 불러오는 조각)이 그려질 때까지 기다린다.
+      // 단계마다 다음 화면(활동 화면의 '다음 ▶' 막대는 늦게 불러오는 조각)이 그려질 때까지 기다린다.
       // 전에는 0.2초만 기다려서, 느린 연결에서는 버튼이 아직 없다고 보고 멈췄다.
-      const done = p.locator('[data-rain-done]'), next = p.locator('button', { hasText: /다음 단계|오늘 수업 마치기/ }).first();
+      const done = p.locator('[data-rain-done]'), next = p.locator('button', { hasText: /^다음 ▶$|^수업 끝내기$/ }).first();
+      let played = false;
       for (let i = 0; i < 12; i++) {
-        await done.or(next).first().waitFor({ state: 'visible', timeout: 20000 }).catch(async () => { throw new Error(`다음 단추가 없어요: ${p.url()} · ${(await p.locator('button:visible, h1:visible').allInnerTexts()).join(' | ').slice(0, 400)}`); });
+        await next.or(p.locator('#today-summary-title')).first().waitFor({ state: 'visible', timeout: 20000 }).catch(async () => { throw new Error(`다음 단추가 없어요: ${p.url()} · ${(await p.locator('button:visible, h1:visible').allInnerTexts()).join(' | ').slice(0, 400)}`); });
         if (await done.count()) break;
+        // 바꾼 본게임은 정말로 시작한다(round 177: 열기만 하고 넘긴 활동은 한 것으로 치지 않는다). 하는 중에 넘기면 막대가 한 번 묻는다.
+        if (!played && new URL(p.url()).pathname === `/play/${id}`) { await p.locator('button:visible', { hasText: /^▶ 시작/ }).first().click(); await p.waitForFunction(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).begunAt > 0); await p.waitForTimeout(1000); await next.click(); await p.locator('.today-bar-ask button', { hasText: /^다음 ▶$/ }).click({ delay: 0, timeout: 5000 }); played = true; await p.waitForFunction(u => location.pathname !== u, `/play/${id}`); continue; }
         // 단계가 바뀐 직후 0.9초 안의 누름은 앱이 두 번 누름으로 보고 넘기지 않는다. 넘어갔는지 보고, 그대로면 사람처럼 다시 누른다.
         const from = p.url(); await next.click({ timeout: 5000 }).catch(() => {});
         await p.waitForFunction(u => location.href !== u || !!document.querySelector('[data-rain-done]'), from, { timeout: 3000 }).catch(() => {});
       }
+      await p.waitForSelector('#today-summary-title'); assert.equal(await p.locator('[data-rain-done]').isVisible(), false); await p.click('[data-summary-more] > summary');
       await p.waitForSelector('[data-rain-done]'); assert.match(await p.textContent('[data-rain-done]'), /원래 본게임/);
       // 수업 끝: 집에서 이어 하기 QR(활동 번호만 담긴 혼자 5분 코스 주소)
-      assert.match(await p.getAttribute('[data-followup]', 'data-followup'), /^\/solo\/today\?from=/);
+      assert.ok(played, 'the classroom game was started'); assert.equal(decodeURIComponent(await p.getAttribute('[data-followup]', 'data-followup')), `/solo/today?from=${id}`, 'only the game that was played goes home');
       await p.click('[data-followup-show]'); await p.waitForSelector('.today-followup-qr img[src^="data:image"]');
       assert.match(await p.textContent('.today-followup-qr figcaption'), /\/solo\/today\?from=/);
     });
@@ -166,7 +183,7 @@ async function scene(browser, name, viewport, run) {
     await scene(browser, 'rain from the field: choose the gym, then the classroom is still possible', { width: 1280, height: 900 }, async p => {
       await p.goto(base + '/today', { waitUntil: 'networkidle' });
       await p.click('button[aria-pressed] >> text=운동장'); await p.click('.today-primary'); await p.waitForURL(/\/play\//);
-      await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.click('[data-rain-open]');
+      await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.click('[data-stage-change] > summary'); await p.click('[data-rain-open]');
       assert.equal(await p.locator('[data-rain-space]').count(), 2);
       await p.click('[data-rain-space="체육관·강당"]'); await p.click('[data-rain-pick]');
       assert.match(await p.textContent('[data-rain-open]'), /교실로/);
@@ -400,7 +417,8 @@ async function scene(browser, name, viewport, run) {
     // round 176: 처음 온 선생님이 PC에서 두 번만 눌러 첫 활동을 연다(학년 → ▶ 수업 시작). 그 사이에 창이 끼어들지 않고, 뒤로 오면 하던 수업이 보인다.
     await scene(browser, 'first visit on a PC: a grade and ▶ open the first activity in two presses, nothing in the way, and back is the running lesson', { width: 1366, height: 768 }, async p => {
       const run = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1') || 'null'));
-      const windows = '.tqg-backdrop, dialog[open], [role="dialog"]:visible, [role="alertdialog"]:visible';
+      // round 177: 휴대폰 놀이는 들어가자마자 규칙 화면이다. 그 화면(.phone-class) 자체는 활동이지 그 위에 뜬 창이 아니다.
+      const windows = '.tqg-backdrop, dialog[open], [role="dialog"]:not(.phone-class):visible, [role="alertdialog"]:visible';
       // 늦게 불러오는 조각이 창을 띄울 수 있어 잠깐 지켜본다.
       const clear = async where => { for (let i = 0; i < 6; i++) { assert.equal(await p.locator(windows).count(), 0, `no dialog on ${where}`); await p.waitForTimeout(250); } };
       const start = p.getByRole('button', { name: '▶ 수업 시작', exact: true });
@@ -514,19 +532,21 @@ async function scene(browser, name, viewport, run) {
       await p.goto(base + '/hub?grade=' + encodeURIComponent('1~2학년'), { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
       assert.equal(await p.locator('[data-game-card]').first().locator('[data-low-only]').count(), 1); assert.equal(await p.locator('[data-low-link]').count(), 1);
       await p.goto(base + '/hub/screen/phone-play-103?low=1', { waitUntil: 'networkidle' }); await p.waitForSelector('text=뛰지 않고 걸어요.');
-      await p.click('[data-low-toggle]'); assert.equal(await p.locator('text=뛰지 않고 걸어요.').count(), 0, 'the original rules come back');
+      await p.locator('[data-class-more] > summary').click(); await p.click('[data-low-toggle]'); assert.equal(await p.locator('text=뛰지 않고 걸어요.').count(), 0, 'the original rules come back');
     });
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `1-2 grade lesson (${device}): five short plays, record one, the stamp board fills and the lesson goes on`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.waitForURL(/\/today/);
         await openChange(p); await p.waitForSelector('[data-low-lesson]'); assert.equal(await p.locator('.today-stages li').count(), 6, 'warm-up, three short plays, cool-down, look back');
         await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); await p.click('[data-low-start]');
-        for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]');
-        await p.click('[data-low-record]'); await p.waitForSelector('[data-stamp-board="1"]');
-        assert.equal(await p.locator('.stamp-picture li[data-on]').count(), 1); assert.equal(await p.locator('.result-score-value').count(), 0, 'no score for the youngest');
-        assert.ok(await noOverflow(p));
-        await p.click('.lesson-next'); await p.waitForURL(/\/play\/low-(street|story|ball|learn)-/);
+        await playLow(p);
+        // round 177: 수업 중 끝 화면은 '한 번 더'와 '다음 ▶'뿐이다. '다음 ▶'이 도장을 찍고 바로 다음 단계로 간다(결과 카드를 거치지 않는다).
+        const ends = p.locator('.low-done button, .low-done summary'); assert.deepEqual((await ends.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()), ['🔁 한 번 더', '다음 ▶']);
+        for (const box of await ends.evaluateAll(list => list.map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height]; }))) assert.ok(box[0] >= 0 && box[1] <= viewport.height && box[2] >= 44, `both buttons are on the first screen ${box}`);
+        assert.equal(await p.locator('.today-bar-next').count(), 0, 'one 다음 ▶ on the screen'); assert.ok(await noOverflow(p));
+        await p.click('[data-lesson-next="low"]'); await p.waitForURL(/\/play\/low-(street|story|ball|learn)-/); assert.equal(await p.locator('.game-result-card').count(), 0);
         await p.goto(base + '/hub/low/board', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-stamp-board="1"]'); assert.ok(await noOverflow(p));
+        assert.equal(await p.locator('.stamp-picture').first().locator('li[data-on]').count(), 1, 'one play, one stamp');
         const picture = await p.locator('.stamp-picture').first().boundingBox(); assert.ok(picture.y + picture.height <= viewport.height, 'the picture is on the first screen');
       });
     }
@@ -560,21 +580,22 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('physical_today_settings_v1')).noGear), true);
     });
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
-      await scene(browser, `low lesson (${device}): once more a little harder comes first, and the lesson bar stamps before moving on`, viewport, async p => {
+      await scene(browser, `low lesson (${device}): once more a little harder comes first, and 다음 ▶ stamps before moving on`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); await p.click('[data-low-start]');
-        const run = async () => { for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]'); };
+        const run = () => playLow(p);
         await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 1번 했어요/);
         assert.equal(await p.locator('.low-start[data-low-again]').count(), 1, 'another round is the main button while there is time');
         await p.click('[data-low-again]'); await p.waitForSelector('.low-way'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
-        assert.match(await p.locator('.today-bar-next').innerText(), /했어요 · 다음 단계/); await p.click('.today-bar-next'); await p.waitForURL(/\/play\/low-(street|story|ball|learn)-/);
+        assert.equal(await p.locator('[data-lesson-next]').count(), 1, 'one 다음 ▶ on the screen'); await p.click('[data-lesson-next="low"]'); await p.waitForURL(/\/play\/low-(street|story|ball|learn)-/);
         await p.goto(base + '/hub/low/board', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-stamp-board="1"]');
         assert.equal(await p.locator('.stamp-picture').first().locator('li[data-on]').count(), 1, 'one play, one stamp');
       });
     }
     await scene(browser, 'low lesson on a short phone: once more is in the first screen, rounds survive a reload, a double press moves one stage', { width: 390, height: 664 }, async p => {
       await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.click('[data-low-start]');
-      const run = async () => { for (let i = 0; i < 24 && !(await p.locator('[data-low-record]').count()); i++) await p.click('[data-low-next]'); };
-      await run(); await p.waitForTimeout(300); const again = await p.locator('[data-low-again]').boundingBox(); assert.ok(again.y >= 0 && again.y + again.height <= 664, JSON.stringify(again));
+      const run = () => playLow(p);
+      await run(); const again = await p.locator('[data-low-again]').boundingBox(); assert.ok(again.y >= 0 && again.y + again.height <= 664, JSON.stringify(again));
+      const go = await p.locator('[data-lesson-next="low"]').boundingBox(); assert.ok(go.y >= 0 && go.y + go.height <= 664 && go.height >= 44, JSON.stringify(go));
       await p.reload({ waitUntil: 'networkidle' }); await p.click('[data-low-start]'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
       await p.goto(base + '/today', { waitUntil: 'networkidle' }); assert.match(await p.locator('.today-clock').innerText(), /2번 했어요/);
       const index = () => p.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index);
@@ -597,14 +618,27 @@ async function scene(browser, name, viewport, run) {
     });
     for (const [width, height] of [[1366, 650], [1280, 600], [960, 540], [844, 390]]) {
       await scene(browser, `whole-class signal at ${width}x${height}: nothing is cut off`, { width, height }, async p => {
-        await p.goto(base + '/play/phone-play-010', { waitUntil: 'networkidle' }); await p.getByRole('button', { name: /반 전체/ }).first().click();
+        await p.goto(base + '/play/phone-play-010', { waitUntil: 'networkidle' }); await p.waitForSelector('.phone-class[data-phase="rules"]'); // round 177: 들어가면 바로 규칙과 ▶ 시작이다
         for (let i = 0; i < 40; i++) {
           const r = await p.evaluate(() => { const s = document.querySelector('.phone-class'), g = s && s.querySelector('.pc-signal'); return g && { phase: s.dataset.phase, over: g.scrollHeight - g.clientHeight, low: s.querySelector('.pc-controls').getBoundingClientRect().bottom - innerHeight }; });
           if (r) assert.ok(r.over <= 2 && r.low <= 0, `${r.phase}: ${JSON.stringify(r)}`);
           if (r && r.phase === 'active') return;
-          const next = p.locator('.pc-controls .pp-primary').first(); if (await next.count()) await next.click({ timeout: 1000 }).catch(() => {}); await p.waitForTimeout(150);
+          const next = p.locator('.pc-controls button', { hasText: /▶ 시작|바로 시작/ }).first(); if (await next.count()) await next.click({ timeout: 1000 }).catch(() => {}); await p.waitForTimeout(150);
         }
         assert.fail('the activity never started');
+      });
+    }
+    // round 177: 눕힌 휴대폰의 수업에서 장소 안내·먼저 정할 것이 함께 있어도 규칙 세 줄이 눌려 사라지지 않고, '▶ 시작'은 늘 보인다.
+    for (const [scale, width, height] of [['normal', 844, 390], ['xlarge', 844, 390], ['normal', 667, 375]]) {
+      await scene(browser, `lesson on a phone lying down ${width}x${height} ${scale}: all three rules and the start button are on the screen`, { width, height }, async p => {
+        await p.addInitScript(s => { if (s !== 'normal') localStorage.setItem('physical_text_scale_v1', s); }, scale);
+        await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.getByRole('button', { name: '▶ 수업 시작' }).click(); await p.waitForURL(/play|hub/);
+        for (const id of ['phone-play-042', 'phone-play-102', 'phone-play-104']) {
+          await p.evaluate(id => { const k = 'physical_today_run_v1', r = JSON.parse(sessionStorage.getItem(k)); r.plan.stages[0].gameId = id; sessionStorage.setItem(k, JSON.stringify(r)); }, id);
+          await p.goto(base + `/play/${id}?returnTo=%2Ftoday`, { waitUntil: 'networkidle' }); await p.waitForSelector('.today-bar'); await p.waitForSelector('.pc-rules li');
+          const m = await p.evaluate(() => { const box = document.querySelector('.pc-rules'), clip = getComputedStyle(box).overflowY === 'visible' ? Infinity : box.getBoundingClientRect().bottom, go = document.querySelector('.pc-go').getBoundingClientRect(); return { rules: [...box.querySelectorAll('li')].map(li => Math.round(li.getBoundingClientRect().bottom)), clip, top: Math.round(go.top), bottom: Math.round(go.bottom), high: innerHeight }; });
+          assert.equal(m.rules.length, 3, id); assert.ok(m.rules.every(y => y <= m.clip + 1 && y <= m.top + 1) && m.top >= 0 && m.bottom <= m.high + 1, `${id}: ${JSON.stringify(m)}`);
+        }
       });
     }
     // 2차 묶음: 계획 그대로 열기, 한 화면 점수판, 찾기, 진행 중 지도, 기록 보관, 두 탭
@@ -624,7 +658,7 @@ async function scene(browser, name, viewport, run) {
         const inside = async sel => { for (const one of sel.split(', ')) await p.locator(one).first().waitFor(); const r = await p.evaluate(q => { scrollTo(0, 0); return [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect().bottom); }, sel); assert.ok(r.length && r.every(b => b <= height + 1), `${sel} ${r}`); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); };
         await p.goto(base + '/sports/baseball', { waitUntil: 'networkidle' }); await p.locator('.sports-stages li').nth(3).locator('button').click();
         for (const n of ['2', '4']) { await p.getByLabel('팀 수').selectOption(n); await inside('.sports-match .sports-team button, .sports-match .sports-timer > strong'); }
-        await p.goto(base + '/hub/screen/zigzag', { waitUntil: 'networkidle' }); await inside('.class-screen-team button.primary, .class-screen-clock');
+        await p.goto(base + '/hub/screen/desk-balloon-volley', { waitUntil: 'networkidle' }); await inside('.class-screen-team [data-score-add], .class-screen-clock, .class-screen-run button'); // round 177: 점수판은 두 편이 겨루는 활동에만 처음부터 있다
         await p.goto(base + '/play/zigzag', { waitUntil: 'networkidle' }); await p.locator('.mq-primary').first().click(); await p.waitForSelector('[data-phase="active"] .mq-live-map', { timeout: 15000 });
         assert.equal(await p.locator('.mq-live-cells > [data-state="now"]').count(), 1); assert.match(await p.locator('.mq-live-cells > [data-state="blocked"]').first().innerText(), /막힘/); await inside('.mq-live-map, .mq-focus-actions');
       });
@@ -657,7 +691,7 @@ async function scene(browser, name, viewport, run) {
     await scene(browser, 'the ladder shows a figure on every card and marks the goal, even on a TV', { width: 1920, height: 1080 }, async p => {
       await p.addInitScript(() => localStorage.setItem('physical_tv_mode_v1', 'on')); await p.goto(base + '/play/phone-play-104', { waitUntil: 'networkidle' });
       assert.ok(await p.evaluate(() => { const r = document.querySelector('.phone-play').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
-      await p.getByRole('button', { name: /반 전체/ }).first().click(); await p.waitForSelector('.pc-ladder li'); const li = await p.locator('.pc-ladder li').count(); assert.equal(await p.locator('.pc-ladder li .move-figure').count(), li); assert.equal(await p.locator('.pc-ladder li[aria-current="step"]').count(), 1);
+      await p.getByRole('button', { name: '시작', exact: true }).click(); await p.waitForSelector('.pc-ladder li'); const li = await p.locator('.pc-ladder li').count(); assert.equal(await p.locator('.pc-ladder li .move-figure').count(), li); assert.equal(await p.locator('.pc-ladder li[aria-current="step"]').count(), 1);
     });
     // 3차 묶음: 공·도구 본게임, 이어 하기, 저장 실패와 되돌리기, 저학년 놀이터, 가로 휴대폰, 큰 글씨, 키보드, 고대비.
     const settings = (p, grade, space) => p.addInitScript(v => { if (!localStorage.getItem('physical_today_settings_v1')) localStorage.setItem('physical_today_settings_v1', JSON.stringify(v)); }, { grade, space, minutes: 40, teams: 2 });
@@ -670,9 +704,10 @@ async function scene(browser, name, viewport, run) {
       await p.locator('[data-gear-switch="gear"]').click(); await p.waitForSelector('.today-main [data-main-kind="tool"]'); await p.waitForSelector('.today-stages [data-main-kind="tool"]');
       const id = await p.locator('[data-today-main]').getAttribute('data-today-main'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector(`[data-today-main="${id}"]`, { state: 'attached' }); // '바꾸기'가 접혀 있어 붙어 있는지만 본다
       await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); // 두 번 눌림 막는 시간을 지난 뒤 누른다
-      await p.waitForURL(/\/hub\/screen\//); await p.waitForSelector('[data-lesson-round="playing"]'); await p.locator('[data-lesson-record]').dblclick(); await p.waitForSelector('[data-lesson-round="recorded"]');
+      await p.waitForURL(/\/hub\/screen\//); // round 177: 기록 단추 없이, 판이 끝나는 순간 한 번 기록된다
+      const go = p.locator('.class-screen-run button').first(); await go.click(); await p.waitForSelector('[data-class-screen-timer="running"]'); await p.waitForTimeout(1000); await go.click(); await p.waitForTimeout(1000); await p.locator('[data-round-end]').dblclick(); await p.waitForSelector('[data-lesson-round="recorded"]');
       const plays = () => p.evaluate(() => JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{"plays":[]}').plays.map(x => x.id)); assert.equal((await plays()).filter(x => x === id).length, 1);
-      assert.ok(await p.locator('[data-lesson-more-main]').count() >= 1); await p.locator('[data-lesson-back]').click(); await p.waitForFunction(() => /1판 했어요/.test(document.querySelector('.today-clock')?.textContent || ''));
+      assert.ok(await p.locator('[data-lesson-more-main]').count() >= 1); await p.locator('.today-bar [data-lesson-home]').click(); await p.waitForFunction(() => /1판 했어요/.test(document.querySelector('.today-clock')?.textContent || ''));
     });
     await scene(browser, 'the last main game is not picked again, and today stays the same after a record', { width: 1280, height: 800 }, async p => {
       await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today', { waitUntil: 'networkidle' }); const main = async () => { await p.waitForSelector('[data-today-main]', { state: 'attached' }); return p.locator('[data-today-main]').getAttribute('data-today-main'); }; const first = await main();
@@ -713,7 +748,7 @@ async function scene(browser, name, viewport, run) {
       await p.locator('[data-low-ground-draw]').click(); await p.waitForSelector('[data-low-picked]'); const one = await p.locator('[data-low-picked]').getAttribute('data-low-picked'); await p.locator('[data-low-ground-draw]').click(); await p.waitForFunction(id => document.querySelector('[data-low-picked]')?.getAttribute('data-low-picked') !== id, one);
       const id = 'low-calm-hug', back = () => p.waitForFunction(id => [...document.querySelectorAll(`[data-low-card="${id}"]`)].some(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), id);
       await p.locator(`[data-low-card="${id}"]`).last().click(); await p.locator('[data-low-start]').click(); for (let i = 0; i < 40 && !await p.locator('[data-low-record]').count(); i++) { await p.locator('[data-low-next],[data-low-record]').first().click(); await p.waitForTimeout(150); }
-      await p.locator('[data-low-record]').click(); await p.locator('.result-return', { hasText: '저학년 놀이터로' }).click(); await p.waitForURL(/\/hub\/low$/); await back(); await p.waitForSelector(`[data-low-card="${id}"] [data-low-done]`);
+      await p.waitForTimeout(1000); await p.locator('[data-low-record]').click(); await p.locator('.result-return', { hasText: '저학년 놀이터로' }).click(); await p.waitForURL(/\/hub\/low$/); await back(); await p.waitForSelector(`[data-low-card="${id}"] [data-low-done]`);
     });
     await scene(browser, 'a phone on its side: the move, the figure and the button are all in sight', { width: 740, height: 360 }, async p => {
       await p.goto(base + '/play/low-animal-parade', { waitUntil: 'networkidle' }); const seen = () => p.waitForFunction(() => { const bar = document.querySelector('.gameplay-toolbar').getBoundingClientRect(), box = q => document.querySelector(q)?.getBoundingClientRect(), t = box('#low-title'), f = box('.low-figure'), n = box('[data-low-next]'); return t && f && n && t.top >= bar.bottom - 1 && f.bottom <= innerHeight + 1 && n.bottom <= innerHeight + 1; });
@@ -733,7 +768,7 @@ async function scene(browser, name, viewport, run) {
       const w = q => p.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth)); assert.ok(await w('.today-choice button[aria-pressed=true]') > await w('.today-choice button[aria-pressed=false]'));
     });
     await scene(browser, 'class screen: the start button never covers the clock, at any text size', { width: 667, height: 375 }, async p => {
-      await p.goto(base + '/hub/screen/target', { waitUntil: 'networkidle' }); await p.locator('.class-screen-presets button', { hasText: '15분' }).click(); assert.match(await p.locator('.class-screen-clock').innerText(), /15:00/);
+      await p.goto(base + '/hub/screen/target', { waitUntil: 'networkidle' }); await p.locator('[data-class-more] > summary').click(); await p.locator('.class-screen-presets button', { hasText: '15분' }).click(); await p.locator('[data-class-more] > summary').click(); assert.match(await p.locator('.class-screen-clock').innerText(), /15:00/);
       for (const scale of ['normal', 'large', 'xlarge']) for (const [width, height] of [[320, 568], [360, 740], [390, 844], [600, 900], [640, 360], [667, 375], [740, 360], [768, 1024], [812, 375], [844, 390], [932, 430]]) {
         await p.setViewportSize({ width, height });
         const covered = await p.evaluate(scale => {
@@ -744,16 +779,18 @@ async function scene(browser, name, viewport, run) {
         assert.equal(covered, false, `${scale} ${width}x${height}`);
       }
     });
-    await scene(browser, 'from one ball activity to another: a clean card, its own score, and the first vote stays', { width: 1280, height: 900 }, async p => {
+    await scene(browser, 'from one ball activity to another: a clean clock, its own score, and one record for each round', { width: 1280, height: 900 }, async p => {
       await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today?main=exp-phone-33', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-today-main="exp-phone-33"]', { state: 'attached' });
       await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); await p.waitForURL(/\/hub\/screen\/exp-phone-33/);
-      assert.match(await p.locator('[data-class-gear]').innerText(), /짝당/); const score = () => p.locator('.class-screen-score').first().innerText(); await p.locator('.class-screen-team .primary').first().click(); assert.match(await score(), /1/);
-      await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); await p.locator('[data-lesson-round] button:has-text("👍")').first().click();
-      const saved = () => p.evaluate(() => { const v = JSON.parse(localStorage.getItem('physical_class_progress_v1')); return { plays: v.plays.map(x => x.id), votes: v.votes.map(x => [x.id, x.vote]) }; }); const first = await saved(); assert.deepEqual(first.plays, ['exp-phone-33']); assert.equal(first.votes.length, 1);
+      assert.match(await p.locator('[data-class-gear]').innerText(), /짝당/); const score = () => p.locator('.class-screen-score').first().innerText(), menu = () => p.locator('[data-class-more] > summary').click(), go = p.locator('.class-screen-run button').first();
+      // round 177: 시작 전에는 '▶ 시작'과 '더보기'만 있고, 점수판은 더보기에서 연다. 판이 끝나면 저절로 한 번 기록되고 묻지 않는다.
+      assert.deepEqual(await p.locator('.class-screen-grid button:visible, .class-screen-grid summary:visible').allInnerTexts(), ['▶ 시작', '더보기']); await menu(); await p.click('[data-board-toggle]'); await p.locator('[data-score-add]').first().click(); assert.match(await score(), /1/);
+      const round = async () => { await go.click(); await p.waitForSelector('[data-class-screen-timer="running"]'); await p.waitForTimeout(1000); await go.click(); await p.waitForTimeout(1000); await p.locator('[data-round-end]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); };
+      const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('physical_class_progress_v1')).plays.map(x => x.id)); await round(); assert.deepEqual(await saved(), ['exp-phone-33']); assert.doesNotMatch(await p.locator('.class-screen-page').innerText(), /👍|👎|기록하기/);
       const more = p.locator('[data-lesson-more-main]').first(), id = await more.getAttribute('data-lesson-more-main'); await more.click(); await p.waitForURL(u => u.pathname === `/hub/screen/${id}`);
-      await p.waitForSelector('[data-lesson-round="playing"]'); assert.doesNotMatch(await score(), /1/); assert.deepEqual((await saved()).votes, first.votes);
-      await p.locator('[data-lesson-record]').click(); await p.waitForSelector('[data-lesson-round="recorded"]'); assert.deepEqual((await saved()).plays, ['exp-phone-33', id]);
-      await p.locator('[data-lesson-again]').focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.activeElement?.classList.contains('lesson-more-clock')); await p.keyboard.press('Enter'); assert.equal((await saved()).plays.length, 2);
+      await p.waitForSelector('[data-class-screen-timer="fresh"]'); if (await p.locator('.class-screen-score').count()) assert.doesNotMatch(await score(), /1/);
+      await round(); assert.deepEqual(await saved(), ['exp-phone-33', id]);
+      await p.waitForTimeout(1000); await p.locator('[data-lesson-again]').focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.activeElement?.classList.contains('class-screen-clock')); await p.keyboard.press('Enter'); await p.waitForTimeout(300); assert.equal(await p.locator('[data-class-screen-timer]').getAttribute('data-class-screen-timer'), 'fresh'); assert.equal((await saved()).length, 2);
     });
     await scene(browser, 'journey: a class that could not be saved is told, and an import from another class shows its undo', { width: 390, height: 844 }, async p => {
       await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });

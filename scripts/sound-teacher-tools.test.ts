@@ -110,12 +110,12 @@ test('beat practice counts in with wood knocks and accents the first beat of eac
 
 test('class screen: start, pause, end and points have their own sounds; taking a point back is silent',()=>{
  const s=stage(),page=s.mount(s.load('src/presentation/ClassScreenPage.tsx').ClassScreenPage);
- const timer=s.part(page,'ScreenTimer');
+ // 시계·점수판·더보기가 한 조각이다. 점수판은 '더보기'에서 연다.
+ const timer=s.part(page,'ScreenSide');
  s.press(timer,/▶ 시작/);s.advance(1000);s.press(timer,/^멈춤$/);s.press(timer,/이어서/);
  assert.deepEqual(s.take(),['sfxGo','sfxStop','sfxGo']);
  s.advance(180_000);assert.equal(s.take().at(-1),'sfxStop');
- const scores=s.nodes(page.tree).find(n=>typeof n.type==='function'&&n.type.name==='ScreenScores')!;
- const board=s.mount(scores.type,{type:'fitness'});
+ s.press(timer,/점수판 열기$/);const board=timer;assert.deepEqual(s.take(),[]);
  s.press(board,/^\+1$/);assert.deepEqual(s.take(),['sfxCoin']);
  s.press(board,/^−1$/);assert.deepEqual(s.take(),[]);
 });
@@ -212,7 +212,7 @@ test('stopping a running clock always sounds like stopping, however it is stoppe
  const race=s.part(page,'Race');
  s.press(race,/출발!/);s.advance(500);s.press(race,/^멈춤$/);s.press(race,/이어서 출발/);assert.deepEqual(s.take(),['sfxGo','sfxStop','sfxGo']);
  s.press(race,/^멈춤$/);s.take();s.press(race,/처음으로/);assert.deepEqual(s.take(),[]);
- const screen=s.part(s.mount(s.load('src/presentation/ClassScreenPage.tsx').ClassScreenPage),'ScreenTimer');
+ const screen=s.part(s.mount(s.load('src/presentation/ClassScreenPage.tsx').ClassScreenPage),'ScreenSide');
  s.press(screen,/▶ 시작/);s.advance(1000);s.press(screen,/^5분$/);assert.deepEqual(s.take(),['sfxGo','sfxStop']);
  s.press(screen,/처음으로/);s.press(screen,/^3분$/);assert.deepEqual(s.take(),[]);
 });

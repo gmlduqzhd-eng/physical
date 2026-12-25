@@ -5,6 +5,7 @@ import {useBgmHold,useTvVoice} from '../../../application/useTvVoice';
 import {useStepFocus} from '../../../application/useStepFocus';
 import {useReportLessonActivity} from '../todayLessonActivity';
 import {TvVoiceToggle} from '../TvVoiceToggle';
+import {isTeacherRun} from './common/teacherRun';
 import {STRETCH_LEAD_SECONDS,STRETCH_POSES,STRETCH_SECONDS,breathStep,stretchFlipped,stretchResult,stretchRunSeconds,stretchSpeech,type StretchPoseId} from '../../../domain/stretchPoses';
 import './common/MovementQuest.css';
 import './StretchTimer.css';
@@ -100,10 +101,11 @@ let chosen:{seconds:number;seated:boolean}={seconds:STRETCH_SECONDS[0],seated:fa
 
 /**
  * 스트레칭 타이머: 한 번 시작하면 여덟 동작이 저절로 이어진다(다음 동작 그림 3초 → 안내 시간 → 다음).
- * 양쪽을 하는 동작은 반이 지나면 그림을 뒤집어 반대쪽을 알려 주고, 했는지는 끝에 한 번만 묻는다.
+ * 양쪽을 하는 동작은 반이 지나면 그림을 뒤집어 반대쪽을 알려 준다.
+ * 선생님이 진행하면 끝에서 묻지 않고, 끝까지 안내한 동작만 한 것으로 적는다. 혼자 하기와 학생 폰은 했는지 스스로 고른다.
  */
 export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props)=>{
- const classroomPaused=useActivityPause();
+ const classroomPaused=useActivityPause(),[teacher]=useState(()=>!quiet&&isTeacherRun());
  const [seated,setSeated]=useState(again&&chosen.seated),[seconds,setSeconds]=useState(again?chosen.seconds:STRETCH_SECONDS[0]);
  const [phase,setPhase]=useState<'ready'|'lead'|'active'|'confirm'|'done'>(again?'lead':'ready'),[index,setIndex]=useState(0),[left,setLeft]=useState(STRETCH_LEAD_SECONDS),[paused,setPaused]=useState(false);
  // 끝까지 안내한 동작만 true. 건너뛴 동작은 한 것으로 세지 않는다.
@@ -123,13 +125,15 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
  const announce=!running?'':stopped?'멈췄어요.':voiceOn?'':flipped?pose.half:`${pose.name}. ${how}`;
  // '오늘 수업' 막대가 하는 중인지 알 수 있게 알린다. 확인 창이 떠 있는 동안에는 시간을 멈춘다.
  const pausedRef=useRef(paused);pausedRef.current=paused;
- useReportLessonActivity(running||phase==='confirm'?{gameId:'stretch',phase:running?'playing':'result',
+ // 동작을 반 넘게 했으면 넘어갈 때 한 데까지 기록한다. 그보다 적으면 기록되지 않는다고 막대가 먼저 알린다.
+ const leaveRef=useRef(()=>{}),mostlyDone=teacher&&running&&doneCount*2>=STRETCH_POSES.length;
+ useReportLessonActivity(teacher&&phase==='ready'?{gameId:'stretch',phase:'ready'}:running||phase==='confirm'?{gameId:'stretch',phase:running?'playing':'result',...(mostlyDone?{record:()=>leaveRef.current()}:{}),
   hold:()=>{if(pausedRef.current)return false;setPaused(true);return true;},release:()=>setPaused(false)}:null);
  useEffect(()=>{const hide=()=>{if(document.hidden)setPaused(true);};document.addEventListener('visibilitychange',hide);return()=>document.removeEventListener('visibilitychange',hide);},[]);
  useEffect(()=>{if(!running||paused||classroomPaused)return;const timer=setInterval(()=>{if(!document.hidden)setLeft(t=>Math.max(0,t-1));},1000);return()=>clearInterval(timer);},[phase,index,running,paused,classroomPaused]);
  const nextPose=(done:boolean)=>{
-  setHeld(list=>[...list,done]);
-  if(last){setPhase('confirm');voice.stop();sfxPop();return;}
+  const list=[...held,done];setHeld(list);
+  if(last){voice.stop();if(teacher)finish(true,list);else{setPhase('confirm');sfxPop();}return;}
   setIndex(index+1);setLeft(STRETCH_LEAD_SECONDS);setPhase('lead');
  };
  useEffect(()=>{
@@ -142,13 +146,14 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
  const start=()=>{unlockAudio();sfxTap();chosen={seconds,seated};setHeld([]);setIndex(0);setLeft(STRETCH_LEAD_SECONDS);setPaused(false);setPhase('lead');};
  const resume=()=>{unlockAudio();setPaused(false);};
  const pause=()=>{voice.stop();setPaused(true);};
- const finish=(joined:boolean)=>{
+ const finish=(joined:boolean,list=held)=>{
   if(sent.current)return;sent.current=true;
-  const result=stretchResult(held,{joined,seconds,seated});
+  const result=stretchResult(list,{joined,seconds,seated});
   setPhase('done');
   if(result.amount)sfxSuccess();else sfxPop();
   enqueueAction({id:crypto.randomUUID(),type:'INCREMENT_SCORE',payload:{id:groupId,...result},timestamp:Date.now()});
  };
+ leaveRef.current=()=>{voice.stop();finish(true);};
  const minutes=(sec:number)=>Math.max(1,Math.round(stretchRunSeconds(sec)/60));
  return <section className="movement-quest stretch" aria-label="스트레칭 타이머" data-stretch={phase} data-stretch-index={index}>
   <p className="sr-only" role="status">{announce}</p>
@@ -174,12 +179,13 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
     <div className="stretch-actions">
      {paused?<button type="button" className="mq-primary" onClick={resume}>▶ 이어서 하기</button>:<button type="button" className="mq-primary" onClick={pause}>⏸ 잠깐 쉬기</button>}
      <button type="button" className="mq-secondary" onClick={()=>{voice.stop();nextPose(false);}}>{last?'이 동작 건너뛰고 마치기':'이 동작 건너뛰기'}</button>
-     {paused&&!last&&<button type="button" className="mq-secondary" onClick={()=>{setHeld(list=>[...list,...Array.from({length:STRETCH_POSES.length-list.length},()=>false)]);setPaused(false);setPhase('confirm');}}>여기까지 하고 마치기</button>}
+     {paused&&!last&&<button type="button" className="mq-secondary" onClick={()=>{const list=[...held,...Array.from({length:STRETCH_POSES.length-held.length},()=>false)];setHeld(list);setPaused(false);if(teacher)finish(true,list);else setPhase('confirm');}}>여기까지 하고 마치기</button>}
     </div>
     <p className="stretch-safe">천천히 해요. 아프면 바로 멈춰요.</p>
    </div>
   </div>}
-  {(phase==='confirm'||phase==='done')&&<div className="stretch-ask">
+  {teacher&&phase==='done'&&<p role="status">스트레칭 기록을 저장했어요.</p>}
+  {(phase==='confirm'||(phase==='done'&&!teacher))&&<div className="stretch-ask">
    <h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭을 함께 했나요?</h1>
    <p>{doneCount===STRETCH_POSES.length?`${doneCount}가지 동작을 모두 안내했어요.`:doneCount?`${STRETCH_POSES.length}가지 중 ${doneCount}가지를 끝까지 안내했어요. 건너뛴 동작은 한 것으로 적지 않아요.`:'끝까지 안내한 동작이 없어요.'} 한 번만 고르면 기록돼요.</p>
    <div className="stretch-actions">

@@ -19,7 +19,8 @@ test('student result message is one short sentence and never claims what did not
 
 test('student result card: celebration and score first, codes and adult notes folded for the teacher',()=>{
  const page=read('src/presentation/GamePlayPage.tsx');
- assert.match(page,/\{!hasBattle&&<div className="flex items-center gap-1\.5/);
+ // 활동 코드는 혼자 하기 카드와 선생님 카드의 '더보기'에만 있다(학생 폰에는 없다).
+ assert.match(page,/const codeChip=<div className="flex items-center gap-1\.5/);assert.deepEqual(page.match(/\{[^{}]*codeChip\}/g),['{soloMode&&codeChip}','{codeChip}']);assert.match(page,/\{teacherView&&!lessonStage&&<><ResultMapLink\/>\{codeChip\}<\/>\}/);
  assert.match(page,/student-result-hero[\s\S]*오늘 얻은 점수/);
  assert.ok(page.indexOf('student-result-hero')<page.indexOf('오늘 잘한 움직임 하나'),'score before reflection');
  assert.match(page,/<summary className="cursor-pointer font-bold">선생님용 설명<\/summary>/);
@@ -35,7 +36,7 @@ test('student screens show only the page buttons in the header',()=>{
  assert.match(read('src/presentation/MobileMissionView.tsx'),/student-classroom-header"><HeaderToolbar studentMode>/);
  assert.match(read('src/presentation/components/WaitingScreen.tsx'),/<HeaderToolbar studentMode>/);
  const page=read('src/presentation/GamePlayPage.tsx');
- assert.match(page,/<HeaderToolbar studentMode=\{hasBattle \|\| undefined\}>/);
+ assert.match(page,/<HeaderToolbar studentMode=\{hasBattle \|\| undefined\} more=\{soloMode\?undefined:false\}>/);
  assert.match(page,/!hasBattle && !soloMode && <TvModeButton/);
 });
 

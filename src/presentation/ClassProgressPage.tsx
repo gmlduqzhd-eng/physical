@@ -79,11 +79,11 @@ export function ClassProgressPage(){
    </nav>
    {tab==='term'?<TermSummaryTab className={className}/>:tab==='reasons'?<section aria-labelledby="cp-reasons-title" data-tab="reasons">
     <h2 id="cp-reasons-title" className="cp-h2">반응 이유</h2>
-    <p className="cp-hint">결과 화면에서 👍/👎 뒤에 고른 이유와 한 줄 메모를 모아요. 같은 이유가 {MIN_REASON_COUNT}번 이상 나오면 다음 할 일을 알려 줘요.</p>
+    <p className="cp-hint">👍/👎와 함께 고른 이유와 한 줄 메모를 모아요. 같은 이유가 {MIN_REASON_COUNT}번 이상 나오면 다음 할 일을 알려 줘요.</p>
     <div className="cp-share"><button type="button" className="cp-share-btn" onClick={copySummary} disabled={!progress.plays.length&&!progress.votes.length&&!progress.reasons.length}>📋 공유용 요약 복사</button>{copied&&<span role="status">{copied}</span>}</div>
     {/* 기록이 바뀌면 글 칸의 요약도 함께 바뀐다. */}
     {fallbackOpen&&<SummaryFallback text={shareSummary(progress,nameOf)}/>}
-    {!reasons.length?<p className="cp-empty">아직 이유가 없어요. 게임 결과 화면에서 👍/👎를 누른 뒤 '어려웠어요', '헷갈렸어요' 같은 이유를 골라 보세요.</p>:<>
+    {!reasons.length?<p className="cp-empty">아직 이유가 없어요. 수업 끝 화면의 ‘더보기’에서 활동마다 '어려웠어요', '헷갈렸어요' 같은 이유를 고를 수 있어요.</p>:<>
      <article className="cp-problems"><h3>많이 나온 문제</h3>
       {problems.length?<ul>{problems.map(t=><li key={t.reason}><b>{t.label}</b>가 많은 활동: {t.games.map(g=>`${nameOf(g.id)}(${g.count})`).join(', ')}</li>)}</ul>:<p>아직 {MIN_REASON_COUNT}번 이상 나온 문제가 없어요.</p>}
      </article>
@@ -100,7 +100,7 @@ export function ClassProgressPage(){
      <ExportMenu table={reasonTable}/>
     </>}
    </section>:tab==='reactions'?<>
-    {!rows.length?<p className="cp-empty">아직 기록이 없어요. 게임을 한 판 마치고 결과 화면에서 👍/👎를 눌러 보세요. <Link to="/hub">활동 찾기 →</Link></p>:<>
+    {!rows.length?<p className="cp-empty">아직 기록이 없어요. 오늘 수업을 마치면 끝 화면에서 👍/👎를 눌러 보세요. <Link to="/hub">활동 찾기 →</Link></p>:<>
      <div className="cp-cards">
       <article><h2>🗄 보관함으로 보낼 후보</h2><p className="cp-hint" data-rule="archive">{SUGGESTION_RULES.archive}</p>
        {archive.length?<ul>{archive.map(r=><li key={r.id}>{nameOf(r.id)} <span>{r.plays}판 · 👍 {pct(r)}</span></li>)}</ul>:<p>아직 없어요.</p>}</article>

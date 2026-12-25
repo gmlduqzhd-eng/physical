@@ -1,4 +1,4 @@
-/* '오늘 수업' 막대: 게임이 진행 중이면 게임의 주황 '다음' 버튼과 헷갈리지 않게 낮춘다. */
+/* '오늘 수업' 막대: 활동을 하는 중에는 활동의 단추보다 눈에 덜 띄게 낮춘다. */
 .today-bar[data-mode="playing"]{background:#1e293b;border-bottom-color:#475569;justify-content:flex-start}
 .today-bar[data-mode="playing"] .today-bar-next{background:transparent;color:#e2e8f0;border:1px solid #64748b;font-weight:700;min-height:32px;font-size:14px}
 /* 게임 중에는 낮게 보이되 누르는 칸은 44px 이상(막대 높이만큼)으로 넓힌다. */
@@ -6,6 +6,8 @@
 .today-bar[data-mode="playing"] :is(.today-bar-next,.today-bar-skip)::after{content:"";position:absolute;inset:-8px -2px}
 .today-bar[data-mode="playing"] .today-bar-skip{min-height:32px;font-size:14px}
 .today-bar[data-mode="playing"] .today-bar-label{opacity:.85}
+/* 단계 이름은 오늘 수업 화면으로 가는 길이다(시간 옮기기·비 오는 날·수업 끝내기). 막대 높이만큼 누를 수 있다. */
+.today-bar a.today-bar-label{display:inline-block;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;line-height:44px}
 /* 앞 단계로 돌아와 있을 때: 수업 중이라는 표시와 돌아갈 길만. */
 .today-bar[data-mode="away"]{background:#1e293b;border-bottom-color:#38bdf8}
 .today-bar[data-mode="away"] .today-bar-next{background:#38bdf8;color:#0c1a2a}
@@ -28,7 +30,7 @@
 .today-bar-dots i[data-state="now"]{color:#fbbf24;font-size:20px}
 /* 휴대폰: 점(●○○○)은 '1/4'와 같은 말이라 숨기고, 그 자리를 지금 단계 이름에 준다. */
 @media (max-width:520px){.today-bar-dots{display:none}}
-/* 시작하기 전과 결과를 기록한 뒤: 활동 화면의 버튼(시작·결과 카드)이 주 버튼이므로 막대의 '다음 단계'는 보조 모양으로 둔다(주 버튼이 하나만 보이게). */
+/* 시작하기 전과 결과를 기록한 뒤: 활동 화면의 버튼(시작·결과 카드)이 주 버튼이므로 막대의 '다음 ▶'은 보조 모양으로 둔다(주 버튼이 하나만 보이게). */
 .today-bar[data-quiet] .today-bar-next{background:transparent;color:#f8fafc;border:1px solid #94a3b8;font-weight:700}
 
 /* 수업 끝까지 남은 시간: 단계 이름 옆에 늘 둔다. 단계 이름은 자리가 모자라면 줄이고, 남은 시간은 줄이지 않는다. */
@@ -41,8 +43,11 @@
 @media (min-width:1280px){html[data-tv-mode="on"] .today-bar-left{font-size:clamp(20px,1.3vw,26px)}}
 /* 휴대폰: 단추를 밀어내지 않게 단계 이름 아랫줄에 둔다. 알릴 말이 있으면 그동안 단계 이름을 비운다. */
 @media (max-width:520px){
- .today-bar-info{flex-direction:column;align-items:flex-start;gap:0}
+ .today-bar-info{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;position:relative;align-self:stretch}
  .today-bar-info .today-bar-label{max-width:100%}
+ /* 두 줄이 막대 안에 들어가게 줄을 낮추고, 누르는 칸은 남은 시간까지 막대 높이만큼 넓힌다. */
+ .today-bar a.today-bar-label{line-height:1.4}
+ .today-bar a.today-bar-label::after{content:"";position:absolute;inset:0}
  .today-bar-info:has([data-pace="wrap"]) .today-bar-label{display:none}
  .today-bar-left{flex-direction:column;align-items:flex-start;gap:0}
  .today-bar-left:is([data-pace="wrap"],[data-pace="over"]){padding:2px 8px;border-radius:var(--ui-radius-1)}

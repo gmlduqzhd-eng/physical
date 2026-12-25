@@ -34,11 +34,11 @@ test('game keys are ignored while a modal dialog is open (checked in the browser
 
 test('the lesson bar asks in a modal dialog that pauses the game and gives focus back',()=>{
  const bar=read('src/presentation/components/TodayLessonBar.tsx');
- assert.match(bar,/useModalDialog\(!!ask,cancel\)/,'Esc, focus trap and scroll lock come from the shared dialog hook');
+ assert.match(bar,/useModalDialog\(ask,cancel\)/,'Esc, focus trap and scroll lock come from the shared dialog hook');
  assert.match(bar,/role="alertdialog" aria-modal="true"/);
- assert.match(bar,/held\.current=playing&&!!mine\.hold\?\.\(\)/,'the game clock stops while asking');
+ assert.match(bar,/if\(!playing&&!unsaved\)\{goNext\(\);return;\}\s*held\.current=!!mine\?\.hold\?\.\(\)/,'the game clock stops while asking');
  assert.match(bar,/const cancel=\(\)=>\{release\(\);refocus\.current=true;setAsking\(null\);\}/,'cancel resumes only what the dialog paused and returns focus');
- assert.match(bar,/아직 활동 중이에요\. 기록 없이 넘어갈까요\?/,'activities without a result screen get their own wording');
+ assert.match(bar,/finish\?'아직 게임 중이에요\. 그냥 넘어가면 기록되지 않아요\.':mine\?\.record\?'아직 활동 중이에요\. 다음으로 넘어갈까요\?':'아직 활동 중이에요\. 그냥 넘어가면 기록되지 않아요\.'/,'activities without a result screen get their own wording');
  const sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
  assert.match(sig,/hold:\(\)=>\{if\(pausedRef\.current\)return false;/,'a round the teacher already paused stays paused after cancel');
  const phone=read('src/presentation/components/minigames/common/PhonePlay.tsx'),cls=read('src/presentation/components/minigames/common/PhonePlayClass.tsx'),page=read('src/presentation/GamePlayPage.tsx');
@@ -93,7 +93,7 @@ test('whole-class and device play tell the lesson bar when they are really runni
  assert.match(cls,/hold:\(\)=>\{if\(pausedRef\.current\)return false;setPaused\(true\)/);
  assert.match(cls,/release:\(\)=>setPaused\(false\)/);
  const dev=read('src/presentation/components/minigames/common/PhonePlay.tsx');
- assert.match(dev,/phase==='intro'\|\|phase==='plan'\|\|\(phase==='record'&&practice\)\?null:/);
+ assert.match(dev,/phase==='intro'\|\|\(\(phase==='plan'\|\|\(phase==='record'&&practice\)\)&&!records\.length\)\?null:/);
  assert.match(dev,/hold:\(\)=>\{if\(pausedRef\.current\)return false;setPaused\(true\)/);
 });
 
@@ -195,12 +195,16 @@ test('controls keep their places: 다음 bottom-right, leave top-left, one prima
  assert.match(css,/\.fun-dock \.fun-exit\{margin-right:auto;order:-1\}/);
  const play=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
  // '다음'이 버튼 목록의 첫째, '일시정지'가 둘째(화면에서는 오른쪽 아래와 그 왼쪽).
- assert.match(play,/const buttons:TeacherButton\[\]=\[[\s\S]{0,400}command:\{type:'next'\}[\s\S]{0,200}command:\{type:'pause'\}/);
+ assert.match(play,/const steps:TeacherButton\[\]=\[[\s\S]{0,400}command:\{type:'next'\}[\s\S]{0,200}command:\{type:'pause'\}/);
+ // round 177: 선생님 화면은 줄에 '다음'·'일시정지'와 그 놀이의 버튼만 두고 나머지는 '더보기'에 둔다. 학생 폰·혼자 하기는 전처럼 다 펴 둔다.
+ assert.match(play,/buttons=\{teacher\?\[\.\.\.steps,\.\.\.needed\]:\[\.\.\.steps,\.\.\.extras,\.\.\.needed,end\]\} more=\{teacher\?\[\.\.\.extras,end\]:undefined\}/);
  // 이어 할 판이 있으면 '이어 하기'만 주 버튼.
- assert.match(play,/className=\{saved\?'fun-secondary fun-big':'fun-primary fun-big'\}/);
+ assert.match(play,/const startClass=saved\?'fun-secondary fun-big':'fun-primary fun-big';/);assert.equal((play.match(/className=\{startClass\}/g)??[]).length,2,'선생님 화면과 학생 화면의 시작 단추');
  const result=read('src/presentation/components/fun/ResultCeremony.tsx');
- assert.match(result,/className=\{summary\.practiceOnly\?'fun-primary':'fun-secondary'\} onClick=\{onReplay\}/);
- assert.match(result,/className=\{recorded&&!summary\.practiceOnly\?'fun-primary':'fun-secondary'\} onClick=\{onExit\}/);
+ // round 177: 선생님 화면은 '한 판 더'나 '다음 ▶' 가운데 하나만 채운다(그려서 세는 검사는 r177-results).
+ assert.match(result,/className=\{teacher\?goNext\?'fun-secondary':'fun-primary':summary\.practiceOnly\?'fun-primary':'fun-secondary'\} onClick=\{onReplay\}/);
+ assert.match(result,/className=\{goNext\?'fun-primary':'fun-secondary'\} onClick=\{teacher\.next\}/);
+ assert.match(result,/className=\{recorded&&!summary\.practiceOnly&&!teacher\?'fun-primary':'fun-secondary'\} onClick=\{onExit\}/);
  assert.match(read('src/presentation/components/fun/FunParts.tsx'),/className="fun-secondary fun-demo-skip"/,'the demo button is not a second primary');
 });
 test('turn-taking games name the team whose turn it is, not only colour it',()=>{
@@ -221,7 +225,9 @@ test('TV mode enlarges the signal, hides small print and leaves with Esc or by e
  const control=read('src/presentation/components/fun/TvMode.tsx');
  assert.match(control,/requestFullscreen\?\.\(\)\.catch\(\(\)=>\{\}\)/,'a refused fullscreen is ignored');
  const play=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
- assert.equal((play.match(/<TvModeControl className="fun-tv-btn"\/>/g)??[]).length,2,'on the start screen and in the dock');
+ assert.equal((play.match(/<TvModeControl className="fun-tv-btn"\/>/g)??[]).length,3,'on the start screen (top row, and inside 더보기 outside TV mode) and in the dock');
+ // round 177: 시작 화면의 둘 가운데 하나만 보인다. 보통 화면은 '더보기' 안, TV 모드는 끄기 쉽게 윗줄.
+ assert.match(css,/html:not\(\[data-tv-mode="on"\]\) \.fun-intro\[data-short\] \.fun-intro-top \.fun-tv-control,html\[data-tv-mode="on"\] \.fun-options>\.fun-tv-control\{display:none\}/);
 });
 
 test('a double tap on the phone remote next no longer skips a whole phase',async()=>{

@@ -9,9 +9,11 @@ const phone = read('src/presentation/components/minigames/common/PhonePlay.tsx')
 
 test('solo plays count only the anonymous activity stat, never the class progress', () => {
   assert.match(page, /import \{countActivityPlay\} from '\.\.\/application\/activityStats';/);
-  assert.match(page, /if\(gameType\)\{if\(soloMode\|\|hasBattle\)countActivityPlay\(gameType\);else recordPlay\(/);
+  assert.match(page, /if\(gameType\)\{if\(soloMode\|\|hasBattle\)countActivityPlay\(gameType\);else if\(!idle\)recordPlay\(/);
   // 선생님 반응·반 원정 지도 칸은 혼자 해 보기 끝 화면에 없다(대표 게임 결과 발표도 같다).
-  assert.match(page, /gameType&&!soloMode&&!hasBattle&&<ClassFeedbackSlot/);
+  assert.match(page, /const teacherView=!soloMode&&!hasBattle;/);
+  assert.match(page, /\{teacherView&&!lessonStage&&<ClassFeedbackSlot/);
+  assert.equal((page.match(/<ClassFeedbackSlot/g) || []).length, 1);
   assert.match(read('src/presentation/components/minigames/signature/SignaturePlay.tsx'), /afterRecord=\{solo\?undefined:/);
   assert.match(page, /<SignaturePlay key=\{key\} solo=\{soloMode\}/);
 });
@@ -23,7 +25,7 @@ test('solo end screen is short: no long score text, and the course gets its own 
   // 힘든 정도는 코스 끝 '어땠어요?'가 묻는다. 쿨다운·자세한 결과·기록 확인도 코스에서는 뺀다.
   assert.match(page, /\{!quietResult&&!fromCourse&&<div className="w-full bg-slate-800\/60/);
   assert.match(page, /\{!quietResult&&!fromCourse&&<button\n\s*onClick=\{\(\) => setShowCooldownModal\(true\)\}/);
-  assert.match(page, /\{!fromCourse&&<button onClick=\{\(\) => setShowDetailedResult\(true\)\}/);
+  assert.match(page, /\{!fromCourse&&!\(teacherView&&isPhonePlay\(gameType\|\|''\)\)&&<button onClick=\{\(\) => setShowDetailedResult\(true\)\}/);
   assert.match(page, /data-course-return>코스로 돌아가기 ▶<\/button>/);
   assert.match(page, /exitLabel=\{fromCourse\?'코스로 돌아가기':fromToday\?'오늘 수업으로':undefined\}/);
 });
