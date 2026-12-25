@@ -136,7 +136,7 @@ test('화면이 자동으로 완성해 준다고 약속하지 않고, 고친 글
  for(const path of walk('src'))assert.doesNotMatch(readFileSync(path,'utf8'),/세특|NEIS[^\n<]*자동 완성/,path);
  const modal=readFileSync('src/presentation/components/ClassReportModal.tsx','utf8');
  assert.equal((modal.match(/without\(before\.edits/g)??[]).length,1);assert.match(modal,/if \(!window\.confirm\([^\n]+\)\) return;\n\s+patchDraft\(before => \(\{ edits: without\(before\.edits/);
- assert.match(modal,/useState\(keptDraft\)/,'결과 화면으로 바뀌어 창이 새로 만들어져도 고친 글이 남는다');
+ assert.match(modal,/useEffect\(\(\) => \{ keepDraft\(draft\); \}, \[draft\]\)/,'고칠 때마다 창 밖에 남긴다');assert.match(modal,/useState\(keptDraft\)/,'결과 화면으로 바뀌어 창이 새로 만들어져도 고친 글이 남는다');
  // 학생 이름이 들어갈 수 있는 글이라 저장소에 남기지 않는다.
  assert.doesNotMatch(modal,/(?:local|session)Storage|writeStorage/);
  for(const path of ['src/presentation/ScoreBoard.tsx','src/presentation/AdminControlPanel.tsx'])for(const use of readFileSync(path,'utf8').match(/<ClassReportModal[\s\S]*?\/>/g)??[])assert.match(use,/missions=\{/,path);
