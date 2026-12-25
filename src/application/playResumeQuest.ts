@@ -3,9 +3,9 @@ import {isCount,isPace,isRecordOf,type PlayResume} from './playResume';
 
 /** 신체 미션: 확인한 작전 기록과 그 판의 참여 방법. 다음 작전 고르기부터 이어 한다. */
 export type QuestResume={settings:QuestSettings;records:QuestRecord[];pace:number;compact:boolean;sound:boolean;voice:boolean};
-export function parseQuestResume({step,data:d}:PlayResume,{solo,team,maxPlayers,build}:{solo:boolean;team:boolean;maxPlayers:number;build:(round:number,settings:QuestSettings,choice?:string)=>QuestRound}):QuestResume|null{
+export function parseQuestResume({step,data:d}:PlayResume,{solo,team,minPlayers=1,maxPlayers,build}:{solo:boolean;team:boolean;/** 함께할 때 고를 수 있는 가장 적은 인원(혼자 연습에는 보지 않는다). */minPlayers?:number;maxPlayers:number;build:(round:number,settings:QuestSettings,choice?:string)=>QuestRound}):QuestResume|null{
  const s=d.settings;
- if(!isRecordOf(s)||typeof s.seated!=='boolean'||typeof s.gentle!=='boolean'||typeof s.practice!=='boolean'||((solo||!team)&&!s.practice)||!isCount(s.players,maxPlayers,1)||!isCount(s.seed,1e9)||!isPace(d.pace))return null;
+ if(!isRecordOf(s)||typeof s.seated!=='boolean'||typeof s.gentle!=='boolean'||typeof s.practice!=='boolean'||((solo||!team)&&!s.practice)||!isCount(s.players,maxPlayers,s.practice?1:minPlayers)||!isCount(s.seed,1e9)||!isPace(d.pace))return null;
  const settings:QuestSettings={seated:s.seated,gentle:s.gentle,practice:s.practice,players:s.players,seed:s.seed};
  if(!Array.isArray(d.records)||d.records.length!==step||step<1||step>2)return null;
  const records=d.records as QuestRecord[];

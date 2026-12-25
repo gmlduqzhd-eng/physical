@@ -29,10 +29,12 @@ const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().repl
 /** 장소·인원·표현 말 뒤에 '활동'·'체육' 같은 말을 붙여 적은 것만 띄어 쓴 것과 같게 읽는다('짝활동' → '짝 활동', '교실체육' → '교실 체육'). */
 const HEAD='교실|체육관|강당|운동장|다목적실|실내|혼자|개인|짝|모둠|반전체|전체|표현|협동';
 const JOINED=new RegExp(`^(${HEAD})(활동|체육|놀이|게임|수업|운동)$`),HEAD_ONLY=new RegExp(`^(?:${HEAD})$`);
+/** 교사가 가장 많이 붙여 적는 말. 띄어 쓴 것과 같은 답을 준다. */
+const RAINY=/비 ?오는 ?날/g;
 const unjoin=(word:string):string[]=>{const [,head,tail]=JOINED.exec(word)??[];return head?[...unjoin(head),tail]:word==='반전체'?['반','전체']:[word];};
 /** 검색어를 학년 · 수업 단계 · 나머지 낱말로 나눈다. 학년은 '학년' 조건, 단계는 '수업 단계' 조건과 같은 답을 준다. */
 function readQuery(query:string){
- const {grades,rest}=splitGradeQuery(normalize(query)),{stage,rest:left}=splitStageQuery(rest);
+ const {grades,rest}=splitGradeQuery(normalize(query).replace(RAINY,'비 오는 날')),{stage,rest:left}=splitStageQuery(rest);
  const words=left.split(' ').filter(Boolean).flatMap(unjoin);
  // '수업'은 활동 글에 없는 말이라, 학년·단계·장소·인원과 함께 적으면 빼고 찾는다('교실 수업' → '교실').
  const drop=grades.length>0||!!stage||words.some(w=>HEAD_ONLY.test(w));
@@ -40,6 +42,8 @@ function readQuery(query:string){
 }
 type ReadQuery=ReturnType<typeof readQuery>;
 const fitsConditions=(game:GameDef,{grades,stage}:ReadQuery)=>grades.every(g=>fitsGrade(game,g))&&(!stage||fitsStage(game,stage));
+/** 이름을 붙여 적은 것도 찾는다('풍선배구' → '앉아서 하는 풍선 배구'). 이름의 낱말 첫머리부터 이어 붙인 것만 보고, 세 글자부터 견준다. */
+const inJoinedName=(name:string,word:string)=>word.length>=3&&normalize(name).split(' ').some((_,i,parts)=>parts.slice(i).join('').startsWith(word));
 /** 검색어를 한 번만 읽어 두고 활동마다 맞는지 답한다. 목록 전체를 거를 때는 이것을 쓴다. */
 export function activitySearch(query:string):(game:GameDef)=>boolean {const asked=readQuery(query);return game=>fitsQuery(game,asked);}
 export const matchesActivitySearch=(game:GameDef,query:string):boolean=>fitsQuery(game,readQuery(query));
@@ -53,7 +57,7 @@ function fitsQuery(game:GameDef,asked:ReadQuery):boolean {
   // 장소(교실·체육관·강당·운동장), 종목 유형, 활동 분류, 인원 방식, 시간, 준비물로도 찾는다.
   game.domain,game.sportType??'',activityGroup(game).label,...spaces,...placeLabels(spaces),...fit.spaces,...fit.people,timeBucket(fit.minutes),...(game.equipment??[]),...(phone?['준비물 없이 준비물 없음 스마트폰만 폰 놀이',phone.players,phone.space,phone.intensity,...phone.rules]:[]),...variantsFor(game.type).flatMap(v=>[v.name,v.id,mergedMovementMeta(v.id)?.name||'']),...(OLD_NAMES.get(game.type)??[])].join(' '));
  // '10분'처럼 분만 적으면 그 분이 든 시간 구간으로 찾는다('몇 분' 조건과 같은 답).
- return words.every(word=>{const bucket=minutesQueryBucket(word);return bucket?timeBucket(fit.minutes)===bucket:text.includes(word);});
+ return words.every(word=>{const bucket=minutesQueryBucket(word);return bucket?timeBucket(fit.minutes)===bucket:text.includes(word)||inJoinedName(game.name,word);});
 }
 
 /** 검색 결과가 없을 때 대신 보여 줄 비슷한 활동을 찾는 낱말. 예: 피구 → 던지기·표적·굴리기·패스 */

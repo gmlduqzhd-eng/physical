@@ -627,6 +627,18 @@ async function scene(browser, name, viewport, run) {
       await p.emulateMedia({ forcedColors: 'active' }); await p.goto(base + '/today', { waitUntil: 'networkidle' }); await p.waitForSelector('.today-choice button[aria-pressed=true]');
       const w = q => p.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).borderTopWidth)); assert.ok(await w('.today-choice button[aria-pressed=true]') > await w('.today-choice button[aria-pressed=false]'));
     });
+    await scene(browser, 'class screen: the start button never covers the clock, at any text size', { width: 667, height: 375 }, async p => {
+      await p.goto(base + '/hub/screen/target', { waitUntil: 'networkidle' }); await p.locator('.class-screen-presets button', { hasText: '15분' }).click(); assert.match(await p.locator('.class-screen-clock').innerText(), /15:00/);
+      for (const scale of ['normal', 'large', 'xlarge']) for (const [width, height] of [[320, 568], [360, 740], [390, 844], [600, 900], [640, 360], [667, 375], [740, 360], [768, 1024], [812, 375], [844, 390], [932, 430]]) {
+        await p.setViewportSize({ width, height });
+        const covered = await p.evaluate(scale => {
+          if (scale === 'normal') document.documentElement.removeAttribute('data-text-scale'); else document.documentElement.setAttribute('data-text-scale', scale);
+          const digits = document.createRange(); digits.selectNodeContents(document.querySelector('.class-screen-clock')); const a = digits.getBoundingClientRect();
+          return [...document.querySelectorAll('.class-screen-run button')].map(b => b.getBoundingClientRect()).some(b => b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) || a.left < 0 || a.right > innerWidth;
+        }, scale);
+        assert.equal(covered, false, `${scale} ${width}x${height}`);
+      }
+    });
     await scene(browser, 'from one ball activity to another: a clean card, its own score, and the first vote stays', { width: 1280, height: 900 }, async p => {
       await settings(p, '5~6학년군', '체육관·강당'); await p.goto(base + '/today?main=exp-phone-33', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-today-main="exp-phone-33"]');
       await p.locator('.today-big').click(); await p.waitForSelector('.today-bar'); await p.waitForTimeout(1200); await p.locator('.today-bar-next').click(); await p.waitForURL(/\/hub\/screen\/exp-phone-33/);
