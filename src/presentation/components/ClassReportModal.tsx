@@ -133,15 +133,15 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
   const alsoTiedText = alsoTied.length ? `공동 ${ranked[2].rank}위 · ${alsoTied.map(item => item.group.group_name).join(', ')}도 함께예요` : '';
   const placeName = (index: number) => scored ? `${ranked[index]?.rank ?? index + 1}위` : '함께했어요';
 
-  const generalNeis = useMemo(() => generateClassGeneralComment(gameRoom, normalizedScores, missions), [gameRoom, normalizedScores, missions]);
-  const neisCommentList = useMemo(() => generateNeisGroupComments(normalizedScores, gameRoom, {
+  const generalNeis = useMemo(() => generateClassGeneralComment(normalizedScores, missions), [normalizedScores, missions]);
+  const neisCommentList = useMemo(() => generateNeisGroupComments(normalizedScores, {
     gradeGroup: draft.grade,
     domain: draft.domain,
     missions,
     levels: draft.levels,
     names: draft.names,
     edits: draft.edits,
-  }), [normalizedScores, gameRoom, missions, draft]);
+  }), [normalizedScores, missions, draft]);
 
   if (!isOpen) return null;
 
@@ -218,7 +218,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
       const csvData = buildClassReportCsv(sortedScores, {
         gradeGroup: draft.grade,
         domain: draft.domain,
-        gameRoom,
+        missions,
         finalizedComments: neisCommentList,
       });
       const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });

@@ -8,6 +8,7 @@ import {createElement} from 'react';
 import type {GameRoom,MissionButton,RoomGroup} from '../src/domain/types';
 import * as drafts from '../src/application/neisGenerator';
 import {buildClassReportCsv,buildComprehensiveReportText} from '../src/application/classReport';
+import {withNextActivity} from '../src/domain/guidedMission';
 
 const NOTICE='모둠 기록으로 만든 초안이에요. 학생별로 관찰한 내용으로 고쳐 쓰세요.';
 const EMPTY='활동 기록이 없어요. 관찰한 내용을 적어 주세요.';
@@ -17,7 +18,9 @@ const GRADES=['1~2학년','3~4학년군','5~6학년군'] as const,DOMAINS=['all'
 const group=(name:string,score=0,missions:string[]=[],defused=false):RoomGroup=>({id:`id-${name}`,group_name:name,score,completed_missions:missions,is_defused:defused}) as unknown as RoomGroup;
 const room={name:'콩 주머니 옮기기',pin_code:'1234'} as unknown as GameRoom;
 const mission=(id:string,name:string)=>({id,title:`${name} 활동 완료`,requires_approval:true}) as unknown as MissionButton;
-const make=(groups:RoomGroup[],options:Partial<Parameters<typeof drafts.generateNeisGroupComments>[2]>={})=>drafts.generateNeisGroupComments(groups,room,{gradeGroup:'3~4학년군',domain:'all',...options});
+/** 활동 하나만 하는 종목 교실의 미션 목록. */
+const single=[mission('m1','콩 주머니 옮기기')];
+const make=(groups:RoomGroup[],options:Partial<Parameters<typeof drafts.generateNeisGroupComments>[1]>={})=>drafts.generateNeisGroupComments(groups,{gradeGroup:'3~4학년군',domain:'all',missions:single,...options});
 const one=(target:RoomGroup,options:Parameters<typeof make>[1]={})=>make([target],options)[0];
 
 test('기록이 없는 모둠에는 문장을 지어내지 않는다',()=>{
@@ -26,14 +29,14 @@ test('기록이 없는 모둠에는 문장을 지어내지 않는다',()=>{
   assert.equal(item.comment,'');assert.equal(item.hasRecord,false);assert.equal(item.level,null);assert.equal(item.charCount,0);
   assert.equal(drafts.emptyDraftText(item),EMPTY);assert.equal(drafts.draftOrBlank(item),`[빈칸] ${EMPTY}`);
  }
- assert.deepEqual(drafts.generateClassGeneralComment(room,[group('1모둠'),group('2모둠')]).lines,[]);
+ assert.deepEqual(drafts.generateClassGeneralComment([group('1모둠'),group('2모둠')],single).lines,[]);
 });
 test('고르기 전 초안에는 기록에 남은 사실만 있고, 0개짜리 미션 수는 적지 않는다',()=>{
  assert.equal(one(group('1모둠',300)).comment,"'1모둠'에서 '콩 주머니 옮기기' 활동에 참여함.");
  assert.equal(one(group('불사조',0,['a','b','a'])).comment,"'불사조' 모둠에서 '콩 주머니 옮기기' 활동에 참여함. 모둠이 함께 미션 2개를 완료함.");
  assert.equal(one(group('1모둠',0,[],true)).comment,"'1모둠'에서 '콩 주머니 옮기기' 활동에 참여함. 모둠이 마지막 미션까지 마침.");
  for(const gradeGroup of GRADES)for(const domain of DOMAINS){const item=one(group('1모둠',300,['a']),{gradeGroup,domain});assert.doesNotMatch(item.comment,JUDGING);assert.deepEqual(item.standardCodes,[]);}
- assert.doesNotMatch(drafts.generateClassGeneralComment(room,[group('1모둠',300,['a']),group('2모둠')]).lines.join(' '),JUDGING);
+ assert.doesNotMatch(drafts.generateClassGeneralComment([group('1모둠',300,['a']),group('2모둠')],single).lines.join(' '),JUDGING);
 });
 test('성취수준은 점수나 등수로 정하지 않고, 선생님이 고른 모둠에만 그 문장이 붙는다',()=>{
  const groups=[group('1모둠',9000,['a','b','c'],true),group('2모둠',10),group('3모둠')];
@@ -64,6 +67,34 @@ test('활동을 여러 개 한 방에서는 모둠이 마친 활동만 적는다
  assert.match(one(group('1모둠',10,['b']),{missions}).comment,/^'1모둠'에서 '거울 단짝' 활동에 참여함\./);
  assert.equal(one(group('1모둠',10),{missions}).comment,"'1모둠'에서 신체활동에 참여함.");
  assert.match(one(group('1모둠',10,['a','b']),{missions}).comment,/'콩 주머니 옮기기', '거울 단짝' 활동에 참여함/);
+});
+/** 선생님이 가져가는 글 전부: 글 파일의 [2]·[3], 표, 창의 화면. */
+async function everyDraft(gameRoom:GameRoom,groups:RoomGroup[],missions:MissionButton[]){
+ const {ClassReportModal}=await import('../src/presentation/components/ClassReportModal');
+ const file=buildComprehensiveReportText(gameRoom,groups,undefined,undefined,missions),screen=textOf(await renderHtml(createElement(ClassReportModal,{isOpen:true,onClose:()=>{},gameRoom,scores:groups,missions})));
+ return {classLine:file.split('[2]')[1].match(/• (.+)/)![1],groupPart:file.split('[3]')[1],csv:buildClassReportCsv(groups,{missions}),screen};
+}
+test('수업방 이름은 활동 이름이 아니므로 문장에 적지 않는다',async()=>{
+ const plain=['줄넘기 30번','훌라후프 돌리기'].map((title,i)=>({id:`p${i}`,title}) as unknown as MissionButton),groups=[group('1모둠',100,['p0','p1']),group('2모둠')];
+ for(const name of ['오늘의 원정대 (12/24)','3학년 2반']){
+  const out=await everyDraft({name,pin_code:'1234'} as unknown as GameRoom,groups,plain);
+  assert.equal(out.classLine,'신체활동을 함.');
+  for(const text of [out.groupPart,out.csv,out.screen]){assert.ok(text.includes("'1모둠'에서 신체활동에 참여함. 모둠이 함께 미션 2개를 완료함."));assert.ok(!text.includes(`'${name}'`),name);}
+  // 방 이름이 달라도 활동 미션이 있으면 그 활동 이름을 적는다.
+  const named=await everyDraft({name,pin_code:'1234'} as unknown as GameRoom,[group('1모둠',100)],single);
+  assert.equal(named.classLine,"'콩 주머니 옮기기' 활동을 함.");
+  for(const text of [named.groupPart,named.csv,named.screen])assert.ok(text.includes("'1모둠'에서 '콩 주머니 옮기기' 활동에 참여함."));
+ }
+ // 보통 미션과 섞여 있으면 점수만 보고 그 활동을 했다고 하지 않는다.
+ assert.equal(one(group('1모둠',10,['p0']),{missions:[...plain,...single]}).comment,"'1모둠'에서 신체활동에 참여함. 모둠이 함께 미션 1개를 완료함.");
+});
+test('우리 반 활동 기록에도 한 모둠이라도 마친 활동만 적는다',async()=>{
+ const next=withNextActivity('신호 대장','신호 대장',[{...mission('first-one','신호 대장'),gameType:'red_green'} as MissionButton],{type:'target',name:'콩주머니 표적 던지기'},'second-one');
+ assert.ok('buttons' in next);const missions=next.buttons;assert.equal(missions.length,2);
+ const line=async(groups:RoomGroup[])=>(await everyDraft(room,groups,missions)).classLine;
+ assert.equal(await line([group('1모둠',10,['first-one']),group('2모둠',10,['first-one'])]),"'신호 대장' 활동을 함.");
+ assert.equal(await line([group('1모둠',10,['first-one']),group('2모둠',10,['second-one'])]),"'신호 대장', '콩주머니 표적 던지기' 활동을 함.");
+ assert.equal(await line([group('1모둠',10),group('2모둠')]),'신체활동을 함.','점수만 있으면 어느 활동인지 모른다');
 });
 test('복사·표·글 파일은 초안 알림으로 시작하고, 등수가 없고, 빈칸은 빈칸이라고 적는다',()=>{
  const groups=[group('10모둠',900,['a']),group('2모둠',500),group('1모둠')],options={'id-2모둠':'mid'} as const;

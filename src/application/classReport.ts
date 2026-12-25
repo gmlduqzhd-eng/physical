@@ -30,7 +30,7 @@ export function recordedGroupComment(group: RoomGroup): string {
 export interface ClassReportCsvOptions {
   gradeGroup?: GradeGroupKey;
   domain?: DomainKey;
-  gameRoom?: GameRoom | null;
+  missions?: readonly MissionButton[] | null;
   finalizedComments?: NeisCommentResult[];
 }
 
@@ -38,9 +38,10 @@ export function buildClassReportCsv(groups: RoomGroup[], options?: ClassReportCs
   // 화면에서 선생님이 고른 수준과 고친 문장이 오면 그대로 쓴다.
   const neisList = options?.finalizedComments && options.finalizedComments.length > 0
     ? options.finalizedComments
-    : generateNeisGroupComments(groups, options?.gameRoom || null, {
+    : generateNeisGroupComments(groups, {
         gradeGroup: options?.gradeGroup || '3~4학년군',
         domain: options?.domain || 'all',
+        missions: options?.missions,
       });
 
   const headers = [
@@ -87,8 +88,8 @@ export function buildComprehensiveReportText(
   const now = new Date();
   const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   
-  const generalNeis = generateClassGeneralComment(room, groups, missions);
-  const neisItems = generateNeisGroupComments(groups, room, { gradeGroup, domain, missions });
+  const generalNeis = generateClassGeneralComment(groups, missions);
+  const neisItems = generateNeisGroupComments(groups, { gradeGroup, domain, missions });
 
   let out = `${DRAFT_NOTICE}\n`;
   out += `==========================================================\n`;
