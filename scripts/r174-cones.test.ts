@@ -214,6 +214,23 @@ test('옆으로 한 걸음 가는 선반 미션은 준비하지 않은 표식을
  const far=makeQuestRound('squat',0,SETTINGS[0],makeQuestRound('squat',0,SETTINGS[0]).choices[1].id).cues[0];
  assert.match(far,/^옆으로 한 걸음 · /);assert.match(questSay('squat',splitQuestCue(far).main,{seated:false,first:true}),/옆으로 한 걸음! .*에 놓아요\.$/);
 });
+test('콩주머니 표적 던지기는 고른 거리를 그대로 말하고, 준비하지 않은 멀고 가까운 표적을 부르지 않는다',()=>{
+ const sides=['가운데','왼쪽','오른쪽'];
+ for(const settings of SETTINGS)for(const round of [0,1,2])for(const [choice,standing,desk] of [['near','가까이에서','가까운 책상 표적'],['far','한 걸음 뒤에서','조금 먼 책상 표적']]){
+  const p=makeQuestRound('target',round,settings,choice),label=p.choices.find(c=>c.id===choice)!.label;
+  const throws=p.cues.filter(c=>!c.includes('모두 멈춘')).map(c=>splitQuestCue(c).main),said=throws.map(c=>questSay('target',c,{seated:settings.seated,first:false}));
+  assert.equal(throws.length,3);
+  if(settings.seated){
+   assert.equal(label,desk);const cue=choice==='far'?'멀리 있는 책상 표적으로 공을 굴려요':'가까이 있는 책상 표적으로 공을 굴려요';
+   for(const text of [...throws,...said])assert.ok(text.replace(/\.$/,'').endsWith(cue),text);
+  }else{
+   assert.equal(label,`${standing} 던지기`);
+   for(const text of throws)assert.ok(text.endsWith(`${standing} ${sides[round]} 표적으로 콩주머니를 던져요`),text);
+   for(const text of said)assert.equal(text,`${standing} ${sides[round]} 표적에 던져요!`);
+   assert.doesNotMatch([label,...throws,...said].join(),/멀리|먼 표적|가까이 있는|가까운/);
+  }
+ }
+});
 test('휴대폰 놀이·1~2학년 놀이·표현 활동은 준비물에 없는 색 표식이나 번호 자리를 부르지 않는다',()=>{
  const bad:string[]=[];
  for(const p of PHONE_PLAYS.filter(p=>isAvailableGame(p.id))){

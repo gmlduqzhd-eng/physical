@@ -94,7 +94,7 @@ test('target cues read naturally and still differ by distance',()=>{
  const near=makeQuestRound('target',0,settings,'near').cues,far=makeQuestRound('target',0,settings,'far').cues;
  assert.notDeepEqual(near,far);
  assert.doesNotMatch(near.join(' '),/가까운 가운데|회수/);
- assert.match(near[0],/가까이 있는 가운데 표적/);assert.match(near[1],/주워 와요/);
+ assert.match(near[0],/가까이에서 가운데 표적/);assert.match(near[1],/주워 와요/);
 });
 
 /* ── round 103: 오래 떠난 레이스·카운트다운 이어 하기·탭 제목·도구 수 ── */
