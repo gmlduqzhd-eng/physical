@@ -217,6 +217,16 @@ test('초안을 다시 만들다 실패하거나 멈춰도 고쳐 둔 초안이 
   assert.equal(page.result().draft.title,'새로 만든 초안');assert.equal(page.result().reviewed,false);assert.equal(page.result().adopted,false);
  });
 });
+test('사용량 확인이 실패하면 어느 단계에서든 그 칸에 알리고, 생성 단추 아래에는 남기지 않는다',async()=>{
+ let usage:()=>Promise<Response>=offline;
+ await withBrowser(action=>action==='usage'?usage():signedIn(),async()=>{
+  const page=await openStudio(0),said='연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+  await page.press('사용량 확인');assert.deepEqual(page.alerts(),[said]);
+  usage=async()=>reply({used:7,dailyLimit:100,busySeconds:0,resetAt:'2026-12-25T00:00:00Z'});
+  await page.press('사용량 확인');assert.deepEqual(page.alerts(),[]);assert.match(page.words(),/오늘 7\/100요청/);
+  await page.press('다음 조건 확인');await page.press('다음 조건 확인');page.find('Gemini AI 초안 생성');assert.deepEqual(page.alerts(),[]);
+ });
+});
 
 /* ── 두 가지 배포 방법 ── */
 const headersOf=(config:{headers:{source:string;headers:{key:string;value:string}[]}[]})=>Object.fromEntries(config.headers.find(rule=>rule.source==='/(.*)')!.headers.map(h=>[h.key,h.value]));
