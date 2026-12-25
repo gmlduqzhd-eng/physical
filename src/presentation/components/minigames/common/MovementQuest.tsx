@@ -225,7 +225,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
       <ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact}/>
       <div className="mq-panel"><h2>이렇게 준비해요</h2><p>{meta.setup}</p><LayoutDiagram activity={variantId&&layoutFor(variantId)?variantId:gameId}/><p>내 자리를 넓게 잡고, 기기는 내려놓아요. 이동은 걷기로 해요.</p>
         <details className="mq-setup-options"><summary>참여 방법 바꾸기 · 앉아서·속도{meta.team?'·인원':''} (기본값 그대로 시작해도 돼요)</summary>
-        <label><input type="checkbox" checked={settings.seated} onChange={e => { const next={ ...settings, seated: e.target.checked };setSettings(next);setChoice(defaultChoice(round,next)); }}/>앉아서 팔 동작으로 참여하기</label>
+        <label><input type="checkbox" checked={settings.seated} onChange={e => { const next={ ...settings, seated: e.target.checked };setSettings(next);setChoice(defaultChoice(round,next)); }}/>{meta.easyLabel??'앉아서 팔 동작으로 참여하기'}</label>
         <label>진행 속도<select value={settings.gentle ? 'gentle' : 'standard'} onChange={e => setSettings({ ...settings, gentle: e.target.value === 'gentle' })}><option value="gentle">천천히 익히기</option><option value="standard">기본 속도 도전</option></select></label>
         {settings.seated && <p>{meta.alternative} 점수 기준은 같아요.</p>}
         {meta.team && <>
@@ -264,7 +264,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
         :paused?<><p>잠깐 쉬고 있어요</p><strong className="mq-focus-cue">일시정지</strong></>
         :<>
           {gameId==='breath-pacer-478'&&<span className="mq-breath-circle" aria-hidden="true" data-breath={/들이/.test(cue)?'in':/내쉬/.test(cue)?'out':'loop'}/>}
-          <div className="mq-focus-lead">{!map&&(view.icon||view.badge)&&<p className="mq-focus-icon" aria-hidden="true">{view.icon}{view.badge&&<b>{view.badge}</b>}</p>}{bigSpot&&<b className="mq-focus-spot" aria-hidden="true">{bigSpot}</b>}{!settings.seated&&<ActivityMoveFigure text={cueParts.main} size={110} className="mq-move-figure"/>}</div>
+          <div className="mq-focus-lead">{!map&&(view.icon||view.badge)&&<p className="mq-focus-icon" aria-hidden="true">{view.icon}{view.badge&&<b>{view.badge}</b>}</p>}{bigSpot&&<b className="mq-focus-spot" aria-hidden="true">{bigSpot}</b>}{(!settings.seated||meta.easyLabel)&&<ActivityMoveFigure text={cueParts.main} size={110} className="mq-move-figure"/>}</div>
           <strong className="mq-focus-cue" data-cue-length={cueMain.length>18?'long':cueMain.length>10||bigSpot?'mid':cueMain.length<=4?'short':undefined}>{cueMain}</strong>
           {cueParts.notes.length>0&&<p className="mq-focus-notes" data-cue-notes>{cueParts.notes.map(note=><span key={note}>{note}</span>)}</p>}</>}
         {plan.stimulus&&phase==='active'&&<p className="mq-focus-stimulus">{plan.stimulus.rule}: <strong className="game-word-cue" data-game-color="movement-word" style={{color:plan.stimulus.color}}>{plan.stimulus.text}</strong></p>}

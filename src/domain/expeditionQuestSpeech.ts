@@ -1,4 +1,5 @@
 import {SPOKEN_MAX,spokenLine} from './expeditionSpeech.js';
+import {deskCue} from './deskBallQuests.js';
 
 // 신체 미션에서 소리 내어 읽는 말.
 // 화면 신호('1번 섬 · 한 걸음 딛고 멈추기')는 멀리서 보는 이름표라 그대로 읽지 않는다. 뜻이 같은 선생님 말로 바꾼 줄을 따로 둔다.
@@ -37,7 +38,7 @@ export function questSay(id:string,cue:string,{seated=false,first=false}:{seated
  if(id==='dribble-rhythm')return '';
  if(id==='zigzag'&&first){const n=/^(\d)번$/.exec(cue)?.[1];if(n)return `${n}번에서 출발해요!`;}
  for(const [rule,say] of SAY_RULES[id]??[]){const m=rule.exec(cue);if(m)return say(m,seated,first);}
- if(SAY_LINES[cue])return SAY_LINES[cue];
+ const line=deskCue(cue)?.say??SAY_LINES[cue];if(line)return line;
  // 합쳐진 놀이: 앉아서 하기는 신호 글에 따로 붙어 있으므로 말로도 먼저 알려 준다.
  const base=spokenLine(cue);
  return seated&&!id&&!/앉아서|팔|손/.test(base)&&base.length<=SPOKEN_MAX-10?`앉아서 팔로! ${base}`:base;

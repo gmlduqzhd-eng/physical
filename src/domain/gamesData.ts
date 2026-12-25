@@ -8,6 +8,7 @@ import {isSafetyLessonId,SAFETY_LESSONS} from './safetyLessons.js';
 import { EXPEDITION_B_GAME_DEFS } from './expeditionCatalog.js';
 import { EXPEDITION_BY_ID } from './expeditionGames.js';
 import { isQuestId, QUEST_META } from './movementQuests.js';
+import { DESK_QUEST_IDS, DESK_QUEST_META } from './deskBallQuests.js';
 // 2022 개정 초등 체육과 교육과정 연계 게임 데이터 및 메타데이터
 import { EXPRESSION_GAMES } from '../presentation/components/minigames/expression/expressionGamesData.js';
 import { CURRICULUM_GAMES_META } from '../presentation/components/minigames/curriculum/curriculumGamesMeta.js';
@@ -1423,15 +1424,21 @@ const BASE_GAMES: GameDef[] = [
       playMode: '개인' as const,
     };
   }),
+  // 교실에서 책상에 앉아 하는 공·도구 활동(3~6학년). 이름·준비물·규칙은 deskBallQuests에 한 번만 적는다.
+  ...DESK_QUEST_IDS.map((type): GameDef => { const m = DESK_QUEST_META[type]; return {
+    type, name: m.name, emoji: m.emoji, desc: m.description, color: 'from-amber-500 to-orange-700', border: 'border-amber-400/40', glow: 'hover:shadow-amber-500/30',
+    difficulty: 2, domain: '스포츠', sportType: type === 'desk-beanbag-curling' ? '기술형' : '전략형', subCategory: m.subCategory, achievement: m.achievement,
+    grades: ['3~4학년군', '5~6학년군'], spaces: m.spaces, devices: ['스마트폰', '태블릿 PC', '데스크톱 PC'], playMode: '협동',
+  }; }),
 ];
 
 /** 카드의 인원 표기를 준비물·활동 자료와 맞춘다: 준비물이 '모둠당'인 협동 활동은 모둠, 짝과 하는 끝동작 이어붙이기는 짝. */
-const PLAYER_FIXES:Record<string,NonNullable<GameDef['activityType']>>={'space-occupier':'모둠','relay-mission-runner':'모둠','pass-gate-rescue':'모둠','exp-phone-50':'짝','exp-phone-49':'짝'};
+const PLAYER_FIXES:Record<string,NonNullable<GameDef['activityType']>>={'space-occupier':'모둠','relay-mission-runner':'모둠','pass-gate-rescue':'모둠','exp-phone-50':'짝','exp-phone-49':'짝',...Object.fromEntries(DESK_QUEST_IDS.map(id=>[id,DESK_QUEST_META[id].people]))};
 export const GAMES: GameDef[] = BASE_GAMES.map((game): GameDef => isQuestId(game.type) ? {
   ...game, name: QUEST_META[game.type].name, emoji: QUEST_META[game.type].emoji,
   desc: QUEST_META[game.type].description, achievement:{...game.achievement,title:QUEST_META[game.type].name,desc:QUEST_META[game.type].description}, physicalActivity: true, durationMinutes: 4, playMode: QUEST_META[game.type].team?'협동':'개인', activityType:QUEST_META[game.type].team?'짝':'개인',
   equipment: QUEST_META[game.type].equipment ?? game.equipment,
-  safetyTips: ['기기는 내려놓고 이동은 걷기로 해요.', QUEST_META[game.type].alternative],
+  safetyTips: [...(QUEST_META[game.type].safety ?? ['기기는 내려놓고 이동은 걷기로 해요.']), QUEST_META[game.type].alternative],
 } : isSafetyLessonId(game.type)?{
   ...game,name:SAFETY_LESSONS[game.type].name,emoji:SAFETY_LESSONS[game.type].emoji,desc:SAFETY_LESSONS[game.type].description,
   subCategory:'안전 상황 학습',achievement:{code:'연계 확인 필요',title:'상황 판단과 도움 요청',desc:SAFETY_LESSONS[game.type].description},

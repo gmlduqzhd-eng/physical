@@ -5,6 +5,7 @@
  * 나머지는 NO_FIGURE에 까닭과 함께 적는다(테스트가 모든 신호가 둘 중 하나에 들어가는지 확인한다).
  * 오른쪽·왼쪽은 학생이 그림을 등 뒤에서 보듯 그린다(그림의 오른쪽 = 내 오른쪽).
  */
+import {deskCue,type SeatAct,type SeatThing} from './deskBallQuests.js';
 export type BodyPose='stand'|'armsUp'|'armsSide'|'armsHalf'|'armsFront'|'armsDown'|'handsChest'|'clap'|'kneeTap'|'march'|'oneLeg'|'squat'|'star'|'narrow'|'freeze'|'wave'|'waveLeft'|'point'|'pointLeft'|'armsRight'|'armsLeft'|'heart'|'roof'|'surprise'|'chick'|'hold'|'thumb'|'bow'|'tilt';
 export type FigureMark='circle'|'zigzag'|'wave'|'roll'|'tap'|'grow'|'shrink'|'hook'|'look'|'updown';
 export type FeetPose='together'|'wide'|'rightFront'|'leftFront'|'walk'|'narrowWalk'|'stepForward'|'stepBack'|'stepSide'|'stepOut'|'weightFront'|'weightBack'|'weightCenter';
@@ -14,7 +15,8 @@ export type MoveFigure=
  |{kind:'body';pose:BodyPose;mark?:FigureMark;/** 신호에 오른·왼이 적혀 있을 때만 그림 아래에 쪽을 적는다. */side?:'R'|'L'}
  |{kind:'feet';feet:FeetPose}
  |{kind:'heel';heel:HeelPose}
- |{kind:'path';foot:'R'|'L';path:FootPath};
+ |{kind:'path';foot:'R'|'L';path:FootPath}
+ |{/** 책상에 앉은 옆모습(풍선·콩주머니·종이공). */kind:'seat';act:SeatAct;thing:SeatThing};
 export interface FigurePart {label:string;figure:MoveFigure}
 
 const body=(pose:BodyPose,mark?:FigureMark):MoveFigure=>mark?{kind:'body',pose,mark}:{kind:'body',pose};
@@ -185,6 +187,7 @@ const ACTIVITY_EXACT:Record<string,MoveFigure>={
 /** 가는 곳·도구·짝·차례가 들어간 신호는 그림 대신 글로 둔다. */
 const ACTIVITY_SKIP=/공|콘|표식|표적|통로|정거장|구역|바구니|발판|스카프|홈통|섬|베이스|출발점|선반|물건|친구|짝|리더|구간|회수|운반|카드|그림|문|코스|경로|미로|길|자리|모양으로 서기|앉|호흡|숨|쉬|기기|역할|순서|위치|방향|비교|확인|신호|라켓|천|시간|기억|모두|함께|표현|\d번|→|동작/;
 export function activityMoveFigure(text:string):MoveFigure|null{
+ const desk=deskCue(text);if(desk)return {kind:'seat',act:desk.act,thing:desk.thing};
  const t=text.replace(/ · (가까운 범위에서 해요|내게 편한 범위로 넓혀요|편한 범위에서 연결)$/,'').replace(/^(초록|노랑|빨강|파랑) [●▲■◆] · /,'').trim();
  if(ACTIVITY_EXACT[t])return ACTIVITY_EXACT[t];
  // 한 발 균형(오른쪽 발로 지지 · 다른 발은 살짝 들기 · 팔 옆으로): 지지하는 발 쪽을 표시한 한 발 서기.
