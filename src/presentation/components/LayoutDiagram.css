@@ -7,3 +7,5 @@
 .ld-distance line,.ld-line,.ld-lane{stroke:currentColor;stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}
 .ld-wall{fill:currentColor;opacity:.6}.ld-zone{fill:var(--forest-tint,#e8efe3);stroke:var(--forest-accent,#566d4d);stroke-width:2}.ld-zone-label{font-size:13px;font-weight:800;fill:currentColor}
 .ld-color circle,.ld-color rect{stroke:currentColor;stroke-width:1.5}.ld-color .ld-shape{fill:white;font-size:15px}.ld-color .ld-name,.layout-diagram .ld-name{font-size:15px;font-weight:800;fill:currentColor}
+/* 책상 위 종이컵(위에서 본 모습) */
+.ld-cup{fill:var(--ui-action,currentColor)}

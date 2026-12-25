@@ -47,6 +47,11 @@ export const FEATURED_GAME_IDS:readonly string[]=[
  'zigzag', // 막힌 길 피해 가기: 지도 보고 길 찾기, 다시 하고 싶음
  'shuttle-run-beep', // 삑 소리 맞춰 왕복 걷기: 체력 기록이 남는 왕복
  'partner-robot-lab', // 파트너 로봇 연구소: 몸으로 하는 코딩, 역할 바꾸기
+ // 교실에서 책상에 앉아 하는 공·도구 놀이(비 오는 날, 반 전체가 한꺼번에)
+ 'desk-balloon-volley', // 앉아서 하는 풍선 배구: 두 번 만에 넘기는 네트 놀이
+ 'desk-beanbag-curling', // 콩주머니 컬링: 가장 가까운 편이 한눈에 보임
+ 'desk-balloon-relay', // 풍선 이어 치기: 함께 세는 모둠 기록, 다시 하고 싶음
+ 'desk-paper-ball-gate', // 종이공 컵 문 지키기: 짝마다 책상 하나면 충분
  // 표현
  'musical_freeze', // 소리 멈추면 얼음 연극: 얼음 순간이 분명한 대표 표현 놀이
  'seed_sprout', // 씨앗의 성장: 점검 4점, 1~2학년 표현의 첫 활동

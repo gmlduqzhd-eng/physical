@@ -10,6 +10,9 @@
 .move-figure .mf-ghost path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-dasharray:4 4;opacity:.65}
 .move-figure .mf-dot{fill:var(--ui-action,currentColor);stroke:none}
 .move-figure .mf-ground{stroke:currentColor;stroke-width:3;opacity:.5}
+/* 앉아서 하는 활동의 풍선·콩주머니·종이공 */
+.move-figure :is(.mf-thing,.mf-thing circle,.mf-thing path){fill:var(--ui-action,currentColor);stroke:none}
+.mq-focus-signal[data-cue-tone] .move-figure :is(.mf-thing,.mf-thing circle,.mf-thing path){fill:currentColor}
 .move-figure text{fill:currentColor;stroke:none;font-weight:800;font-family:inherit}
 .move-figure .mf-foot-label,.move-figure .mf-side{font-size:14px}
 .move-figure .mf-step{font-size:15px;fill:var(--ui-action,currentColor)}

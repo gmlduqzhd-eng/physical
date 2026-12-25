@@ -31,7 +31,7 @@ const files = [
   'src/domain/gameLifecycle.ts', 'src/domain/safetyLessons.ts', 'src/domain/gameResultDetails.ts',
   'src/domain/expeditionRules.ts',
   'src/domain/movementQuests.ts', 'src/domain/extendedMovementQuests.ts',
-  'src/domain/sportsMovementQuests.ts', 'src/domain/reflectionMovementQuests.ts',
+  'src/domain/sportsMovementQuests.ts', 'src/domain/deskBallQuests.ts', 'src/domain/reflectionMovementQuests.ts',
   'src/domain/phonePlayCatalog.ts', 'src/domain/activityShelves.ts', 'src/domain/lowPlays.ts', 'src/domain/lowWords.ts', 'src/domain/lowGradeReview.ts', 'src/domain/phoneTaskRules.ts', 'src/domain/phonePlayExpansion.ts', 'src/domain/phonePlayVisuals.ts',
   'src/presentation/components/minigames/expedition/expeditionExpressionData.ts',
   'src/presentation/TeacherAi.css', 'src/presentation/ui.css', 'src/presentation/ApplicationPalette.css', 'src/application/ThemeContext.tsx',

@@ -2,13 +2,14 @@ import {variantBestKey} from './gameLifecycle.js';
 import {isSafetyLessonId} from './safetyLessons.js';
 import {REFLECTION_QUEST_IDS,REFLECTION_QUEST_META,makeReflectionQuest,type ReflectionQuestId} from './reflectionMovementQuests.js';
 import {SPORTS_QUEST_IDS,SPORTS_QUEST_META,makeSportsQuest,type SportsQuestId} from './sportsMovementQuests.js';
+import {DESK_QUEST_IDS,DESK_QUEST_META,isDeskQuest,makeDeskQuest} from './deskBallQuests.js';
 import type { GameResultDetails } from './gameResultDetails.js';
 import {QUEST_CLARITY} from './questClarity.js';
 import { EXTENDED_QUEST_IDS, EXTENDED_QUEST_META, makeExtendedQuest } from './extendedMovementQuests.js';
 import type { ExtendedQuestId, QuestMetadata } from './extendedMovementQuests.js';
 
 export const PILOT_QUEST_IDS = ['zigzag', 'dribble-rhythm', 'pass-gate-rescue'] as const;
-export const QUEST_IDS = [...PILOT_QUEST_IDS, ...EXTENDED_QUEST_IDS, ...SPORTS_QUEST_IDS, ...REFLECTION_QUEST_IDS] as const;
+export const QUEST_IDS = [...PILOT_QUEST_IDS, ...EXTENDED_QUEST_IDS, ...SPORTS_QUEST_IDS, ...DESK_QUEST_IDS, ...REFLECTION_QUEST_IDS] as const;
 export type QuestId = typeof QUEST_IDS[number];
 export type QuestSettings = { seated: boolean; gentle: boolean; practice: boolean; players: number; seed?: number };
 export type QuestRecord = { round: number; choice: string; outcome: 'complete' | 'partial'; activeMs: number; retries: number; answer?: string[]; reflection?:string };
@@ -23,7 +24,7 @@ export interface QuestRound {
   timing?: { targetSeconds: number; toleranceSeconds: number };
 }
 const BASE_QUEST_META: Record<QuestId, QuestMetadata> = {
-  ...EXTENDED_QUEST_META, ...SPORTS_QUEST_META, ...REFLECTION_QUEST_META,
+  ...EXTENDED_QUEST_META, ...SPORTS_QUEST_META, ...DESK_QUEST_META, ...REFLECTION_QUEST_META,
   zigzag: {
     equipment: ['바닥 표식 9개', '콩주머니 1개'],
     name: '갈림길 보급 작전', emoji: '🧭',
@@ -71,6 +72,7 @@ function buildQuestRound(id: QuestId, round: number, settings: QuestSettings, ch
   if (!Number.isInteger(round) || round < 0 || round > 2) throw new Error('Invalid quest round');
   if ((EXTENDED_QUEST_IDS as readonly string[]).includes(id)) return makeExtendedQuest(id as ExtendedQuestId, round, settings, choiceId);
   if ((SPORTS_QUEST_IDS as readonly string[]).includes(id)) return makeSportsQuest(id as SportsQuestId,round,settings,choiceId);
+  if (isDeskQuest(id)) return makeDeskQuest(id,round,settings,choiceId);
   if ((REFLECTION_QUEST_IDS as readonly string[]).includes(id)) return makeReflectionQuest(id as ReflectionQuestId,round,settings,choiceId);
   const seated = settings.seated;
   if (id === 'zigzag') {

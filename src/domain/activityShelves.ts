@@ -16,6 +16,8 @@ export const CORE_ACTIVITY_IDS:readonly string[]=[
  'red_green','shuttle-run-beep','one_leg','fitness','exp-phone-10','exp-tablet-02','exp-tablet-13','exp-phone-41','exp-phone-43',
  // 모둠 정거장·공과 콩주머니
  'target','pass-gate-rescue','relay-mission-runner','sound-goalball','exp-phone-36','exp-phone-37','exp-phone-35','dribble-rhythm',
+ // 교실에서 앉아 하는 공·도구
+ 'desk-balloon-volley','desk-beanbag-curling','desk-balloon-relay','desk-paper-ball-gate',
  // 협동·표현
  'exp-tablet-31','exp-tablet-42','exp-tablet-12','exp-phone-50',
  'seed_sprout','weather_dance','magic_scarf','shadow_puppeteer','space_traveler','element_forces','ribbon_gymnast','story_drama_relay',
