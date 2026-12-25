@@ -207,6 +207,9 @@ test('시계 15:00은 좁은 화면과 글씨 크게에서도 제 칸에 들어�
   large:[[320,700,34.6],[360,740,46.9],[390,844,56.1],[430,900,68.4],[740,360,56.2],[768,1024,55.4],[820,1180,63.4],[844,390,67.1],[932,430,80.6]],
   xlarge:[[320,700,24.9],[360,740,36],[390,844,44.3],[430,900,55.3],[812,375,49.8],[820,1180,50.9],[844,390,54.2],[932,430,66.4]]};
  const sizes=(scale:string)=>{const head=scale==='normal'?'(?:^|\\n) *':`html\\[data-text-scale=${scale}\\] `;return [...css.matchAll(new RegExp(`${head}\\.class-screen-clock\\{[^}]*font-size:clamp\\((\\d+)px,(?:calc\\(([\\d.]+)vw - (\\d+)px\\)|([\\d.]+)vw),(\\d+)px\\)`,'g'))];};
+ // '글씨 크게'에서 시간과 점수가 위아래로 놓이는 폭에는 시계가 한 줄을 다 쓰므로 보통 글씨만큼 크게 둔다.
+ assert.match(css,/@media\(min-width:601px\) and \(max-width:680px\)\{html\[data-text-scale=large\] \.class-screen-clock\{font-size:64px\}\}/);
+ assert.match(css,/@media\(min-width:601px\) and \(max-width:800px\)\{html\[data-text-scale=xlarge\] \.class-screen-clock\{font-size:64px\}\}/);
  for(const [scale,rooms] of Object.entries(ROOMS)){
   // 넓은 화면 규칙이 앞에 하나 더 있을 수 있다. 마지막 두 개가 좁은 화면, 눕힌 휴대폰·세운 태블릿 차례다.
   const [narrow,side]=sizes(scale).slice(-2);assert(narrow&&side,scale);
@@ -257,18 +260,19 @@ test('판마다 콩주머니 수가 맞고, 셋째 작전은 세운 다음에 �
 test('함께할 인원은 규칙이 되는 수부터 고르고, 이어 하기와 활동 목록도 같은 수를 쓴다',async()=>{
  const {MovementQuest}=await import('../src/presentation/components/minigames/common/MovementQuest');
  for(const id of DESK_QUEST_IDS){
-  const meta=QUEST_META[id],least=meta.minPlayers??2,most=meta.maxPlayers!;
-  assert.deepEqual([least,most],id==='desk-paper-ball-gate'?[2,2]:[4,6],id);
-  const {min,max}=LESSON_GAME_CATALOG.find(g=>g.id===id)!.recommendedPlayers;assert.deepEqual([min,max],[least,most],id);
+  const meta=QUEST_META[id],least=meta.minPlayers??2,most=meta.maxPlayers!,start=Math.min(meta.startPlayers??Math.max(3,least),most);
+  // 네 명부터 권하지만, 나머지가 생기는 반을 위해 셋도 고를 수 있다(지도안도 3명 모둠을 만든다).
+  assert.deepEqual([least,start,most],id==='desk-paper-ball-gate'?[2,2,2]:[3,4,6],id);
+  const {min,max}=LESSON_GAME_CATALOG.find(g=>g.id===id)!.recommendedPlayers;assert.deepEqual([min,max],[start,most],id);
   const select=/<label>함께할 인원<select>([\s\S]*?)<\/select>/.exec(await renderHtml(createElement(MovementQuest,{gameId:id})))![1];
   assert.deepEqual([...select.matchAll(/<option value="(\d)"/g)].map(m=>Number(m[1])),Array.from({length:most-least+1},(_,i)=>least+i),id);
-  assert.match(select,new RegExp(`<option value="${Math.min(Math.max(3,least),most)}" selected`),`${id}: 처음 골라 둔 인원`);
-  if(least>2)assert(mainOf(id)!.how!.includes(`${least}~${most}명`),`${id}: 교사 안내의 인원`);
+  assert.match(select,new RegExp(`<option value="${start}" selected`),`${id}: 처음 골라 둔 인원`);
+  if(least>2){assert(mainOf(id)!.how!.includes(`${start}~${most}명`),`${id}: 교사 안내의 인원`);assert.match(mainOf(id)!.how!,/세 명뿐인 모둠/,`${id}: 세 명 모둠이 하는 방법`);}
   const settings=(players:number,practice=false):QuestSettings=>({seated:false,gentle:true,practice,players,seed:1});
   const saved=(s:QuestSettings)=>{const p=makeQuestRound(id,0,s),c=p.choices[0].id;return {step:1,data:{settings:s,pace:1,records:[{round:0,choice:c,outcome:'complete',activeMs:questDuration(makeQuestRound(id,0,s,c)),retries:0}]}} as never;};
   const read=(s:QuestSettings)=>parseQuestResume(saved(s),{solo:false,team:true,minPlayers:meta.minPlayers,maxPlayers:most,build:(r,q,c)=>makeQuestRound(id,r,q,c)});
-  assert(read(settings(Math.min(Math.max(3,least),most))),`${id}: 처음 골라 둔 인원으로 이어 하기`);assert(read(settings(most)),id);
-  if(least>2){assert.equal(read(settings(3)),null,`${id}: 셋으로는 함께하기를 이어 하지 않는다`);assert(read(settings(3,true)),`${id}: 혼자 연습은 인원을 보지 않는다`);}
+  assert(read(settings(start)),`${id}: 처음 골라 둔 인원으로 이어 하기`);assert(read(settings(most)),id);
+  if(least>2){assert(read(settings(3)),`${id}: 세 명 모둠도 이어 한다`);assert.equal(read(settings(2)),null,`${id}: 둘로는 함께하기를 이어 하지 않는다`);assert(read(settings(2,true)),`${id}: 혼자 연습은 인원을 보지 않는다`);}
  }
  // 다른 활동은 예전처럼 2명부터 고른다.
  for(const id of QUEST_IDS.filter(id=>!isDeskQuest(id)&&QUEST_META[id].team)){assert.equal(QUEST_META[id].minPlayers,undefined,id);assert.equal(LESSON_GAME_CATALOG.find(g=>g.id===id)?.recommendedPlayers.min??2,2,id);}
@@ -287,7 +291,7 @@ test('풍선 배구: 두 번 만에 넘긴다는 말이 어디서나 같고, 세
 test('떨어진 풍선은 가까운 한 사람이 걸어가서 줍는다: 앉은 채로 몸을 굽혀 줍게 하지 않는다',()=>{
  for(const id of ['desk-balloon-volley','desk-balloon-relay'] as const){
   assert(QUEST_META[id].safety!.some(s=>s.includes('떨어진 풍선은 가까운 한 사람이 걸어가서 주워요.')),id);
-  for(const r of [0,1,2]){const last=round(id,r).cues.at(-1)!;assert.match(last,/^떨어지면 .*걸어가서 (주워요|줍고)/);assert.equal(deskCue(last)!.act,'pick');}
+  for(const r of [0,1,2]){const last=round(id,r).cues.at(-1)!;assert.match(last,/^떨어지면 (한|가까운) 사람이 .*(주워요|줍고)/);assert.match(deskCue(last)!.say,/가까운 (한 )?사람이 걸어가서 주워요/);assert.equal(deskCue(last)!.act,'pick');}
  }
  for(const seated of [false,true])for(const {plan} of everyRound(seated))for(const c of plan.cues)assert.doesNotMatch(c,/앉은 채로 주워/);
  assert.doesNotMatch(read('src/presentation/components/MoveFigure.tsx')+read('src/domain/deskBallQuests.ts'),/'low'/,'의자에서 몸을 굽혀 줍는 그림도 없다');

@@ -81,6 +81,9 @@
  .class-screen-clock{font-size:clamp(48px,8vw,76px)}
  html[data-text-scale=large] .class-screen-clock{font-size:clamp(40px,6.5vw,76px)}html[data-text-scale=xlarge] .class-screen-clock{font-size:clamp(40px,5.5vw,76px)}
 }
+/* '글씨 크게'에서는 이 폭까지 시간과 점수가 위아래로 놓여 시계가 한 줄을 다 쓴다. 보통 글씨보다 작아지지 않게 키운다. */
+@media(min-width:601px) and (max-width:680px){html[data-text-scale=large] .class-screen-clock{font-size:64px}}
+@media(min-width:601px) and (max-width:800px){html[data-text-scale=xlarge] .class-screen-clock{font-size:64px}}
 /* 인쇄: 규칙·안전·메모만 한 장에 남기고 시간·점수와 머리 단추는 뺀다. */
 @media print{
  .class-screen-page header,.class-screen-jump,.class-screen-rounds,.class-screen-more,.class-screen-side,.lesson-round,.class-screen-page footer{display:none!important}

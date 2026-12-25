@@ -32,15 +32,18 @@ export function roomKeepText(room: ManagedRoom, now = Date.now()): string {
 }
 
 const DAY = 86400000;
-type RoomTimes = Pick<GameRoom, 'status' | 'created_at' | 'started_at' | 'finished_at' | 'last_used_at'>;
-type GroupUse = Pick<RoomGroup, 'score' | 'completed_missions' | 'updated_at'>;
+type RoomTimes = Pick<GameRoom, 'status' | 'created_at' | 'started_at' | 'finished_at' | 'last_used_at' | 'global_time_modifier' | 'setup_minutes'>;
+type GroupUse = Pick<RoomGroup, 'score' | 'updated_at'>;
 type LessonRoom = Pick<GameRoom, 'status' | 'started_at' | 'finished_at'>;
 const at = (value: string | null | undefined) => (value ? Date.parse(value) : NaN);
 /** 종료한 때. 종료했다가 다시 연 방에 남아 있는 예전 시각은 쓰지 않는다. */
 const endedAt = (room: LessonRoom) => (room.status === 'finished' ? at(room.finished_at) : NaN);
-/** 이 방에서 실제로 수업을 한 가장 늦은 때(시작한 때, 점수나 완료가 들어온 모둠). 종료한 뒤에 고친 것은 세지 않는다. */
+/**
+ * 이 방에서 실제로 수업을 한 가장 늦은 때(시작한 때, 점수가 들어온 모둠). 종료한 뒤에 고친 것은 세지 않는다.
+ * 활동 완료는 모둠의 updated_at을 바꾸지 않아 방을 만든 때가 그대로 남으므로, 점수가 없는 모둠은 보지 않는다.
+ */
 const lastPlayed = (room: LessonRoom, groups: readonly GroupUse[]) => {
-  const end = endedAt(room), played = groups.filter(group => group.score || group.completed_missions?.length).map(group => at(group.updated_at));
+  const end = endedAt(room), played = groups.filter(group => group.score).map(group => at(group.updated_at));
   return Math.max(...[at(room.started_at), ...played].filter(time => Number.isFinite(time) && !(time > end)));
 };
 
@@ -69,5 +72,7 @@ export function autoClosedText(room: RoomTimes, groups: readonly GroupUse[]): { 
   if (!room.last_used_at || !Number.isFinite(end)) return null;
   const last = lastPlayed(room, groups);
   if (Number.isFinite(last)) return end - last >= DAY ? { text: '시작한 방은 하루 넘게 쓰지 않으면 저절로 종료돼요. 결과는 종료된 뒤 7일 동안 볼 수 있어요.', renew: false } : null;
-  return end - at(room.created_at) >= 14 * DAY ? { text: '준비만 하고 14일 넘게 쓰지 않은 방은 저절로 종료돼요. 수업방을 새로 만들고, 학생에게는 새 QR을 보여 주세요.', renew: true } : null;
+  // 직접 종료하면 started_at이 비므로 수업 시계로 가른다. 시계가 준비한 그대로(또는 더 길게)일 때만 시작하지 않은 방이다.
+  const unused = Number(room.global_time_modifier) >= (room.setup_minutes ? room.setup_minutes * 60 - 300 : 0);
+  return unused && end - at(room.created_at) >= 14 * DAY ? { text: '준비만 하고 14일 넘게 쓰지 않은 방은 저절로 종료돼요. 수업방을 새로 만들고, 학생에게는 새 QR을 보여 주세요.', renew: true } : null;
 }

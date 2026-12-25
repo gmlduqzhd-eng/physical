@@ -22,17 +22,17 @@ export const DESK_QUEST_META:Record<DeskQuestId,DeskMeta>={
  'desk-balloon-volley':meta({name:'앉아서 하는 풍선 배구',emoji:'🏐',description:'테이프 선을 사이에 두고 마주 앉아, 두 사람이 이어 쳐서 두 번 만에 풍선을 넘겨요.',
   equipment:['풍선 2개(미리 불기, 하나는 여분) · 모둠당','종이테이프 선 1줄(두 편 가운데에 붙이기) · 모둠당'],
   rules:['선을 가운데 두고 두 편이 마주 앉아요.','두 번 만에 선 너머로 넘겨요. 첫 사람이 띄우고 둘째 사람이 넘겨요. 한 편이 한 사람이면 혼자 두 번 쳐요.','풍선이 떨어진 쪽의 상대가 1점! 5점을 먼저 얻으면 끝!'],
-  alternative:'팔을 들기 어려우면 풍선을 책상에 놓고 밀어서 넘겨요.',easyLabel:'책상 위에서 밀어서 넘기기',minPlayers:4,maxPlayers:6,people:'모둠',spaces:['교실','체육관'],
+  alternative:'팔을 들기 어려우면 풍선을 책상에 놓고 밀어서 넘겨요.',easyLabel:'책상 위에서 밀어서 넘기기',minPlayers:3,startPlayers:4,maxPlayers:6,people:'모둠',spaces:['교실','체육관'],
   safety:[SIT,DESK,...BALLOON],subCategory:'교실체육 · 비 오는 날 네트 활동 (도구 활용)',achievement:NET}),
  'desk-beanbag-curling':meta({name:'콩주머니 컬링',emoji:'🥌',description:'콩주머니를 살살 밀어 테이프 과녁 가까이에 세우고, 어느 편이 더 가까운지 봐요.',
   equipment:['콩주머니 6개(3개에는 종이를 붙여 편 나누기) · 모둠당','테이프 과녁 1개(큰 네모 안에 작은 네모)와 미는 선 · 모둠당'],
   rules:['미는 선 뒤에서 두 편이 콩주머니를 하나씩 번갈아 밀어요.','세 개씩 다 밀면 모두 멈추고 과녁을 봐요.','한가운데에 가장 가까운 편이 1점! 차례를 바꿔 다시 해요.'],
-  alternative:'앉아서 이어 붙인 책상 위로 콩주머니를 밀어요.',easyLabel:'책상 위에서 앉아서 밀기',minPlayers:4,maxPlayers:6,people:'모둠',spaces:['교실','체육관'],
+  alternative:'앉아서 이어 붙인 책상 위로 콩주머니를 밀어요.',easyLabel:'책상 위에서 앉아서 밀기',minPlayers:3,startPlayers:4,maxPlayers:6,people:'모둠',spaces:['교실','체육관'],
   safety:['던지지 않고 바닥이나 책상에 붙여 밀어요. 다 밀고 멈춘 뒤에 걸어서 가져와요.',DESK],subCategory:'교실체육 · 비 오는 날 표적 활동 (조작 움직임)',achievement:{code:'[4체02-05]',title:'기술형 표적 활동 기본 움직임',desc:'기술형 스포츠에 적합한 기본 움직임을 수행한다.'}}),
  'desk-balloon-relay':meta({name:'풍선 이어 치기',emoji:'🎈',description:'둥글게 앉아 모두가 차례로 한 번씩 쳐서 풍선을 떨어뜨리지 않고 이어 가요.',
   equipment:['풍선 2개(미리 불기, 하나는 여분) · 모둠당'],
   rules:['4~6명이 둥글게 앉아 치는 차례를 정해요.','차례대로 한 번씩 치고, 몇 번 이었는지 함께 세어요.','떨어지면 하나부터 다시! 가장 많이 이은 수를 기억해요.'],
-  alternative:'팔을 들기 어려우면 책상 위에서 풍선을 밀어 옆 사람에게 보내요.',easyLabel:'책상 위에서 밀어서 이어 가기',minPlayers:4,maxPlayers:6,people:'모둠',spaces:['교실','체육관'],
+  alternative:'팔을 들기 어려우면 책상 위에서 풍선을 밀어 옆 사람에게 보내요.',easyLabel:'책상 위에서 밀어서 이어 가기',minPlayers:3,startPlayers:4,maxPlayers:6,people:'모둠',spaces:['교실','체육관'],
   safety:[SIT,DESK,...BALLOON],subCategory:'교실체육 · 비 오는 날 협력 활동 (조작 움직임)',achievement:{code:'[4체02-03]',title:'기본 움직임 기술 수행',desc:'움직임 요소에 따라 기본 움직임 기술을 수행한다.'}}),
  'desk-paper-ball-gate':meta({name:'종이공 컵 문 지키기',emoji:'🥤',description:'책상 위로 종이공을 굴려 건너편 종이컵 문에 넣고, 내 문은 손으로 막아요.',
   equipment:['종이공 3개(신문지를 단단히 뭉치기, 탁구공도 좋아요) · 짝당','종이컵 4개(문 하나에 2개씩) · 짝당'],
@@ -120,7 +120,7 @@ export function makeDeskQuest(id:DeskQuestId,round:number,s:QuestSettings,choice
     cues:s.practice?[cue(`혼자 ${part} 위로 톡 쳐요`,'up','balloon'),cue(far?'더 높이 띄우고 또 쳐요':'떨어지기 전에 또 쳐요','up','balloon'),cue('몇 번 이었는지 세어 봐요','look','balloon')]
      :[cue(`첫 사람이 ${part} 톡 쳐요`,'up','balloon'),cue(far?'옆 사람에게 높이 띄워 보내요':'옆 사람에게 살짝 보내요','over','balloon'),
       cue('다음 사람은 칠 준비를 해요','catch','balloon'),cue('이을 때마다 함께 수를 세어요','up','balloon'),cue('모두 한 번씩 치면 한 바퀴예요','over','balloon'),
-      cue('떨어지면 걸어가서 줍고 하나부터 세어요','pick','balloon','떨어지면 걸어가서 주워 와요. 하나부터 다시 세어요.')],
+      cue('떨어지면 한 사람이 줍고 하나부터 세어요','pick','balloon','떨어지면 가까운 한 사람이 걸어가서 주워요. 하나부터 다시 세어요.')],
     confirmation:s.practice?'혼자 풍선을 이어 치고 횟수를 세었어요':'모두 한 번씩 치고 함께 횟수를 세었어요'});
   }
   case 'desk-paper-ball-gate':{

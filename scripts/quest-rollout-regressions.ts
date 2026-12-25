@@ -23,8 +23,8 @@ try{
   });
   for(const id of ids){
    // 쉬운 방법의 이름과 함께할 인원은 활동마다 다르다(책상 활동 네 가지는 자기 이름과 최소 인원이 있다).
-   const meta=QUEST_META[id],easy=meta.easyLabel??'앉아서 팔 동작으로 참여하기',most=meta.maxPlayers??4,least=meta.minPlayers??2;
-   const settings={gentle:true,seated:width===1024,practice:true,players:Math.max(3,least)};
+   const meta=QUEST_META[id],easy=meta.easyLabel??'앉아서 팔 동작으로 참여하기',most=meta.maxPlayers??4,least=meta.minPlayers??2,start=Math.min(meta.startPlayers??Math.max(3,least),most);
+   const settings={gentle:true,seated:width===1024,practice:true,players:start};
    const page=await context.newPage();page.on('pageerror',e=>report.errors.push(id+': '+e.message));
    await page.clock.install();
    const phase=(p:string)=>page.locator(`[data-quest][data-phase="${p}"]`).waitFor();

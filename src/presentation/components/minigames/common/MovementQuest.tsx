@@ -42,7 +42,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const classroomPaused=useActivityPause();
   const [pace,setPace]=useState(1),[compact,setCompact]=useState(false);
   const meta = (variantId&&mergedMovementMeta(variantId))||QUEST_META[gameId];
-  const [settings, setSettings] = useState<QuestSettings>({ seated: false, gentle: true, practice: solo || !meta.team, players: Math.min(Math.max(3,meta.minPlayers??0),meta.maxPlayers??4), seed: Math.floor(Math.random()*1000) });
+  const [settings, setSettings] = useState<QuestSettings>({ seated: false, gentle: true, practice: solo || !meta.team, players: Math.min(meta.startPlayers??Math.max(3,meta.minPlayers??0),meta.maxPlayers??4), seed: Math.floor(Math.random()*1000) });
   const [reflection,setReflection]=useState('');
   const [answer, setAnswer] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>('intro');

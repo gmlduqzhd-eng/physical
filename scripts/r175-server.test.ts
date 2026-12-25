@@ -112,7 +112,7 @@ test('열려 있는 방에는 지워지는 날을 말하지 않고, 저절로 �
  assert.match(roomKeepText(reopened,now),/^다시 연 방 · 종료하면 .+부터 지워질 수 있어요$/);
 });
 const DAY=86400000,END=Date.parse('2026-12-25T00:17:00Z'),iso=(days:number)=>new Date(END-days*DAY).toISOString();
-const lesson=(more:object={})=>({status:'finished' as const,created_at:iso(20),started_at:null,finished_at:iso(0),last_used_at:iso(0),...more});
+const lesson=(more:object={})=>({status:'finished' as const,created_at:iso(20),started_at:null,finished_at:iso(0),last_used_at:iso(0),setup_minutes:40,global_time_modifier:2100,...more});
 const group=(days:number,score=100)=>({score,completed_missions:score?['m']:[],updated_at:iso(days)});
 test('저절로 종료된 수업의 기록과 리포트에는 종료된 날이 아니라 수업한 날이 적힌다',async()=>{
  assert.equal(lessonTime(lesson({started_at:iso(9)}),[]),iso(9),'종료를 잊은 방');
@@ -122,6 +122,9 @@ test('저절로 종료된 수업의 기록과 리포트에는 종료된 날이 �
  assert.equal(lessonTime(lesson({started_at:iso(9)}),[group(-1)]),iso(9),'종료한 뒤에 고친 모둠은 세지 않는다');
  assert.equal(lessonTime(lesson(),[group(20,0)]),iso(0),'한 것이 없으면 준비한 날을 수업한 날이라고 하지 않는다');
  assert.equal(lessonTime(lesson({status:'waiting',started_at:null}),[]),null,'다시 연 방에 남은 예전 종료 시각');
+ // 활동 완료는 모둠의 updated_at을 바꾸지 않는다. 점수를 아직 확인하지 않은 수업이 방을 준비한 날로 적히지 않게 한다.
+ const approvedNone={score:0,completed_missions:['m'],updated_at:iso(2)};
+ assert.equal(lessonTime(lesson({created_at:iso(2)}),[approvedNone]),iso(0));assert.equal(autoClosedText(lesson({created_at:iso(2)}),[approvedNone]),null);
  const {buildComprehensiveReportText}=await import('../src/application/classReport'),day=new Date(iso(9)),text=`${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
  assert.ok(buildComprehensiveReportText({...lesson({started_at:iso(9)}),name:'방',pin_code:'1'} as never,[]).includes('수업 일시: '+text));
  assert.match(read('src/presentation/GuidedClassroomControl.tsx'),/<CloseoutRecords [^>]*finishedAt=\{lessonTime\(room, scores\)\}/);
@@ -134,6 +137,7 @@ test('준비만 해 둔 방에는 언제 종료되는지, 저절로 종료된 �
  assert.match(text({})!.text,/14일 넘게 쓰지 않은 방은 저절로 종료돼요.*새 QR/);assert.equal(text({})!.renew,true);
  assert.match(text({started_at:iso(9)})!.text,/하루 넘게 쓰지 않으면 저절로 종료돼요.*7일/);assert.equal(text({started_at:iso(9)})!.renew,false);assert.ok(text({},[group(6)]),'멈춘 채 둔 방');
  assert.equal(text({created_at:iso(1)}),null,'시작하지 않고 직접 종료한 새 방');assert.equal(text({},[group(0.01)]),null,'방금 직접 종료한 수업');
+ assert.equal(text({global_time_modifier:900}),null,'오래전에 준비한 방으로 오늘 수업하고 직접 종료했지만 점수가 없을 때');assert.equal(text({global_time_modifier:2160})!.renew,true,'시작하지 않고 시간만 늘려 둔 방');
  for(const more of [{},{started_at:iso(9)}])assert.equal(text({...more,last_used_at:null}),null,'적용 전이거나 되돌린 서버');
  // 이 칸은 새 규칙만 적고, 되돌리면 비운다. 14일·24시간은 서버와 같다.
  assert.match(bodies(migration).get('physical_internal.stamp_classroom_finished')!,/NEW\.last_used_at:=clock_timestamp\(\)/);assert.match(rollback,/SET last_used_at=NULL/);assert.doesNotMatch(bodies(rollback).get('physical_internal.stamp_classroom_finished')!,/last_used_at/);
