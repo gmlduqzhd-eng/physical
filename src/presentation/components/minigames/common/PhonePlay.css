@@ -280,3 +280,60 @@ html[data-tv-mode="on"] .phone-class:not([data-board]) .pc-cue[data-lines]{font-
  .phone-class[data-board] .pc-signal{padding-block:2px}
  .phone-play:not(.phone-class)>.pc-ladder{margin:6px 0 4px;gap:6px}.phone-play:not(.phone-class)>.pc-ladder li{border-radius:12px;border-width:1px;font-size:14px}.phone-play:not(.phone-class)>.pc-ladder li[data-now]{box-shadow:0 0 0 2px var(--forest-accent)}
 }
+/* 선생님 화면(data-teacher): 규칙 화면이 첫 화면이다. 규칙, 정할 것 한 줄, 큰 '▶ 시작'만 보이고 나머지는 '더보기'와 '화면·소리'에 접어 둔다. */
+.phone-play.phone-class[data-teacher] .pc-head{position:relative;z-index:2}
+.phone-play.phone-class .pc-leave[data-back]{border:1px solid var(--forest-control-line);color:var(--forest-ink)}
+.phone-class .pc-tools{position:relative;order:8}.phone-class .pc-timebar{order:9}
+.phone-class[data-phase=rules] .pc-tools{margin-left:auto}
+.phone-play.phone-class :is(.pc-tools,.pc-more)>summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;box-sizing:border-box;padding:6px 14px;border-radius:var(--ui-radius-pill);font-size:clamp(14px,1.3vw,20px);font-weight:750;color:var(--forest-ink);white-space:nowrap;list-style:none}
+.phone-class :is(.pc-tools,.pc-more)>summary::-webkit-details-marker{display:none}
+.phone-class :is(.pc-tools,.pc-more)>summary::after{content:'▾';font-size:.9em}.phone-class :is(.pc-tools,.pc-more)[open]>summary::after{content:'▴'}
+.phone-play.phone-class .pc-tools>summary{border:1px solid var(--forest-control-line);background:var(--forest-paper)}
+.phone-class .pc-tools-panel{position:absolute;z-index:3;top:calc(100% + 6px);right:0;width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:12px;display:grid;gap:10px;border:1px solid var(--forest-line);border-radius:var(--ui-radius-2);background:var(--forest-paper);color:var(--forest-ink);box-shadow:0 10px 28px rgb(0 0 0 / .22)}
+.phone-class .pc-tools-panel>*{order:0}
+/* 접은 칸 안에서는 그림만 남기던 단추도 글자까지 보인다(좁은 화면·TV 모드에서도). */
+html .phone-play.phone-class .pc-head .pc-tools-panel :is(.pc-tv,.pc-theme,.tv-voice-toggle,.tv-voice-more){display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin:0;padding:6px 14px;font-size:16px}
+html .phone-play.phone-class .pc-head .pc-tools-panel :is(.pc-theme-text,.tv-voice-label,.tv-voice-more-text){position:static;display:inline;width:auto;height:auto;overflow:visible;clip:auto;font-size:16px;font-weight:750}
+html .phone-play.phone-class .pc-head .pc-tools-panel .pc-voice{display:grid;gap:10px}
+html .phone-play.phone-class .pc-head .pc-tools-panel .tv-voice-panel{position:static;max-width:none;min-width:0;box-shadow:none}
+.phone-class .pc-decide{flex:none;font-size:clamp(17px,min(2.8vh,5vw),30px);line-height:1.35;text-align:center;word-break:keep-all}
+.phone-play.phone-class .pc-go{min-height:clamp(60px,10vh,104px);font-size:clamp(24px,3.4vh,40px)}
+.phone-class :is(.pc-go,.pc-controls,.play-resume){flex:none}.phone-class .play-resume{margin:0}
+.phone-class .pc-note{flex:none;max-height:22vh;overflow:auto;margin:0}
+/* 칸에 맞춰 규칙을 줄여도(--pc-fit) 글씨는 14px보다 작아지지 않는다. 그래도 넘치면 칸 안에서 넘겨 본다. */
+.phone-class[data-teacher] .pc-rules{overflow-y:auto}
+.phone-play.phone-class[data-teacher] .pc-rule-card b{font-size:max(calc(14px/var(--pc-fit,1)),.82em)}
+.phone-class[data-teacher] .pc-rules>.pc-task{font-size:max(calc(14px/var(--pc-fit,1)),clamp(18px,2.6vw,34px))}
+/* '더보기'의 내용은 화면 아래로 이어진다: 펼쳐도 위의 규칙과 '▶ 시작'이 줄거나 움직이지 않는다. */
+.phone-class .pc-more{position:relative;flex:none}.phone-play.phone-class .pc-more>summary{width:max-content;margin:0 auto;text-decoration:underline;text-underline-offset:4px}
+.phone-class .pc-more-body{position:absolute;top:100%;left:0;right:0;box-sizing:border-box;width:min(100%,780px);margin:0 auto;padding:8px 4px 32px}
+.phone-class .pc-more-body>button{margin:16px 0}
+/* 체크 칸은 글자까지 한 줄이 모두 눌린다. 손가락으로 누르기 쉽게 44px 높이로 둔다. */
+.phone-class .pc-more-body label:has(>input[type=checkbox]){display:flex;align-items:center;min-height:44px}
+html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class :is(.pc-decide,.pc-note,.pc-more-body,.play-resume){zoom:var(--play-zoom)}
+html[data-tv-mode="on"] .phone-class .pc-decide{font-size:clamp(22px,3.8vh,42px)}html[data-tv-mode="on"] .phone-class[data-teacher] .pc-rule-card{max-width:1700px}
+@media (max-width:600px){
+ .phone-play.phone-class[data-teacher] .pc-rule-card{gap:6px}.phone-play.phone-class[data-teacher] .pc-rule-card li{grid-template-columns:4.2em 1fr;gap:6px;padding:8px 12px;line-height:1.4;font-size:max(calc(14px/var(--pc-fit,1)),20px)}
+ .phone-class[data-teacher] .pc-rules{padding:10px 12px}
+ .phone-class .pc-tools{position:static}.phone-class .pc-tools-panel{left:0;right:0;width:auto}
+ .phone-class:not([data-phase=rules]) .pc-tools{order:4}
+ .phone-class[data-phase=rules] .pc-head h1{order:3;flex:1 0 100%}
+}
+/* 작은 폰에서 글씨를 키워도 규칙 세 줄과 '▶ 시작'이 한 화면에 들어오게 둘레 여백만 줄인다. */
+@media (max-width:600px) and (max-height:700px){
+ .phone-play.phone-class .pc-go{min-height:54px}
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-decide{zoom:1.1}.phone-class .pc-decide{padding:5px 8px}
+}
+@media (max-height:499px) and (min-width:600px){
+ .phone-play.phone-class[data-teacher] .pc-rule-card{gap:3px;margin:2px 0 0}.phone-play.phone-class[data-teacher] .pc-rule-card li{padding:2px 12px;line-height:1.35}
+ .phone-class[data-teacher] .pc-rules{padding:4px 12px}.phone-class[data-teacher] .pc-rules>.pc-task{font-size:max(calc(14px/var(--pc-fit,1)),16px)}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-decide{zoom:1}
+ .phone-play.phone-class .pc-go{min-height:48px;font-size:22px}.phone-class .pc-decide{font-size:17px;padding:2px 12px;border-width:2px}
+ /* 규칙 칸은 줄이지 않는다(장소 안내·먼저 정할 것이 함께 있으면 규칙 세 줄이 눌려 안 보였다). 한 화면을 넘치면 화면을 넘기고, '▶ 시작'은 아래에 붙어 늘 보인다. */
+ .phone-class[data-phase=rules] .pc-rules>.pc-task{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .phone-class[data-phase=rules]{gap:6px}.phone-class[data-teacher] .pc-rules{flex:1 0 auto;min-height:auto;overflow:visible}
+ .phone-class[data-phase=rules] :is(.pc-space-note,.pc-note){margin:0;padding:3px 12px;font-size:max(14px,.85em);line-height:1.35}
+ .phone-class[data-phase=rules] .pc-controls{position:sticky;bottom:0;z-index:2;padding:3px 0;background:var(--forest-bg,#f3faf8)}
+ .phone-class .pc-tools-panel{max-height:calc(100dvh - var(--today-bar-h,0px) - 76px);overflow:auto}
+}
+/* 폰에서 '이어서' 카드가 위에 있으면 규칙 칸을 줄이지 않는다(칸이 눌려 규칙이 안 보였다). 넘치면 화면을 아래로 넘긴다. */
+@media (max-width:600px),(max-height:499px){.phone-class[data-teacher] .play-resume~.pc-rules{flex:1 0 auto;min-height:auto;overflow:visible}}

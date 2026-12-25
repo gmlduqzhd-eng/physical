@@ -101,7 +101,7 @@ try{
     if(makeQuestRound(id,0,settings).reflection){if(width===390)assert(profile.recentGames[0].details.metrics['느낌 돌아보기']);else assert(!profile.recentGames[0].details.metrics['느낌 돌아보기']);}
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     if(width===390)await page.screenshot({path:path.join(out,id+'-result.png'),fullPage:true});
-    await button('다시 하기').click();await enterIntro();
+    await button(teamMode?'🔁 한 번 더':'다시 하기').click();await enterIntro();
     assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('physical_player_profile')!).totalPlays),1);
     report.cases.push({id,width,status:'pass'});console.log('PASS',id,width);
    }catch(e){await page.screenshot({path:path.join(out,id+'-failure.png'),fullPage:true});throw e;}

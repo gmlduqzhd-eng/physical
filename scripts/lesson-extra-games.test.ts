@@ -78,13 +78,15 @@ test('parseRun: 다른 대표 게임 목록이 깨졌으면 읽지 않는다',()
  assert.ok(parseRun({...run,extraPlays:['a']}));
 });
 
-test("막대: 다른 대표 게임도 지금 단계로 보고, 시작한 활동에는 '건너뛰기' 없이 한 길(묻기)만 둔다",()=>{
+test("막대: 다른 대표 게임도 지금 단계로 보고, 넘어가는 단추는 '다음 ▶' 하나만 둔다",()=>{
  const bar=read('src/presentation/components/TodayLessonBar.tsx');
  assert.match(bar,/isStageGame\(run,playId\)/,'한 판 더로 연 게임도 지금 단계');
- assert.match(bar,/\{!started&&<button[^>]*today-bar-skip[^>]*onClick=\{\(\)=>step\('skipped'\)\}><span className="today-bar-word">이번엔 <\/span>건너뛰기/,'시작한 활동에는 건너뛰기를 감춘다');
+ // round 177: '했어요'와 '건너뛰기'를 고르게 하지 않는다. 무엇으로 남길지는 stepStatus가 정한다.
+ assert.doesNotMatch(bar.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,''),/건너뛰기|했어요 ·/);
+ assert.match(bar,/\{!mine\?\.ownsNext&&<button ref=\{nextRef\} type="button" className="today-bar-next" onClick=\{next\} data-lesson-next="bar">다음 ▶<\/button>\}/,'끝 화면이 스스로 다음 ▶을 보여 주면 막대는 숨긴다');
  const lesson=read('src/presentation/TodayLesson.tsx');
  assert.match(lesson,/saveTodayRun\(addExtraMain\(run,g\.id\)\);navigate\(mainPath\(g\.id,teams\)\)/,'링크를 누를 때 수업에 적어 둔다');
- assert.match(lesson,/run\.extraMains\?\?\[\]\)\.map\(\(id,k\)=>[\s\S]{0,300}playId=\{bound\.extraPlays\?\.\[k\]\}/,'끝 화면에 반응 칸을 따로 둔다');
+ assert.match(lesson,/run\.extraMains\?\?\[\]\)\.flatMap\(\(gameId,k\)=>did\(gameId\)\?\[\{[\s\S]{0,200}playId:bound\.extraPlays\?\.\[k\]/,'끝 화면에서 그 게임도 반응을 받는다');
 });
 
 test('준비운동(반 전체 진행): 2·3번 과제는 짧은 신호 뒤 바로 시작한다',()=>{

@@ -107,7 +107,7 @@
 /* 팀 수 단추: 위는 '3팀', 아래는 팀 이름(청팀·홍팀·황팀). 글자가 단추 밖으로 넘치지 않게 두 줄로 나눈다. */
 .fun-choice button small{font-size:max(.78em,var(--ui-text-1,14px));font-weight:700;opacity:.85}
 .fun-choice button[aria-pressed=true]{border-color:var(--fun-primary);box-shadow:0 0 0 3px var(--fun-primary) inset}
-.fun-check{display:flex;gap:12px;align-items:flex-start;font-weight:700}.fun-check input{width:24px;height:24px;flex-shrink:0;accent-color:var(--fun-primary)}
+.fun-check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700}.fun-check input{width:24px;height:24px;flex-shrink:0;accent-color:var(--fun-primary)}
 .fun-more summary{cursor:pointer;min-height:44px;font-weight:800}.fun-more li{margin:6px 0}
 .fun-figure{display:block}
 /* 대표 게임 부품 */
@@ -532,3 +532,59 @@ html[data-tv-mode="on"] .fun-intro .fun-setup legend{font-size:clamp(17px,1.5vw,
 .fun-signal[data-accent] .fun-cue-kicker{color:#fff}
 /* 휴대폰 대표 게임 머리말: 글자를 숨긴 음성 안내 단추도 누르는 칸은 44px 이상. */
 .fun-head .tv-voice .tv-voice-toggle{min-width:44px;justify-content:center}
+
+/* 선생님 화면(r177): 버튼 줄에는 '다음'·'일시정지'와 그 놀이에 꼭 필요한 버튼만 두고, 나머지는 왼쪽 끝 '더보기'에 접어 둔다.
+   펼친 버튼은 줄 바로 위에 한 줄로 자리를 내어 나온다: 신호와 점수판을 덮지 않고, 누른 '더보기'도 제자리에 있다. */
+.fun-controls-more{flex:0 0 auto}
+.fun-controls-more>summary{box-sizing:border-box;height:100%;min-height:56px;display:grid;place-items:center;padding:0 clamp(12px,1.6vw,26px);border:2px solid var(--fun-line);border-radius:999px;font-weight:850;font-size:clamp(15px,1.7vw,20px);white-space:nowrap;list-style:none;cursor:pointer}
+.fun-controls-more>summary::-webkit-details-marker{display:none}
+.fun-controls-more[open]>summary{background:var(--fun-panel)}
+.fun-controls{--fun-more-row:max(64px,3.4em)}
+.fun-controls:has(>.fun-controls-more[open]){padding-top:calc(var(--fun-more-row) + 16px)}
+.fun-controls-panel{position:absolute;inset:6px 0 auto;height:var(--fun-more-row);display:flex;gap:10px}
+.fun-controls .fun-controls-panel button,.fun-controls .fun-controls-panel button[data-command=end]{flex:1 1 0;max-width:280px;min-height:0;height:100%;margin:0}
+@media (max-width:640px){.fun-controls{--fun-more-row:max(52px,3em)}.fun-controls-more>summary{min-height:44px;font-size:14px;border-radius:12px}.fun-controls-panel{gap:4px}}
+@media (orientation:landscape) and (max-height:480px){.fun-controls{--fun-more-row:max(44px,2.8em)}.fun-controls-more>summary{min-height:44px;font-size:14px}.fun-controls-panel{gap:4px}}
+html[data-tv-mode="on"] .fun-controls-more>summary{min-height:44px;font-size:clamp(14px,1.3vw,17px)}
+/* 시작 화면과 결과 화면의 '더보기'. 시작 화면의 TV 모드 단추도 그 안에 있고, TV 모드에서는 끄기 쉽게 윗줄에 남긴다. */
+:is(.fun-options,.fun-result-more)>summary{display:grid;place-items:center;list-style:none;border-radius:var(--ui-radius-2,14px)}
+:is(.fun-options,.fun-result-more)>summary::-webkit-details-marker{display:none}
+.fun-options>*+*{margin-top:12px}
+.fun-options>.fun-secondary{width:100%}
+.fun-options>.fun-tv-control{display:block}
+.fun-intro .fun-options .fun-tv-btn{font-size:16px;gap:6px;padding:4px 16px}
+html:not([data-tv-mode="on"]) .fun-intro[data-short] .fun-intro-top .fun-tv-control,html[data-tv-mode="on"] .fun-options>.fun-tv-control{display:none}
+html[data-tv-mode="on"] .fun-intro .fun-options{display:block}
+html[data-tv-mode="on"] :is(.fun-options,.fun-result-more)>summary{font-size:clamp(17px,1.4vw,26px)}
+/* TV 시작 화면: '더보기'를 펼쳐도 규칙 칸이 늘어나지 않고, 화면 위에 빈 띠가 생기지 않는다. */
+html[data-tv-mode="on"] .fun-intro[data-short] .fun-rule-card{align-self:start}
+/* 넓은 화면은 시작 화면을 키워(zoom) 보여 주므로 top으로 내리면 막대 아래에 흰 띠가 남는다. 안쪽 여백으로 비켜 선다. */
+html[data-tv-mode="on"] body:has(.today-bar) .fun-intro[data-short]{top:0;padding-top:calc(var(--today-bar-h,48px) + 18px)}
+/* 오른쪽에는 '▶ 시작'뿐이라 규칙 칸을 넓혀, 글씨를 크게 해도 규칙이 첫 화면에 다 보이게 한다. */
+@media (min-width:900px) and (orientation:landscape){html[data-tv-mode="on"] .fun-intro[data-short]{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-tv-mode="on"] .fun-intro[data-short] h1{font-size:clamp(34px,3.6vw,60px)}
+html[data-tv-mode="on"] body:not(:has(#fun-dock-host .fun-dock)) .fun-intro[data-short]{margin-top:0}
+@media (max-width:640px){html:not([data-tv-mode="on"]) .fun-intro[data-short] .fun-intro-top{display:none}}
+.fun-result-more>.fun-takeaways{margin:6px 0 10px}
+.fun-result-side:has(>.fun-result-more) .fun-result-actions{grid-template-columns:1fr 1fr}
+.fun-result-side:has(>.fun-result-more) .fun-result-actions>p{grid-column:1/-1}
+/* 저장하지 못했다는 알림은 접히지 않는 자리에 이미 있다. */
+.fun-result-more .save-failed{display:none}
+/* 휴대폰: 장면별 응원 표처럼 결과가 길어도 두 단추는 늘 화면 아래에 보인다. */
+@media (max-width:760px){.fun-result-side:has(>.fun-result-more){display:contents}.fun-result:has(.fun-result-more) .fun-result-actions{position:sticky;bottom:0;z-index:1;padding:8px 0;background:var(--fun-bg)}}
+.fun-result-more .class-feedback-map{font-size:14px}
+/* 눕힌 휴대폰: 나가기와 게임 이름을 한 줄에 두어 '▶ 시작'이, 결과를 두 칸으로 나눠 '한 판 더'와 '다음 ▶'이 첫 화면에 들어온다. */
+@media (min-width:641px) and (max-height:499px){
+ html:not([data-tv-mode="on"]) .fun-intro[data-short]{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px;margin-top:8px!important;padding:10px 20px}
+ html:not([data-tv-mode="on"]) .fun-intro[data-short]>*{grid-column:1/-1}
+ html:not([data-tv-mode="on"]) .fun-intro[data-short]>.fun-intro-top{grid-column:1}
+ html:not([data-tv-mode="on"]) .fun-intro[data-short]>h1{grid-column:2;font-size:26px}
+ .fun-intro[data-short] .fun-rule-card li{padding:5px 12px}
+ .fun-result:has(.fun-result-more){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:none;text-align:left;align-items:start}
+ .fun-result:has(.fun-result-more) .fun-podium{justify-content:flex-start}
+ .fun-result:has(.fun-result-more) h2{font-size:32px}
+ .fun-result:has(.fun-result-more) .fun-podium li{padding:4px 12px;font-size:18px}
+ .fun-result:has(.fun-result-more) .fun-takeaways li{grid-template-columns:1fr;gap:2px;padding:8px 12px;font-size:17px}
+}
+/* 글씨를 크게 한 휴대폰에서도 '▶ 시작'은 늘 화면 아래에 보인다. 하던 판이 남아 있으면 '이어 하기'가 큰 단추이므로 그 위를 덮지 않게 제자리에 둔다. */
+@media (max-width:640px),(max-height:499px){.fun-intro[data-short]:not(:has(>.fun-resume))>.fun-start{position:sticky;bottom:8px;z-index:1}}

@@ -1,8 +1,8 @@
 // Plays every signature TV game from the start screen to the recorded result in a real browser.
 // Usage: node scripts/signature-e2e.cjs [baseUrl]   (default http://127.0.0.1:4173, the `vite preview` port CI uses)
-// Checks per game and viewport: start button → demo → tutorial → play → climax → result with TV buttons and the keyboard
+// Checks per game and viewport: start button → (demo, only when asked for) → tutorial → play → climax → result with TV buttons and the keyboard
 // (Space once in the tutorial, twice in the main game and the last round), the phases come in order,
-// no horizontal overflow (and no vertical overflow on the 1280x800 TV), the result ceremony shows, recording saves a play,
+// no horizontal overflow (and no vertical overflow on the 1280x800 TV), the result ceremony shows, the play is recorded once by itself,
 // and the page throws no errors.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,8 +17,8 @@ fs.mkdirSync(out, { recursive: true });
 // Same list as SIGNATURE_GAMES (src/domain/signatureGames.ts); kept literal so this script needs no TS loader in CI.
 const GAMES = ['sig-signal-captain', 'sig-boss-raid', 'sig-move-bingo', 'sig-memory-relay', 'sig-mirror-pair', 'sig-stage-show'];
 const RUNS = [
-  { name: 'tv', viewport: { width: 1280, height: 800 }, teams: 4, checkVertical: true },
-  { name: 'phone', viewport: { width: 390, height: 844 }, teams: 2, checkVertical: false },
+  { name: 'tv', viewport: { width: 1280, height: 800 }, teams: 4, checkVertical: true, demo: true },
+  { name: 'phone', viewport: { width: 390, height: 844 }, teams: 2, checkVertical: false, demo: false },
 ];
 // Read from the game modules so this list cannot drift: a module with `special:true` has a special move (combo gauge),
 // one with `scoreButtons:false` has a read-only scoreboard (points come from the board, not the 1~4 keys).
@@ -46,6 +46,18 @@ async function poll(check, timeoutMs, stepMs = 50) {
     await new Promise(r => setTimeout(r, stepMs));
   }
 }
+
+// round 177: 선생님 화면은 꼭 쓰는 단추만 보이고 나머지는 닫힌 '더보기' 안에 있습니다. 저절로 열리지 않는지 보고 눌러서 엽니다.
+async function openMore(page, selector) {
+  const more = page.locator(selector);
+  assert.equal(await more.count(), 1, `${selector}: one 더보기`);
+  assert.equal(await more.getAttribute('open'), null, `${selector}: 더보기 starts closed`);
+  await more.locator('> summary').click();
+}
+/** 접지 않고 보이는 단추 이름(닫힌 더보기 안은 빼고 읽습니다). */
+const shownButtons = (page, selector) => page.locator(selector).locator('button, summary').evaluateAll(list => list
+  .filter(e => { const d = e.closest('details:not([open])'); return e.getClientRects().length && (!d || e.matches('details > summary') && e.parentElement === d); })
+  .map(e => (e.getAttribute('aria-label') || e.textContent).replace(/\s+/g, ' ').trim()));
 
 // 처음 쓰는 선생님 1분 안내(round 176): 처음 온 기기에서도 저절로 뜨지 않습니다(대표 게임 화면·오늘 수업 화면).
 // '1분 안내 다시 보기'를 누르면 그때마다 뜨고, Esc와 닫기 단추로 닫히고, 초점은 누른 단추로 돌아옵니다. 닫은 뒤 새로 열어도 저절로 뜨지 않습니다.
@@ -96,9 +108,9 @@ async function guideOnRequest(browser) {
   }
 }
 
-// '오늘 수업' 중 게임을 하다가 맨 위 막대의 '이 활동 마치고 다음 활동'을 누르면 확인 창이 뜹니다.
+// '오늘 수업' 중 게임을 하다가 맨 위 막대의 '다음 ▶'을 누르면 확인 창이 뜹니다.
 // 창이 떠 있는 동안: 게임 시간이 멈추고, Space·P·숫자 키가 게임에 닿지 않고, Esc로 닫히며 게임이 다시 움직여야 합니다.
-// 연습 판만 하고 끝낸 판은 기록 버튼이 없어야 합니다.
+// 연습 판만 하고 끝낸 판은 저절로 기록되지 않아야 합니다.
 async function lessonConfirm(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   // 본게임이 날마다 화면 게임과 공·도구 활동으로 번갈아 나오므로, 대표 게임을 확인하는 이 장면은 준비물 없는 게임(noGear)으로 고정합니다.
@@ -116,12 +128,14 @@ async function lessonConfirm(browser) {
     // 준비운동은 시작하지 않았으므로 묻지 않고 본게임으로 넘어갑니다.
     await bar.locator('.today-bar-next').click();
     await page.waitForURL(/\/play\/sig-/, { timeout: 10000 });
-    await page.locator('.fun-intro .fun-secondary', { hasText: /시범 건너뛰고/ }).click();
+    await page.locator('.fun-intro .fun-primary').click();
     const arena = page.locator('.fun-arena');
     await arena.waitFor();
     assert.ok(await poll(async () => await arena.getAttribute('data-phase') === 'tutorial', 5000), 'lessonConfirm: tutorial started');
     const next = bar.locator('.today-bar-next');
-    assert.match(await next.innerText(), /이 활동 마치고 다음 활동/, 'lessonConfirm: the bar button is lowered while playing');
+    assert.equal((await next.innerText()).trim(), '다음 ▶', 'lessonConfirm: the bar button keeps its one name while playing');
+    // 넘어온 직후 0.9초 안의 '다음 ▶'은 두 번 누름으로 보고 받지 않습니다(사람보다 빠르게 누르지 않게 기다립니다).
+    await page.waitForTimeout(1000);
     await next.click();
     const ask = page.locator('.today-bar-ask');
     await ask.waitFor({ timeout: 3000 });
@@ -154,7 +168,7 @@ async function lessonConfirm(browser) {
     await page.keyboard.press('Escape');
     await ask.waitFor({ state: 'detached', timeout: 3000 });
     assert.ok(await poll(async () => await arena.getAttribute('data-paused') === null, 3000), 'lessonConfirm: Esc resumes the game');
-    assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /이 활동 마치고 다음 활동/, 'lessonConfirm: focus returns to the bar button');
+    assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /^다음 ▶$/, 'lessonConfirm: focus returns to the bar button');
     // 일시정지 덮개의 '다시 시작', 음성 설정 단추에 초점이 있으면 Space는 그 버튼을 누릅니다(게임을 넘기지 않습니다).
     await page.keyboard.press('p');
     assert.ok(await poll(async () => await arena.getAttribute('data-paused') === 'true', 3000), 'nativeSpace: P pauses');
@@ -178,17 +192,21 @@ async function lessonConfirm(browser) {
     assert.equal(await arena.getAttribute('data-phase'), 'tutorial', 'lessonConfirm: Space in the dialog does not end or advance the game');
     assert.equal(page.url(), urlBefore, 'lessonConfirm: Space in the dialog does not leave the activity');
     assert.equal(await page.locator('.fun-result').count(), 0, 'lessonConfirm: Space in the dialog does not open the result');
-    // '결과 발표 보기'를 눌러야 결과로 갑니다.
+    // '결과 보기'를 눌러야 결과로 갑니다.
     await next.click();
     await ask.waitFor({ timeout: 3000 });
-    await ask.getByRole('button', { name: '결과 발표 보기' }).click();
+    await ask.getByRole('button', { name: '결과 보기' }).click();
     await page.locator('.fun-result').waitFor({ timeout: 5000 });
-    // 연습 판에서 끝냈으므로 기록 버튼이 없습니다.
+    // 연습 판에서 끝냈으므로 기록하지 않습니다(묻는 단추도 없습니다).
     assert.equal(await page.locator('.fun-result[data-practice]').count(), 1, 'lessonConfirm: practice-only result');
     assert.equal(await page.locator('.fun-result button', { hasText: /기록하기/ }).count(), 0, 'lessonConfirm: a practice-only round cannot be recorded');
-    // 오늘 수업에서 연 게임의 결과 화면은 '오늘 수업으로' 돌아갑니다(‘활동 목록으로’가 아님).
-    assert.equal(await page.locator('.fun-result button', { hasText: /^오늘 수업으로$/ }).count(), 1, 'lessonConfirm: the result goes back to 오늘 수업');
-    assert.equal(await page.locator('.fun-result button', { hasText: /^활동 목록으로$/ }).count(), 0, 'lessonConfirm: no 활동 목록으로 inside a lesson');
+    assert.equal(await page.evaluate(() => (JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{}').plays || []).length), 0, 'lessonConfirm: a practice-only round is not recorded');
+    // 수업 중 결과 화면은 '한 판 더'와 '다음 ▶'뿐이고, 화면에 '다음 ▶'은 하나만 있습니다(막대의 단추는 숨습니다).
+    assert.deepEqual(await shownButtons(page, '.fun-result'), ['🔁 한 판 더', '다음 ▶', '더보기'], 'lessonConfirm: two buttons and 더보기 on the lesson result');
+    assert.equal(await page.locator('.today-bar .today-bar-next').count(), 0, 'lessonConfirm: the bar hides its own 다음 ▶ on the result');
+    await page.locator('.fun-result [data-lesson-next]').click();
+    await page.waitForURL(url => !/\/play\/sig-/.test(url.pathname), { timeout: 5000 });
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('physical_today_run_v1')).index), 2, 'lessonConfirm: 다음 ▶ moves one stage on');
     assert.deepEqual(errors, [], 'lessonConfirm: no page errors');
   } catch (error) {
     await page.screenshot({ path: path.join(out, 'lesson-confirm-failure.png'), fullPage: true }).catch(() => {});
@@ -207,11 +225,13 @@ async function controlGuards(browser) {
   page.on('pageerror', e => errors.push(e.message));
   try {
     await page.goto(`${base}/play/sig-signal-captain`, { waitUntil: 'networkidle' });
-    await page.locator('.fun-intro .fun-secondary', { hasText: /시범 건너뛰고/ }).click();
+    await page.locator('.fun-intro .fun-primary').click();
     const arena = page.locator('.fun-arena');
     assert.ok(await poll(async () => await arena.getAttribute('data-phase') === 'tutorial', 5000), 'controlGuards: tutorial started');
-    // 끝내기: 한 번 누르면 알리기만, 3초 안에 한 번 더 누르면 결과.
+    // 끝내기('더보기' 안): 한 번 누르면 알리기만, 3초 안에 한 번 더 누르면 결과.
     const end = page.locator('.fun-controls button[data-command="end"]');
+    assert.ok(!(await shownButtons(page, '.fun-controls')).some(t => /끝내기/.test(t)), 'controlGuards: 끝내기 is inside 더보기');
+    await openMore(page, '.fun-controls-more');
     await end.click();
     await page.waitForTimeout(300);
     assert.equal(await arena.getAttribute('data-phase'), 'tutorial', 'controlGuards: one press of 끝내기 does not end the round');
@@ -264,7 +284,8 @@ async function controlGuards(browser) {
     await page.keyboard.press('Escape');
     await leaveAsk.waitFor({ state: 'detached', timeout: 3000 });
     assert.ok(await poll(async () => await arena.getAttribute('data-paused') === null, 3000), 'leaveAsk: Esc cancels and resumes');
-    // 끝내기 두 번이면 결과 발표.
+    // 끝내기 두 번이면 결과 발표. '더보기'가 닫혀 있으면 열고 누릅니다.
+    if (!await end.isVisible()) await openMore(page, '.fun-controls-more');
     await end.click();
     await end.click();
     await page.locator('.fun-result').waitFor({ timeout: 5000 });
@@ -290,13 +311,17 @@ async function layoutRules(browser) {
     try {
       await page.goto(`${base}/play/sig-memory-relay?teams=4`, { waitUntil: 'networkidle' });
       assert.equal(await page.locator('.fun-intro .fun-primary').count(), 1, `${tag}: one primary button on the start screen`);
-      await page.locator('.fun-intro .fun-secondary', { hasText: /시범 건너뛰고/ }).click();
+      assert.deepEqual((await shownButtons(page, '.fun-intro')).slice(-2), ['▶ 시작', '더보기'], `${tag}: only 시작 and 더보기 on the start screen`);
+      const startBox = await page.locator('.fun-intro .fun-primary').boundingBox();
+      assert.ok(startBox && startBox.y + startBox.height <= viewport.height + 1, `${tag}: 시작 is inside the first screen`);
+      await page.locator('.fun-intro .fun-primary').click();
       const arena = page.locator('.fun-arena');
       assert.ok(await poll(async () => await arena.getAttribute('data-phase') === 'tutorial', 5000), `${tag}: tutorial started`);
       const measure = () => page.evaluate(() => {
         const box = sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
         const a = document.querySelector('.fun-arena');
-        const buttons = [...document.querySelectorAll('.fun-controls button')].map(e => { const b = e.getBoundingClientRect(); return { c: e.dataset.command, l: b.left, t: b.top, r: b.right, b: b.bottom }; });
+        // 닫힌 '더보기' 안의 단추는 빼고, '더보기' 자체는 줄에 있는 단추로 셉니다.
+        const buttons = [...document.querySelectorAll('.fun-controls button, .fun-controls summary')].filter(e => e.tagName === 'SUMMARY' || !e.closest('details:not([open])')).map(e => { const b = e.getBoundingClientRect(); return { c: e.dataset.command, l: b.left, t: b.top, r: b.right, b: b.bottom }; });
         return { exit: box('.fun-dock .fun-exit'), bar: box('.fun-timebar i'), barLevel: document.querySelector('.fun-timebar')?.dataset.level, buttons, overflow: a.scrollWidth - a.clientWidth,
           shapes: [...document.querySelectorAll('.fun-scoreboard .fun-team-shape')].map(e => e.textContent), turn: a.dataset.turn ?? null, chip: document.querySelector('.fun-turn-chip')?.textContent ?? '',
           turnCells: document.querySelectorAll('.fun-scoreboard li[data-turn]').length, timerRole: document.querySelector('.fun-timer')?.getAttribute('role'), primaries: document.querySelectorAll('.fun-body .fun-primary, .fun-controls button[data-tone="primary"]').length };
@@ -329,6 +354,7 @@ async function layoutRules(browser) {
       assert.equal(await arena.getAttribute('data-phase'), 'tutorial', `${tag}: leaving TV mode does not change the round`);
       // 결과: 주 버튼 하나, 팀 모양, 나가기는 그대로 왼쪽 위.
       const end = page.locator('.fun-controls button[data-command="end"]');
+      await openMore(page, '.fun-controls-more');
       await end.click(); await end.click();
       await page.locator('.fun-result').waitFor({ timeout: 5000 });
       assert.equal(await page.locator('.fun-result .fun-primary').count(), 1, `${tag}: one primary button on the result screen`);
@@ -360,19 +386,28 @@ async function playOne(browser, run, id) {
   const measure = async () => { const o = await overflow(page); worst = { x: Math.max(worst.x, o.x), y: Math.max(worst.y, o.y) }; };
   try {
     await page.goto(`${base}/play/${id}`, { waitUntil: 'networkidle' });
-    // Team count on the start screen ("4팀 (청팀·홍팀·황팀·녹팀)", "2팀 (…)").
+    // Team count is inside 더보기 on the start screen ("4팀 (청팀·홍팀·황팀·녹팀)", "2팀 (…)").
+    await openMore(page, '.fun-options');
     const teamButton = page.locator('.fun-choice button', { hasText: new RegExp(`^${run.teams}팀`) });
     await teamButton.first().click();
     assert.equal(await teamButton.first().getAttribute('aria-pressed'), 'true', `${id} ${run.name}: ${run.teams} teams selected`);
-    // TV button: the big start button (demo first).
-    await page.locator('.fun-intro .fun-primary').first().click();
-    await page.locator('.fun-arena').waitFor();
-    await measure();
-    // TV button: the first control in the teacher bar advances demo → tutorial.
-    const controls = page.locator('.fun-controls button');
-    await controls.first().click();
+    const arena = page.locator('.fun-arena');
+    if (run.demo) {
+      // The demo is offered inside 더보기; the first control in the teacher bar then advances demo → tutorial.
+      await page.locator('.fun-options button', { hasText: /^시범 보고 시작$/ }).click();
+      assert.ok(await poll(async () => await arena.getAttribute('data-phase') === 'demo', 5000), `${id} ${run.name}: demo on request`);
+      await measure();
+      await page.locator('.fun-controls button').first().click();
+    } else {
+      // The big start button goes straight to the practice round (the rules are already on the start screen).
+      await page.locator('.fun-intro .fun-primary').click();
+    }
+    assert.ok(await poll(async () => await arena.getAttribute('data-phase') === 'tutorial', 5000), `${id} ${run.name}: tutorial started`);
     await page.waitForTimeout(300);
     await measure();
+    // In the teacher bar only 다음 · 일시정지 and the game's own buttons are out; the rest waits in the closed 더보기.
+    const row = await shownButtons(page, '.fun-controls');
+    assert.ok(row.length <= 4 && row.at(-1) === '더보기' && !row.some(t => /모든 팀|깜짝|끝내기/.test(t)), `${id} ${run.name}: short control row (${row})`);
     // Every signature game shows a scoreboard from the tutorial on, with one column per chosen team.
     const board = page.locator('.fun-scoreboard').first();
     await board.waitFor({ timeout: 5000 });
@@ -443,14 +478,17 @@ async function playOne(browser, run, id) {
     assert.deepEqual(phases, PHASE_ORDER, `${id} ${run.name}: phases in order`);
     await measure();
     await page.screenshot({ path: path.join(out, `${id}-${run.name}-result.png` ) });
-    // Record the play (TV button) and confirm it is stored once.
-    await page.locator('.fun-result button', { hasText: /기록하기/ }).first().click();
+    // The play is stored once by itself: nothing to press and nothing asked about who took part.
+    assert.equal(await page.locator('.fun-result button', { hasText: /기록하기|지켜본/ }).count(), 0, `${id} ${run.name}: no participation question for the teacher`);
     const playsOf = () => page.evaluate(game => {
       try { return (JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{}').plays || []).filter(p => p.id === game).length; }
       catch { return -1; }
     }, id);
     await poll(async () => await playsOf() >= 1, 3000);
     assert.equal(await playsOf(), 1, `${id} ${run.name}: one recorded play`);
+    assert.deepEqual(await shownButtons(page, '.fun-result'), ['👍 또 할래요', '👎 별로였어요', '🔁 한 판 더', '활동 목록으로', '더보기'], `${id} ${run.name}: result buttons`);
+    await page.waitForTimeout(500);
+    assert.equal(await playsOf(), 1, `${id} ${run.name}: still one play`);
     assert.ok(worst.x <= 1, `${id} ${run.name}: no horizontal overflow (${worst.x}px)`);
     if (run.checkVertical) assert.ok(worst.y <= 2, `${id} ${run.name}: TV fits one screen (${worst.y}px over)`);
     assert.deepEqual(errors, [], `${id} ${run.name}: no page errors`);

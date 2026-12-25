@@ -101,3 +101,15 @@ body:has(.today-bar) .game-tools-layout .game-result-overlay{padding-top:calc(va
 }
 /* 눕힌 휴대폰의 준비 화면: 시작 단추가 접힌 아래에 있어도 늘 화면 아래에 보인다. */
 @media (max-height:499px) and (min-width:600px){.game-prepare-start{position:sticky;bottom:0;z-index:1}}
+
+/* 선생님 화면의 결과 카드: 활동 이름·한마디·단추 두 개만 두고 나머지는 '더보기'에 접어 둔다. */
+.game-result-fold{width:100%;margin-top:8px}
+.game-result-fold>summary{display:grid;place-items:center;min-height:44px;list-style:none;font-size:16px;font-weight:700;color:var(--forest-muted,#5b6157);cursor:pointer}
+.game-result-fold>summary::-webkit-details-marker{display:none}
+.game-result-fold>div{display:flex;flex-direction:column;align-items:center;padding-top:8px}
+.game-result-fold .class-feedback-map{box-sizing:border-box;width:100%;margin-bottom:16px;background:var(--forest-tint,#eef3ea);font-size:14px}
+/* 저장하지 못했다는 알림은 접히지 않는 자리에 이미 있다. */
+.game-result-fold .save-failed{display:none}
+/* 낮은 화면: 도장판 그림을 줄여 단추 두 개가 첫 화면에 들어오게 한다. */
+@media (max-height:800px){.game-result-card[data-teacher] .stamp-picture{width:60%;margin-inline:auto}}
+@media (max-height:499px){.game-result-card[data-teacher] .stamp-picture{width:36%}}

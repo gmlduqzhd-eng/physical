@@ -13,11 +13,12 @@ test("an activity opened from today's lesson calls its exit '오늘 수업으로
   assert.match(read('src/presentation/GamePlayPage.css'), /\[title="오늘 수업으로"\]\)\{display:none!important\}/);
 });
 
-test('lesson bar buttons say what gets recorded: done vs skipped', () => {
+test('the lesson bar has one way forward and the app decides done or skipped', () => {
   const bar = read('src/presentation/components/TodayLessonBar.tsx');
-  assert.match(bar, /'했어요 · 다음 단계 ▶'/);
-  assert.match(bar, /<span className="today-bar-word">이번엔 <\/span>건너뛰기<\/button>/);
-  assert.doesNotMatch(bar, /'다음 단계 ▶'\}/);
+  const next = read('src/presentation/components/lessonNext.ts');
+  assert.match(bar, />다음 ▶<\/button>/);
+  assert.doesNotMatch(bar, /다음 단계|'skipped'|'done'\)/);
+  assert.match(next, /advanceRun\(run,stepStatus\(run,plays\),now\)/);
 });
 
 test('lesson bar height is one variable; wide screens get a taller bar with 44px+ buttons', () => {

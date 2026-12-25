@@ -1,22 +1,21 @@
 // 오늘 수업의 첫 화면(round 176): 처음 화면의 학년 단추로 바로 들어오고, 시작 하나만 크게 두고, 처음 쓰는 기기에서는 준비물 없는 게임부터 보여 준다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync,readdirSync} from 'node:fs';
-import {dirname,resolve} from 'node:path';
+import {readFileSync,readdirSync} from 'node:fs';
 import {createElement} from 'react';
-import vm from 'node:vm';
 import ts from 'typescript';
 import {renderHtml,textOf} from './render-for-test';
+import {T0,app,at,bag,tap,textIn,walk,type Bag,type Drawn} from './today-for-test';
 import {NEW_LESSON_PATH,gradeLessonPath} from '../src/domain/todayGrades';
 import {isStrayPress,screenChanged,watchDoublePress} from '../src/application/doublePress';
 import {todayFrom} from '../src/presentation/todayFrom';
 import {mainOf} from '../src/domain/todayMains';
 import {CLASSROOM_SPACE,DEFAULT_TODAY,FIELD_SPACE,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,advanceRun,buildTodayPlan,currentStage,endRun,localDayKey,mainCandidates,parseRun,planGear,plannedLessonPath,startRun,todayPlan,type TodayGrade,type TodayRun,type TodaySettings} from '../src/domain/todayLesson';
 
-const MIN=60_000,T0=new Date(2026,10,23,10,0).getTime(),at=(m:number)=>T0+m*MIN,DAY=24*60;
+const MIN=60_000,DAY=24*60;
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x));
-const SETTINGS_KEY='physical_today_settings_v1',SHUFFLE_KEY='physical_today_shuffle_v1',RUN_KEY='physical_today_run_v1';
+const SETTINGS_KEY='physical_today_settings_v1',SHUFFLE_KEY='physical_today_shuffle_v1';
 const MID:TodayGrade='3~4학년군',HIGH:TodayGrade='5~6학년군',LOW:TodayGrade='1~2학년';
 const lesson=(grade:TodayGrade=MID,from=T0,cls='a'):TodayRun=>({...startRun(buildTodayPlan({...DEFAULT_TODAY,grade,space:GYM_SPACE},7),from),cls});
 const finished=(grade:TodayGrade=MID,from=T0)=>endRun(advanceRun(lesson(grade,from),'done',from+6*MIN),from+30*MIN,'done');
@@ -26,86 +25,6 @@ const finished=(grade:TodayGrade=MID,from=T0)=>endRun(advanceRun(lesson(grade,fr
 /** 머리글·반 고르기까지 모두 진짜 조각으로 그린 첫 화면(저장한 것이 없는 기기). */
 const wholePage=async(path='/today')=>{const {TodayLesson}=await import('../src/presentation/TodayLesson'),{BackgroundMusicProvider}=await import('../src/application/BackgroundMusicContext');return renderHtml(createElement(BackgroundMusicProvider,null,createElement(TodayLesson)),path);};
 
-// ── 진짜 화면 파일을 가짜 저장소·시계·주소 위에서 그린다(r175-time과 같은 방법. 설정 저장과 주소 바꾸기도 진짜처럼 한다) ──
-// 주소를 바꾸면 화면에는 한 박자 늦게 보인다: 앱의 라우터가 그렇다(저장소가 바뀐 것은 예전 주소로 먼저 그린다). 그 사이에 주소를 또 고치면 넘어가던 주소를 덮어쓴다.
-
-type Fn=(...a:unknown[])=>unknown;
-type Node={type:unknown;props:Record<string,unknown>};
-type Drawn={tag:string;props:Record<string,unknown>;kids:(Drawn|string)[]};
-type Bag=ReturnType<typeof bag>;
-const bag=(m=new Map<string,string>())=>({getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>void m.set(k,v),removeItem:(k:string)=>void m.delete(k),key:(i:number)=>[...m.keys()][i]??null,get length(){return m.size;}});
-const domain=new Map<string,unknown>(),compiled=new Map<string,string>();
-const compile=(file:string)=>{if(!compiled.has(file))compiled.set(file,ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText);return compiled.get(file)!;};
-const textIn=(n:Drawn|string):string=>typeof n==='string'?n:n.kids.map(textIn).join('');
-const walk=(list:(Drawn|string)[]):Drawn[]=>list.flatMap(n=>typeof n==='string'?[]:[n,...walk(n.kids)]);
-/** 누름 한 번. detail은 이어 누른 몇 번째인지(두 번 누름의 둘째는 2, 키보드는 0), pointerType은 무엇으로 눌렀는지. */
-const tap=(pointerType='mouse',detail=1)=>({detail,nativeEvent:{pointerType}});
-/** 화면 파일과 저장소는 새로 읽어 돌리고, 순수 함수는 그대로 쓴다. 여기서 보지 않는 조각은 빈칸으로 둔다. saved: 이 기기에 저장해 둔 것(다시 열 때 넘겨준다). */
-async function app(path='/today',{run=null,now=T0,cls='a',saved=bag()}:{run?:TodayRun|null;now?:number;cls?:string;saved?:Bag}={}){
- for(const f of ['todayLesson','todayMains','lowPlays','todaySport','classProgress','lessonMapMoment','classRoster','weekPlan'])if(!domain.has(f))domain.set(f,await import(`../src/domain/${f}`));
- const env={now,cls,/** 뒤로 가기 목록. 맨 끝이 지금 주소다. */stack:[path],plays:[] as {id:string;at:number}[],activity:null as Record<string,unknown>|null,loaded:new Set<string>(),scrolled:0,focused:'',/** 화면이 바뀌었다고 알린 횟수. */changed:0},sessionStorage=bag();
- if(run)sessionStorage.setItem(RUN_KEY,JSON.stringify(run));
- const cells=new Map<string,unknown[]>();
- let seen=new Set<string>(),here:unknown[]=[],cursor=0,dirty=false,effects:Fn[]=[],tree:(Drawn|string)[]=[],view='',/** 화면이 알고 있는 주소. */seenPath=path;
- const frames:Fn[]=[];
- const cell=(init:()=>unknown)=>{const c=here,i=cursor++;if(!(i in c))c[i]=init();return [c,i] as const;};
- const same=(a:unknown,b:unknown)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
- const React={
-  useState:(init:unknown)=>{const [c,i]=cell(()=>typeof init==='function'?(init as Fn)():init);return [c[i],(n:unknown)=>{const v=typeof n==='function'?(n as Fn)(c[i]):n;if(!Object.is(v,c[i])){c[i]=v;dirty=true;}}];},
-  useRef:(current:unknown)=>{const [c,i]=cell(()=>({current}));return c[i];},useMemo:(fn:Fn)=>fn(),useCallback:(fn:Fn)=>fn,
-  useSyncExternalStore:(sub:Fn,get:Fn)=>{const [c,i]=cell(()=>null);if(!c[i])c[i]=sub(()=>{dirty=true;});return get();},
-  useEffect:(fn:Fn,deps?:unknown[])=>{const [c,i]=cell(()=>({}));const slot=c[i] as {deps?:unknown[];off?:unknown};if(slot.deps&&same(slot.deps,deps))return;slot.deps=deps;effects.push(()=>{if(typeof slot.off==='function')slot.off();slot.off=fn();});},
- };
- const jsx=(type:unknown,props:Record<string,unknown>,key?:unknown)=>({type,props,key}),blank=new Proxy({},{get:()=>()=>null}),modules=new Map<string,Record<string,unknown>>();
- const here_=()=>env.stack.at(-1)!,go=(to:string,how?:{replace?:boolean})=>{if(how?.replace)env.stack.pop();env.stack.push(to);};
- /** 진짜 useSearchParams처럼, 돌려준 값과 함수는 그린 때의 주소를 기억한다. */
- const useSearchParams=()=>{const [at,search='']=seenPath.split('?');return [new URLSearchParams(search),(next:unknown,how?:{replace?:boolean})=>{const q=String(typeof next==='function'?(next as Fn)(new URLSearchParams(search)):new URLSearchParams(next as Record<string,string>));go(at+(q?`?${q}`:''),how);}];};
- const listen={addEventListener(){},removeEventListener(){}},document={visibilityState:'visible',body:{},querySelector:()=>({focus(){}}),...listen,
-  /** 그려진 것만 찾아지고, 초점은 받을 수 있는 것만 받는다. */ getElementById:(id:string)=>{const n=walk(tree).find(x=>x.props.id===id);return n?{focus(){if('tabIndex' in n.props||n.tag==='button'||n.tag==='a')env.focused=id;}}:null;}};
- const window={async scrollTo(){env.scrolled++;},requestAnimationFrame:(fn:Fn)=>frames.push(fn),setTimeout:()=>0,clearTimeout(){},...listen,localStorage:saved,sessionStorage};
- const real=/\/(TodayLesson|WeekPlanPage|TodayLessonBar|TeacherQuickGuide|LessonTimeFix|UndoNotice|todayLessonStore|todayLessonUndo|todayLessonRestart|todayLessonPrefs|browserStorage)$/;
- const load=(file:string):Record<string,unknown>=>{
-  if(modules.has(file))return modules.get(file)!;
-  const exports:Record<string,unknown>={};modules.set(file,exports);
-  const require=(n:string):unknown=>{env.loaded.add(n.split('/').at(-1)!);return n==='react'?React:n==='react/jsx-runtime'?{jsx,jsxs:jsx,Fragment:'fragment'}:n==='react-dom'?{createPortal:(x:unknown)=>x}
-   :n==='react-router-dom'?{Link:'a',useNavigate:()=>go,useLocation:()=>({pathname:seenPath.split('?')[0]}),useSearchParams}
-   :n.endsWith('/classRosterStore')?{currentClassId:()=>env.cls,useClassRoster:()=>({classes:[{id:env.cls,name:'우리 반'}],current:env.cls})}
-   :n.endsWith('/classProgressStore')?{readProgress:()=>({plays:env.plays}),useClassProgress:()=>({plays:env.plays,votes:[]})}
-   :n.endsWith('/doublePress')?{screenChanged:()=>void env.changed++}:n.endsWith('/useNow')?{useNow:()=>env.now}:n.endsWith('/lowRounds')?{loadLowRounds:()=>({rounds:0})}:n.endsWith('/useModalDialog')?{useModalDialog:()=>({current:null})}
-   :n.endsWith('/FlowShell')?{FlowShell:'main'}:n.endsWith('/todayLessonActivity')?{useLessonActivity:()=>env.activity,getLessonActivity:()=>env.activity,setLessonConfirming(){}}
-   :n.includes('/domain/')?domain.get(n.split('/').at(-1)!)??blank:real.test(n)?load(['.ts','.tsx'].map(x=>resolve(dirname(file),n)+x).find(existsSync)!):n.endsWith('.css')?{}:blank;};
-  vm.runInNewContext(compile(file),{exports,require,URLSearchParams,performance:{now:()=>env.now},sessionStorage,document,window,Date:class extends Date{static now(){return env.now;}}},{filename:file});
-  return exports;
- };
- const get=(name:string)=>load(resolve(import.meta.dirname,`../src/presentation/${name}.tsx`))[name.split('/').at(-1)!] as Fn;
- const expand=(n:unknown,key:string):(Drawn|string)[]=>{
-  if(n===null||n===undefined||typeof n==='boolean')return [];
-  if(typeof n!=='object')return [String(n)];
-  if(Array.isArray(n))return n.flatMap((x,i)=>expand(x,`${key}.${(x as {key?:unknown})?.key??i}`));
-  const {type,props}=n as Node;
-  if(type==='fragment')return expand(props.children,key);
-  if(typeof type==='function'){const id=`${key}/${type.name}:${String((n as {key?:unknown}).key??'')}`;seen.add(id);if(!cells.has(id))cells.set(id,[]);here=cells.get(id)!;cursor=0;return expand((type as Fn)(props),id);}
-  return [{tag:String(type),props,kids:expand(props.children,`${key}/${String(type)}`)}];
- };
- const leave=(id:string)=>{for(const c of cells.get(id)!){const off=(c as {off?:unknown}|null)?.off;if(typeof off==='function')off();}cells.delete(id);};
- const show=(name='TodayLesson')=>{
-  if(name!==view){for(const id of [...cells.keys()])leave(id);view=name;}
-  // 저장소나 화면 값이 바뀌었으면 화면이 알던 주소로 먼저 그리고, 주소는 그다음에 따라간다. 오늘 수업을 떠났으면 그 화면은 사라진다.
-  for(let n=0;!n||dirty||seenPath!==here_();n++){
-   assert.ok(n<30,'끝없이 다시 그린다');if(!dirty)seenPath=here_();dirty=false;effects=[];seen=new Set();
-   tree=name==='TodayLesson'&&seenPath.split('?')[0]!=='/today'?[]:expand(jsx(get(name),{}),name);for(const id of [...cells.keys()])if(!seen.has(id))leave(id);for(const e of effects)e();
-  }
-  for(const f of frames.splice(0))f();
-  const all=walk(tree),one=(attr:string)=>{const list=all.filter(n=>attr in n.props);assert.ok(list.length<2,`${attr} 여러 개`);return list[0];};
-  return {all,text:tree.map(textIn).join(' '),buttons:all.filter(n=>n.tag==='button'),links:all.filter(n=>n.tag==='a'),one,has:(attr:string)=>all.some(n=>attr in n.props),h1:all.filter(n=>n.tag==='h1').map(textIn).join('|'),
-   /** 고른 학년·장소·시간. */ picked:all.filter(n=>n.tag==='button'&&n.props['aria-pressed']===true).map(textIn),big:all.filter(n=>n.tag==='button'&&String(n.props.className).includes('today-big')).map(textIn)};
- };
- const press=(q:RegExp|string,event:unknown=tap(),from=(s:ReturnType<typeof show>)=>s.buttons)=>{const list=from(show(view||'TodayLesson')).filter(n=>typeof q==='string'?q in n.props:q.test(textIn(n)));assert.equal(list.length,1,`누를 것 ${q}: ${list.length}`);assert.ok(!list[0].props.disabled);const n=list[0];(n.props.onClick as Fn|undefined)?.(event);if(n.tag==='a')go(String(n.props.to),{replace:n.props.replace===true});return show(view);};
- return {env,saved,show,click:(q:RegExp|string,event?:unknown)=>press(q,event),follow:(q:RegExp|string)=>press(q,tap(),s=>s.links),path:here_,
-  /** '본게임 직접 고르기'에서 하나를 고른다. */ choose:(value:string)=>{const list=show(view||'TodayLesson').all.filter(n=>n.tag==='select');assert.equal(list.length,1);(list[0].props.onChange as Fn)({target:{value}});return show(view);},
-  prefs:()=>load(resolve(import.meta.dirname,'../src/application/todayLessonPrefs.ts')) as {loadTodaySettings:()=>TodaySettings},
-  run:()=>{const raw=sessionStorage.getItem(RUN_KEY);return raw?JSON.parse(raw) as TodayRun:null;},settings:()=>{const raw=saved.getItem(SETTINGS_KEY);return raw?JSON.parse(raw) as TodaySettings:null;}};
-}
 type Screen=ReturnType<Awaited<ReturnType<typeof app>>['show']>;
 const remembered=(s:Partial<TodaySettings>)=>{const b=bag();b.setItem(SETTINGS_KEY,JSON.stringify({grade:MID,space:GYM_SPACE,minutes:40,teams:2,...s}));return b;};
 /** 같은 것을 저장해 둔 다른 기기(한쪽에서 바꾼 것이 다른 쪽에 섞이지 않게). */
@@ -155,7 +74,7 @@ test('마친 수업이 남아 있어도 학년 단추나 선생님이에요로 �
 
 test('하던 수업을 묻지 않고 이어 보여 줄 때는 주소의 학년과 new를 비운다: 마친 뒤 새로고침하거나 뒤로 와도 끝 화면이다',async()=>{
  const last=(r:TodayRun)=>{let run=r;while(currentStage(run)!.kind!=='reflect')run=advanceRun(run,'done',at(37));return run;};
- const ways:[TodayRun,number,RegExp|string][]=[[last(lesson(MID)),38,/오늘 수업 마치기$/],[lesson(MID),20,'data-end-here']];// 돌아보기까지 다 하고, 종이 울려 중간에
+ const ways:[TodayRun,number,RegExp|string][]=[[last(lesson(MID)),38,'data-lesson-finish'],[lesson(MID),20,'data-end-here']];// 돌아보기까지 다 하고, 종이 울려 중간에
  for(const path of [gradeLessonPath(MID),NEW_LESSON_PATH,`${gradeLessonPath(MID)}&new=1`,'/today?grade=5','/today'])for(const [run,m,finish] of ways){
   const a=await app(path,{run,now:at(m)});a.env.stack.unshift('/');assert.ok(!isSetup(a.show()),path);assert.deepEqual(a.env.stack,['/','/today'],`${path}: 뒤로 가면 처음 화면이다`);assert.deepEqual(a.run(),json(run));
   const end=a.click(finish);assert.ok(a.run()!.finishedAt,path);assert.match(end.h1,/오늘 수업을 마쳤어요/,path);assert.ok(!end.has('data-last-lesson'));
@@ -227,7 +146,7 @@ test('새 계획을 이미 본 뒤에는 다른 화면에 다녀와도 앞 수�
 });
 
 test('물음에서 치운 수업을 되돌려 하다가 마쳐도, 새로고침하면 끝 화면이다(새 수업 주소가 남지 않는다)',async()=>{
- for(const finish of ['data-end-here',/오늘 수업 마치기$/] as const){
+ for(const finish of ['data-end-here','data-lesson-finish'] as const){
   let run=lesson(MID);if(finish!=='data-end-here')while(currentStage(run)!.kind!=='reflect')run=advanceRun(run,'done',at(10));
   // 5~6학년을 눌러 왔다가 새 수업 → 3~4학년으로 바꿈 → 되돌리기: 하던 수업이 묻지 않고 이어진다.
   const a=await app(gradeLessonPath(HIGH),{run,now:at(12)});a.click(/^✨ 새 수업 시작$/);a.click(/^3~4학년$/);assert.ok(!a.click('data-undo').has('data-left-over'));
@@ -246,8 +165,8 @@ test('모둠 폰 쪽에서 돌아오면 보던 계획 그대로다: 지금 주�
  const appFile=read('src/App.tsx');assert.match(appFile,/today = todayFrom\(useLocation\(\)\.state\) \?\? '\/today'/);assert.match(appFile,/<Link to=\{today\}[^>]*>📺 TV 한 대로 수업하기/);
 });
 
-test('돌아보기: 1~2학년 도장판은 마치기 단추 아래에 있다(단추가 첫 화면 밖으로 밀리지 않게)',()=>{
- const page=read('src/presentation/TodayLesson.tsx'),from=page.indexOf("{stage.kind==='reflect'"),button=page.indexOf('✅ 오늘 수업 마치기',from),board=page.indexOf('<LowStampBoard',from);assert.ok(from>0&&button>from&&board>button);
+test('돌아보기: 1~2학년 도장판은 끝내기 단추 아래에 있다(단추가 첫 화면 밖으로 밀리지 않게)',()=>{
+ const page=read('src/presentation/TodayLesson.tsx'),from=page.indexOf("{stage.kind==='reflect'"),button=page.indexOf('data-lesson-finish>수업 끝내기</button>',from),board=page.indexOf('<LowStampBoard',from);assert.ok(from>0&&button>from&&board>button);
 });
 
 test('계획표에서 온 차시를 보다가 조건을 바꾸면, 앞 반의 마친 수업이 남아 있어도 끝 화면이 아니라 새 계획이 보인다',async()=>{
@@ -542,18 +461,18 @@ test('계획 화면: 채운 버튼은 ▶ 수업 시작 하나이고, 시작에 
 
 // ── 수업 막대 ─────────────────────────────────
 
-test('수업 막대: 시작하기 전과 기록한 뒤에는 다음 단계를 낮추고, 하는 중이거나 기록만 남았을 때는 낮추지 않는다',async()=>{
+test('수업 막대: 활동을 마치기 전에는 다음 ▶을 낮추고(가장 눈에 띄는 것은 ▶ 시작이다), 마친 뒤에만 채운다. 건너뛰기를 따로 고르게 하지 않는다',async()=>{
  let checked=0;
  for(const {id:grade} of TODAY_GRADES)for(let run=lesson(grade);currentStage(run)!.kind!=='reflect';run=advanceRun(run,'done',at(run.index*7+7))){
   const gameId=currentStage(run)!.gameId!,path=mainOf(gameId)?.kind==='tool'?`/hub/screen/${gameId}`:`/play/${gameId}`;
-  for(const [phase,quiet] of [[undefined,true],['ready',true],['playing',false],['result',false],['recorded',true]] as const){
+  for(const [phase,quiet] of [[undefined,true],['ready',true],['playing',true],['result',false],['recorded',false]] as const){
    const a=await app(path,{run,now:run.stageStartedAt+MIN});if(phase)a.env.activity={gameId,phase};
    const s=a.show('components/TodayLessonBar'),bar=s.all.find(n=>n.props.className==='today-bar')!;assert.equal(bar.props['data-quiet']===true,quiet,`${grade} ${gameId} ${phase}`);assert.equal('data-quiet' in bar.props&&bar.props['data-quiet']!==undefined,quiet);
-   assert.equal(s.buttons.filter(n=>n.props.className==='today-bar-next').length,1);assert.equal(s.buttons.some(n=>/건너뛰기$/.test(textIn(n))),quiet,'낮춘 때에만 건너뛸 수 있다');checked++;
+   assert.equal(s.buttons.filter(n=>n.props.className==='today-bar-next').length,1);assert.deepEqual(s.buttons.filter(n=>!('data-time-fix' in n.props)).map(textIn),['다음 ▶'],'넘어가는 단추는 하나뿐이다');checked++;
   }
   // 막대를 띄운 채로 놀이가 진행되면 따라 바뀐다.
   const a=await app(path,{run,now:run.stageStartedAt+MIN}),quietNow=(phase:string)=>{a.env.activity={gameId,phase};return !!a.show('components/TodayLessonBar').all.find(n=>n.props.className==='today-bar')!.props['data-quiet'];};
-  assert.deepEqual(['ready','playing','result','recorded'].map(quietNow),[true,false,false,true]);
+  assert.deepEqual(['ready','playing','result','recorded'].map(quietNow),[true,true,false,false]);
  }
  assert.ok(checked>=50);
  // 낮춘 모양은 테두리만이고, 낮추지 않은 바탕 모양은 채운 색이다. 막대는 어느 때나 같은 이름표(data-quiet)로만 고른다.
@@ -609,7 +528,7 @@ test("멈춘 놀이의 '이어서 하기'는 바탕색과 글자색을 함께 �
  assert.equal(value('background'),'--forest-tint');assert.equal(value('color'),'--forest-ink','글자색을 빼면 주 버튼의 흰 글자가 옅은 바탕에 남는다');
  // 주 버튼(.pp-primary)의 색보다 뒤에 있고 더 자세히 고르므로 이 규칙의 두 색이 함께 쓰인다.
  assert.ok(css.indexOf(lines[0])>css.indexOf('.phone-play .pp-primary'));assert.match(lines[0],/^html\[data-design=forest\] \.phone-play button\[aria-pressed=true\]\{/);
- assert.match(read('src/presentation/components/minigames/common/PhonePlayClass.tsx'),/<button className=\{paused\?'pp-primary':'pc-pause'\} aria-pressed=\{paused\}[^\n]*>\{paused\?'이어서 하기':'잠깐 멈추기'\}<\/button>/);
+ assert.match(read('src/presentation/components/minigames/common/PhonePlayClass.tsx'),/<button className=\{paused\?'pp-primary':'pc-pause'\} aria-pressed=\{paused\}[^\n]*\{paused\?'이어서 하기':'잠깐 멈추기'\}<\/button>/);
  // 두 색의 대비: 토큰의 실제 값으로 잰다(밝은 화면, 어두운 화면).
  const alias=read('src/presentation/ApplicationPalette.css'),tokens=read('src/presentation/ui.css'),of=(name:string)=>{const ui=new RegExp(`${name}: var\\((--ui-[\\w-]+)\\)`).exec(alias)![1];return [...tokens.matchAll(new RegExp(`${ui}: (#[0-9a-f]{6});`,'g'))].map(m=>m[1]);};
  const light=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};

@@ -12,6 +12,7 @@ import {sfxChange,sfxCheer,sfxPop,sfxSuccess,sfxSurprise,sfxTap,unlockAudio} fro
 import {VOICE_LINES} from '../../../application/voiceLines';
 import {TvVoiceToggle} from '../TvVoiceToggle';
 import {StartLabel} from '../StartLabel';
+import {holdNext,justMoved} from '../pressGuard';
 import {useReportLessonActivity} from '../todayLessonActivity';
 import {KidFigure} from './KidFigure';
 import './LowPlay.css';
@@ -33,15 +34,18 @@ const hardLine=(rule:string)=>/^다음/.test(rule)?rule:`이번엔 ${rule}`;
 
 /** 오늘 수업의 지금 단계로 열렸을 때의 계획: 몇 번, 몇 분, 언제 시작했는지. from은 지난 시간을 세기 시작한 때(끝난 수업을 이어 했으면 이어 한 때). */
 export interface LowLesson {rounds:number;minutes:number;startedAt:number;from?:number}
-interface Props {play:LowPlayDef;lesson?:LowLesson;onExit?:()=>void;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
+interface Props {play:LowPlayDef;lesson?:LowLesson;
+ /** 선생님 화면(오늘 수업·활동 목록)이라 우리 반 도장을 찍는 놀이인지. 혼자 하기와 수업방 학생 폰은 전과 같은 화면을 쓴다. */ stamp?:boolean;
+ /** 오늘 수업의 다음 단계로 간다(이 판을 기록하고 도장도 찍는다). 수업 중일 때만 준다. */ onNext?:()=>void;
+ onExit?:()=>void;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
 
 /**
  * 1~2학년 놀이 화면: 한 화면에 동작 하나. 큰 그림과 짧은 말만 두고, 소리로 읽어 준다.
  * 동작마다 '먼저 봐요'(그림 보기) → '같이 해요'(따라 하기) 순서로 저절로 넘어가고, 선생님은 멈춤·다음만 누른다.
  * '얼음!'은 미리 보여 주지 않고 바로 멈추게 한다. 앉아서 하면 말도 앉아서 하는 말로 바꾼다.
- * 한 번은 2~3분이라, 수업 중이면 계획한 횟수를 알려 주고 '조금 어렵게 한 번 더'를 먼저 권한다.
+ * 한 번은 2~3분이라, 수업 중이면 계획한 횟수를 알려 주고 '한 번 더'(조금 어렵게)를 먼저 권한다.
  */
-export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
+export function LowPlay({play,lesson,stamp=false,onNext,onExit,enqueueAction}:Props){
  const [phase,setPhase]=useState<Phase>('intro'),[index,setIndex]=useState(0),[elapsed,setElapsed]=useState(0);
  const [paused,setPaused]=useState(false),[seated,setSeated]=useState(false),[slow,setSlow]=useState(false);
  // 해 본 동작은 한 번 더 해도 이어서 모은다. round는 끝까지 마친 횟수, spent는 이 단계에서 지난 시간(ms).
@@ -59,19 +63,21 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const tone=play.calm?'calm' as const:'normal' as const;
  const say=useCallback((text:string,opts?:Parameters<typeof speak>[1])=>speak(text,{tone,...opts}),[speak,tone]);
  const words=(s:LowStep)=>seated?{cue:seatedText(s.cue),say:seatedText(s.say)}:{cue:s.cue,say:s.say};
- const moved=useRef(0),submitted=useRef(false),joined=useRef<number|null>(null),stage=useRef<HTMLHeadingElement>(null);
+ const menu=useRef<HTMLDetailsElement>(null),moved=useRef(0),submitted=useRef(false),joined=useRef<number|null>(null),stage=useRef<HTMLHeadingElement>(null);
  const step=play.steps[index],text=words(step),spoken=spokenStep(text.cue,text.say),freeze=isFreezeStep(step),hardIntro=hard&&index===0,most=done.size>=play.steps.length/2,last=index===play.steps.length-1,running=phase==='watch'||phase==='do';
  const pace=slow?LOW_SLOW_PACE:1,duration=(phase==='watch'?lowWatchSeconds(step,spoken)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000));
  const pack=LOW_PACKS.find(p=>p.id===play.pack)!;
  const goTo=useCallback((next:number)=>{setShown(n=>n+1);setIndex(next);setElapsed(0);setPhase(isFreezeStep(play.steps[next])?'do':'watch');},[play.steps]);
- const finish=useCallback(()=>{setPhase('done');setElapsed(0);setPaused(false);setRound(n=>n+1);setRecorded(false);submitted.current=false;if(from!==undefined)setSpent(Date.now()-from);},[from]);
+ // 이번 한 번 동안 해 본 동작이 있는지. 하나도 하지 않고 끝까지 넘기기만 한 것은 '한 번 했어요'로 세지 않는다.
+ const tried=useRef(false);
+ const finish=useCallback(()=>{holdNext();setPhase('done');setElapsed(0);setPaused(false);if(tried.current)setRound(n=>n+1);tried.current=false;setRecorded(false);submitted.current=false;if(from!==undefined)setSpent(Date.now()-from);},[from]);
  /** 단추로 옮겨 갈 때: '얼음!'으로 가면 얼음 소리가 바로 나므로 단추 소리는 내지 않는다(한 순간에 소리 하나). */
  const jump=(to:number)=>{if(!isFreezeStep(play.steps[to]))sfxTap();setPaused(false);goTo(to);};
- const start=()=>{unlockAudio();joined.current=null;jump(0);};
+ const start=()=>{unlockAudio();joined.current=null;tried.current=false;jump(0);};
  const resumeRun=()=>{
   if(!resume)return;
-  unlockAudio();joined.current=null;moved.current=resume.movedMs;setSeated(resume.seated);setSlow(resume.slow);setHard(resume.hard);setDone(d=>new Set([...d,...resume.done]));if(startedAt===undefined)setRound(resume.round);
+  unlockAudio();joined.current=null;moved.current=resume.movedMs;tried.current=resume.done.length>0;setSeated(resume.seated);setSlow(resume.slow);setHard(resume.hard);setDone(d=>new Set([...d,...resume.done]));if(startedAt===undefined)setRound(resume.round);
   setResume(null);jump(resume.step);
  };
  useEffect(()=>{
@@ -79,9 +85,10 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
   if(phase==='done'||(index===0&&round===0))clearPlayResume(play.id);
   else savePlayResume(play.id,index,{done:[...done],round,hard,seated,slow,movedMs:Math.round(moved.current)});
  },[play.id,phase,index,done,round,hard,seated,slow]);
- const again=(harder:boolean)=>{stopVoice();setHard(harder);start();};
+ // '끝내기'를 두 번 누르면 그 자리에 온 끝 화면의 단추까지 눌린다. 바로 뒤의 누름은 세지 않는다('다음 ▶'은 lessonNext가 같은 규칙으로 막는다).
+ const again=(harder:boolean)=>{if(phase==='done'&&justMoved())return;stopVoice();setHard(harder);start();};
  /** 지금 동작을 반 넘게 했으면 '한 동작'으로 친다. */
- const mark=useCallback(()=>{if(phase==='do'&&elapsed>=duration/2)setDone(d=>new Set(d).add(index));},[phase,elapsed,duration,index]);
+ const mark=useCallback(()=>{if(phase==='do'&&elapsed>=duration/2){tried.current=true;setDone(d=>new Set(d).add(index));}},[phase,elapsed,duration,index]);
  // 따라 할 차례와 끝에는 그 신호가 바로 나므로 단추 소리를 겹치지 않는다.
  const next=()=>{stopVoice();setPaused(false);if(phase==='watch'){setElapsed(0);setPhase('do');return;}mark();if(last)finish();else jump(index+1);};
 
@@ -130,17 +137,18 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  // 시작 단추를 누르려고 내려온 만큼 이름과 그림이 위쪽 막대 뒤로 숨었다. 동작이 바뀔 때마다 맨 위(막대 바로 아래)로 맞춘다.
  useEffect(()=>{if(phase==='watch'||phase==='do')window.scrollTo(0,0);},[phase,index]);
 
- const record=()=>{if(submitted.current)return;submitted.current=true;setRecorded(true);saveLowRounds(play.id,startedAt,{rounds:Math.max(1,round),done:[...done],recorded:true,slow});sfxSuccess();enqueueAction({payload:lowPlayResult(play,{done:done.size,seated,movedMs:moved.current})});};
+ const press=()=>{if(!justMoved())record(stamp);};
+ const record=(confirmed=false)=>{if(submitted.current)return;submitted.current=true;setRecorded(true);saveLowRounds(play.id,startedAt,{rounds:Math.max(1,round),done:[...done],recorded:true,slow});sfxSuccess();enqueueAction({payload:lowPlayResult(play,{done:done.size,seated,movedMs:moved.current,confirmed})});};
  const figure=(s:LowStep,title:string,key?:string)=><KidFigure key={key} hold={isFreezeStep(s)} move={seated?SEATED_MOVES[s.say]??s.move:s.move} count={s.count} prop={play.prop} still={still} seated={seated} title={title}/>;
  // 끝까지 한 번 할 때마다 횟수와 빠르기를 적어 둔다(새로고침하거나 다시 열어도 이어서 세고, '오늘 수업' 화면도 같은 빠르기로 한 번 더 할지 정한다).
- useEffect(()=>{if(phase==='done'&&!recorded)saveLowRounds(play.id,startedAt,{rounds:round,done:[...done],recorded:false,slow});},[phase,recorded,play.id,startedAt,round,done,slow]);
+ useEffect(()=>{if(phase==='done'&&!recorded&&done.size>0)saveLowRounds(play.id,startedAt,{rounds:round,done:[...done],recorded:false,slow});},[phase,recorded,play.id,startedAt,round,done,slow]);
  const gear=lowPlayNeedsGear(play);
- // '오늘 수업' 막대에 알린다: 한 번을 마쳤거나 반 넘게 했으면 막대에서 바로 도장을 찍고 넘어갈 수 있다.
- const canRecord=!recorded&&(round>0||done.size>=play.steps.length/2);
+ // '오늘 수업' 막대에 알린다: 한 번을 마쳤거나 반 넘게 했으면 막대에서 바로 도장을 찍고 넘어갈 수 있다. 한 동작도 하지 않고 넘기기만 했으면 도장을 찍지 않는다.
+ const canRecord=!recorded&&done.size>0&&(round>0||done.size>=play.steps.length/2);
  const live=useRef({record,paused});
  useEffect(()=>{live.current={record,paused};});
  const [bar]=useState(()=>({record:()=>live.current.record(),hold:()=>{if(live.current.paused)return false;setPaused(true);return true;},release:()=>setPaused(false)}));
- useReportLessonActivity(recorded?null:running?{gameId:play.id,phase:'playing',hold:bar.hold,release:bar.release,...(canRecord?{record:bar.record}:{})}:phase==='done'||canRecord?{gameId:play.id,phase:'result',record:bar.record}:null);
+ useReportLessonActivity(recorded?null:running?{gameId:play.id,phase:'playing',hold:bar.hold,release:bar.release,...(canRecord?{record:bar.record}:{})}:phase==='done'||canRecord?{gameId:play.id,phase:'result',ownsNext:phase==='done'&&!!onNext,...(canRecord?{record:bar.record}:{})}:null);
 
  if(phase==='intro')return <section className="low-play" data-low-play={play.id} data-phase="intro" aria-labelledby="low-title">
   <header className="low-head"><p className="low-eyebrow"><span aria-hidden="true">{pack.emoji}</span> {pack.label} · 1~2학년</p><TvVoiceToggle voice={voice} className="low-voice"/></header>
@@ -168,7 +176,13 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
   const more=!!lesson&&round<lesson.rounds&&spent+lowPlaySeconds(play)*pace*1000<=(lesson.minutes+1)*60000;
   const harder=!seated,againLabel=harder&&!play.calm?'조금 어렵게 한 번 더':'한 번 더 하기';
   const againButton=(cls?:string)=><button type="button" className={cls} onClick={()=>again(harder)} data-low-again>{!cls&&<span aria-hidden="true">🔁 </span>}{againLabel}</button>;
-  const recordButton=(cls?:string)=><button type="button" className={cls} onClick={record} data-low-record>다 했어요</button>;
+  const recordButton=(cls?:string)=><button type="button" className={cls} onClick={press} data-low-record>다 했어요</button>;
+  // 선생님 화면은 단추 두 개뿐이다. 수업 중에는 '다음 ▶'이 도장을 찍고 다음 단계로 간다.
+  const twoButtons=()=>{
+   const again2=(big:boolean)=><button type="button" className={big?'low-start':undefined} onClick={()=>again(harder)} data-low-again><span aria-hidden="true">🔁 </span>한 번 더</button>;
+   const go=(big:boolean)=>onNext?<button type="button" className={big?'low-start':undefined} onClick={onNext} data-lesson-next="low">다음 ▶</button>:<button type="button" className={big?'low-start':undefined} onClick={press} data-low-record>도장 찍기</button>;
+   return <div className="low-pair">{more?again2(true):go(true)}{more?go(false):again2(false)}</div>;
+  };
   return <section className="low-play" data-low-play={play.id} data-phase="done" aria-labelledby="low-title">
   <div className="low-done">
    <p className="low-done-star" aria-hidden="true">🌟</p>
@@ -176,14 +190,17 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
    <ul className="low-stickers" aria-label={`해 본 동작 ${done.size}개`}>{play.steps.map((s,i)=><li key={i} data-done={done.has(i)||undefined}><span aria-hidden="true">{s.emoji}</span><span className="sr-only">{words(s).cue} {done.has(i)?'해 봤어요':'다음에 해요'}</span></li>)}</ul>
    <p className="low-question"><span aria-hidden="true">💬</span> {play.question}</p>
    {lesson&&<p className="low-lesson" data-low-rounds>{lesson.rounds}번 가운데 <b>{round}번</b> 했어요 · {Math.max(1,Math.round(spent/60000))}분 지났어요 (계획 {lesson.minutes}분)</p>}
-   {more?againButton('low-start'):recordButton('low-start')}
+   {stamp?twoButtons():more?againButton('low-start'):recordButton('low-start')}
    {harder&&<p className="low-note"><strong>{play.calm?'한 번 더 한다면':'조금 어렵게'}</strong> {play.hard}</p>}
-   <div className="low-options">{more?recordButton():againButton()}{onExit&&<button type="button" onClick={onExit}>기록하지 않고 나가기</button>}</div>
+   {!stamp?<div className="low-options">{more?recordButton():againButton()}{onExit&&<button type="button" onClick={onExit}>기록하지 않고 나가기</button>}</div>
+    :!onNext&&onExit&&<details className="low-more"><summary>더보기</summary><button type="button" onClick={onExit}>기록하지 않고 나가기</button></details>}
   </div>
  </section>;
  }
 
  const ratio=Math.max(0,Math.min(1,1-elapsed/duration));
+ const back=<button type="button" disabled={index===0} onClick={()=>{stopVoice();jump(index-1);menu.current?.removeAttribute('open');}}>← 이전</button>;
+ const replay=<button type="button" onClick={()=>{stopVoice();jump(index);menu.current?.removeAttribute('open');if(stamp)stage.current?.focus({preventScroll:true});}}><span aria-hidden="true">🔁</span> 다시 보기</button>;
  return <section className="low-play" data-low-play={play.id} data-phase={phase} data-low-step={index} data-paused={stopped||undefined} aria-labelledby="low-title">
   <header className="low-head"><p className="low-eyebrow">{play.name}{round>0&&` · ${round+1}번째`}</p><ol className="low-dots" aria-label={`${play.steps.length}가지 가운데 ${index+1}번째`}>{play.steps.map((s,i)=><li key={i} data-state={i<index?'past':i===index?'now':'next'}><span aria-hidden="true">{s.emoji}</span></li>)}</ol><TvVoiceToggle voice={voice} className="low-voice"/></header>
   <div className="low-stage">
@@ -198,11 +215,11 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
    <div className="low-figure">{figure(step,`${text.cue} 동작 그림`,`${index}-${phase}-${shown}`)}</div>
    <div className="low-time" data-watch={phase==='watch'||undefined}><i style={{width:`${(ratio*100).toFixed(1)}%`}}/><span>{phase==='watch'?left?`${left}초 뒤 시작`:'곧 시작해요':`${left}초`}</span></div>
   </div>
-  <div className="low-controls">
-   <button type="button" disabled={index===0} onClick={()=>{stopVoice();jump(index-1);}}>← 이전</button>
-   <button type="button" onClick={()=>{stopVoice();jump(index);}}><span aria-hidden="true">🔁</span> 다시 보기</button>
+  <div className="low-controls" data-short={stamp||undefined}>
+   {/* 선생님 화면: 늘 쓰는 '멈춤'과 '다음 동작'만 두고, 가끔 쓰는 두 단추는 접어 둔다. */}
+   {stamp?<details ref={menu} className="low-menu"><summary>더보기</summary><div>{back}{replay}</div></details>:<>{back}{replay}</>}
    <button type="button" className="low-pause" aria-pressed={paused} onClick={()=>{if(paused){unlockAudio();setShown(n=>n+1);}else stopVoice();setPaused(!paused);}} data-low-pause>{paused?'▶ 이어서':'⏸ 멈춤'}</button>
-   <button type="button" className="low-next" onClick={next} data-low-next>{phase==='watch'?'바로 하기 →':last?'끝내기 →':'다음 →'}</button>
+   <button type="button" className="low-next" onClick={next} data-low-next>{phase==='watch'?'바로 하기 →':last?'끝내기 →':stamp?'다음 동작 →':'다음 →'}</button>
   </div>
  </section>;
 }

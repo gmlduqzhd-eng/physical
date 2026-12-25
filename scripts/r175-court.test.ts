@@ -32,9 +32,10 @@ const game=(id:string)=>AVAILABLE_GAMES.find(g=>g.type===id)!;
 const TOOLS:readonly TodayMain[]=AVAILABLE_GAMES.flatMap(g=>{const m=mainOf(g.type);return m?.kind==='tool'?[m]:[];});
 
 /* ── 휴대폰 수업 화면 ── */
-test('좁은 화면은 시간·점수 → 기록 → 규칙 → 다른 단추 차례이고, 넓은 화면은 규칙이 왼쪽에 먼저 온다',()=>{
- assert.deepEqual(screenOrder(true),['side','round','rules','actions']);
- assert.deepEqual(screenOrder(false),['round','rules','side']);
+test('좁은 화면은 시계·시작(점수판이 있으면 점수까지) → 규칙 차례이고, 넓은 화면은 규칙이 왼쪽에 먼저 온다',()=>{
+ // 기록은 시계 칸에서 저절로 남고 다른 단추는 '더보기'에 접혀, 따로 놓는 조각은 둘뿐이다.
+ assert.deepEqual(screenOrder(true),['side','rules']);
+ assert.deepEqual(screenOrder(false),['rules','side']);
  const css=read('src/presentation/ClassScreenPage.css'),page=read('src/presentation/ClassScreenPage.tsx');
  // 그리는 차례(자바스크립트)와 자리(CSS)가 같은 조건에서 바뀌어야 눈에 보이는 차례와 Tab 차례가 같다.
  assert(css.includes(`@media${NARROW_SCREEN}{`),'좁은 화면 조건이 CSS와 같아야 한다');
@@ -42,20 +43,21 @@ test('좁은 화면은 시간·점수 → 기록 → 규칙 → 다른 단추 �
  assert.match(page,/screenOrder\(narrow\)\.map\(part=>parts\[part\]\)/);
  assert.doesNotMatch(css,/[;{\s]order:/,'CSS order로 자리만 바꾸면 Tab 차례와 어긋난다');
 });
-test('규칙 보기 단추는 좁은 화면 머리에만 있고 규칙 제목으로 초점을 옮긴다',()=>{
- const page=read('src/presentation/ClassScreenPage.tsx');
- assert.match(page,/narrow\?<button[^>]*onClick=\{showRules\}[^>]*data-rules-jump>📋 규칙 보기<\/button>:actions/);
- assert.match(page,/showRules=\(\)=>\{[^}]*rulesTitle\.current;title\?\.focus\(\{preventScroll:true\}\);title\?\.closest\('section'\)\?\.scrollIntoView/);
- assert.match(page,/ref=\{rulesTitle\} tabIndex=\{-1\}/);
+test('좁은 화면에서는 시계와 시작 바로 다음이 규칙이라 규칙으로 건너뛰는 단추를 따로 두지 않는다',()=>{
+ const page=read('src/presentation/ClassScreenPage.tsx'),order=screenOrder(true);
+ assert.equal(order[order.indexOf('side')+1],'rules');assert.doesNotMatch(page,/data-rules-jump|규칙 보기/);
+ assert.match(page,/<h2 id="class-screen-rules-title">📋 규칙/);
 });
-test('한 판을 기록하면 결과 칸으로 화면을 옮기고, 한 판 더를 누르면 시계가 있는 맨 위로 간다',()=>{
- const src=read('src/presentation/components/LessonRound.tsx');
- assert.match(src,/if\(recorded\)\{titleRef\.current\?\.focus\(\{preventScroll:true\}\);titleRef\.current\?\.closest\('section'\)\?\.scrollIntoView\(\{block:'start'\}\);\}/);
- assert.match(src,/again\.current=false;clockRef\.current\?\.focus\(\{preventScroll:true\}\);window\.scrollTo\(0,0\);/);
+test('한 판이 끝나면 시계 자리의 끝 소식으로, 한 판 더를 누르면 시계로 초점을 옮긴다(시작 단추에 두지 않는다)',()=>{
+ const src=read('src/presentation/components/LessonRound.tsx'),page=read('src/presentation/ClassScreenPage.tsx');
+ assert.match(src,/if\(lost\)title\.current\?\.focus\(\{preventScroll:true\}\);title\.current\?\.closest\('section'\)\?\.scrollIntoView\(\{block:'nearest'\}\);/);
+ assert.match(src,/<h2 ref=\{title\} tabIndex=\{-1\}>/);
+ assert.match(page,/else if\(!over&&againAt\.current>0\)face\.current\?\.focus\(\{preventScroll:true\}\);/);
+ assert.match(page,/<strong ref=\{face\} tabIndex=\{-1\} className="class-screen-clock" role="timer"/);
 });
 test('인쇄에는 규칙만 남는다',()=>{
  const css=read('src/presentation/ClassScreenPage.css'),print=css.slice(css.indexOf('@media print'));
- for(const part of ['.class-screen-more','.class-screen-side','.class-screen-jump','.class-screen-rounds','.lesson-round'])assert(print.includes(part),`${part}가 인쇄에 나온다`);
+ for(const part of ['.class-screen-more','.class-screen-side','.class-screen-rounds','.lesson-round-idea'])assert(print.includes(part),`${part}가 인쇄에 나온다`);
 });
 
 /* ── 판마다 바꿔 볼 것 ── */
@@ -83,7 +85,7 @@ test('수업 화면은 이번 본게임 단계에서 이 활동을 한 판 수�
  const src=read('src/presentation/components/LessonRound.tsx');
  assert.match(src,/filter\(x=>x\.id===gameId&&x\.at>=run\.stageStartedAt\)\.length/);
  assert.match(src,/roundIdea\(gameId,mine\+1\)/);
- assert.match(src,/이번 판은 이렇게[\s\S]*다음 판은 이렇게/);
+ assert.match(src,/다음 판은 이렇게[\s\S]*이번 판은 이렇게/);
 });
 
 /* ── 교실 공·도구 활동 네 가지 ── */
@@ -201,25 +203,20 @@ const everyRound=(seated:boolean)=>DESK_QUEST_IDS.flatMap(id=>[0,1,2].flatMap(r=
 
 test('시계 15:00은 좁은 화면과 글씨 크게에서도 제 칸에 들어가 시작 단추 밑으로 들어가지 않는다',()=>{
  const css=read('src/presentation/ClassScreenPage.css');
- // 실제 브라우저에서 잰 값: [폭, 높이, 그 칸에 15:00이 한 줄로 들어가는 가장 큰 글자 크기].
- const ROOMS:Record<string,[number,number,number][]>={
-  normal:[[320,700,46.7],[360,740,60.6],[390,844,70.9],[430,900,84.7],[640,360,53],[667,375,57.6],[740,360,70.3],[768,1024,69.9],[820,1180,78.9],[844,390,83.1],[932,430,98.3]],
-  large:[[320,700,34.6],[360,740,46.9],[390,844,56.1],[430,900,68.4],[740,360,56.2],[768,1024,55.4],[820,1180,63.4],[844,390,67.1],[932,430,80.6]],
-  xlarge:[[320,700,24.9],[360,740,36],[390,844,44.3],[430,900,55.3],[812,375,49.8],[820,1180,50.9],[844,390,54.2],[932,430,66.4]]};
- const sizes=(scale:string)=>{const head=scale==='normal'?'(?:^|\\n) *':`html\\[data-text-scale=${scale}\\] `;return [...css.matchAll(new RegExp(`${head}\\.class-screen-clock\\{[^}]*font-size:clamp\\((\\d+)px,(?:calc\\(([\\d.]+)vw - (\\d+)px\\)|([\\d.]+)vw),(\\d+)px\\)`,'g'))];};
- // '글씨 크게'에서 시간과 점수가 위아래로 놓이는 폭에는 시계가 한 줄을 다 쓰므로 보통 글씨만큼 크게 둔다.
- assert.match(css,/@media\(min-width:601px\) and \(max-width:680px\)\{html\[data-text-scale=large\] \.class-screen-clock\{font-size:64px\}\}/);
- assert.match(css,/@media\(min-width:601px\) and \(max-width:800px\)\{html\[data-text-scale=xlarge\] \.class-screen-clock\{font-size:64px\}\}/);
- for(const [scale,rooms] of Object.entries(ROOMS)){
-  // 넓은 화면 규칙이 앞에 하나 더 있을 수 있다. 마지막 두 개가 좁은 화면, 눕힌 휴대폰·세운 태블릿 차례다.
-  const [narrow,side]=sizes(scale).slice(-2);assert(narrow&&side,scale);
-  assert(narrow.index<side.index&&side.index>css.indexOf('@media(min-width:601px) and (max-width:900px),(min-width:601px) and (max-height:500px){'),scale);
-  for(const [w,h,room] of rooms){
-   const [,low,slope,less='0',plain,high]=w>=601&&(w<=900||h<=500)?side:narrow;
-   const px=Math.min(Number(high),Math.max(Number(low),Number(slope??plain)*w/100-Number(slope?less:0)));
-   assert(px<=room,`${scale} ${w}x${h}: ${px}px > ${room}px`);assert(px>=24,`${scale} ${w}x${h}: ${px}px는 너무 작다`);
-  }
- }
+ // 시작 단추가 시계 아래 제 줄을 쓰므로 시계는 칸 너비를 모두 쓴다. 실제 브라우저에서 잰 값: 15:00의 너비는 글자 크기의 2.885배다.
+ const WIDE=2.885,fit=/@supports\(font-size:1cqw\)\{\.class-screen-side \.class-screen-clock\{font-size:min\((\d+)cqw,var\(--clock-h\)\)\}\}/.exec(css);
+ assert(fit&&Number(fit[1])*WIDE<=100,'칸 너비를 넘지 않는다');
+ assert.match(css,/\.class-screen-timer\{--clock-h:84px;container-type:inline-size\}/);assert.match(css,/\.class-screen-side\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.class-screen-clock\{[^}]*white-space:nowrap/);assert.match(css,/\.class-screen-run button\{width:100%;/);
+ // 높이 한도는 낮은 노트북(650px)에서도 52px보다 작아지지 않는다.
+ for(const [,value] of css.matchAll(/--clock-h:([^;}]+)/g)){const low=/^clamp\((\d+)px/.exec(value)?.[1]??/^(\d+)px$/.exec(value)?.[1]??Number(/^(\d+)vh$/.exec(value)?.[1])*6.5;assert(Number(low)>=52,value);}
+ // cqw를 모르는 옛 브라우저가 쓰는 크기: [폭, 높이, 칸 안쪽 너비(글씨 크기로 나눈 CSS px)].
+ const ROOMS:[number,number,number][]=[
+  [320,568,246],[360,640,286],[390,844,316],[640,360,264],[768,1024,313],[320,568,210],[360,640,246],[768,1024,271],[320,568,183],[360,640,215],[390,844,239],[812,375,254],
+  [1024,768,340],[1366,768,426],[1920,1080,427],[1024,768,295],[1366,768,417],[1024,768,268],[1366,768,368]];
+ const narrow=Number(/\n\.class-screen-clock\{[^}]*font-size:(\d+)px/.exec(css)?.[1]),wide=/--clock-h:24vh\}\.class-screen-clock\{font-size:min\((\d+)vw,(\d+)vh,(\d+)px\)\}/.exec(css);
+ assert(narrow>=52&&wide);
+ for(const [w,h,room] of ROOMS){const px=w>=901&&h>=501?Math.min(Number(wide[1])*w/100,Number(wide[2])*h/100,Number(wide[3])):narrow;assert(px*WIDE<=room,`${w}x${h}: ${px*WIDE}px > ${room}px`);assert(px>=52);}
 });
 test('혼자 켠 화면에도 이 활동의 안전 약속이 접힌 칸 밖에 모두 나온다',async()=>{
  const {MovementQuest}=await import('../src/presentation/components/minigames/common/MovementQuest');

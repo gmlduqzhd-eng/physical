@@ -192,8 +192,8 @@ test('씨앗값은 예전과 같다(오늘 만들어 둔 계획의 준비·정�
 
 test('화면 연결: 막대가 수업 화면을 알아보고, 결과 화면과 수업 화면에 다른 본게임이 붙는다',()=>{
  const bar=read('src/presentation/components/TodayLessonBar.tsx'),screen=read('src/presentation/ClassScreenPage.tsx'),sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx'),today=read('src/presentation/TodayLesson.tsx');
- assert(bar.includes('(?:play|hub\\/screen)'));assert.match(bar,/mine\?\.phase==='ready'&&mine\.record\)recordAndGo\(\)/);
- assert.match(screen,/<LessonRound key=\{game\.type\} gameId=\{game\.type\}\/>/);assert.match(sig,/recorded&&<LessonMainMore gameId=\{game\.id\}\/>/);
+ assert(bar.includes('(?:play|hub\\/screen)'));assert.match(read('src/presentation/components/lessonNext.ts'),/activity&&activity\.phase!=='recorded'\)\{activity\.record\?\.\(\)/);
+ assert.match(screen,/over&&stage&&run\?<LessonRound gameId=\{id\} onAgain=\{again\}\/>/);assert.match(screen,/<summary>더보기<\/summary>[\s\S]*<LessonMainMore gameId=\{id\}\/>/);assert.match(sig,/recorded&&<LessonMainMore gameId=\{game\.id\}\/>/);
  assert.match(today,/planned\?buildTodayPlan\(settings,seed\):todayPlan\(day,settings,shuffle,step,history\)/,'계획한 차시에는 지난 기록을 섞지 않는다');
  assert.match(today,/<optgroup key=\{kind\} label=\{MAIN_KIND\[kind\]\.label\}>/);assert(!today.includes('4~6분쯤'));
  assert(read('src/App.tsx').includes("||pathname.startsWith('/sports/')"),'수업 중에 종목 수업을 열어도 돌아갈 막대가 있다');

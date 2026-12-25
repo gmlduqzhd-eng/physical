@@ -13,7 +13,11 @@ test('TV 모드 결과 화면은 내용이 화면보다 길어도 위가 잘리�
 test('결과 화면: 배운 것·이야기·다음 도전은 결과(왼쪽) 칸, 오른쪽 칸은 반응·기록·다음 버튼만', () => {
   const tsx = read('src/presentation/components/fun/ResultCeremony.tsx');
   const main = tsx.slice(tsx.indexOf('<div className="fun-result-main">'), tsx.indexOf('<div className="fun-result-side">'));
-  const side = tsx.slice(tsx.indexOf('<div className="fun-result-side">'));
+  // round 177: 선생님 화면의 배운 것·다음 도전은 오른쪽 칸 맨 아래 접힌 '더보기' 안에 있다. 펴 둔 것은 전과 같다.
+  const more = tsx.indexOf('{teacher&&<details className="fun-more fun-result-more">');
+  assert.ok(more > tsx.indexOf('className="fun-result-actions"'), "'더보기'는 단추 아래");
+  assert.match(tsx.slice(more), /^\{teacher&&<details className="fun-more fun-result-more"><summary>더보기<\/summary><ul className="fun-takeaways">\{learned\}\{best\}\{challenge\}<\/ul>/);
+  const side = tsx.slice(tsx.indexOf('<div className="fun-result-side">'), more);
   assert.match(main, /className="fun-podium"/);
   assert.match(main, /className="fun-takeaways"/);
   assert.doesNotMatch(side, /fun-takeaways/);

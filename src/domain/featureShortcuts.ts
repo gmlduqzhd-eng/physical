@@ -1,8 +1,10 @@
+import {SCOREBOARD_PATH,SCOREBOARD_SAMPLE} from './classScreen';
 import {CLASS_TOOLS} from './classTools';
 import {AVAILABLE_GAMES} from './gamesData';
 import {PREVIOUS_GAME_NAMES} from './previousGameNames';
 import {SPORT_SERIES,seriesLessonPath} from './sportSeries';
 import {splitGradeQuery} from './gradeQuery';
+export {SCOREBOARD_SAMPLE};
 
 /**
  * 활동 검색에 함께 보여 줄 바로가기: 활동 목록에 없는 수업 도구·인쇄물·점수판·기록·안내 화면과 연속 차시.
@@ -28,11 +30,9 @@ const TOOL_SYNONYMS:Record<string,readonly string[]>={
 const TOOL_EXACT:Record<string,readonly string[]>={
  paps:['측정 순서','제자리멀리뛰기'],race:['시계'],league:['순서'],ladder:['순서'],'rope-relay':['모둠','음악 줄넘기'],'beat-moves':['음악 줄넘기'],'role-swap':['술래잡기'],
 };
-/** 점수판을 바로 보여 줄 활동 하나. 점수판은 활동마다 '수업 화면'에 붙어 있어, 아무것도 고르지 않아도 뜨는 화면이 따로 없다. */
-export const SCOREBOARD_SAMPLE={id:'target',name:'콩주머니 표적 던지기'} as const;
 /** 화면 바로가기. 같은 낱말에 똑같이 맞으면 위에 적은 것이 먼저 나온다. */
 const PAGES:readonly FeatureShortcut[]=[
- {id:'scoreboard',to:`/hub/screen/${SCOREBOARD_SAMPLE.id}?returnTo=%2Fhub`,icon:'🏁',title:'점수판 · 시간 재기',summary:`청팀·홍팀 점수와 시간이 함께 나와요. 보기로 ‘${SCOREBOARD_SAMPLE.name}’가 열려요. 다른 활동은 카드의 ‘자세히’에서 ‘📺 수업 화면으로 띄우기’를 눌러요`,keywords:['점수판','스코어보드','스코어','득점판','득점','점수','점수 매기기','전광판']},
+ {id:'scoreboard',to:SCOREBOARD_PATH,icon:'🏁',title:'점수판 · 시간 재기',summary:`청팀·홍팀 점수와 시간이 함께 나와요. 보기로 ‘${SCOREBOARD_SAMPLE.name}’가 열려요. 다른 활동은 카드의 ‘자세히’에서 ‘📺 수업 화면으로 띄우기’를 누르고 ‘더보기’에서 점수판을 열어요`,keywords:['점수판','스코어보드','스코어','득점판','득점','점수','점수 매기기','전광판']},
  {id:'board',to:'/board',icon:'📺',title:'TV 점수판 · 모둠 휴대폰 수업용',summary:'학생 휴대폰을 연결한 수업의 모둠 점수를 TV에 띄워요. 수업방에서 받은 PIN과 코드가 있어야 열려요',keywords:['TV 점수판','티비 점수판','모둠 점수판','모둠 점수']},
  {id:'lesson-plan',to:'/manual?tab=lesson',icon:'📝',title:'수업 지도안 만들기',summary:'학년과 영역을 고르면 지도안이 만들어져요. 고쳐서 인쇄하거나 파일로 받아요',keywords:['지도안','지도안 만들기','수업지도안','수업안','과정안','교수학습 과정안','약안','수업 설계']},
  {id:'print',to:'/print',icon:'🖨',title:'인쇄물 모음',summary:'번호 표식, 안전 카드, 규칙 카드, 기록 종이를 골라 A4로 뽑아요',keywords:['인쇄','인쇄물','프린트','출력','표식','번호 표식','바닥 표식','번호판','숫자 카드','모양 카드','안전 카드','상황 카드'],exact:['카드']},

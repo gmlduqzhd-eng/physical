@@ -53,13 +53,15 @@ test('끝 화면(밝은 바탕)에서 누른 반응이 눈에 보인다',()=>{
  assert.match(css,/\[data-tone=light\] \.class-feedback-votes button\[aria-pressed=true\]\{[^}]*background:#0e7490;color:#fff/);
 });
 
-test('수업 중 결과 화면: 다음 단계로가 카드 맨 위에 크게, 홈으로 대신 오늘 수업으로',()=>{
+test('수업 중 결과 화면: 한 번 더와 다음 ▶이 카드 맨 위에 있고, 홈으로 나가는 단추는 없다',()=>{
  const page=read('src/presentation/GamePlayPage.tsx');
- // '다음 단계로 ▶'는 결과 카드 맨 위(마쳤어요 줄 바로 아래)에 있어 TV에서 스크롤하지 않아도 보인다.
- assert.match(page,/활동을 마쳤어요!'\}<\/p>\s*\{\/\*[^*]*\*\/\}\s*\{lessonStage&&<div className="lesson-next-top[\s\S]{0,500}다음 단계로 ▶/);
- assert.equal((page.match(/다음 단계로 ▶/g)||[]).length,1,'다음 단계 버튼은 하나만');
- assert.match(page,/navigate\('\/today'\)[^>]*>오늘 수업으로/);
- assert.match(page,/currentStage\(todayRun\)\?\.gameId===gameType/);
+ // 두 단추(LessonAgainCard)는 결과 카드 맨 위(마쳤어요 줄 바로 아래)에 있어 낮은 화면에서도 스크롤하지 않고 보인다. 저학년 도장판은 그 아래에 있다.
+ assert.match(page,/활동을 마쳤어요!'\}<\/p>\s*\{\/\*[^*]*\*\/\}\s*\{lessonStage&&todayRun&&<LessonAgainCard run=\{todayRun\} onAgain=\{handleLessonAgain\} onNext=\{goNext\}\/>\}\s*\{\/\*[^*]*\*\/\}\s*\{teacherView&&stampPlay&&!quietResult&&<LowStampBoard/);
+ // round 177: 넘어가는 단추는 '다음 ▶' 하나이고, 모두 같은 길(useLessonNext)로 간다.
+ assert.doesNotMatch(page,/>\s*다음 단계로|advanceRun|saveTodayRun/);assert.match(page,/goNext=useLessonNext\(\)/);
+ const card=read('src/presentation/components/LessonAgainCard.tsx');assert.equal((card.match(/다음 ▶/g)||[]).length>=1,true);assert.doesNotMatch(card,/다음 단계로/);
+ // 여러 단추 줄(다시 하기·활동 목록으로)은 수업 중에는 그리지 않는다.
+ assert.match(page,/\{!lessonStage&&/);assert.match(page,/isStageGame\(todayRun,gameType\|\|''\)\?currentStage\(todayRun\):undefined/);
 });
 
 test('준비 카운트다운 안내: 센서 놀이는 큰 화면에서도 손에 쥐고, 나머지는 화면 크기를 따른다',()=>{

@@ -21,7 +21,7 @@ test('solo task screen puts start first; hints and optional choices go below it'
   // 어른용 문장(역할·기기 위치·신호 속도)은 혼자 화면에 없다.
   assert.match(phone, /\{\(!solo\|\|p\.kind==='memory'\)&&<p>\{p\.kind==='memory'\?memory\.rule:roundCheck\}<\/p>\}/);
   assert.match(phone, /\{!solo&&<p>기기는 활동 구역 밖에/);
-  assert.match(phone, /\{!solo&&<ActivityCueControls/);
+  assert.match(phone, /\{!solo&&cuePick\}/);
   assert.match(phoneCss, /\.phone-play\[data-solo\] \.activity-progress\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
 });
 

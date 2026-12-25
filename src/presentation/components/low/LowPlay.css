@@ -127,3 +127,25 @@ body:has(.today-bar) .low-play{--low-top:calc(var(--game-stage-offset,146px) + v
  .low-question{font-size:18px}.low-lesson{font-size:16px}.low-done .low-note{margin-top:0!important;font-size:16px}
  .low-play .low-done .low-start{min-height:52px;margin:2px 0}
 }
+
+/* 선생님 화면: '더보기 · 멈춤 · 다음 동작' 세 칸을 늘 한 줄에 둔다. 펼친 것은 줄 위로 떠서 단추 자리가 움직이지 않는다. */
+.low-controls[data-short]{grid-template-columns:auto minmax(0,1fr) minmax(0,1.6fr)}
+.low-controls[data-short] .low-next{grid-column:auto;grid-row:auto}
+.low-menu{position:relative}
+.low-play :is(.low-menu,.low-more)>summary{display:grid;place-items:center;min-height:44px;padding:4px 18px;list-style:none;font-weight:750;cursor:pointer}
+.low-play :is(.low-menu,.low-more)>summary::-webkit-details-marker{display:none}
+.low-play :is(.low-menu,.low-more)>summary:focus-visible{outline:4px solid var(--ui-signal);outline-offset:2px;border-radius:16px}
+.low-play .low-menu>summary{height:100%;min-height:52px;border:2px solid var(--forest-line);border-radius:16px;background:var(--forest-paper);font-size:clamp(16px,1.7vw,22px)}
+.low-menu[open]>summary{background:var(--forest-tint)}
+.low-menu>div{position:absolute;bottom:calc(100% + 8px);left:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;width:max-content;max-width:calc(100vw - 40px);padding:10px;border:2px solid var(--forest-line);border-radius:18px;background:var(--forest-paper)}
+.low-more>summary{color:var(--forest-muted)}
+/* 선생님 화면의 끝 단추 두 개는 한 줄에 둔다(채운 쪽이 넓다). 글씨를 크게 해도 둘 다 첫 화면에 들어온다. */
+.low-pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;width:100%;margin:6px 0}
+.low-play .low-pair .low-start{margin:0}
+.low-pair button{font-size:clamp(18px,1.9vw,24px)}
+@media(max-height:499px) and (min-width:600px){.low-play .low-menu>summary{min-height:44px}}
+/* 단추가 한 줄로 줄어든 만큼 작은 휴대폰에서도 '멈춤'과 '다음 동작'이 첫 화면에 들어온다. */
+@media(max-width:760px){.low-play:has(.low-controls[data-short]) .low-figure{height:clamp(110px,calc(100dvh - var(--low-top) - 395px),440px)}}
+/* 조금 긴 휴대폰(390×844)에서도 수업 막대가 있으면 끝 화면의 두 단추가 첫 화면에 들어오게 별과 스티커를 줄인다. */
+@media(max-width:760px) and (min-height:781px) and (max-height:900px){.low-done:has(.low-pair){gap:10px;padding:6px 0}.low-done:has(.low-pair) .low-done-star{font-size:52px}.low-done:has(.low-pair) .low-stickers li{width:54px;height:54px;font-size:28px}
+ html[data-text-scale="xlarge"] .low-done:has(.low-pair) .low-done-star{display:none}html[data-text-scale="xlarge"] .low-done:has(.low-pair) .low-stickers li{width:44px;height:44px;font-size:24px}}

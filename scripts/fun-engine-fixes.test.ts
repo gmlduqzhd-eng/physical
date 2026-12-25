@@ -25,7 +25,7 @@ test('1: sig games replay inside the game — the page click-capture skips them,
  const sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
  assert.match(sig,/onReplay=\{\(\)=>\{(disposeRound\(\);)?onRoundReset\?\.\(\);/,'한 판 더 resets the page completion lock first');
  // B: the legacy result card is not drawn behind a sig game result
- assert.match(page,/\{gameFinished && !showDetailedResult && !signatureGame && \(/);
+ assert.match(page,/\{gameFinished && !showDetailedResult && !signatureGame && !movedOn && \(/);
 });
 
 test('2: the remote survives result and replay — bus and RemoteLink live outside the round-keyed arena, and late remotes get the last state',()=>{

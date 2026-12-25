@@ -1,48 +1,45 @@
-import {useEffect,useRef,useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useEffect,useRef} from 'react';
 import {useTodayRun} from '../../application/todayLessonStore';
-import {newPlayId,recordPlay,useClassProgress} from '../../application/classProgressStore';
+import {useClassProgress} from '../../application/classProgressStore';
 import {useNow} from '../../application/useNow';
-import {currentStage,isStageGame,mainClockText,mainEnough,stageRounds} from '../../domain/todayLesson';
-import {ClassFeedbackSlot} from './ClassFeedbackSlot';
+import {currentStage,isStageGame,mainEnough,stageRounds,type TodayRun} from '../../domain/todayLesson';
 import {roundIdea} from '../../domain/todayMains';
-import {LessonMainMore} from './LessonMainMore';
-import {useReportLessonActivity} from './todayLessonActivity';
-import '../TodayLesson.css';
+import {useLessonActivity} from './todayLessonActivity';
+import {useLessonNext} from './lessonNext';
+
+/** 지금 단계가 본게임이고 이 활동이 그 본게임인지. */
+const isMainNow=(run:TodayRun|null,gameId:string):run is TodayRun=>!!run&&currentStage(run)?.kind==='main'&&isStageGame(run,gameId);
+/** 이번 본게임 단계에서 이 활동을 몇 판 했는지로 다음 판에 바꿔 볼 것을 고른다(다른 본게임을 한 판은 세지 않는다). */
+const nextIdea=(run:TodayRun,plays:readonly {id:string;at:number}[],gameId:string)=>{
+ const mine=plays.filter(x=>x.id===gameId&&x.at>=run.stageStartedAt).length;
+ return roundIdea(gameId,mine+1);
+};
 
 /**
- * 수업 화면(/hub/screen)에서 하는 '오늘 수업' 본게임: 지금 몇 분째인지 보여 주고, 한 판이 끝나면 기록한다.
- * 대표 게임처럼 기록한 뒤에는 반응·다른 본게임·한 판 더·오늘 수업으로를 한자리에 둔다. 수업 중이 아니면 보이지 않는다.
+ * 수업 화면(/hub/screen)에서 하는 '오늘 수업' 본게임의 한 판이 끝난 자리. 시계가 있던 칸에 나온다.
+ * 기록은 시계가 끝나는 순간 저절로 남으므로(ClassScreenPage), 여기서는 멈추라고 알리고 한 판 더와 다음 단계만 고르게 한다.
+ * 이만하면 충분한 때(mainEnough)에는 '다음 ▶'을, 아니면 '한 판 더'를 눈에 띄게 둔다.
  */
-export function LessonRound({gameId}:{gameId:string}){
- const navigate=useNavigate(),run=useTodayRun(),progress=useClassProgress(),now=useNow(15000);
- const [recorded,setRecorded]=useState<string|null>(null); // 방금 기록한 판 id
- const titleRef=useRef<HTMLHeadingElement>(null),clockRef=useRef<HTMLParagraphElement>(null),again=useRef(false);
- const stage=run?currentStage(run):undefined,on=!!run&&stage?.kind==='main'&&isStageGame(run,gameId);
- const rounds=on?stageRounds(run,progress.plays):0;
- // 이번 본게임 단계에서 이 활동을 몇 판 했는지로 다음 판에 바꿔 볼 것을 고른다(다른 본게임을 한 판은 세지 않는다).
- const mine=on?progress.plays.filter(x=>x.id===gameId&&x.at>=run.stageStartedAt).length:0,played=mine>0,idea=on?roundIdea(gameId,mine+1):undefined;
- // 이 활동을 한 판도 기록하지 않고 막대의 '했어요 · 다음 단계'를 누르면 한 판으로 기록하고 넘어간다(건너뛰기는 기록하지 않는다).
- useReportLessonActivity(on?{gameId,phase:recorded?'recorded':'ready',...(played?{}:{record:()=>recordPlay(gameId,Date.now(),newPlayId())})}:null);
- // 기록하면 누른 단추가 사라지므로 초점과 화면을 결과로 옮긴다(휴대폰에서는 결과가 점수판 아래에 있어, 맨 위로 올리면 결과가 안 보인다).
- // '한 판 더'는 시계가 있는 맨 위로 가되 초점은 시간 줄로 옮긴다(기록 단추로 옮기면 Enter를 이어 누를 때 하지 않은 판이 기록된다).
- useEffect(()=>{
-  if(recorded){titleRef.current?.focus({preventScroll:true});titleRef.current?.closest('section')?.scrollIntoView({block:'start'});}
-  else if(again.current){again.current=false;clockRef.current?.focus({preventScroll:true});window.scrollTo(0,0);}
- },[recorded]);
- if(!on)return null;
- const finish=()=>{const id=newPlayId();recordPlay(gameId,Date.now(),id);setRecorded(id);};
- if(!recorded)return <section className="lesson-round" aria-label="오늘 수업 본게임" data-lesson-round="playing">
-  <p className="lesson-more-clock" ref={clockRef} tabIndex={-1}>{mainClockText(run,now,rounds)}</p>
-  {idea&&<p className="lesson-round-idea" data-round-idea>🔄 <strong>이번 판은 이렇게</strong> · {idea}</p>}
-  <button type="button" className="primary" onClick={finish} data-lesson-record>✅ 한 판 끝 · 기록하기</button>
- </section>;
- return <section className="lesson-round" aria-labelledby="lesson-round-title" data-lesson-round="recorded">
-  <h2 id="lesson-round-title" ref={titleRef} tabIndex={-1}>🎉 {rounds}판째를 기록했어요</h2>
-  <LessonMainMore gameId={gameId}/>
-  <ClassFeedbackSlot gameId={gameId} playId={recorded} tone="light" showMap={false}/>
-  {/* 다음 단계로 가라고 할 때는 다음 판에 바꿔 볼 것을 함께 권하지 않는다. */}
-  {idea&&!mainEnough(run,rounds,now)&&<p className="lesson-round-idea" data-round-idea>🔄 <strong>다음 판은 이렇게</strong> · {idea}</p>}
-  <div className="lesson-round-row"><button type="button" onClick={()=>{again.current=true;setRecorded(null);}} data-lesson-again>🔁 한 판 더</button><button type="button" className="primary" onClick={()=>navigate('/today')} data-lesson-back>오늘 수업으로</button></div>
- </section>;
+export function LessonRound({gameId,onAgain}:{gameId:string;onAgain:()=>void}){
+ const live=useTodayRun(),progress=useClassProgress(),now=useNow(15000),next=useLessonNext(),title=useRef<HTMLHeadingElement>(null);
+ // 누르던 '멈춤'·'한 판 끝'이 사라졌으면 초점을 이 소식으로 옮긴다. 다른 것을 만지고 있었으면 그대로 둔다. 휴대폰에서 규칙을 읽고 있었어도 소식이 보이게 한다.
+ useEffect(()=>{const lost=!document.activeElement||document.activeElement===document.body;if(lost)title.current?.focus({preventScroll:true});title.current?.closest('section')?.scrollIntoView({block:'nearest'});},[]);
+ // '다음 ▶'을 누르면 수업이 먼저 다음 단계가 된다. 화면이 바뀔 때까지 이 칸이 비지 않게 마지막 모습으로 그린다.
+ const last=useRef(live);if(isMainNow(live,gameId))last.current=live;
+ const run=last.current;
+ if(!isMainNow(run,gameId))return null;
+ // 다음 단계로 가라고 할 때는 다음 판에 바꿔 볼 것을 함께 권하지 않는다.
+ const rounds=stageRounds(run,progress.plays),enough=mainEnough(run,rounds,now),idea=enough?undefined:nextIdea(run,progress.plays,gameId);
+ return <div className="class-screen-end" data-lesson-round="recorded">
+  <h2 ref={title} tabIndex={-1}>🎉 {rounds}판째 끝! <span>모두 멈춰요</span></h2>
+  {idea&&<p className="lesson-round-idea" data-round-idea>🔄 <strong>다음 판은 이렇게</strong> · {idea}</p>}
+  <div className="class-screen-run"><button type="button" className={enough?undefined:'primary'} onClick={onAgain} data-lesson-again>🔁 한 판 더</button><button type="button" className={enough?'primary':undefined} onClick={next} data-lesson-next="round">다음 ▶</button></div>
+ </div>;
+}
+
+/** 두 번째 판부터 규칙 위에 적는, 이번 판에 바꿔 볼 것. 한 판이 끝난 자리에 '다음 판은 이렇게'가 있는 동안은 되풀이하지 않는다. */
+export function LessonRoundIdea({gameId}:{gameId:string}){
+ const run=useTodayRun(),progress=useClassProgress(),activity=useLessonActivity();
+ const idea=isMainNow(run,gameId)&&activity?.phase!=='recorded'?nextIdea(run,progress.plays,gameId):undefined;
+ return idea?<p className="lesson-round-idea" data-round-idea>🔄 <strong>이번 판은 이렇게</strong> · {idea}</p>:null;
 }

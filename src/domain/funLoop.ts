@@ -79,6 +79,9 @@ export interface FunState {
  seed:number;
  /** 어떻게 끝났는지: 시간이 다 됨 / 목표 달성 / 선생님이 끝냄. */
  endedBy:'time'|'goal'|'teacher'|null;
+ /** 본게임을 이만큼도 하지 않고 끝내면 연습만 한 판으로 본다(ms). 저절로 기록하는 선생님 화면만 정해 둔다. */ minMainMs?:number;
+ /** 본게임(play)을 한 시간(ms). 다음 단계로 넘어갈 때 적는다. */ mainMs?:number;
+ /** 본게임에 들어가자마자 끝낸 판인지. */ cut?:boolean;
 }
 
 export const COMBO_PER_POINT=12,COMBO_MAX=100;
@@ -121,13 +124,13 @@ export function surprisesNow(s:FunState):SurpriseKind[]{
  if(s.phase==='play'||s.phase==='tutorial')return s.allowedSurprises.play;
  return [];
 }
-export function createFunState(opts:{teams:number;timing:FunTiming;seed?:number;skipDemo?:boolean;holdDemo?:boolean;surprises?:SurpriseAllowance}):FunState{
+export function createFunState(opts:{teams:number;timing:FunTiming;seed?:number;skipDemo?:boolean;holdDemo?:boolean;surprises?:SurpriseAllowance;minMainMs?:number}):FunState{
  const teams=Math.min(4,Math.max(1,Math.round(opts.teams)));
  const seed=opts.seed??1;
  const allowedSurprises=resolveSurprises(opts.surprises);
  return {
   teams,scores:Array(teams).fill(0),phase:opts.skipDemo?'tutorial':'demo',paused:false,phaseMs:0,timing:opts.timing,
-  cueIndex:0,cueMs:0,cueLenSec:null,combo:0,specials:0,event:null,eventSeq:0,deferred:null,phaseCues:{},holdDemo:!!opts.holdDemo,allowedSurprises,
+  cueIndex:0,cueMs:0,cueLenSec:null,combo:0,specials:0,event:null,eventSeq:0,deferred:null,phaseCues:{},holdDemo:!!opts.holdDemo,...(opts.minMainMs?{minMainMs:opts.minMainMs}:{}),allowedSurprises,
   surprises:[...scheduleSurprises(seed,opts.timing.play,'play',allowedSurprises.play),...scheduleSurprises(seed,opts.timing.climax,'climax',allowedSurprises.climax)],
   cueHits:{},teamHits:{},log:[],seed,endedBy:null,
  };
@@ -182,7 +185,7 @@ export const comboFull=(s:FunState)=>s.combo>=COMBO_MAX;
 function enter(s:FunState,phase:FunPhase,text:string):FunState{
  // 보여 준 신호 수: 지금 신호가 한 번도 보이지 않았으면(시간 0ms에서 단계가 끝남) 세지 않는다.
  const shown=s.cueMs>0?s.cueIndex+1:s.cueIndex;
- const next:FunState={...s,phase,phaseMs:0,cueIndex:0,cueMs:0,cueLenSec:null,event:null,rev:null,deferred:null,phaseCues:{...s.phaseCues,[s.phase]:shown},log:[...s.log,{phase,text}]};
+ const next:FunState={...s,phase,phaseMs:0,cueIndex:0,cueMs:0,cueLenSec:null,event:null,rev:null,deferred:null,phaseCues:{...s.phaseCues,[s.phase]:shown},log:[...s.log,{phase,text}],...(s.phase==='play'?{mainMs:s.phaseMs}:{})};
  // 연습 판에서 누른 점수는 본게임에 들어가면 0부터 다시 센다.
  if(phase==='play')return {...next,scores:Array(s.teams).fill(0),combo:0,specials:0,cueHits:{},teamHits:{}};
  return next;
@@ -247,7 +250,7 @@ const SPECIAL_TEXT='한 방 공격!';
 /** 이름을 바꾸기 전에 저장된 '이어 할 판'의 기록(같은 탭에서 이어 하면 그대로 남아 있다). */
 const LEGACY_SPECIAL_TEXT='필살기!';
 /** 본게임까지 갔는지(연습만 하고 끝났으면 false: 우승 팀을 정하지 않는다). */
-export const reachedPlay=(s:FunState)=>s.log.some(e=>e.phase==='play');
+export const reachedPlay=(s:FunState)=>!s.cut&&s.log.some(e=>e.phase==='play');
 /** 점수·이벤트를 받는 때인지: 일시정지 중·시범·결과에는 받지 않는다. */
 export const acceptsPlayInput=(s:FunState)=>!s.paused&&(s.phase==='tutorial'||s.phase==='play'||s.phase==='climax');
 
@@ -265,14 +268,22 @@ export function reduceGated(s:FunState,cmd:FunCommand,gate?:FunCommandGate,hooks
  return reduce(s,cmd,hooks);
 }
 
+const noScores=(s:FunState)=>({scores:Array(s.teams).fill(0) as number[],cueHits:{},teamHits:{},combo:0,specials:0});
+/** 본게임과 마지막 승부를 더해도 정한 시간(minMainMs)이 안 됐는지. ⏭로 빠르게 넘긴 판도 끝내기로 끝낸 판과 똑같이 본다. */
+const tooShort=(s:FunState)=>(s.phase==='play'?s.phaseMs:s.phase==='climax'?(s.mainMs??Infinity)+s.phaseMs:Infinity)<(s.minMainMs??0);
 export function reduce(s:FunState,cmd:FunCommand,hooks?:FunHooks):FunState{
  if(s.phase==='result')return s;
  switch(cmd.type){
-  case 'next':return enter(s,nextPhase(s.phase),PHASE_TEXT[nextPhase(s.phase)]);
+  case 'next':{
+   const to=nextPhase(s.phase),next=enter(s,to,PHASE_TEXT[to]);
+   return to==='result'&&tooShort(s)?{...next,...noScores(s),cut:true}:next;
+  }
   case 'end':{
-   const ended={...enter(s,'result',PHASE_TEXT.result),endedBy:'teacher' as const};
-   // 연습 판·시범에서 끝내면 연습 점수는 결과에 넣지 않는다.
-   return isScoringPhase(s)?ended:{...ended,scores:Array(s.teams).fill(0),cueHits:{},teamHits:{},combo:0,specials:0};
+   const ended:FunState={...enter(s,'result',PHASE_TEXT.result),endedBy:'teacher' as const};
+   // 연습 판·시범에서 끝내거나 본게임에 들어가자마자 끝내면 그 점수는 결과에 넣지 않는다.
+   const cut=tooShort(s);
+   if(cut)ended.cut=true;
+   return isScoringPhase(s)&&!cut?ended:{...ended,...noScores(s)};
   }
   case 'finish':return isScoringPhase(s)?{...enter(s,'result',PHASE_TEXT.result),endedBy:'goal'}:s;
   case 'pause':return s.paused?s:{...s,paused:true};

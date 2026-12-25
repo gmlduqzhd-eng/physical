@@ -98,7 +98,8 @@ function readGameInventory() {
         // safety lessons and a few stand-alone games) open straight into the game area; the others
         // show the shared preparation screen with a start button first.
         const normal = page.getByRole('button', { name: '시작 · 바로 시작', exact: true });
-        const content = page.locator('.gameplay-content');
+        // Round 177: a phone play opens straight on its rule screen, which covers the page (.phone-class); the area under it is empty.
+        const content = page.locator('.gameplay-content:visible, .phone-class:visible').first();
         const retired = page.locator('[data-retired]');
         const opened = () => normal.or(content).or(retired).first().waitFor({ state: 'visible', timeout: 15000 });
         try { await opened(); } catch (error) {
@@ -147,7 +148,7 @@ function readGameInventory() {
           const name = (await control.innerText()).trim() || await control.getAttribute('aria-label') || '';
           // Display toggles (TV 모드, 글씨 크기) change the whole layout and persist on the device; they are not game controls.
           // The signature start card's own '← 목록' / '← 오늘 수업' leave button (shown on wide screens) is navigation too.
-          if (/^\[|홈으로|나가기|돌아가기|다시|초기화|마이크|영상|유튜브|센서 권한|TV 모드|글씨|^← (목록|오늘 수업)$/.test(name)) continue;
+          if (/^\[|홈으로|나가기|돌아가기|다시|초기화|마이크|영상|유튜브|센서 권한|TV 모드|글씨|^← (목록|오늘 수업|활동 목록으로|그만두기)$/.test(name)) continue;
           await touchGameControl(control);
           active.touch = { target: name || 'unlabelled game button', outcome: 'activated' };
           await page.waitForTimeout(150);
@@ -169,7 +170,7 @@ function readGameInventory() {
         }
         // The touched control may have opened an information dialog (for example the curriculum note of an
         // expression activity). Close it the way a person would before leaving the game.
-        const infoDialog = page.locator('[role="dialog"][aria-modal="true"]:not([aria-labelledby="activity-check-title"])').last();
+        const infoDialog = page.locator('[role="dialog"][aria-modal="true"]:not([aria-labelledby="activity-check-title"]):not(.phone-class)').last();
         if (await infoDialog.count() && await infoDialog.isVisible()) {
           const close = infoDialog.getByRole('button', { name: /닫기|확인|돌아가기/ }).first();
           if (await close.count()) await activate(close); else await page.keyboard.press('Escape');
@@ -177,7 +178,12 @@ function readGameInventory() {
           active.closedDialog = true;
         }
         const activityDialog = page.locator('[role="dialog"][aria-labelledby="activity-check-title"]');
-        if (await activityDialog.count()) await activate(activityDialog.getByRole('button', { name: '활동 목록으로' }));
+        const classRun = page.locator('.phone-class');
+        if (await classRun.count()) {
+          // A started phone play goes back to its rule screen first; the button there leaves for the activity list.
+          if (await classRun.getAttribute('data-phase') !== 'rules') await activate(classRun.locator('.pc-leave'));
+          await activate(classRun.getByRole('button', { name: '활동 목록으로' }));
+        } else if (await activityDialog.count()) await activate(activityDialog.getByRole('button', { name: '활동 목록으로' }));
         else {
         const finishedHome = page.getByRole('button', { name: '활동 목록으로' }).or(page.getByRole('button', { name: '홈으로', exact: true }));
         try {
