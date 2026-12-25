@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { RoomGroup } from '../../../domain/types';
-import { useClassroomRoster } from '../../../application/useClassroomRoster';
+import { ROSTER_LOADING, useClassroomRoster } from '../../../application/useClassroomRoster';
 import './NumberRelease.css';
 
 /**
@@ -9,7 +9,7 @@ import './NumberRelease.css';
  */
 export function NumberRelease({ roomId, groups }: { roomId: string; groups: RoomGroup[] }) {
   const [open, setOpen] = useState(false);
-  const { roster, error, done, releasing, release } = useClassroomRoster(roomId, open);
+  const { roster, loading, error, done, releasing, release } = useClassroomRoster(roomId, open);
   const groupName = (id: string) => groups.find(group => group.id === id)?.group_name ?? '';
   const members = [...roster].sort((a, b) => a.student_number - b.student_number);
   return <details className="guided-release" onToggle={event => setOpen(event.currentTarget.open)}>
@@ -21,7 +21,7 @@ export function NumberRelease({ roomId, groups }: { roomId: string; groups: Room
       {members.length ? <ul>{members.map(member => <li key={member.student_number}>
         <span><strong>{member.student_number}번</strong>{member.nickname !== `${member.student_number}번` && ` ${member.nickname}`} <small>{groupName(member.group_id)}</small></span>
         <button type="button" disabled={releasing} aria-label={`${member.student_number}번 풀어 주기`} onClick={() => void release(member.student_number)}>풀어 주기</button>
-      </li>)}</ul> : !error && <p>아직 들어온 학생이 없어요.</p>}
+      </li>)}</ul> : !error && <p>{loading ? ROSTER_LOADING : '아직 들어온 학생이 없어요.'}</p>}
     </>}
   </details>;
 }

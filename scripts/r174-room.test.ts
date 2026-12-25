@@ -37,7 +37,7 @@ const hooks=()=>{
 
 /** 화면 하나를 가짜 부품으로 그려 놓고 단추를 누른다. 화면 안에서 만든 부품만 펼치고, 가져온 부품은 자리만 남긴다. */
 type Node={type:unknown;props:Record<string,unknown>};
-const screen=(file:string,name:string,parts:Record<string,unknown>,online:{onLine:boolean})=>{
+const screen=(file:string,name:string,parts:Record<string,unknown>,online:{onLine:boolean},props:object={})=>{
  const h=hooks(),jsx=(type:unknown,props:Record<string,unknown>)=>({type,props}),el={addEventListener(){},removeEventListener(){}};
  const mod=load(file,{react:{...h.react,default:h.react},'jsx-runtime':{jsx,jsxs:jsx,Fragment:'f'},'react-dom':{createPortal:(node:unknown)=>node},...parts},
   {navigator:online,crypto:globalThis.crypto,document:{...el,body:null},window:{...el,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval,requestAnimationFrame(){}}});
@@ -46,11 +46,13 @@ const screen=(file:string,name:string,parts:Record<string,unknown>,online:{onLin
   const n=node as Node;return [n,...(typeof n.type==='function'?nodes((n.type as(p:unknown)=>unknown)(n.props)):Object.values(n.props??{}).flatMap(nodes))];
  };
  const words=(node:unknown):string=>Array.isArray(node)?node.map(words).join(''):typeof node==='string'||typeof node==='number'?String(node):node&&typeof node==='object'&&'props' in node?words((node as Node).props.children):'';
- const draw=()=>{h.start();return nodes((mod[name] as(p:object)=>unknown)({}));};
+ const draw=()=>{h.start();return nodes((mod[name] as(p:object)=>unknown)(props));};
  return {
   press(label:string){const button=draw().find(n=>n.type==='button'&&words(n)===label);assert.ok(button,`‘${label}’ 단추`);(button.props.onClick as()=>void)();},
   /** 화면에 지금 보이는 알림 글(효과가 돈 뒤 다시 그린 것까지). */
   said(role:string){draw();return draw().filter(n=>n.props?.role===role).map(words).filter(Boolean).join(' ');},
+  text:()=>draw().filter(n=>n.type==='p').map(words).join(' '),
+  open(type:string){(draw().find(n=>n.type===type)!.props.onToggle as(e:object)=>void)({currentTarget:{open:true}});},
   labels:()=>draw().filter(n=>n.type==='button').map(words),stop:h.stop,
  };
 };
@@ -174,13 +176,24 @@ withClock('번호 풀기: 펼치기 전에는 명단을 읽지도 보여 주지�
  const rpc=(name:string)=>{calls.push(name);if(name!=='get_classroom_roster'&&reply.data)roster=[];const result=Promise.resolve(name==='get_classroom_roster'?{data:roster,error:null,status:200}:reply);return Object.assign(result,{abortSignal:()=>result});};
  const {sendWithin}=await import('../src/application/sendWithin');
  const h=hooks();const mod=load('src/application/useClassroomRoster.ts',{react:h.react,supabase:{supabase:{rpc}},sendWithin:{sendWithin}},{document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},window:{setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval,confirm:()=>yes}});
- type Roster={roster:{student_number:number}[];error:string;done:string;release:(n:number)=>Promise<void>};
+ type Roster={roster:{student_number:number}[];loading:boolean;error:string;done:string;release:(n:number)=>Promise<void>};
  const use=(active:boolean)=>{h.start();return (mod.useClassroomRoster as(id:string,on:boolean)=>Roster)('r1',active);};
  use(false);await pass(6000);assert.deepEqual(calls,[],'접혀 있으면 이름을 서버에서 읽지 않는다');
  use(true);await settle();assert.equal(use(true).roster[0].student_number,7);
  calls.length=0;await use(true).release(7);assert.deepEqual(calls,[],'확인 창에서 취소하면 아무것도 보내지 않는다');
  yes=true;reply={data:null,error:{message:'x'}};await use(true).release(7);assert.match(use(true).error,/7번을 풀지 못했어요/);assert.equal(use(true).done,'');
  reply={data:true,error:null};await use(true).release(7);assert.match(use(true).done,/7번을 풀었어요\. 학생이 7번을 다시 누르면 들어올 수 있어요\./);assert.equal(use(true).error,'');assert.equal(use(true).roster.length,0);h.stop();
+});
+withClock('명단을 아직 못 받았으면 들어온 학생이 없다고 하지 않는다',async()=>{
+ let reply:unknown=new Promise(()=>{});const {sendWithin}=await import('../src/application/sendWithin'),h=hooks();
+ const mod=load('src/application/useClassroomRoster.ts',{react:h.react,supabase:{supabase:{rpc:()=>Promise.resolve(reply)}},sendWithin:{sendWithin}},{document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},window:{setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval}});
+ const use=()=>{h.start();return (mod.useClassroomRoster as(id:string,on:boolean)=>{loading:boolean;error:string;roster:unknown[]})('r1',true);};
+ const panel=(roster:object)=>{const s=screen('src/presentation/components/admin/NumberRelease.tsx','NumberRelease',{useClassroomRoster:{ROSTER_LOADING:mod.ROSTER_LOADING,useClassroomRoster:()=>({done:'',releasing:false,release(){},...roster})}},{onLine:true},{roomId:'r1',groups:[]});s.open('details');return s.text();};
+ use();await settle();assert.equal(use().loading,true);assert.match(panel(use()),/명단을 불러오는 중이에요/);assert.doesNotMatch(panel(use()),/학생이 없어요/);
+ reply={data:null,error:{message:'x'},status:0};await pass(5000);assert.doesNotMatch(panel(use()),/학생이 없어요|불러오는 중/,'못 불러왔으면 오류만');assert.notEqual(use().error,'');
+ reply={data:[],error:null,status:200};await pass(5000);assert.match(panel(use()),/아직 들어온 학생이 없어요/);assert.equal(use().error,'');
+ reply={data:null,error:{code:'42501'},status:401};await pass(5000);assert.equal(use().error,'','로그인 열쇠를 새로 받는 동안은 교사 권한 문제라고 하지 않는다');h.stop();
+ assert.match(read('src/presentation/components/admin/QRCodePanel.tsx'),/!rosterLoading\?'아직 입장한 학생이 없어요\.'/,'QR 화면의 명단도 같다');
 });
 
 // ── 4) 연결이 끊겨도 마지막 화면을 둔다 ──
