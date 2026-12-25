@@ -128,21 +128,21 @@ const SEATED:Omit<SeatPose,'arms'>={head:[34,26],hip:[32,78],knee:[58,78],foot:[
 const SEAT_POSE:Readonly<Record<SeatAct,SeatPose>>={
  up:{...SEATED,arms:[[[48,40],[58,24]],[[46,56],[60,54]]]},over:{...SEATED,arms:[[[50,42],[66,34]],LAP]},catch:{...SEATED,arms:[[[48,50],[64,42]],[[48,60],[64,58]]]},
  push:{...SEATED,arms:[[[50,56],[66,62]],LAP]},block:{...SEATED,arms:[[[50,56],[66,58]],LAP]},look:{...SEATED,arms:[LAP]},swap:{...SEATED,arms:[LAP]},
- low:{head:[48,36],hip:[32,78],knee:[58,78],foot:[52,108],arms:[[[62,70],[72,92]]]},pick:{head:[68,40],hip:[34,62],knee:[42,84],foot:[36,108],arms:[[[62,72],[70,90]]]},
+ pick:{head:[68,40],hip:[34,62],knee:[42,84],foot:[36,108],arms:[[[62,72],[70,90]]]},
 };
 /** 물건 자리와 화살표(처음 x,y → 끝 x,y). */
 const SEAT_THING:Readonly<Record<SeatAct,{at:P;arrow?:readonly [number,number,number,number]}>>={
  up:{at:[68,12],arrow:[88,40,88,12]},over:{at:[80,22],arrow:[72,46,96,46]},catch:{at:[78,46],arrow:[96,22,86,34]},push:{at:[78,60],arrow:[74,42,96,42]},block:{at:[84,60],arrow:[98,42,78,42]},
- look:{at:[82,58]},swap:{at:[82,60]},low:{at:[82,100]},pick:{at:[80,100]},
+ look:{at:[82,58]},swap:{at:[82,60]},pick:{at:[80,100]},
 };
 function Seat({act,thing}:{act:SeatAct;thing:SeatThing}){
  const floor=thing==='bag'&&(act==='push'||act==='look'),standing=act==='pick',p:SeatPose=floor?{...KNEEL,arms:[act==='push'?[[52,82],[66,96]]:[[46,82],[50,98]]]}:SEAT_POSE[act],spot=SEAT_THING[act];
  const [x,y]:P=floor?[80,101]:act==='look'&&thing==='balloon'?[80,32]:spot.at,arrow=floor?act==='push'?[72,82,96,82] as const:undefined:spot.arrow,sh:P=[p.head[0]-(standing?8:0),p.head[1]+(standing?10:18)];
  return <>
-  <g className="mf-ground">{floor||standing?<line x1={6} y1={112} x2={96} y2={112}/>:<><path d="M18 50 V84 H46 M22 84 V112 M44 84 V112" fill="none"/>{act!=='low'&&<path d="M66 70 H98 M92 70 V112" fill="none"/>}</>}</g>
+  <g className="mf-ground">{floor||standing?<line x1={6} y1={112} x2={96} y2={112}/>:<><path d="M18 50 V84 H46 M22 84 V112 M44 84 V112" fill="none"/><path d="M66 70 H98 M92 70 V112" fill="none"/></>}</g>
   <g className="mf-body"><circle cx={p.head[0]} cy={p.head[1]} r={9} fill="currentColor" stroke="none"/>{ln([p.head[0]-(standing?4:0),p.head[1]+(standing?6:10)],p.hip,'b')}{ln(p.hip,p.knee,'t')}{ln(p.knee,p.foot,'s')}{p.arms.map(([elbow,hand],i)=><g key={i}>{ln(sh,elbow,'a')}{ln(elbow,hand,'h')}</g>)}{act==='block'&&ln([68,46],[68,66],'palm')}</g>
   {floor&&act==='look'&&<g className="mf-path"><rect x={64} y={86} width={32} height={26}/></g>}
-  {thing==='balloon'?<g className="mf-thing"><circle cx={x} cy={y} r={10}/><path d={`M${x} ${y+10} l-3 4 h6 z`}/></g>:thing==='bag'||thing==='deskBag'?<rect className="mf-thing" x={x-9} y={y-6} width={18} height={13} rx={4}/>:<circle className="mf-thing" cx={x} cy={y} r={7}/>}
+  {thing==='balloon'||thing==='deskBalloon'?<g className="mf-thing"><circle cx={x} cy={y} r={10}/><path d={thing==='balloon'?`M${x} ${y+10} l-3 4 h6 z`:`M${x+10} ${y} l4 -3 v6 z`}/></g>:thing==='bag'||thing==='deskBag'?<rect className="mf-thing" x={x-9} y={y-6} width={18} height={13} rx={4}/>:<circle className="mf-thing" cx={x} cy={y} r={7}/>}
   {arrow&&<Arrow x1={arrow[0]} y1={arrow[1]} x2={arrow[2]} y2={arrow[3]}/>}
   {act==='swap'&&<><Arrow x1={66} y1={30} x2={94} y2={30}/><Arrow x1={94} y1={44} x2={66} y2={44}/></>}
  </>;

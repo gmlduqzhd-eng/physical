@@ -64,9 +64,10 @@
  .class-screen-presets{gap:4px}.flow .class-screen-presets button{min-width:44px;min-height:44px;padding:4px 5px;font-size:16px}
  /* 왼쪽에 시계와 안내, 오른쪽에 시작과 '처음으로'. */
  .class-screen-run{display:contents}
- .class-screen-clock{grid-area:2/1;font-size:clamp(52px,17vw,76px);line-height:1;white-space:nowrap}
- /* '글씨 크게'는 화면을 통째로 키우므로 15:00도 한 줄에 들어오게 글자 크기를 조금 낮춘다(보이는 크기는 그대로거나 더 크다). */
- html[data-text-scale=large] .class-screen-clock{font-size:clamp(48px,15vw,76px)}html[data-text-scale=xlarge] .class-screen-clock{font-size:clamp(42px,12vw,64px)}
+ /* 시계 칸은 화면 폭에서 시작 단추와 여백을 뺀 만큼이다. 15:00이 단추 밑으로 들어가지 않게 그 폭에 맞춘다. */
+ .class-screen-clock{grid-area:2/1;font-size:clamp(44px,calc(26vw - 37px),76px);line-height:1;white-space:nowrap}
+ /* '글씨 크게'는 화면을 통째로 키우므로 시작 단추도 함께 커진다. 남는 폭에 15:00이 한 줄로 들어오게 시계 글자만 낮춘다. */
+ html[data-text-scale=large] .class-screen-clock{font-size:clamp(33px,calc(23vw - 39px),76px)}html[data-text-scale=xlarge] .class-screen-clock{font-size:clamp(24px,calc(27vw - 62px),64px)}
  .class-screen-status{grid-area:3/1;font-size:16px;text-align:center}
  .flow .class-screen-run button{grid-column:2;min-height:48px;min-width:104px;padding:6px 12px}
  .class-screen-team{padding:4px 6px 8px}.class-screen-team h3{font-size:18px;line-height:1.3}
@@ -74,6 +75,11 @@
  .class-screen-team .class-screen-row{gap:6px;flex-wrap:nowrap}.flow .class-screen-team .class-screen-row button{flex:1 1 0;min-width:0;min-height:52px;padding:4px}
  .flow .class-screen-reset{min-height:44px;padding:4px 12px;font-size:15px}
  .class-screen-actions{justify-content:center}
+}
+/* 눕힌 휴대폰과 세로로 세운 태블릿은 시간과 점수가 나란히 서서 시계 칸이 절반이 된다. */
+@media(min-width:601px) and (max-width:900px),(min-width:601px) and (max-height:500px){
+ .class-screen-clock{font-size:clamp(48px,8vw,76px)}
+ html[data-text-scale=large] .class-screen-clock{font-size:clamp(40px,6.5vw,76px)}html[data-text-scale=xlarge] .class-screen-clock{font-size:clamp(40px,5.5vw,76px)}
 }
 /* 인쇄: 규칙·안전·메모만 한 장에 남기고 시간·점수와 머리 단추는 뺀다. */
 @media print{

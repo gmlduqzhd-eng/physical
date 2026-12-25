@@ -42,14 +42,14 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const classroomPaused=useActivityPause();
   const [pace,setPace]=useState(1),[compact,setCompact]=useState(false);
   const meta = (variantId&&mergedMovementMeta(variantId))||QUEST_META[gameId];
-  const [settings, setSettings] = useState<QuestSettings>({ seated: false, gentle: true, practice: solo || !meta.team, players: Math.min(3,meta.maxPlayers??4), seed: Math.floor(Math.random()*1000) });
+  const [settings, setSettings] = useState<QuestSettings>({ seated: false, gentle: true, practice: solo || !meta.team, players: Math.min(Math.max(3,meta.minPlayers??0),meta.maxPlayers??4), seed: Math.floor(Math.random()*1000) });
   const [reflection,setReflection]=useState('');
   const [answer, setAnswer] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>('intro');
   const [round, setRound] = useState(0);
   // 새로고침 이어 하기: 이 탭에 확인한 작전 기록이 남아 있으면 시작 화면에서 고를 수 있다.
   const resumeId=variantId??gameId;
-  const [resume,setResume]=useState(()=>loadPlay(resumeId,s=>parseQuestResume(s,{solo,team:!!meta.team,maxPlayers:meta.maxPlayers??4,build:(r,q,c)=>variantId?makeMergedMovementRound(variantId,r,q,c):makeQuestRound(gameId,r,q,c)})));
+  const [resume,setResume]=useState(()=>loadPlay(resumeId,s=>parseQuestResume(s,{solo,team:!!meta.team,minPlayers:meta.minPlayers,maxPlayers:meta.maxPlayers??4,build:(r,q,c)=>variantId?makeMergedMovementRound(variantId,r,q,c):makeQuestRound(gameId,r,q,c)})));
   // 첫 방법을 미리 골라 둔다. 판단 미션(정답을 고르는 미션)은 학생이 직접 고르게 비워 둔다.
   const defaultChoice=(r:number,s:QuestSettings=settings)=>{const p=variantId?makeMergedMovementRound(variantId,r,s):makeQuestRound(gameId,r,s);return p.decision?'':p.choices.find(c=>!c.path||safeRoute(c.path,p.blocked!))?.id??'';};
   const [choice, setChoice] = useState(()=>defaultChoice(0));
@@ -223,14 +223,14 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
         :<button className={resume?'mq-secondary':'mq-primary'} onClick={() => { unlockAudio(); setPhase('plan'); }}><StartLabel sub="작전 고르기"/></button>}
       </div>
       <ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact}/>
-      <div className="mq-panel"><h2>이렇게 준비해요</h2><p>{meta.setup}</p><LayoutDiagram activity={variantId&&layoutFor(variantId)?variantId:gameId}/><p>내 자리를 넓게 잡고, 기기는 내려놓아요. 이동은 걷기로 해요.</p>
+      <div className="mq-panel"><h2>이렇게 준비해요</h2><p>{meta.setup}</p><LayoutDiagram activity={variantId&&layoutFor(variantId)?variantId:gameId}/>{meta.safety?meta.safety.map((line,i)=><p key={line} data-quest-safety>{i===0&&<><strong>안전</strong> · </>}{line}</p>):<p>내 자리를 넓게 잡고, 기기는 내려놓아요. 이동은 걷기로 해요.</p>}
         <details className="mq-setup-options"><summary>참여 방법 바꾸기 · 앉아서·속도{meta.team?'·인원':''} (기본값 그대로 시작해도 돼요)</summary>
         <label><input type="checkbox" checked={settings.seated} onChange={e => { const next={ ...settings, seated: e.target.checked };setSettings(next);setChoice(defaultChoice(round,next)); }}/>{meta.easyLabel??'앉아서 팔 동작으로 참여하기'}</label>
         <label>진행 속도<select value={settings.gentle ? 'gentle' : 'standard'} onChange={e => setSettings({ ...settings, gentle: e.target.value === 'gentle' })}><option value="gentle">천천히 익히기</option><option value="standard">기본 속도 도전</option></select></label>
         {settings.seated && <p>{meta.alternative} 점수 기준은 같아요.</p>}
         {meta.team && <>
           {solo ? <p>혼자 해보기: 도구와 역할의 규칙을 연습해요. 실제 모둠 참여 기록으로 표시하지 않아요.</p> : <label>참여 방식<select value={settings.practice ? 'practice' : 'team'} onChange={e => { const next={ ...settings, practice: e.target.value === 'practice' };setSettings(next);setChoice(defaultChoice(round,next)); }}><option value="team">친구들과 함께</option><option value="practice">혼자 규칙 연습</option></select></label>}
-          {!settings.practice && <label>함께할 인원<select value={settings.players} onChange={e => { const next={ ...settings, players: Number(e.target.value) };setSettings(next);setChoice(defaultChoice(round,next)); }}>{Array.from({length:(meta.maxPlayers??4)-1},(_,i)=>i+2).map(n => <option key={n} value={n}>{n}명{gameId==='pass-gate-rescue'?` · 표식 ${n+1}개`:''}</option>)}</select></label>}
+          {!settings.practice && <label>함께할 인원<select value={settings.players} onChange={e => { const next={ ...settings, players: Number(e.target.value) };setSettings(next);setChoice(defaultChoice(round,next)); }}>{Array.from({length:(meta.maxPlayers??4)-(meta.minPlayers??2)+1},(_,i)=>i+(meta.minPlayers??2)).map(n => <option key={n} value={n}>{n}명{gameId==='pass-gate-rescue'?` · 표식 ${n+1}개`:''}</option>)}</select></label>}
         </>}
         </details>
       </div>

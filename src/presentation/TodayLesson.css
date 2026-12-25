@@ -56,7 +56,7 @@ body:has(.today-bar) .fun-arena,body:has(.today-bar) .fun-victory{top:var(--toda
 @media (max-width:520px){.today-bar{font-size:14px;gap:6px;padding:0 8px}.today-bar button{padding:0 10px}.today-bar-title{display:none}.today-bar .today-bar-word{display:none}}
 /* TV처럼 넓은 화면: 막대·글씨·단추를 키워 교실 뒤에서도 읽고 터치 화면에서 누르기 쉽게(단추 44px 이상). */
 @media (min-width:1280px){body:has(.today-bar){--today-bar-h:64px}.today-bar{font-size:19px;gap:12px}.today-bar button{min-height:46px;padding:0 20px}.today-bar-dots i{font-size:18px}.today-bar-dots i[data-state="now"]{font-size:26px}}
-@media print{.today-bar{display:none}}
+@media print{.today-bar{display:none}body:has(.today-bar){padding-top:0}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .today-linkbtn{display:inline-flex;align-items:center;text-decoration:none}
 .today-guide-body{border-radius:14px;background:#0f172a;color:#f8fafc;padding:12px}
