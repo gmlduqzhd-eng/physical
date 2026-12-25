@@ -66,7 +66,7 @@ import { readJsonStorage, readStorage, writeStorage, isRecord, nonnegativeNumber
 import { getPhysicalActivityPlan } from '../domain/physicalActivityPlans';
 import {MOTION_SENSOR_GAMES,countdownDeviceHint} from '../domain/countdownHint';
 import {useTodayRun,saveTodayRun} from '../application/todayLessonStore';
-import {advanceRun,currentStage,isPacedStage,lowLessonPace,stagePath} from '../domain/todayLesson';
+import {advanceRun,currentStage,isPacedStage,lessonPath,lowLessonPace} from '../domain/todayLesson';
 
 interface GameMeta {
   name: string;
@@ -228,8 +228,7 @@ const GamePlaySession = () => {
   const handleLessonNext=()=>{
     if(!todayRun)return;
     const next=advanceRun(todayRun,'done',Date.now());saveTodayRun(next);
-    const ns=currentStage(next);const path=ns&&stagePath(ns,next.plan.settings.teams);
-    navigate(path||'/today');
+    navigate(lessonPath(next));
   };
   // 3분쯤 걸리는 준비·정리운동은 계획한 시간이 남으면 결과 카드가 '한 번 더'를 먼저 권한다.
   const pacedLesson=!!lessonStage&&isPacedStage(lessonStage);

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {LOW_PACKS,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds,type LowPlayDef,type LowStep} from '../../../domain/lowPlays';
+import {LOW_PACKS,LOW_SLOW_PACE,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds,type LowPlayDef,type LowStep} from '../../../domain/lowPlays';
 import {SEATED_MOVES,seatedText,spokenStep} from '../../../domain/lowWords';
 import {loadLowRounds,saveLowRounds} from '../../../application/lowRounds';
 import {lowPlayResult} from '../../../domain/lowPlayResult';
@@ -31,8 +31,8 @@ const QUESTION_WAIT_MS=8000;
 /** '조금 어렵게' 규칙을 '이번엔 …'으로 이어 읽는다('다음에'로 시작하는 규칙은 때를 나타내는 말이 겹쳐 그대로 읽는다). */
 const hardLine=(rule:string)=>/^다음/.test(rule)?rule:`이번엔 ${rule}`;
 
-/** 오늘 수업의 지금 단계로 열렸을 때의 계획: 몇 번, 몇 분, 언제 시작했는지. */
-export interface LowLesson {rounds:number;minutes:number;startedAt:number}
+/** 오늘 수업의 지금 단계로 열렸을 때의 계획: 몇 번, 몇 분, 언제 시작했는지. from은 지난 시간을 세기 시작한 때(끝난 수업을 이어 했으면 이어 한 때). */
+export interface LowLesson {rounds:number;minutes:number;startedAt:number;from?:number}
 interface Props {play:LowPlayDef;lesson?:LowLesson;onExit?:()=>void;enqueueAction:(action:{payload:{amount:number;details:GameResultDetails}})=>void}
 
 /**
@@ -45,7 +45,7 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const [phase,setPhase]=useState<Phase>('intro'),[index,setIndex]=useState(0),[elapsed,setElapsed]=useState(0);
  const [paused,setPaused]=useState(false),[seated,setSeated]=useState(false),[slow,setSlow]=useState(false);
  // 해 본 동작은 한 번 더 해도 이어서 모은다. round는 끝까지 마친 횟수, spent는 이 단계에서 지난 시간(ms).
- const startedAt=lesson?.startedAt;
+ const startedAt=lesson?.startedAt,from=lesson?.from??startedAt;
  const [before]=useState(()=>loadLowRounds(play.id,startedAt));
  const [done,setDone]=useState<ReadonlySet<number>>(()=>new Set(before.done)),[round,setRound]=useState(before.rounds),[hard,setHard]=useState(false),[spent,setSpent]=useState(0),[recorded,setRecorded]=useState(before.recorded);
  // 새로고침 이어 하기: 하던 동작이 이 탭에 남아 있으면 첫 화면에서 고를 수 있다(횟수는 오늘 수업이면 lowRounds가 센다).
@@ -61,11 +61,11 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  const words=(s:LowStep)=>seated?{cue:seatedText(s.cue),say:seatedText(s.say)}:{cue:s.cue,say:s.say};
  const moved=useRef(0),submitted=useRef(false),joined=useRef<number|null>(null),stage=useRef<HTMLHeadingElement>(null);
  const step=play.steps[index],text=words(step),spoken=spokenStep(text.cue,text.say),freeze=isFreezeStep(step),hardIntro=hard&&index===0,most=done.size>=play.steps.length/2,last=index===play.steps.length-1,running=phase==='watch'||phase==='do';
- const pace=slow?1.5:1,duration=(phase==='watch'?lowWatchSeconds(step,spoken)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
+ const pace=slow?LOW_SLOW_PACE:1,duration=(phase==='watch'?lowWatchSeconds(step,spoken)+(hardIntro?HARD_INTRO_SECONDS:0):step.seconds)*pace*1000;
  const left=Math.max(0,Math.ceil((duration-elapsed)/1000));
  const pack=LOW_PACKS.find(p=>p.id===play.pack)!;
  const goTo=useCallback((next:number)=>{setShown(n=>n+1);setIndex(next);setElapsed(0);setPhase(isFreezeStep(play.steps[next])?'do':'watch');},[play.steps]);
- const finish=useCallback(()=>{setPhase('done');setElapsed(0);setPaused(false);setRound(n=>n+1);setRecorded(false);submitted.current=false;if(startedAt!==undefined)setSpent(Date.now()-startedAt);},[startedAt]);
+ const finish=useCallback(()=>{setPhase('done');setElapsed(0);setPaused(false);setRound(n=>n+1);setRecorded(false);submitted.current=false;if(from!==undefined)setSpent(Date.now()-from);},[from]);
  /** 단추로 옮겨 갈 때: '얼음!'으로 가면 얼음 소리가 바로 나므로 단추 소리는 내지 않는다(한 순간에 소리 하나). */
  const jump=(to:number)=>{if(!isFreezeStep(play.steps[to]))sfxTap();setPaused(false);goTo(to);};
  const start=()=>{unlockAudio();joined.current=null;jump(0);};
@@ -130,10 +130,10 @@ export function LowPlay({play,lesson,onExit,enqueueAction}:Props){
  // 시작 단추를 누르려고 내려온 만큼 이름과 그림이 위쪽 막대 뒤로 숨었다. 동작이 바뀔 때마다 맨 위(막대 바로 아래)로 맞춘다.
  useEffect(()=>{if(phase==='watch'||phase==='do')window.scrollTo(0,0);},[phase,index]);
 
- const record=()=>{if(submitted.current)return;submitted.current=true;setRecorded(true);saveLowRounds(play.id,startedAt,{rounds:Math.max(1,round),done:[...done],recorded:true});sfxSuccess();enqueueAction({payload:lowPlayResult(play,{done:done.size,seated,movedMs:moved.current})});};
+ const record=()=>{if(submitted.current)return;submitted.current=true;setRecorded(true);saveLowRounds(play.id,startedAt,{rounds:Math.max(1,round),done:[...done],recorded:true,slow});sfxSuccess();enqueueAction({payload:lowPlayResult(play,{done:done.size,seated,movedMs:moved.current})});};
  const figure=(s:LowStep,title:string,key?:string)=><KidFigure key={key} hold={isFreezeStep(s)} move={seated?SEATED_MOVES[s.say]??s.move:s.move} count={s.count} prop={play.prop} still={still} seated={seated} title={title}/>;
- // 끝까지 한 번 할 때마다 횟수를 적어 둔다(새로고침하거나 다시 열어도 이어서 센다).
- useEffect(()=>{if(phase==='done'&&!recorded)saveLowRounds(play.id,startedAt,{rounds:round,done:[...done],recorded:false});},[phase,recorded,play.id,startedAt,round,done]);
+ // 끝까지 한 번 할 때마다 횟수와 빠르기를 적어 둔다(새로고침하거나 다시 열어도 이어서 세고, '오늘 수업' 화면도 같은 빠르기로 한 번 더 할지 정한다).
+ useEffect(()=>{if(phase==='done'&&!recorded)saveLowRounds(play.id,startedAt,{rounds:round,done:[...done],recorded:false,slow});},[phase,recorded,play.id,startedAt,round,done,slow]);
  const gear=lowPlayNeedsGear(play);
  // '오늘 수업' 막대에 알린다: 한 번을 마쳤거나 반 넘게 했으면 막대에서 바로 도장을 찍고 넘어갈 수 있다.
  const canRecord=!recorded&&(round>0||done.size>=play.steps.length/2);
