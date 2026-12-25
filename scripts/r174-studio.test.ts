@@ -190,6 +190,33 @@ test('Google 로그인 단추를 눌러 실패해도 영어 오류가 보이지 
   assert.equal(page.find('Google로 계속하기').props.disabled,false,'다시 누를 수 있다');
  });
 });
+const signedIn=()=>reply({authenticated:true,configured:true,aiReady:true,model:'시험 모델',localSetup:false});
+async function openStudio(step=2){
+ rememberStudio({form:form(),step,chosen:true,response,draft:draft()});
+ const {Studio}=await import('../teacher-studio/Studio'),{StudioResult}=await import('../teacher-studio/StudioResult');
+ const page=live(Studio);await page.settle();return {...page,result:()=>page.part(StudioResult)};
+}
+test('초안을 다시 만들다 실패하거나 멈춰도 고쳐 둔 초안이 남고, 새 초안은 다시 검토해야 채택된다',async()=>{
+ const mine='내가 고친 문장이에요.',renewed=draft({title:'새로 만든 초안'});
+ let generate:()=>Promise<Response>=offline;
+ await withBrowser(action=>action==='generate'?generate():signedIn(),async()=>{
+  for(const [name,fail] of [['끊김',offline],['502',badGateway],['429',async()=>reply({error:'잠시 후 다시 시도하세요.'},429)],['멈춤',()=>new Promise<Response>(()=>{})]] as const){
+   generate=fail;const page=await openStudio();
+   page.result().onEdit({sections:[{...draft().sections[0],content:mine}]});await page.settle();
+   page.result().onReviewed(true);page.result().onAdopt();await page.settle();
+   await page.check('전송 조건에 학생 개인정보가 없고');await page.press('Gemini AI 초안 생성');
+   if(name==='멈춤')await page.press('생성 응답 기다리기 중단');else assert.equal(page.alerts().length,1,name);
+   assert.equal(page.result().draft?.sections[0].content,mine,name);assert.equal(page.result().adopted,true,name);
+   assert.equal(recallStudio()?.draft?.sections[0].content,mine,`${name}: 화면이 멈춰도 되찾을 수 있다`);
+  }
+  // 기다리는 동안 앞 초안을 채택해 두어도 새 초안까지 채택된 것으로 나오지 않는다.
+  let answer:(value:Response)=>void=()=>{};generate=()=>new Promise(done=>{answer=done;});
+  const page=await openStudio();await page.check('전송 조건에 학생 개인정보가 없고');await page.press('Gemini AI 초안 생성');
+  page.result().onReviewed(true);page.result().onAdopt();await page.settle();assert.equal(page.result().adopted,true);
+  answer(reply({...response,result:renewed}));await page.settle();
+  assert.equal(page.result().draft.title,'새로 만든 초안');assert.equal(page.result().reviewed,false);assert.equal(page.result().adopted,false);
+ });
+});
 
 /* ── 두 가지 배포 방법 ── */
 const headersOf=(config:{headers:{source:string;headers:{key:string;value:string}[]}[]})=>Object.fromEntries(config.headers.find(rule=>rule.source==='/(.*)')!.headers.map(h=>[h.key,h.value]));
