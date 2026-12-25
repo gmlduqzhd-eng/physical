@@ -262,19 +262,30 @@ withClock('+1분이 닿았는데 답만 끊기면 못 보냈다고 하지 않고
  assert.equal(alreadyApplied({status:'playing',started_at:'2026-12-25T01:02:03.000Z'},{status:'playing',started_at:'2026-12-25T01:02:03+00:00'}),true,'서버가 적는 시각 모양이 달라도 같은 때');
  assert.equal(alreadyApplied({status:'playing',started_at:'2026-12-25T01:02:03.000Z'},{status:'playing',started_at:null}),false);
 });
-withClock('학생의 도움 단추: 답이 늦으면 우리말로 말하고, 요청이 화면에 보이면 다시 누르라고 하지 않는다',async()=>{
- const mine={id:'g1',group_name:'1모둠',score:0,help_requested_at:null as string|null,completed_missions:[]},quiet=()=>({});let reread=0,reply:()=>unknown=()=>new Promise(()=>{});
- const room={scores:[mine],gameRoom:{id:'r1',name:'x',status:'playing'},template:{id:'t',name:'x',buttons:[{id:'m',title:'x',requires_approval:true,gameType:'zigzag'}]},loading:false,error:null,gone:false,reconnecting:false,refresh(){reread++;}};
- const phone=screen('src/presentation/MobileMissionView.tsx','MobileMissionView',{...await domain(),useGameLogic:{useGameLogic:()=>room},'react-router-dom':{useParams:()=>({roomId:'r1',groupId:'g1'}),useNavigate:()=>()=>{}},studentHandover:{studentHandover:{listen(){}}},
+const studentPhone=async(room:object,reply:()=>unknown)=>{
+ return screen('src/presentation/MobileMissionView.tsx','MobileMissionView',{...await domain(),useGameLogic:{useGameLogic:()=>room},'react-router-dom':{useParams:()=>({roomId:'r1',groupId:'g1'}),useNavigate:()=>()=>{}},studentHandover:{studentHandover:{listen(){}}},
   useGameTimer:{useGameTimer:()=>({timeLeft:200,isTimeUp:false,mins:'03',secs:'20'})},useGuidedSubmission:{useGuidedSubmission:()=>({enqueueCompletion(){},chooseReflection(){},retry(){},receipt:null,storageAvailable:true,isOnline:true,syncing:false,error:''})},
-  useSyncQueue:{useSyncQueue:()=>({enqueueAction(){},isOnline:true,queueLength:0,isSyncing:false,storageAvailable:true,syncWarning:null})},useOutdoorMode:{useOutdoorMode:()=>({isOutdoorMode:false,toggleOutdoorMode(){}})},useWakeLock:{useWakeLock:()=>({isActive:false})},useModalDialog:{useModalDialog:quiet},
-  browserStorage:{readStorage:()=>null},classroomSounds:{timeJustEnded:()=>false},icons:{GameIcons:{}},supabase:{supabase:answers(()=>reply())}},{onLine:true});
+  useSyncQueue:{useSyncQueue:()=>({enqueueAction(){},isOnline:true,queueLength:0,isSyncing:false,storageAvailable:true,syncWarning:null})},useOutdoorMode:{useOutdoorMode:()=>({isOutdoorMode:false,toggleOutdoorMode(){}})},useWakeLock:{useWakeLock:()=>({isActive:false})},useModalDialog:{useModalDialog:()=>({})},
+  browserStorage:{readStorage:()=>null},classroomSounds:{timeJustEnded:()=>false},icons:{GameIcons:{}},supabase:{supabase:answers(reply)}},{onLine:true});
+};
+withClock('학생의 도움 단추: 답이 늦으면 우리말로 말하고, 요청이 화면에 보이면 다시 누르라고 하지 않는다',async()=>{
+ const mine={id:'g1',group_name:'1모둠',score:0,help_requested_at:null as string|null,completed_missions:[]};let reread=0,reply:()=>unknown=()=>new Promise(()=>{});
+ const room={scores:[mine],gameRoom:{id:'r1',name:'x',status:'playing'},template:{id:'t',name:'x',buttons:[{id:'m',title:'x',requires_approval:true,gameType:'zigzag'}]},loading:false,error:null,gone:false,reconnecting:false,refresh(){reread++;}};
+ const phone=await studentPhone(room,()=>reply());
  const HELP='🙋 선생님, 도움이 필요해요';phone.press(HELP);await pass(8100);
  assert.equal(phone.said('alert'),'⚠️ 아직 답이 오지 않았어요. 화면이 바뀌지 않으면 다시 눌러 주세요.');assert.ok(reread>0,'닿았는지 다시 읽어 본다');
  mine.help_requested_at='2026-12-25T00:00:00Z';assert.equal(phone.said('alert'),'','요청이 보이면 거둔다');
  mine.help_requested_at=null;phone.said('alert');phone.press(HELP);await pass(1000);mine.help_requested_at='2026-12-25T00:00:01Z';phone.said('alert');await pass(7500);assert.equal(phone.said('alert'),'','답이 끊기기 전에 이미 보였으면 말하지 않는다');
  mine.help_requested_at=null;phone.said('alert');reply=async()=>({error:{message:'TypeError: Failed to fetch'},status:0,data:null});phone.press(HELP);await settle();assert.match(phone.said('alert'),/아직 답이 오지 않았어요/);
  reread=0;reply=async()=>({error:null,status:200,data:false});phone.press(HELP);await settle();assert.match(phone.said('alert'),/도움 요청을 전달하지 못했어요/);assert.equal(reread,1,'번호가 풀려 거절당했으면 바로 다시 읽는다');phone.stop();
+});
+
+withClock('선생님이 번호를 풀어 준 학생에게 방이 지워졌다고 하지 않고, 다시 들어가기를 먼저 권한다',async()=>{
+ const room={scores:[],gameRoom:null,template:null,loading:false,error:'수업 방이 종료되었거나 삭제되었습니다.' as string|null,gone:true,reconnecting:false,refresh(){}};
+ const phone=await studentPhone(room,async()=>({}));
+ assert.equal(phone.said('alert'),'이 수업에 더 이상 들어와 있지 않아요. 수업이 끝났거나 선생님이 번호를 풀었을 수 있어요. 비밀번호로 다시 들어와요.');
+ assert.deepEqual(phone.labels(),['비밀번호로 다시 들어가기','다시 확인하기']);
+ Object.assign(room,{gone:false,error:'수업 정보를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.'});assert.match(phone.said('alert'),/인터넷 연결/,'처음부터 못 불러온 것은 연결 문제라고 한다');assert.deepEqual(phone.labels(),['다시 시도','비밀번호로 다시 들어가기']);phone.stop();
 });
 
 test('전체화면으로 크게 띄운 비밀번호를 QR이 가리지 않는다: 칸 수는 한 곳(QRCodePanel.css)에서만 정한다', () => {
