@@ -32,6 +32,8 @@
  .stretch-stage{--stretch-room:calc(100dvh - var(--game-stage-offset,144px) - 32px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:clamp(14px,3vw,48px);text-align:left;min-height:var(--stretch-room)}
  body:has(.today-bar) .stretch-stage{--stretch-room:calc(100dvh - var(--game-stage-offset,144px) - var(--today-bar-h,48px) - 32px)}
  .stretch-figure-big{width:min(100%,var(--stretch-room))}
+ /* '글씨 크게'가 이 화면까지 확대하면 그림의 발이 화면 아래로 잘린다. 진행 화면은 이미 화면에 맞춰 크므로 그대로 둔다. */
+ .gameplay-content:has(.stretch-stage){--play-zoom:1}
 }
 @media (max-height:499px) and (orientation:landscape){
  .movement-quest.stretch{padding-top:6px;padding-bottom:6px}

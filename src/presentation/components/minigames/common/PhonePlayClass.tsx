@@ -20,7 +20,7 @@ import {useReportLessonActivity} from '../../todayLessonActivity';
 import {classBriefChangesRule,classBriefMs,QUICK_BRIEF_MS} from '../../../../domain/phonePlayBriefs';
 import {SPEECH_RATE} from '../../../../application/speechAnnouncer';
 import {phoneBriefSpeech,phoneCueMoment,phoneCueSpeech,phoneRuleSpeech,phoneSeatedSpeech,phoneSetupSpeech} from '../../../../domain/phonePlaySpeech';
-import {withSeatedRound} from '../../../../domain/phoneTaskRules';
+import {seatedPlay,withSeatedRound} from '../../../../domain/phoneTaskRules';
 import {RELAY_COMPARE,RELAY_COMPARE_RULE,relayLineUp,relayPhaseMs,type SecretMove} from '../../../../domain/phonePlaySecret';
 import {adaptClassicPlay,BINGO_BOARD,BINGO_ROWS_TO_WIN,bingoRows,CLASSIC_CLASS_BRIEF,CLASSIC_LADDER,groupSizeOf,ladderTop} from '../../../../domain/phonePlayClassicsMode';
 
@@ -77,7 +77,9 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  const {isDark,toggleTheme}=useTheme();
  useWakeLock();
  // 숫자 모둠 만들기는 쉬운 방법이면 과제 제목도 쉬운 신호(둘 모둠)에 맞춘다.
- const basePlay=adaptClassicPlay(play,level==='쉬운 방법',Infinity);
+ const basePlay=seatedPlay(adaptClassicPlay(play,level==='쉬운 방법',Infinity),seated);
+ // 앉은 방법 한 문장이 신호를 대신하는지. 앉은 동작을 따로 정해 둔 놀이(seatedWay)는 앉아서도 과제를 그대로 한다.
+ const sitting=seated&&!basePlay.seatedWay;
  // 역할·번호를 정해야 하는 놀이는 교사가 '준비됐어요'를 누를 때까지 규칙 카드에서 기다린다.
  // 시작 화면에서 이미 역할을 정하고 들어왔으면(rolesReady) 기다리지 않는다.
  const waitForTeacher=!!basePlay.setup&&!seated&&!rolesReady;
@@ -117,11 +119,15 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  // 순서를 외우거나 좋은 방법을 읽어야 하는 과제, 역할·규칙이 바뀌는 과제(CLASS_RULE_CHANGE_ROUNDS)는 안내 시간을 그대로 둔다.
  const quickBrief=phase==='brief'&&round>0&&!view.memory&&!view.plan&&!classBriefChangesRule(play.id,round)&&!view.secret;
  // 답이 보이면 놀이가 되지 않는 과제: 큰 글씨와 말에는 답이 없고, 순서는 첫 친구가 볼 때·비교할 때·'정답 보기'를 눌렀을 때만 그린다.
- const hiding=view.secret&&view.secret.kind!=='guess'?view.secret:null,relay=hiding?.kind==='relay'?hiding:null,passing=!!relay,hidden=!!hiding;
+ const hiding=view.secret&&view.secret.kind!=='guess'?view.secret:null,relay=hiding?.kind==='relay'?hiding:null,passing=!!relay;
  const [peek,setPeek]=useState(false);
  const cue=view.cues[cueIndex%view.cues.length];
  const step=view.steps.length?view.steps[cueIndex%view.steps.length]:-1,ruleLine=view.rules[cueIndex%Math.max(1,view.rules.length)]??p.rule3[1];
  const together=p.players!=='혼자';
+ // 시작하기 전에 정할 것. 앉아서 할 때는 서거나 흩어지라고 하지 않는다. 전하기·보내기 차례가 있는 놀이는 규칙 카드에서부터 보여 준다.
+ const hasTurns=p.secret?.kind==='relay'||p.secret?.kind==='code';
+ const groupLine=!together?'자리를 넓게 잡고 화면을 봐요':p.players==='짝'?`${seated?'짝끼리':'짝과 떨어져 서고,'} 1번·2번을 정해요`:`${seated?'모둠끼리':'모둠과 떨어져 서고,'} 한 사람씩 번호를 정해요`;
+ const lineUp=relay?relayLineUp(seated):seated?groupLine:CLASSIC_CLASS_BRIEF[p.id]??groupLine;
  // 그만두기를 누른 뒤에는(leaving) 멈춤만 풀고 새 소리·말은 내지 않는다.
  const stopped=(paused&&!leaving)||classroomPaused,quiet=stopped||leaving;
  // 멈추거나 단계가 바뀌면 '정답 보기'를 닫는다(열어 둔 채 다음 과제로 넘어가지 않게).
@@ -137,7 +143,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  // 멈춘 채 그만두면 안내기가 '멈춤'으로 남아 다음 화면이 말을 못 한다. 멈춤을 풀고(위 useTvVoice) 나서 나간다.
  useEffect(()=>{if(leaving)onLeave();},[leaving,onLeave]);
  // 읽는 말은 화면 글과 따로 만든다(phonePlaySpeech): '첫 번째! …'처럼 말하고, 좋은 방법과 앉은 방법은 첫 과제에서 한 번만 읽는다.
- const briefLine=phoneBriefSpeech(p,round,{seated,order:view.memory?view.reveal:[],plan:!!view.plan,secret:hiding?.say});
+ const briefLine=phoneBriefSpeech(p,round,{seated:sitting,order:view.memory?view.reveal:[],plan:!!view.plan,secret:hiding?.say});
  const readAll=voice.prefs.talk==='all',seatedLine=phoneSeatedSpeech(p);
  const ruleLineSpoken=`${phoneRuleSpeech(p,{all:readAll,seated})}${waitForTeacher&&p.setup?` ${phoneSetupSpeech(p.setup)}`:''}`;
  // 음성을 켰으면 안내 문장을 다 읽을 때까지 과제를 시작하지 않는다(첫 신호가 읽던 안내를 끊지 않게).
@@ -192,7 +198,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   if(!knock.current&&busy())stopVoice();
   knock.current=left;if(sound)sfxCountdown();
  },[phase,quiet,left,sound,busy,stopVoice]);
- useEffect(()=>{if(phase==='brief'&&!quiet&&explain(briefLine)&&seated&&round===0)heard.current.add(seatedLine);},[phase,quiet,explain,briefLine,seated,round,seatedLine]);
+ useEffect(()=>{if(phase==='brief'&&!quiet&&explain(briefLine)&&sitting&&round===0)heard.current.add(seatedLine);},[phase,quiet,explain,briefLine,sitting,round,seatedLine]);
  useEffect(()=>{if(phase==='compare'&&!quiet)explain(`${RELAY_COMPARE}.`);},[phase,quiet,explain]);
  // 과제 시간이 다 된 순간에 새 신호 차례가 겹치면, 끝 호루라기만 내고 그 신호는 읽지 않는다.
  const over=elapsed>=duration;
@@ -205,10 +211,10 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   if(!started&&last?.index===cueIndex)return;
   turn.current={index:cueIndex,cue,running:true};
   if(started&&sound)sfxGo();
-  const moment=phoneCueMoment({play:p,cue,seated:seated&&!hidden,previous:last?.cue,started,resumed:started&&!!last,voiceOn,sound:sound&&fxAudible(),all:readAll,heard:text=>heard.current.has(text)});
+  const moment=phoneCueMoment({play:p,cue,seated:sitting,previous:last?.cue,started,resumed:started&&!!last,voiceOn,sound:sound&&fxAudible(),all:readAll,heard:text=>heard.current.has(text)});
   if(moment.say){if(say(moment.say,moment.cue?{cue:true}:{}))heard.current.add(moment.say);}
   else if(moment.clap)sfxChange();
- },[phase,quiet,over,cueIndex,cue,sound,say,p,seated,hidden,voiceOn,readAll]);
+ },[phase,quiet,over,cueIndex,cue,sound,say,p,sitting,voiceOn,readAll]);
 
  const record=(outcome:ClassOutcome)=>{
   // '수고했어요!'는 기록을 받는 화면(GamePlayPage)이 말한다. 여기서는 읽던 말만 멈춰, 마무리 말이 한 번만 들린다.
@@ -268,15 +274,15 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   {phase==='rules'&&<div className="pp-signal pc-signal pc-rules" role="status" aria-live="polite">
    <p className="pc-task">{stopped?'잠깐 멈췄어요':'이렇게 놀아요'}</p>
    <PhoneRuleCard rule3={p.rule3} className="pc-rule-card"/>
-   {waitForTeacher?<p className="pc-setup" role="note">먼저 정해요 · {p.setup}</p>:p.setup&&!seated?<p className="pc-setup" role="note">정한 역할 그대로 · {p.setup}</p>:relay?<p className="pc-setup" role="note">{relayLineUp(seated)}</p>:<p className="pc-left">잠시 뒤 시작해요</p>}
+   {waitForTeacher?<p className="pc-setup" role="note">먼저 정해요 · {p.setup}</p>:p.setup&&!seated?<p className="pc-setup" role="note">정한 역할 그대로 · {p.setup}</p>:hasTurns?<p className="pc-setup" role="note">{lineUp}</p>:<p className="pc-left">잠시 뒤 시작해요</p>}
   </div>}
   {['countdown','brief','active'].includes(phase)&&<div className="pp-signal pc-signal" data-memory-brief={phase==='brief'&&view.memory||undefined} data-secret={secretStage?'':undefined}>{secretStage??<>
-   <p className="pc-task">{stopped?'잠깐 멈췄어요':phase==='countdown'?relay?relayLineUp(seated):CLASSIC_CLASS_BRIEF[p.id]??(together?p.players==='짝'?'짝과 떨어져 서고, 1번·2번을 정해요':'모둠과 떨어져 서고, 한 사람씩 번호를 정해요':'자리를 넓게 잡고 화면을 봐요'):phase==='brief'?`${round+1}번 과제`:`${round+1}번 과제 · ${p.rounds[round]}`}</p>
+   <p className="pc-task">{stopped?'잠깐 멈췄어요':phase==='countdown'?lineUp:phase==='brief'?`${round+1}번 과제`:`${round+1}번 과제 · ${p.rounds[round]}`}</p>
    {phase==='active'&&!stopped&&p.id==='phone-play-101'&&<GroupNumber cue={cue}/>}
    {phase==='countdown'&&!stopped
     ?<div className="pc-countdown" data-countdown={left}><span className="pc-countdown-ring" style={{'--pc-count-ratio':String(duration>0?Math.max(0,Math.min(1,1-elapsed/duration)):0)} as CSSProperties}><b>{left}</b></span><span className="pc-countdown-label">초 뒤 시작</span></div>
-    :<>{!stopped&&!seated&&!board&&(phase==='active'||(phase==='brief'&&view.memory))&&<MoveFigures text={big} size={180} className="pc-move-figure"/>}<strong className="pc-cue" data-length={big.length>44?'long':big.length>20?'medium':'short'}>{big}</strong></>}
-   {phase==='active'&&!stopped&&!seated&&classHint&&classHint!==ruleLine&&<p className="pc-move-hint" data-move-hint>몸으로: {classHint}</p>}
+    :<>{!stopped&&!sitting&&!board&&(phase==='active'||(phase==='brief'&&view.memory))&&<MoveFigures text={big} size={180} className="pc-move-figure"/>}<strong className="pc-cue" data-length={big.length>44?'long':big.length>20?'medium':'short'}>{big}</strong></>}
+   {phase==='active'&&!stopped&&!sitting&&classHint&&classHint!==ruleLine&&<p className="pc-move-hint" data-move-hint>몸으로: {classHint}</p>}
    {running&&!stopped&&<p className="pc-rule">{phase==='brief'&&view.memory?'이 순서를 기억해요':ruleLine}</p>}
    {(running||phase==='countdown')&&shownSequence.length>0&&<ol className="pc-sequence" aria-label={phase==='active'?'기억할 순서':'먼저 이 순서를 기억해요'}>{shownSequence.map((c,i)=><li key={i} data-now={phase==='active'&&i===step||undefined}>{c}</li>)}</ol>}
    {phase==='brief'&&view.plan&&<p className="pc-plan">👍 좋은 방법 · {view.plan}</p>}

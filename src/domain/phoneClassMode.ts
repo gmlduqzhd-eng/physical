@@ -1,7 +1,7 @@
 import type {GameResultDetails} from './gameResultDetails.js';
 import {PHONE_PLAY_BY_ID,phoneSequence,type PhonePlay} from './phonePlayCatalog.js';
 import {phoneRoles,phoneRoundCues,phoneTeamMotion} from './phonePlayProgression.js';
-import {phoneFillOptions,phoneMemoryTask,withSeatedRound} from './phoneTaskRules.js';
+import {phoneFillOptions,phoneMemoryTask,seatedPlay,withSeatedRound} from './phoneTaskRules.js';
 import {adaptClassicPlay,classicClassCues,isClassicPlay} from './phonePlayClassicsMode.js';
 import {classSecretRound,CODE_TURN_MS,guessSecret,secretKind,type ClassSecret} from './phonePlaySecret.js';
 
@@ -123,20 +123,24 @@ export function deviceRuleLine(play:PhonePlay,round:number,cues:readonly string[
 }
 export function classRoundView(source:PhonePlay,round:number,level:string,seated:boolean,seed=0,cueSeconds=classCueMs(source.id,round)/1000,taskSeconds=CLASS_DEFAULT_SECONDS):ClassRoundView{
  // 반 전체는 인원 제한이 없으므로 큰 모둠 신호도 쓴다. 쉬운 방법이면 과제 제목도 쉬운 신호에 맞춘다.
- const play=withSeatedRound(adaptClassicPlay(source,level==='쉬운 방법',Infinity),round);
+ const play=withSeatedRound(seatedPlay(adaptClassicPlay(source,level==='쉬운 방법',Infinity),seated),round);
  const easy=level==='쉬운 방법',hard=level==='추가 도전',isMemory=play.kind==='memory',r=Math.min(round,play.rounds.length-1);
  // 진화 산책의 추가 도전은 지면 한 단계 내려가므로, 신호 아래 규칙 한 줄도 그대로 맞춘다.
- const rule=play.id==='phone-play-104'&&hard?EVOLVE_HARD_RULE:classRuleLine(play,r),empty={sequence:NO_CHOICES,steps:NO_STEPS,reveal:NO_CHOICES};
+ // 맞히는 놀이는 세 방법의 순서가 같으므로, 말해도 되는지로 쉽고 어려움을 나눈다.
+ const line=classRuleLine(play,r),talk=play.secret?.kind!=='guess'?'':easy?' · 이름을 말해도 돼요':hard?' · 말없이 해요':'';
+ const rule=play.id==='phone-play-104'&&hard?EVOLVE_HARD_RULE:line+talk,empty={sequence:NO_CHOICES,steps:NO_STEPS,reveal:NO_CHOICES};
  // 답이 보이면 놀이가 되지 않는 과제는 큰 글씨·신호·규칙 줄에 답을 넣지 않는다.
- const hidden=classSecretRound(play,r,level,seated,cueSeconds,classTaskSeconds(taskSeconds));
+ const hidden=classSecretRound(play,r,level,seated,cueSeconds,classTaskSeconds(taskSeconds),seed);
  if(hidden)return {brief:hidden.brief,cues:hidden.cues,memory:false,choices:NO_CHOICES,...empty,rules:hidden.rules,secret:hidden.secret};
- if(seated)return {brief:play.seated,cues:[play.seated],memory:false,choices:NO_CHOICES,...empty,rules:[play.seated]};
+ // 앉아서도 과제를 그대로 하는 놀이(seatedWay)는 아래에서 앉은 동작으로 과제마다 다르게 보여 준다.
+ if(seated&&!play.seatedWay)return {brief:play.seated,cues:[play.seated],memory:false,choices:NO_CHOICES,...empty,rules:[play.seated]};
  // 2026-11에 더한 놀이(101~106)는 과제 동안 신호가 바뀐다. 숫자·구석은 무작위, 여우는 출발선 신호를 넣는다.
  if(isClassicPlay(play.id)){
   const cues=classicClassCues(play,round,level,phoneSequence(play,round,easy),seed,16,cueSeconds,classTaskSeconds(taskSeconds));
   return {brief:play.rounds[r],cues,memory:false,choices:NO_CHOICES,...empty,rules:cues.map(()=>rule)};
  }
- if(isMemory&&play.id!=='phone-play-003'){const m=memoryView(play,round,easy,hard,rule);return {brief:m.reveal.join(' → '),cues:m.cues,memory:true,choices:NO_CHOICES,sequence:m.sequence,steps:m.steps,reveal:m.reveal,rules:m.rules};}
+ // 암호의 뜻을 익히는 과제는 쉬운 방법이어도 셋을 다 보여 준다: 다음 과제에서 셋 가운데 아무것이나 보낸다.
+ if(isMemory&&play.id!=='phone-play-003'){const m=memoryView(play,round,easy&&play.secret?.kind!=='code',hard,rule);return {brief:m.reveal.join(' → '),cues:m.cues,memory:true,choices:NO_CHOICES,sequence:m.sequence,steps:m.steps,reveal:m.reveal,rules:m.rules};}
  const memory=phoneMemoryTask(play,round,easy,hard,'');
  // 큰 글씨 안내는 음성이 읽는 과제 이름과 같게 한다.
  const brief=isMemory?memory.base.join(' → '):play.rounds[r];

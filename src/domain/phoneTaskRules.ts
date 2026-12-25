@@ -2,6 +2,8 @@ import type {PhonePlay} from './phonePlayCatalog.js';
 /** 앉아서 할 때의 방법. 네 번째 박자 채우기의 첫 과제는 네 번째가 '멈춤'으로 정해져 있어 그 과제만 글이 다르다. */
 export const PHONE_REST_SEATED='앉아서 손 무릎·손뼉·팔 옆으로 한 뒤 네 번째는 멈춰요.';
 export const withSeatedRound=<T extends Pick<PhonePlay,'id'|'seated'>>(p:T,round:number):T=>p.id==='phone-play-033'&&round===0?{...p,seated:PHONE_REST_SEATED}:p;
+/** 앉아서 할 때의 놀이. 서서 하는 동작이 어디에도 남지 않게, 화면·정답·기록 확인이 모두 이것을 거친 놀이를 쓴다. */
+export const seatedPlay=<T extends Pick<PhonePlay,'cues'|'rules'|'rule3'|'meanings'|'seatedWay'>>(p:T,seated:boolean):T=>seated&&p.seatedWay?{...p,...p.seatedWay}:p;
 export const phoneFillOptions=(round:number)=>[['멈춤'],['손바닥 펴기','손가락으로 작은 원'],['작은 팔 물결','손바닥 방향 바꾸기']][Math.max(0,Math.min(2,round))];
 export function phoneMemoryTask(p:PhonePlay,round:number,easy=false,challenge=false,fill?:string){
  let base=Array.from({length:easy?Math.min(2,p.cues.length):challenge?4:Math.min(3,p.cues.length)},(_,i)=>p.cues[(i+round)%p.cues.length]);

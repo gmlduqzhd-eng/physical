@@ -35,8 +35,11 @@ export function stretchSpeech(index:number,seated:boolean,seconds:number):string
  const name=`${index===0?'첫 번째':index===STRETCH_POSES.length-1?'마지막':'다음'}, ${pose.name}.`,full=`${name} ${seated?pose.seat:pose.stand}`;
  return full.length<=room*SPOKEN_PER_SECOND?full:name;
 }
-/** 숨쉬기 동작의 지금 차례: 4초 들이쉬고 4초 내쉰다. */
-export const breathStep=(left:number,seconds:number)=>Math.floor((seconds-left)/4)%2===0?'들이쉬어요':'내쉬어요';
+/** 숨쉬기 동작의 지금 차례. 시간마다 숨을 딱 맞게 나누어 늘 길게 내쉬며 끝난다(20초: 4초·6초 두 번, 12초: 2초·4초 두 번, 7초: 3초·4초 한 번). */
+export function breathStep(left:number,seconds:number){
+ const breath=seconds/(seconds>=12?2:1),inhale=Math.round(breath*.4);
+ return (seconds-left)%breath<inhale?'들이쉬어요':'내쉬어요';
+}
 
 /**
  * 기록: 끝까지 안내한 동작(held)만 한 동작으로 적는다. 건너뛴 동작은 '했어요'를 골라도 한 것으로 치지 않고,
