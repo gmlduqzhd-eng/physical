@@ -43,7 +43,7 @@ export function ResultCeremony({summary,teams,scoreLabel,mvpMove,mvpLabel='가�
     <button type="button" className="fun-primary" onClick={()=>onRecord('performed')}>✅ 모두 참여했어요 · 기록하기</button>
     {!askRest?<button type="button" className="fun-secondary" onClick={()=>setAskRest(true)}>쉬면서 지켜본 친구가 많았어요</button>
      :<button type="button" className="fun-secondary" onClick={()=>onRecord('rested')}>‘쉬면서 함께함’으로 기록하기</button>}
-   </>:<p className="fun-note" role="status">기록했어요. 위 칸에서 오늘 놀이 반응(👍/👎)을 남길 수 있어요. 한 판 더 하거나 {exitLabel==='활동 목록으로'?'목록으로 돌아가요':'오늘 수업으로 돌아가요'}.</p>}
+   </>:<p className="fun-note" role="status">기록했어요. 위 칸에서 오늘 놀이 반응(👍/👎)을 남길 수 있어요.<span className="fun-note-next"> 한 판 더 하거나 {exitLabel==='활동 목록으로'?'목록으로 돌아가요':'오늘 수업으로 돌아가요'}.</span></p>}
    {/* 주 버튼은 하나만: 기록 전에는 '기록하기', 연습만 한 판은 '한 판 더', 기록한 뒤에는 나가는 버튼. */}
    <button type="button" className={summary.practiceOnly?'fun-primary':'fun-secondary'} onClick={onReplay}>🔁 한 판 더</button>
    <button type="button" className={recorded&&!summary.practiceOnly?'fun-primary':'fun-secondary'} onClick={onExit}>{exitLabel}</button>

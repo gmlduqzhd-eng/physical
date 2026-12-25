@@ -836,6 +836,8 @@ export const isFreezeStep=(s:LowStep)=>s.cue.includes('얼음!');
 export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
 /** 움직이는 시간과 그림을 먼저 보는 시간(초). */
 export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+lowWatchSeconds(s),0);
+/** '천천히 하기'로 하면 모든 동작이 이만큼(배) 길어진다. */
+export const LOW_SLOW_PACE=1.5;
 /** 시작 설명 1분을 더한 분. 마음 가라앉히기는 설명 없이 바로 시작해 2분이면 끝난다. */
 export const lowPlayMinutes=(p:LowPlayDef)=>p.pack==='calm'?Math.ceil(lowPlaySeconds(p)/60):Math.max(3,Math.ceil((lowPlaySeconds(p)+60)/60));
 

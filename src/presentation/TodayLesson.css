@@ -158,6 +158,9 @@ html[data-tv-mode="on"] .fun-result .lesson-more-list button{min-height:clamp(56
 .today-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .today-end p{margin:0;font-size:clamp(16px,1.5vw,18px)}
 .today-page .today-end .today-choice button:disabled{opacity:.5;cursor:default}
+/* '지금부터 40분': 미리 눌러 둔 첫 단계에서만 보인다. 어떤 때 누르는지 옆(좁으면 아래)에 적는다. */
+.today-restart{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.today-restart p{margin:0;font-size:clamp(15px,1.4vw,17px)}
 .today-card h1:focus{outline:none}
 /* 남은 시간에 맞춰 달라진 단계의 까닭. 좁은 칸에서는 아랫줄에 둔다. */
 .today-stage-min{text-align:right}

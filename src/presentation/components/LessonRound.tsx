@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {useTodayRun} from '../../application/todayLessonStore';
 import {newPlayId,recordPlay,useClassProgress} from '../../application/classProgressStore';
 import {useNow} from '../../application/useNow';
-import {currentStage,isStageGame,mainClockText,stageRounds} from '../../domain/todayLesson';
+import {currentStage,isStageGame,mainClockText,mainEnough,stageRounds} from '../../domain/todayLesson';
 import {ClassFeedbackSlot} from './ClassFeedbackSlot';
 import {roundIdea} from '../../domain/todayMains';
 import {LessonMainMore} from './LessonMainMore';
@@ -41,7 +41,8 @@ export function LessonRound({gameId}:{gameId:string}){
   <h2 id="lesson-round-title" ref={titleRef} tabIndex={-1}>🎉 {rounds}판째를 기록했어요</h2>
   <LessonMainMore gameId={gameId}/>
   <ClassFeedbackSlot gameId={gameId} playId={recorded} tone="light" showMap={false}/>
-  {idea&&<p className="lesson-round-idea" data-round-idea>🔄 <strong>다음 판은 이렇게</strong> · {idea}</p>}
+  {/* 다음 단계로 가라고 할 때는 다음 판에 바꿔 볼 것을 함께 권하지 않는다. */}
+  {idea&&!mainEnough(run,rounds,now)&&<p className="lesson-round-idea" data-round-idea>🔄 <strong>다음 판은 이렇게</strong> · {idea}</p>}
   <div className="lesson-round-row"><button type="button" onClick={()=>{again.current=true;setRecorded(null);}} data-lesson-again>🔁 한 판 더</button><button type="button" className="primary" onClick={()=>navigate('/today')} data-lesson-back>오늘 수업으로</button></div>
  </section>;
 }

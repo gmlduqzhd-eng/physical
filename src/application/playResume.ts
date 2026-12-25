@@ -45,6 +45,14 @@ export function savePlayResume(id:string,step:number,data:Record<string,unknown>
 export function clearPlayResume(id:string):void{
  const key=keyOf(id);if(key)try{sessionStorage.removeItem(key);}catch{/* 무시 */}
 }
+/** '지금부터 40분'으로 수업 단계의 시작 시각을 옮기면, 그 단계에서 하던 놀이도 새 시각으로 옮겨 적는다('이어 하기'가 사라지지 않게). */
+export function movePlayResume(id:string,from:number,to:number):void{
+ const key=`play-resume:class:${id}`;
+ try{
+  const v=JSON.parse(sessionStorage.getItem(key)??'null') as Partial<Stored>|null;
+  if(v?.stage===from)sessionStorage.setItem(key,JSON.stringify({...v,stage:to}));
+ }catch{/* 저장이 막혔거나 깨진 값: 이어 하기만 권하지 않는다 */}
+}
 /** 남은 판을 읽는다. 2시간이 지났거나, 다른 날·다른 반·다른 수업 단계의 것이거나, 모양이 틀리면 지우고 null. 안쪽 data는 놀이마다 따로 검사한다. */
 export function loadPlayResume(id:string,now=Date.now()):PlayResume|null{
  const key=keyOf(id);if(!key)return null;
