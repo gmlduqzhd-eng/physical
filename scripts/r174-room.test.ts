@@ -20,7 +20,7 @@ const withClock=(name:string,run:()=>Promise<void>)=>test(name,async()=>{
 /** src 파일 하나를 가짜 부품으로 돌린다(진짜 서버·브라우저 없이). */
 const load=(file:string,parts:Record<string,unknown>,globals:Record<string,unknown>={})=>{
  const out:Record<string,unknown>={};
- const code=ts.transpileModule(read(file),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ const code=ts.transpileModule(read(file),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText.replaceAll('import.meta.env','({})');
  vm.runInNewContext(code,{exports:out,require:(name:string)=>parts[name.split('/').at(-1)!]??{},Date:globalThis.Date,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,Error,Promise,...globals});
  return out;
 };
@@ -160,7 +160,7 @@ const classroom=()=>{
  const events:Record<string,(payload:unknown)=>void>={};
  const channel={on(_:string,filter:{table:string},fn:(payload:unknown)=>void){events[filter.table]=fn;return channel;},subscribe(cb?:(s:string)=>void){if(cb)said.push(cb);return channel;}};
  const from=(table:string)=>{const q={select:()=>q,eq:()=>q,order:()=>q,maybeSingle:()=>q,then(ok:(v:unknown)=>unknown,no:(e:unknown)=>unknown){server.reads++;const m=server.mode;
-  const answer=m==='hang'?new Promise(()=>{}):Promise.resolve(m==='net'?{data:null,error:{message:'Failed to fetch'},status:0}:m==='denied'?{data:null,error:{code:'42501'},status:403}:{error:null,status:200,data:table==='room_groups'?(m==='gone'?[]:[{id:'g1',score:server.score}]):m==='gone'?null:{id:'r1',status:server.status,template_id:null}});const late=server.delay;return (late&&m!=='hang'?answer.then(async value=>{await new Promise(done=>setTimeout(done,late));return value;}):answer).then(ok,no);}};return q;};
+  const answer=m==='hang'?new Promise(()=>{}):Promise.resolve(m==='net'?{data:null,error:{message:'Failed to fetch'},status:0}:m==='denied'?{data:null,error:{code:'42501'},status:403}:m==='nologin'?{data:null,error:{code:'42501'},status:401}:m==='expired'?{data:null,error:{code:'PGRST303'},status:401}:{error:null,status:200,data:table==='room_groups'?(m==='gone'?[]:[{id:'g1',score:server.score}]):m==='gone'?null:{id:'r1',status:server.status,template_id:null}});const late=server.delay;return (late&&m!=='hang'?answer.then(async value=>{await new Promise(done=>setTimeout(done,late));return value;}):answer).then(ok,no);}};return q;};
  const win={setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,addEventListener(n:string,f:()=>void){heard[n]=f;},removeEventListener(){}};
  const mod=load('src/application/useGameLogic.ts',{react:h.react,supabase:{supabase:{channel:()=>channel,removeChannel(){},from},classroomLoginSaved:()=>server.saved}},{window:win,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},navigator:{onLine:true}});
  const view=()=>{h.start();return (mod.useGameLogic as(id:string)=>Room)('r1');};
@@ -200,6 +200,27 @@ withClock('방이 없어졌거나 권한이 끝났다는 진짜 답은 숨기지
  const d=classroom();d.view();await settle();d.server.mode='denied';d.hear('online');await settle();assert.equal(d.view().gone,false,'다시 이어지는 순간 한 번은 봐준다');await pass(3100);assert.equal(d.view().gone,true);assert.equal(d.view().reconnecting,false);d.stop();
  const e=classroom();e.server.mode='net';e.view();await settle();assert.match(e.view().error!,/불러오지 못했습니다/,'처음부터 못 불러온 것은 오류로 보여 준다');assert.equal(e.view().loading,false);assert.equal(e.view().reconnecting,false);
  e.server.mode='ok';await pass(3100);assert.deepEqual(e.shown(),[30,false,false],'그리고 저절로 다시 해 본다');assert.equal(e.view().error,null);e.stop();
+});
+withClock('로그인 열쇠를 새로 받는 동안의 거절은 끊긴 것으로 본다: 마지막 화면을 두고, 이어지면 그대로 계속한다',async()=>{
+ for(const mode of ['nologin','expired']){
+  const c=classroom();c.view();await settle();c.server.mode=mode;c.hear('online');
+  for(let i=0;i<60;i++){await pass(1000);assert.equal(c.view().gone,false,`${mode} ${i+1}초`);assert.equal(c.view().scores[0].score,30);}
+  assert.equal(c.view().reconnecting,true);assert.doesNotMatch(c.view().error!,/다시 들어와/,'다시 들어오라고 하지 않는다(자기 번호에 막힌다)');
+  c.server.mode='ok';await pass(15100);assert.deepEqual(c.shown(),[30,false,false]);c.stop();
+ }
+ const out=classroom();out.view();await settle();out.server.mode='nologin';out.server.saved=false;out.hear('online');await pass(3100);assert.equal(out.view().gone,true,'저장된 로그인도 없으면 정말 나간 것이다');out.stop();
+});
+test('저장된 로그인을 잠깐 못 쓸 때는 새 학생으로 만들지 않고, 점수도 버리지 않는다',async()=>{
+ const kept=new Map<string,string>();let signups=0,session:{access_token:string}|null=null,error:unknown=null;
+ const auth={getSession:async()=>({data:{session},error}),signInAnonymously:async()=>{signups++;return {data:{session:{access_token:'new'}},error:null};}};
+ const mod=load('src/data/supabase.ts',{'supabase-js':{createClient:()=>({auth})},teacherAuthStorage:await import('../src/data/teacherAuthStorage'),browserStorage:{readStorage:(key:string,kind='local')=>kept.get(kind+key)??null,writeStorage(){},removeStorage(){}}});
+ const enter=mod.ensureClassroomUser as()=>Promise<string>;
+ kept.set('sessionphysical_supabase_auth','{}');error={message:'Failed to fetch'};
+ await assert.rejects(enter,(cause:Error)=>/^수업 연결을 다시 잡는 중이에요\. 1분쯤 뒤에 다시 눌러 주세요\.$/.test(cause.message));assert.equal(signups,0);
+ session={access_token:'old'};error=null;assert.equal(await enter(),'old','이어지면 쓰던 로그인 그대로');assert.equal(signups,0);
+ session=null;kept.clear();assert.equal(await enter(),'new','처음 온 학생은 지금처럼 들어간다');error={message:'Invalid Refresh Token'};assert.equal(await enter(),'new','로그인이 정말 끝나 지워졌으면 새로 들어간다');assert.equal(signups,2);
+ let status=401;const {ScoreRepository}=load('src/data/scoreRepository.ts',{supabase:{ensureClassroomUser:async()=>{throw new Error('x');},supabase:{rpc:async()=>({data:null,error:{code:'42501'},status})}}},{crypto:globalThis.crypto,console:{error(){}}}) as {ScoreRepository:{saveScoreAction(id:string,amount:number):Promise<string>}};
+ assert.equal(await ScoreRepository.saveScoreAction('g1',10),'retry','로그인 없이 나간 점수는 다시 보낸다');status=403;assert.equal(await ScoreRepository.saveScoreAction('g1',10),'obsolete','참여가 끝났다는 진짜 답이면 그만 보낸다');
 });
 test('선생님·학생 화면은 방이 없어졌을 때만 통째로 바뀌고, 안내 한 줄은 한 번만 읽힌다',async()=>{
  const teacher=read('src/presentation/GuidedClassroomControl.tsx'),student=read('src/presentation/MobileMissionView.tsx');

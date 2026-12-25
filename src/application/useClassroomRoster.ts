@@ -22,8 +22,8 @@ export function useClassroomRoster(roomId: string, active = true) {
     const { data, error: readError, status } = await supabase.rpc('get_classroom_roster', { room_uuid: roomId });
     if (roomRef.current !== roomId) return null;
     if (readError || !Array.isArray(data)) {
-      // 잠깐 끊긴 것은 화면 아래 한 줄이 알려 준다. 받아 둔 명단이 있으면 그대로 두고 오류를 겹쳐 띄우지 않는다.
-      if (status !== 0 || !loaded.current) setError('입장 명단을 갱신하지 못했습니다. 연결과 교사 권한을 확인해주세요.');
+      // 잠깐 끊긴 것(로그인 열쇠를 새로 받는 동안의 401도)은 화면 아래 한 줄이 알려 준다. 받아 둔 명단이 있으면 그대로 두고 오류를 겹쳐 띄우지 않는다.
+      if ((status !== 0 && status !== 401) || !loaded.current) setError('입장 명단을 갱신하지 못했습니다. 연결과 교사 권한을 확인해주세요.');
       return null;
     }
     const members = readMembers(data);

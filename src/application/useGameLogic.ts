@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { supabase } from '../data/supabase';
+import { classroomLoginSaved, supabase } from '../data/supabase';
 import type { RoomGroup, GameRoom, MissionTemplate } from '../domain/types';
 
 // 실시간 연결이 살아 있으면 바뀐 내용이 바로 오므로, 다시 읽기는 가끔만 한다(학교 여러 곳이 동시에 써도 서버가 버티게).
@@ -15,8 +15,11 @@ const SLOW_MS = 4000;
 // 답이 오지 않는 연결에 끝없이 매달리지 않는다. 늦음(4초)도 이 한도(20초)도 읽기 한 번마다 새로 센다.
 const READ_LIMIT_MS = 20000;
 const READ_FAILED = '수업 정보를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
-/** 방을 볼 권한이 없다는 진짜 답(끊김·서버 오류와 다르다). */
-const isDenied = (result: { error: { code?: string } | null; status?: number }) => Boolean(result.error) && (result.error?.code === '42501' || result.status === 401 || result.status === 403);
+interface Answer { error: { code?: string } | null; status?: number }
+/** 로그인 없이 나갔거나 열쇠 시간이 지난 요청에 온 답. 이 수업에 들어와 있는지는 이 답으로 알 수 없다. */
+const withoutLogin = (result: Answer) => Boolean(result.error) && result.status === 401;
+/** 로그인은 맞는데 방을 볼 권한이 없다는 진짜 답(끊김·서버 오류와 다르다). */
+const isDenied = (result: Answer) => Boolean(result.error) && !withoutLogin(result) && (result.error?.code === '42501' || result.status === 403);
 class DeniedError extends Error {}
 
 export const useGameLogic = (roomId?: string) => {
@@ -95,7 +98,9 @@ export const useGameLogic = (roomId?: string) => {
           supabase.from('game_rooms').select('*').eq('id', roomId).maybeSingle(),
         ]), tooLong]);
         if (!active) return;
-        if (isDenied(groups) || isDenied(room)) throw new DeniedError('이 수업을 볼 수 없어요. 다시 들어와 주세요.');
+        // 저장된 로그인이 남아 있으면 끊긴 것으로 보고 마지막 화면을 둔다(새로 들어오게 하면 자기 번호에 막힌다). 로그인이 정말 없을 때만 나간다.
+        const loggedOut = (withoutLogin(groups) || withoutLogin(room)) && !classroomLoginSaved();
+        if (loggedOut || isDenied(groups) || isDenied(room)) throw new DeniedError('이 수업을 볼 수 없어요. 다시 들어와 주세요.');
         if (groups.error || room.error) throw new Error(READ_FAILED);
         if (!room.data) {
           // TV·공용 패드·리모컨은 방이 비면 화면을 바꾸므로, 없어진 방의 마지막 점수를 남겨 두지 않는다.
