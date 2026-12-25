@@ -12,7 +12,7 @@ const QUICK_RETRIES = 4;
 // 2초 안에 이어지면 아무 말도 하지 않는다. 답이 늦기만 할 때는 4초까지 기다렸다가 알린다.
 const WARN_MS = 2000;
 const SLOW_MS = 4000;
-// 답이 오지 않는 연결에 끝없이 매달리지 않는다.
+// 답이 오지 않는 연결에 끝없이 매달리지 않는다. 늦음(4초)도 이 한도(20초)도 읽기 한 번마다 새로 센다.
 const READ_LIMIT_MS = 20000;
 const READ_FAILED = '수업 정보를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
 /** 방을 볼 권한이 없다는 진짜 답(끊김·서버 오류와 다르다). */
@@ -42,6 +42,8 @@ export const useGameLogic = (roomId?: string) => {
     let channelLive = false;
     let loaded = false, failures = 0, denials = 0;
     let giveUpReading: (() => void) | null = null;
+    // 읽는 동안 실시간으로 먼저 온 방 소식. 조금 전 모습을 읽어 온 답이 '멈춤'·시간을 잠깐 되돌려 놓지 않게 덮어 쓴다.
+    let heard: Partial<GameRoom> = {};
     let warnTimer: number | null = null, warnAt = Infinity, warnText = READ_FAILED;
     /** ms 뒤에도 이어지지 않으면 한 줄 안내를 띄운다. 이미 더 이른 때로 잡혀 있으면 그대로 둔다. */
     const warnAfter = (ms: number) => {
@@ -81,46 +83,42 @@ export const useGameLogic = (roomId?: string) => {
     const fetchData = async (asked = false) => {
       if (!active) return;
       if (fetching) { refreshPending = true; return; }
-      fetching = true;
+      fetching = true; refreshPending = false; heard = {};
       let failed = false;
       const tooLong = new Promise<never>((_, reject) => { giveUpReading = () => reject(new Error(READ_FAILED)); });
       tooLong.catch(() => undefined);
       const limit = window.setTimeout(() => giveUpReading?.(), READ_LIMIT_MS);
       warnAfter(SLOW_MS);
       try {
-        do {
-          refreshPending = false;
-          const [groups, room] = await Promise.race([Promise.all([
-            supabase.from('room_groups').select('*').eq('room_id', roomId).order('score', { ascending: false }),
-            supabase.from('game_rooms').select('*').eq('id', roomId).maybeSingle(),
-          ]), tooLong]);
-          if (!active) return;
-          if (isDenied(groups) || isDenied(room)) throw new DeniedError('이 수업을 볼 수 없어요. 다시 들어와 주세요.');
-          if (groups.error || room.error) throw new Error(READ_FAILED);
-          if (!room.data) {
-            // TV·공용 패드·리모컨은 방이 비면 화면을 바꾸므로, 없어진 방의 마지막 점수를 남겨 두지 않는다.
-            loaded = false; calm(); setGone(true);
-            setScores([]); setGameRoom(null); setTemplate(null);
-            setError('수업 방이 종료되었거나 삭제되었습니다.');
-            break;
+        const [groups, room] = await Promise.race([Promise.all([
+          supabase.from('room_groups').select('*').eq('room_id', roomId).order('score', { ascending: false }),
+          supabase.from('game_rooms').select('*').eq('id', roomId).maybeSingle(),
+        ]), tooLong]);
+        if (!active) return;
+        if (isDenied(groups) || isDenied(room)) throw new DeniedError('이 수업을 볼 수 없어요. 다시 들어와 주세요.');
+        if (groups.error || room.error) throw new Error(READ_FAILED);
+        if (!room.data) {
+          // TV·공용 패드·리모컨은 방이 비면 화면을 바꾸므로, 없어진 방의 마지막 점수를 남겨 두지 않는다.
+          loaded = false; calm(); setGone(true);
+          setScores([]); setGameRoom(null); setTemplate(null);
+          setError('수업 방이 종료되었거나 삭제되었습니다.');
+          return;
+        }
+        watchTemplate(room.data.template_id ?? null);
+        let nextTemplate: MissionTemplate | null = null;
+        if (room.data.template_id) {
+          if (templateInvalidated || cachedTemplate?.id !== room.data.template_id) {
+            templateInvalidated = false;
+            const result = await Promise.race([supabase.from('mission_templates').select('*').eq('id', room.data.template_id).maybeSingle(), tooLong]).catch((cause: unknown) => { templateInvalidated = true; throw cause; });
+            if (result.error) { templateInvalidated = true; throw new Error('미션 정보를 불러오지 못했습니다. 다시 시도해주세요.'); }
+            cachedTemplate = result.data;
           }
-          watchTemplate(room.data.template_id ?? null);
-          let nextTemplate: MissionTemplate | null = null;
-          if (room.data.template_id) {
-            if (templateInvalidated || cachedTemplate?.id !== room.data.template_id) {
-              templateInvalidated = false;
-              const result = await Promise.race([supabase.from('mission_templates').select('*').eq('id', room.data.template_id).maybeSingle(), tooLong]).catch((cause: unknown) => { templateInvalidated = true; throw cause; });
-              if (result.error) { templateInvalidated = true; throw new Error('미션 정보를 불러오지 못했습니다. 다시 시도해주세요.'); }
-              cachedTemplate = result.data;
-            }
-            nextTemplate = cachedTemplate;
-          }
-          if (!active) return;
-          if (!refreshPending) {
-            loaded = true; calm(); setGone(false);
-            setScores(groups.data || []); setGameRoom(room.data); setTemplate(nextTemplate); setError(null);
-          }
-        } while (active && refreshPending);
+          nextTemplate = cachedTemplate;
+        }
+        if (!active) return;
+        // 새 소식이 쉬지 않고 와도(보스 대결, 여러 모둠이 한꺼번에) 읽은 것은 그때마다 보여 준다. 답이 왔다는 것이 이어져 있다는 증거다.
+        loaded = true; calm(); setGone(false);
+        setScores(groups.data || []); setGameRoom({ ...room.data, ...heard }); setTemplate(nextTemplate); setError(null);
       } catch (cause) {
         if (!active) return;
         failed = true; failures++;
@@ -139,7 +137,7 @@ export const useGameLogic = (roomId?: string) => {
         if (active) {
           setLoading(false);
           // 읽는 동안 새 소식이 왔거나 인터넷이 돌아왔으면 기다리지 않고 바로 다시 읽는다.
-          if (failed && refreshPending) { refreshPending = false; void fetchData(); }
+          if (refreshPending) void fetchData();
           else if (failed || pollFailures) restartPoll();
         }
       }
@@ -174,6 +172,7 @@ export const useGameLogic = (roomId?: string) => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_rooms', filter: `id=eq.${roomId}` }, payload => {
         // Pause/start commands should not wait for the batched score refresh.
         if (active && payload.eventType === 'UPDATE' && payload.new.id === roomId) {
+          heard = { ...heard, ...payload.new };
           setGameRoom(previous => previous ? { ...previous, ...payload.new } : previous);
         }
         scheduleRefresh();

@@ -135,15 +135,16 @@ withClock('번호 풀기: 펼치기 전에는 명단을 읽지도 보여 주지�
 // ── 4) 연결이 끊겨도 마지막 화면을 둔다 ──
 type Room={scores:{score:number}[];gameRoom:{status:string}|null;loading:boolean;error:string|null;gone:boolean;reconnecting:boolean};
 const classroom=()=>{
- const h=hooks(),said:((s:string)=>void)[]=[],heard:Record<string,()=>void>={};const server={mode:'ok',reads:0,status:'playing'};
- const channel={on(){return channel;},subscribe(cb?:(s:string)=>void){if(cb)said.push(cb);return channel;}};
+ const h=hooks(),said:((s:string)=>void)[]=[],heard:Record<string,()=>void>={};const server={mode:'ok',reads:0,status:'playing',delay:0,score:30,saved:true};
+ const events:Record<string,(payload:unknown)=>void>={};
+ const channel={on(_:string,filter:{table:string},fn:(payload:unknown)=>void){events[filter.table]=fn;return channel;},subscribe(cb?:(s:string)=>void){if(cb)said.push(cb);return channel;}};
  const from=(table:string)=>{const q={select:()=>q,eq:()=>q,order:()=>q,maybeSingle:()=>q,then(ok:(v:unknown)=>unknown,no:(e:unknown)=>unknown){server.reads++;const m=server.mode;
-  const answer=m==='hang'?new Promise(()=>{}):Promise.resolve(m==='net'?{data:null,error:{message:'Failed to fetch'},status:0}:m==='denied'?{data:null,error:{code:'42501'},status:403}:{error:null,status:200,data:table==='room_groups'?(m==='gone'?[]:[{id:'g1',score:30}]):m==='gone'?null:{id:'r1',status:server.status,template_id:null}});return answer.then(ok,no);}};return q;};
+  const answer=m==='hang'?new Promise(()=>{}):Promise.resolve(m==='net'?{data:null,error:{message:'Failed to fetch'},status:0}:m==='denied'?{data:null,error:{code:'42501'},status:403}:{error:null,status:200,data:table==='room_groups'?(m==='gone'?[]:[{id:'g1',score:server.score}]):m==='gone'?null:{id:'r1',status:server.status,template_id:null}});const late=server.delay;return (late&&m!=='hang'?answer.then(async value=>{await new Promise(done=>setTimeout(done,late));return value;}):answer).then(ok,no);}};return q;};
  const win={setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,addEventListener(n:string,f:()=>void){heard[n]=f;},removeEventListener(){}};
- const mod=load('src/application/useGameLogic.ts',{react:h.react,supabase:{supabase:{channel:()=>channel,removeChannel(){},from}}},{window:win,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},navigator:{onLine:true}});
+ const mod=load('src/application/useGameLogic.ts',{react:h.react,supabase:{supabase:{channel:()=>channel,removeChannel(){},from},classroomLoginSaved:()=>server.saved}},{window:win,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},navigator:{onLine:true}});
  const view=()=>{h.start();return (mod.useGameLogic as(id:string)=>Room)('r1');};
  const shown=()=>{const v=view();return [v.scores[0]?.score??null,v.gone,v.reconnecting];};
- return {server,view,shown,say:(s:string)=>said.forEach(f=>f(s)),hear:(n:string)=>heard[n]?.(),stop:h.stop};
+ return {server,view,shown,say:(s:string)=>said.forEach(f=>f(s)),hear:(n:string)=>heard[n]?.(),push:(table:string,payload:unknown={})=>events[table]?.(payload),stop:h.stop};
 };
 withClock('실시간만 끊긴 것은 오류가 아니다: 아무 안내 없이 15초마다 새로 읽는다',async()=>{
  const c=classroom();c.view();await settle();c.say('SUBSCRIBED');await settle();
@@ -157,6 +158,21 @@ withClock('인터넷이 끊기면 화면은 두고 2초 뒤 한 줄, 돌아오�
  c.server.mode='ok';c.hear('online');await settle();assert.deepEqual(c.shown(),[30,false,false]);assert.equal(c.view().error,null);
  c.server.mode='net';c.hear('offline');c.hear('online');await pass(1000);c.server.mode='ok';c.hear('online');for(let i=0;i<30;i++){await pass(100);assert.equal(c.view().reconnecting,false,'잠깐 끊긴 것은 번쩍이지 않는다');}
  c.server.mode='hang';c.hear('online');await pass(3900);assert.equal(c.view().reconnecting,false);await pass(300);assert.deepEqual(c.shown(),[30,false,true],'답이 없기만 할 때도 4초 뒤에는 알린다');c.stop();
+});
+withClock('새 소식이 쉬지 않고 와도 끊겼다고 하지 않고, 읽은 점수를 그때마다 보여 준다',async()=>{
+ for(const [read,every] of [[400,200],[700,400],[2000,500]]){
+  const c=classroom();c.view();await settle();c.say('SUBSCRIBED');await settle();c.server.delay=read;let latest=0;
+  for(let t=0;t<30000;t+=100){if(t%every===0){c.server.score++;c.push('room_groups');}await pass(100);const v=c.view();assert.deepEqual([v.reconnecting,v.error,v.gone],[false,null,false],`읽기 ${read}ms, ${t}ms째`);if(v.scores[0].score>latest)latest=v.scores[0].score;if(t>5000)assert.ok(c.server.score-latest<=Math.ceil((2*read+400)/every)+1,'점수가 멈춰 있지 않는다');}
+  c.stop();
+ }
+});
+withClock('읽기 한도는 한 번마다 새로 세고, 읽던 답이 실시간으로 먼저 온 멈춤을 되돌리지 않는다',async()=>{
+ const c=classroom();c.view();await settle();c.server.delay=3500;
+ for(let t=0;t<40000;t+=500){c.push('room_groups');await pass(500);assert.deepEqual([c.view().reconnecting,c.view().error],[false,null],'한 번에 4초가 안 걸리면 20초를 넘겨 이어 읽어도 실패가 아니다');}
+ await pass(8000);c.server.delay=1000;c.hear('online');await pass(200);
+ c.server.status='paused';c.push('game_rooms',{eventType:'UPDATE',new:{id:'r1',status:'paused'}});assert.equal(c.view().gameRoom?.status,'paused');
+ for(let i=0;i<40;i++){await pass(100);assert.equal(c.view().gameRoom?.status,'paused','조금 전에 읽기 시작한 답이 와도 그대로');}
+ c.server.delay=0;c.server.mode='hang';c.hear('online');await pass(4200);assert.equal(c.view().reconnecting,true,'정말 답이 없으면 알린다');c.stop();
 });
 withClock('방이 없어졌거나 권한이 끝났다는 진짜 답은 숨기지 않는다',async()=>{
  const c=classroom();c.view();await settle();c.server.mode='gone';c.hear('online');await settle();assert.equal(c.view().gone,true,'번호가 풀렸거나 방이 지워지면 바로 나간다');assert.match(c.view().error!,/종료되었거나 삭제/);assert.deepEqual([c.view().gameRoom,c.view().scores.length],[null,0],'TV·공용 패드도 없어진 방의 점수를 계속 보여 주지 않는다');c.stop();
