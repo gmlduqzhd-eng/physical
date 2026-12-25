@@ -88,8 +88,8 @@ const phone=()=>{
   wires.push(wire);
   const hand=createHandover({
    open:()=>({set onmessage(fn:never){wire.onmessage=fn;},get onmessage(){return wire.onmessage as never;},postMessage(m:{type:string}){heardByAll.push(m);for(const w of wires)if(w!==wire){if(w.frozen)w.inbox.push(m);else queueMicrotask(()=>w.onmessage?.({data:structuredClone(m)} as MessageEvent));}}}),
-   held:async()=>me.holding,pack:async()=>{me.packed++;return me.holding&&{user:me.holding.user,access:'secret-a',refresh:'secret-r',entry:me.holding.entry,unsent:[]};},
-   adopt:async parcel=>{if(o.adopts===false)return false;me.holding={user:parcel.user,entry:parcel.entry};return true;},letGo:()=>{me.letGo++;me.holding=null;},
+   held:async()=>me.holding,pack:async()=>{me.packed++;return me.holding&&{user:me.holding.user,access:'secret-a',refresh:'secret-r',entry:me.holding.entry,unsent:[],records:[],until:0};},
+   adopt:async parcel=>{if(o.adopts===false)return false;me.holding={user:parcel.user,entry:parcel.entry};return {records:true};},letGo:()=>{me.letGo++;me.holding=null;},
   });
   hand.listen();
   return Object.assign(me,{hand,freeze(){wire.frozen=true;},thaw(){wire.frozen=false;wire.inbox.splice(0).forEach(m=>wire.onmessage?.({data:m} as MessageEvent));}});
@@ -125,7 +125,7 @@ withClock('건넨 뒤 멈춘 탭은 깨어나자마자 놓고, 이어받기에 �
  const q=phone(),keep=q.tab('7'),fails=q.tab(undefined,{adopts:false});assert.equal(await fails.hand.take((await offersOf(fails)).offers[0]),null);await settle();assert.equal(keep.letGo,0,'선생님이 그사이 번호를 풀었거나 연결이 안 되면 앞 탭은 그대로');
 });
 test('BroadcastChannel이 없는 브라우저는 조용히 보통 입장만 쓰고, 연결 정보는 저장소·주소에 적지 않는다',async()=>{
- const none=createHandover({open:()=>null,held:async()=>null,pack:async()=>null,adopt:async()=>true,letGo(){}});
+ const none=createHandover({open:()=>null,held:async()=>null,pack:async()=>null,adopt:async()=>({records:true}),letGo(){}});
  none.ask('r1','1모둠',()=>assert.fail('물을 곳이 없다'))();assert.equal(await none.take({tab:'t',ask:'a',number:'7',joinedAt:1}),null);
  const source=read('src/application/studentHandover.ts');assert.doesNotMatch(source,/localStorage|'local'|console\./);assert.match(source,/is_anonymous === true/,'선생님 연결은 건네지 않는다');
  assert.equal(typeof studentHandover.listen,'function');
@@ -133,6 +133,36 @@ test('BroadcastChannel이 없는 브라우저는 조용히 보통 입장만 쓰�
  const {QuickJoin}=await import('../src/presentation/QuickJoin');
  const moved=textOf(await renderHtml(createElement(QuickJoin),'/join?moved=1'));assert.match(moved,/다른 탭에서 이어가고 있어요/);assert.match(moved,/이 탭은 닫아도 돼요/);assert.doesNotMatch(moved,/입장하기|번호를 눌러요/);
  assert.match(read('src/presentation/MobileMissionView.tsx'),/studentHandover\.listen\(\)/);
+});
+
+/** 진짜 저장소·옮기기 코드로 도는 탭 하나. 두 탭은 BroadcastChannel만 함께 쓴다. */
+const realTab=(line:Set<(m:unknown)=>void>)=>{
+ const store=():Storage=>Object.create({getItem(key:string){return Object.hasOwn(this,key)?(this as unknown as Record<string,string>)[key]:null;},setItem(key:string,value:string){(this as unknown as Record<string,string>)[key]=value;},removeItem(key:string){delete (this as unknown as Record<string,string>)[key];},key(i:number){return Object.keys(this)[i]??null;},get length(){return Object.keys(this).length;}});
+ const sessionStorage=store(),went:string[]=[],window={localStorage:store(),sessionStorage,setTimeout:globalThis.setTimeout,dispatchEvent(){},location:{replace:(url:string)=>went.push(url)}};
+ const browserStorage=load('src/application/browserStorage.ts',{},{window}),studentIdentity=load('src/application/studentIdentity.ts',{browserStorage}),lastStudentEntry=load('src/application/lastStudentEntry.ts',{browserStorage,studentIdentity});
+ class BroadcastChannel{onmessage:((e:unknown)=>void)|null=null;hear=(data:unknown)=>{this.onmessage?.({data});};constructor(){line.add(this.hear);}postMessage(data:unknown){for(const f of line)if(f!==this.hear)queueMicrotask(()=>f(structuredClone(data)));}}
+ const auth={getSession:async()=>{const raw=sessionStorage.getItem('physical_supabase_auth');return {data:{session:raw?JSON.parse(raw):null},error:null};},setSession:async(t:{access_token:string;refresh_token:string})=>{sessionStorage.setItem('physical_supabase_auth',JSON.stringify({...t,expires_at:now/1000+6000,user:{id:'u7',is_anonymous:true}}));return {error:null};}};
+ const mod=load('src/application/studentHandover.ts',{browserStorage,studentIdentity,lastStudentEntry,sendWithin:{sendWithin:(send:()=>unknown)=>send()},supabase:{supabase:{auth}},classroomRepository:{getMyClassroomProfile:async()=>({group_id:'g1',student_number:7,nickname:'7번'})}},{window,sessionStorage,BroadcastChannel,crypto:globalThis.crypto,CustomEvent:class{}});
+ return {hand:mod.studentHandover as ReturnType<typeof createHandover>,went,sessionStorage,write:browserStorage.writeStorage as(key:string,value:string,kind?:string)=>void,join(){(lastStudentEntry.rememberLastEntry as(e:object,at:number)=>void)({room_id:'r1',group_id:'g1',group_name:'1모둠'},now);(studentIdentity.rememberStudentIdentity as(e:object)=>void)({number:7,nickname:'7번'});return auth.setSession({access_token:'secret-a',refresh_token:'secret-r'});}};
+};
+const PLAYED='{"nickname":"7번","totalPlays":1}';
+withClock('이어가기를 누르면 이 학생의 활동 기록도 새 탭으로 옮기고, 못 옮기면 앞 탭에 남아 있다고 말한다',async()=>{
+ for(const own of [false,true]){
+  const line=new Set<(m:unknown)=>void>(),old=realTab(line),fresh=realTab(line);await old.join();
+  old.write('physical_player_profile',PLAYED);old.write('physical_best_zigzag','80');old.write('physical_badges','{"a":true}');const until=Number(old.sessionStorage.getItem('physical_private_expires'));
+  await pass(60*60_000);fresh.write('physical_theme','dark','session');if(own)fresh.write('physical_total_plays','3');old.hand.listen();
+  let found:Parameters<typeof fresh.hand.take>[0][]=[];fresh.hand.ask('r1','1모둠',offers=>{found=offers;});await settle();assert.equal(found.length,1);assert.equal(fresh.sessionStorage.getItem('physical_player_profile'),null,'누르기 전에는 옮기지 않는다');
+  let entry:unknown=null;void fresh.hand.take(found[0]).then(value=>{entry=value;});await pass(500);assert.ok(entry);
+  assert.equal(old.sessionStorage.getItem('physical_supabase_auth'),null);assert.equal(fresh.sessionStorage.getItem('physical_theme'),'dark');
+  assert.equal(Number(fresh.sessionStorage.getItem('physical_private_expires')),until,'옮겨도 개인 정보를 8시간 넘게 두지 않는다');
+  assert.equal(fresh.sessionStorage.getItem('physical_player_profile'),own?null:PLAYED);assert.equal(fresh.sessionStorage.getItem('physical_best_zigzag'),own?null:'80');
+  assert.equal(old.sessionStorage.getItem('physical_player_profile'),own?PLAYED:null,'새 탭에 다른 기록이 있으면 덮어쓰지 않고 앞 탭에 남긴다');
+  assert.deepEqual(old.went,[own?'/join?moved=1&records=here':'/join?moved=1']);
+ }
+ (globalThis as {location?:unknown}).location??={hash:'',pathname:'/join',search:'?moved=1',origin:'http://localhost'};
+ const {QuickJoin}=await import('../src/presentation/QuickJoin');const kept=textOf(await renderHtml(createElement(QuickJoin),'/join?moved=1&records=here'));
+ assert.match(kept,/활동 기록은 이 탭에 남아 있어요\. 이 탭을 닫으면 그 기록은 지워져요\./);assert.doesNotMatch(kept,/닫아도 돼요/);
+ assert.match(read('src/presentation/PrivacyPage.tsx'),/토큰과 번호·별명, 활동 기록은 새 탭으로 옮겨지고/);
 });
 
 // ── 3) 선생님: 번호 풀기 ──
