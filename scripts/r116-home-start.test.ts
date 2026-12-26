@@ -83,6 +83,6 @@ test('이름: 없앤 화면의 이름은 어디에도 남지 않고, 문제 알�
   assert.equal(routeTitle('/start-lesson'), '땀방울 원정대');
   assert.equal(screenNameFor('/today'), '오늘 수업');
   assert.equal(errorId('crash', '/start-lesson', () => false), errorId('crash', '/today', () => false));
-  assert.equal(routeTitle('/'), '땀방울 원정대');
-  assert.equal(routeTitle('/start'), '땀방울 원정대');
+  // round 180: 처음 화면의 제목에는 무슨 앱인지가 붙는다. 예전 주소(/start)도 같은 화면이라 같은 제목이다.
+  for (const path of ['/', '/start']) assert.equal(routeTitle(path), '초등 체육 수업 · 땀방울 원정대');
 });

@@ -52,7 +52,7 @@ html[data-design=forest] .flow.manual-page button.lesson-game-option,
 .manual-fold>summary h3{margin:0;font-size:var(--ui-text-3,18px);font-weight:800;color:var(--ui-ink)}
 .manual-fold-body{padding:4px 16px 16px}
 .manual-fold-body h3{display:none}
-/* 처음 쓰는 선생님 칸: 1분 안내 · 소개 영상 · 예시 수업을 한자리에 둔다. */
+/* 처음 쓰는 선생님 칸: 1분 안내 · 예시 수업 · 앱 소개를 한자리에 둔다(소개 영상 단추도 다시 켜면 여기에 온다). */
 .flow.manual-page .manual-first-links{display:flex;flex-direction:column;gap:8px;flex:none}
 .flow.manual-page .manual-first-links :is(a,button):not(.primary){display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper);color:var(--ui-ink);font-size:16px;font-weight:700;text-decoration:none}
 .flow.manual-page .manual-first-links .intro-video-dialog button{min-height:44px;padding:0;border:0}

@@ -10,18 +10,20 @@ html.dark-theme .unified-home{--home-sun:rgb(74,65,38);--home-peach:rgb(78,54,46
 .unified-home .home-doors h2{font-size:var(--ui-text-3);line-height:1.4}
 /* 넓은 화면이 기본이고, 아래의 좁은 화면 규칙이 둘을 맞바꾼다. 어떤 폭에서도 한쪽만 보인다(900.5px 같은 폭에서 둘 다 나오지 않게). */
 .unified-home .home-doors .home-narrow{display:none}
-/* 배너: 땀방울 친구들 그림 위에 제목·안내·소개 영상 단추를 얹는다. */
+/* 배너: 땀방울 친구들 그림 위에 제목과 안내 두 줄을 얹는다. 소개 영상 단추의 모양은 다시 켤 때 쓰려고 남겨 둔다(IntroVideo.tsx). */
 .home-doors .home-sky{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:center;min-height:clamp(170px,24vh,300px);padding:20px 40px;border-radius:24px;background:rgb(203,232,251)}
 .home-sky-art{position:absolute;inset:0;z-index:-2;display:block}
 .home-sky-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:right 48%}
 .home-sky-art picture{display:contents}
-/* 글 뒤만 하늘색으로 밝게 덮어 읽기 쉽게(그림은 오른쪽에서 그대로 보인다). 글은 덮인 자리 안에서 줄을 바꾼다. */
-.home-doors .home-sky::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(246,251,255,.97) 0%,rgba(246,251,255,.9) 34%,rgba(246,251,255,0) 54%)}
+/* 글 뒤만 하늘색으로 밝게 덮어 읽기 쉽게(그림은 오른쪽에서 그대로 보인다). 글은 덮인 자리 안에서 줄을 바꾼다: 글 칸의 오른쪽 끝(배너의 43%쯤)까지 옅어지지 않아야 글씨를 키워도 읽힌다. */
+.home-doors .home-sky::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(246,251,255,.97) 0%,rgba(246,251,255,.92) 43%,rgba(246,251,255,0) 60%)}
 html.dark-theme .home-doors .home-sky{background:rgb(23,50,74)}
-html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,rgba(22,26,30,.94) 0%,rgba(22,26,30,.88) 34%,rgba(22,26,30,0) 56%)}
+html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,rgba(22,26,30,.94) 0%,rgba(22,26,30,.9) 43%,rgba(22,26,30,0) 61%)}
 .home-sky-text{display:grid;gap:6px;justify-items:start;max-width:42%}
 .unified-home .home-doors h1{font-size:var(--ui-text-6);line-height:1.25}
 .unified-home .home-sky-text p{font-size:var(--ui-text-3);line-height:1.5;color:var(--ui-muted);word-break:keep-all}
+/* 안내는 두 문장이 한 줄씩이다. 글씨를 키워 한 줄에 못 담으면 비슷한 길이로 나눈다(마지막 낱말만 떨어지지 않게). */
+.home-sky-text p>span{display:block;text-wrap:balance}
 .unified-home .home-sky-text .intro-video-link{min-height:48px;margin-top:4px;padding:6px 20px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-pill);background:var(--ui-paper);color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:700;line-height:1.3;white-space:normal;word-break:keep-all}
 .unified-home .home-sky-text .intro-video-link:hover{background:var(--ui-tint)}
 /* 입구 셋 */

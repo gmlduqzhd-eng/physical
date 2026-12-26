@@ -44,7 +44,9 @@ test('home does not pull Supabase unless this tab is signed in',()=>{
 });
 
 test('page titles follow the route',()=>{
- assert.equal(routeTitle('/'),'땀방울 원정대');
+ // round 180: 처음 화면의 탭 제목에도 무슨 앱인지 드러낸다. 앱이 켜지기 전에 보이는 index.html의 제목과 같다. 모르는 주소는 앱 이름만.
+ assert.equal(routeTitle('/'),'초등 체육 수업 · 땀방울 원정대');assert.match(read('index.html'),/<title>초등 체육 수업 · 땀방울 원정대<\/title>/);
+ assert.equal(routeTitle('/no-such-page'),'땀방울 원정대');
  assert.equal(routeTitle('/hub'),'활동 찾기 · 땀방울 원정대');
  assert.equal(routeTitle('/today'),'오늘 수업 · 땀방울 원정대');
  assert.equal(routeTitle('/tools'),'수업 도구 · 땀방울 원정대');
