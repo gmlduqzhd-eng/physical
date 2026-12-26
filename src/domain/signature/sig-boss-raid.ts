@@ -167,8 +167,8 @@ export const bossTotalHp=(s:Pick<FunState,'teams'|'timing'|'seed'>)=>bossesFor(s
 const REST_SIZE='공격 신호와 같은 크기';
 // 쉬는 신호는 숨은 차례를 묻는 틈이다: 다음 약점을 몸으로 미리 보여 주고, 답은 다음 신호에서 본다. 동작 이름은 적지 않는다.
 const REST:readonly {text:string;sub:string;say:string}[]=[
- {text:'숨 고르기',sub:ASK_NEXT,say:'숨을 크게 쉬어요. 다음 약점을 몸으로 미리 보여 줘요.'},
- {text:'방패 자세!',sub:`3초 버텨요. ${ASK_NEXT}`,say:'방패 자세로 3초 버텨요! 다음 약점을 몸으로 미리 보여 줘요.'},
+ {text:'숨 고르기',sub:ASK_NEXT,say:'숨을 크게 쉬어요. 다음 동작을 작게 흉내 내요.'},
+ {text:'방패 자세!',sub:'3초 버텨요. 다음 동작은 무엇일지 속으로 골라요',say:'방패 자세로 3초 버텨요! 다음 동작은 속으로 골라요.'},
 ];
 
 /** 지금까지 보스에게 준 피해. 본게임 점수 1 = 1, 마지막 승부(총공격)는 2배, 필살기는 5. */
@@ -199,7 +199,7 @@ export function bossRaidCue(ctx:SignatureCueContext):SignatureCue{
    ?{text:`지금 ${weak}!`,sub:'🎯 허수아비로 연습해요. 해낸 팀은 공격 버튼을 눌러요(연습 점수는 본게임에서 0부터)',icon:'🎯',move:weak,pose:first.pose,say:ctx.seated?first.saySeated:first.say,
      // 'N초' 동작은 연습에서도 그 시간을 다 채운다(본게임 신호와 같은 길이).
      ...(secondsIn(first.move)?{seconds:weakCueSeconds(first,ctx.state.timing)}:{})}
-   :{text:'숨 고르기',sub:ASK_NEXT,icon:'🌬️',tone:'rest',pose:'stand',scorable:false,say:'숨을 고르고 다음 약점을 몸으로 미리 보여 줘요.',listen:true,sizeAs:REST_SIZE};
+   :{text:'숨 고르기',sub:ASK_NEXT,icon:'🌬️',tone:'rest',pose:'stand',scorable:false,say:'숨을 고르고 다음 동작을 작게 흉내 내요.',listen:true,sizeAs:REST_SIZE};
  }
  // 세 번째 신호마다 쉬는 신호: 계속 뛰지 않게. 쉬는 신호는 늘 읽는다(손뼉만 나면 '또 뛰기'로 듣는다).
  if(ctx.index%3===2){const r=pickCue(REST,ctx);return {text:r.text,sub:r.sub,say:r.say,icon:'🛡️',tone:'rest',pose:'armsFront',scorable:false,listen:true,sizeAs:REST_SIZE};}
@@ -237,7 +237,7 @@ export const bossRaid=defineSignatureGame({
  seatedNote:'보스가 싫어하는 동작을 앉아서 하는 동작(팔 뻗기·발 구르기·손뼉 치기)으로 바꿔요.',
  demo:[
   {pose:'stand',caption:'보스가 나타났어요!'},{pose:'jump',caption:'보스가 싫어하는 동작을 따라 해요. 판마다 달라요'},
-  {pose:'armsUp',caption:'팀이 해내면 공격 성공 → 보스의 힘이 줄어요'},{pose:'armsFront',caption:'쉬는 신호에는 숨을 고르며 다음 약점을 몸으로 미리 보여 줘요'},
+  {pose:'armsUp',caption:'팀이 해내면 공격 성공 → 보스의 힘이 줄어요'},{pose:'armsFront',caption:'쉬는 신호에는 숨을 고르며 다음 동작을 작게 흉내 내요'},
   {pose:'punch',caption:'이어서 성공해 힘이 꽉 모이면 한 방 공격!'},
  ],
  timing:{demo:12,tutorial:24,play:150,climax:45,cueSeconds:6},

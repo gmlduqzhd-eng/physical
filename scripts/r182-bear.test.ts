@@ -94,7 +94,7 @@ test('탈락이 없다: 움직인 아이를 빼지 않고, 눈을 감고 걷거�
  const words=[BEAR.name,BEAR.goal,...BEAR.rules,...BEAR.steps.flatMap(s=>[s.cue,s.say]),BEAR.seated,BEAR.easy,BEAR.hard,...BEAR.safety,BEAR.question,lowLessonMeta().find(m=>m.id===ID)!.noDeviceAlternative!,finishLine(AVAILABLE_GAMES.find(g=>g.type===ID)!)].join('\n');
  assert.doesNotMatch(words,/탈락|아웃|빠져|빠지|나가요|쉬는 자리|진 사람|벌칙|잡아|잡혀|눈을 감|뛰어|달려요/);
  assert.match(BEAR.rules.join(' '),/움직였으면 숨 쉬고 다시 해요/);assert.match(BEAR.safety.join(' '),/움직였으면 제자리에서 숨을 한 번 쉬어요/);
- assert.match(BEAR.safety[0],/모둠마다 한 방향으로 돌아요/);assert.match(BEAR.safety.join(' '),/달리지 않아요/);assert.match(BEAR.safety.join(' '),/눈을 뜨고/);assert.match(BEAR.safety.join(' '),/모서리/);assert.match(BEAR.safety.join(' '),/좁으면 제자리에서 걸어요/);
+ assert.match(BEAR.safety[0],/화면이 보이게 제자리에서 걸어요/);assert.match(BEAR.safety.join(' '),/모둠마다 한 방향으로 돌아요/);assert.match(BEAR.safety.join(' '),/달리지 않아요/);assert.match(BEAR.safety.join(' '),/눈을 뜨고/);assert.match(BEAR.safety.join(' '),/모서리/);assert.match(BEAR.safety.join(' '),/제자리에서 걸어요/);
  // 한 판의 동작은 모두가 함께 하는 셋뿐이고, 사람 수를 줄이는 동작이 없다.
  for(let seed=1;seed<=50;seed++)for(const round of [0,1])for(const s of bearRun(BEAR,seed,round))assert.ok(BEAR.steps.some(d=>d.cue===s.cue&&d.say===s.say));
  for(const w of ['사고가 준다','운동량','체력이 는다','심의','성취기준 완전 연계','연구가 증명'])assert.ok(!words.includes(w),w);

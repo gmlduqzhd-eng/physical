@@ -14,7 +14,7 @@ export interface SecretLaw {id:string;/** 화면에 5초 보이는 법칙 한 �
  * 빠르게 옮겨 다니기·바닥에 몸 대기·눈 가리기·친구 몸에 손대기·뒤로 걷기가 드는 법칙은 넣지 않는다.
  */
 export const LAWS:readonly SecretLaw[]=[
- {id:'hands-low',text:'손은 늘 어깨보다 낮게 둬요',hint:'손이 어디까지 올라가는지 봐요'},
+ {id:'hands-high',text:'한 손은 늘 머리 위로 들어요',hint:'손이 어디에 있는지 봐요'},
  {id:'three-steps',text:'세 걸음 걷고 꼭 멈춰요',hint:'걸음 수를 세어 봐요'},
  {id:'hand-on-head',text:'한 손은 늘 머리 위에 올려요',hint:'두 손이 어디에 있는지 봐요'},
  {id:'heels-up',text:'발뒤꿈치를 들고 걸어요',hint:'발을 봐요'},
@@ -26,8 +26,8 @@ export const LAWS:readonly SecretLaw[]=[
  {id:'sideways',text:'옆으로만 걸어요',hint:'걷는 방향을 봐요'},
  {id:'fists',text:'두 손은 늘 주먹을 쥐어요',hint:'손 모양을 봐요'},
  {id:'wave',text:'친구와 눈이 마주치면 손을 흔들어요',hint:'친구를 만날 때 무엇을 하는지 봐요'},
- {id:'arm-straight',text:'한 팔은 늘 앞으로 쭉 뻗어요',hint:'팔 모양을 봐요'},
- {id:'big-steps',text:'걸음을 아주 크게 걸어요',hint:'걸음 크기를 봐요'},
+ {id:'arm-straight',text:'한 팔은 늘 위로 쭉 뻗어요',hint:'팔 모양을 봐요'},
+ {id:'small-steps',text:'걸음을 아주 작게 걸어요',hint:'걸음 크기를 봐요'},
  {id:'face-tv',text:'멈출 때마다 TV 쪽을 봐요',hint:'멈췄을 때 어디를 보는지 봐요'},
  {id:'head-tilt',text:'고개를 한쪽으로 기울여요',hint:'머리를 봐요'},
  {id:'palms-up',text:'손바닥이 늘 천장을 봐요',hint:'손바닥이 어디를 보는지 봐요'},
@@ -140,7 +140,7 @@ export const secretLaw=defineSignatureGame({
  id:'sig-secret-law',ready:true,hidesTime:true,
  name:'비밀 법칙 탐정',emoji:'🕵️',
  oneLine:'탐정이 뒤돈 사이에 비밀 법칙을 봐요. 모두 법칙대로 움직이면 탐정이 보고 맞혀요.',
- rules:['탐정 모둠이 TV를 등지고 서면, 나머지가 화면의 비밀 법칙을 5초 동안 봐요.','법칙이 가려지면 모두 법칙을 지키며 제자리에서 움직여요. 탐정은 돌아서서 보고 법칙을 말해요.','세 번 틀리면 힌트가 나와요. 맞히거나 법칙을 알려 주면 탐정 모둠을 바꿔요.'],
+ rules:['탐정 모둠이 TV를 등지고 서면, 나머지가 화면의 비밀 법칙을 5초 동안 봐요.','법칙이 가려지면 모두 법칙을 지키며 자리 둘레를 천천히 걸어요. 탐정은 돌아서서 보고 법칙을 말해요.','세 번 틀리면 힌트가 나와요. 맞히거나 법칙을 알려 주면 탐정 모둠을 바꿔요.'],
  concept:'움직임을 보고 규칙 찾기',
  reflection:'오늘 법칙은 몸의 어디에 대한 것이 많았나요? 어떤 법칙이 가장 찾기 어려웠나요?',
  nextChallenge:'다음에는 우리 모둠이 법칙을 하나 만들어서 탐정에게 내 봐요.',
@@ -160,6 +160,6 @@ export const secretLaw=defineSignatureGame({
  domain:'표현',subCategory:'움직임 탐정 놀이',
  achievement:{code:'연계 확인 필요',title:'움직임을 보고 규칙 찾기',desc:'친구들의 움직임에서 같은 점을 찾아 말하고, 정한 규칙을 지키며 움직인다.'},
  grades:['3~4학년군','5~6학년군'],spaces:['교실','체육관','다목적실'],minutes:8,players:{min:6,max:30},intensity:'낮음',
- safetyTips:['책상 사이 제자리에서 걸어서만 움직여요. 팔을 벌려도 친구와 책상에 닿지 않게 서요.','법칙을 지키느라 발밑을 놓치지 않게, 걸을 때는 앞을 봐요.'],
+ safetyTips:['자리 둘레에서 천천히 걸어서만 움직여요. 팔을 벌려도 친구와 책상에 닿지 않게 서요.','법칙을 지키느라 발밑을 놓치지 않게, 걸을 때는 앞을 봐요.'],
  teachingTips:['탐정이 화면을 봤으면 ‘탐정이 화면을 봤어요’를 눌러 새 법칙을 뽑아요.','탐정의 답이 맞는지는 움직인 친구들에게 물어봐요. 말이 조금 달라도 뜻이 같으면 맞힌 거예요.','탐정이 못 맞혀도 괜찮아요. 누구도 놀이에서 빠지지 않아요.','익숙해지면 아이들이 만든 법칙을 쪽지로 받아, 선생님이 탐정 몰래 보여 줘도 좋아요.'],
 });

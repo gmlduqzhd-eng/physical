@@ -76,7 +76,7 @@ test('신호 차례: 왔다 갔다는 가 나 쉬기 가 나, 두 번씩은 가 
 });
 
 test('쉬는 신호가 묻는다: 다음 약점을 말 대신 몸으로. 묻는 글은 답도, 차례 이름도 미리 말하지 않는다',()=>{
- assert.match(ASK_NEXT,/^다음 약점은 무엇일까요\? .*몸으로 미리 보여 줘요$/);assert.match(ASK_NEXT,/말 대신/);
+ assert.match(ASK_NEXT,/^다음 동작은 무엇일까요\? .*작게 흉내 내요$/);assert.match(ASK_NEXT,/말 대신/);
  const words=BOSSES.flatMap(b=>b.weaks.flatMap(w=>[w.move,w.seated].map(x=>x.replace(/ \d+(번|초)$/,''))));
  const poses=new Set(BOSSES.flatMap(b=>b.weaks.map(w=>w.pose)));
  const texts=new Set<string>();
@@ -86,7 +86,8 @@ test('쉬는 신호가 묻는다: 다음 약점을 말 대신 몸으로. 묻는 
   // 어느 보스와 싸우든, 그 보스의 차례가 무엇이든 쉬는 신호는 글자 하나 다르지 않다(쉬는 신호만 보고는 차례를 알 수 없다).
   assert.deepEqual(rests[1],c);assert.deepEqual(rests[2],c);
   assert.equal(c.scorable,false);assert.equal(c.tone,'rest');assert.equal(c.seconds,undefined);assert.equal(c.move,undefined);assert.equal(c.reveal,undefined);
-  assert.ok(c.sub!.endsWith(ASK_NEXT),c.sub);assert.match(c.say??'',/다음 약점을 몸으로 미리 보여 줘요\.$/);assert.equal(c.listen,true);
+  // 방패 자세로 버티는 쉬는 신호는 몸으로 흉내 내라고 하지 않고(두 가지를 한꺼번에 시키지 않게) 속으로 고르게 한다.
+  assert.ok(c.sub===ASK_NEXT||/^3초 버텨요\. 다음 동작은 무엇일지 속으로 골라요$/.test(c.sub!),c.sub);assert.match(c.say??'',/다음 동작(을 작게 흉내 내요|은 속으로 골라요)\.$/);assert.equal(c.listen,true);
   const all=`${c.text} ${c.sub} ${c.say} ${c.kicker??''}`;
   for(const w of words)assert.ok(!all.includes(w),`쉬는 신호에 동작 이름 '${w}'이 없다: ${all}`);
   for(const n of Object.values(TURN_NAME))assert.ok(!all.includes(n),`쉬는 신호에 차례 이름 '${n}'이 없다`);
@@ -141,10 +142,10 @@ test('연습 판·시범 글이 본게임과 어긋나지 않는다: 연습은 �
    const a=practice(p),b=play(m);
    assert.equal(a.text,`지금 ${b.text}`);assert.equal(a.move,b.move);assert.equal(a.pose,b.pose);assert.equal(a.say,b.say);assert.equal(a.seconds,b.seconds,`seed ${seed} 연습 ${p}`);
   }
-  for(const index of [1,3]){const r=practice(index);assert.equal(r.scorable,false);assert.equal(r.tone,'rest');assert.equal(r.sub,ASK_NEXT);assert.match(r.say??'',/다음 약점을 몸으로 미리 보여 줘요\.$/);}
+  for(const index of [1,3]){const r=practice(index);assert.equal(r.scorable,false);assert.equal(r.tone,'rest');assert.equal(r.sub,ASK_NEXT);assert.match(r.say??'',/다음 동작을 작게 흉내 내요\.$/);}
  }
  // 시범 글도 쉬는 신호에 할 일을 같은 말로 알린다.
- assert.ok(bossRaid.demo.some(f=>/쉬는 신호/.test(f.caption)&&/다음 약점을 몸으로 미리 보여 줘요/.test(f.caption)));
+ assert.ok(bossRaid.demo.some(f=>/쉬는 신호/.test(f.caption)&&/다음 동작을 작게 흉내 내요/.test(f.caption)));
 });
 
 test('판 규칙(둘째 판부터 붙는 약속)과 묻는 글이 부딪히지 않는다',()=>{

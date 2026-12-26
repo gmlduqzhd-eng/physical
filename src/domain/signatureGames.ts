@@ -81,6 +81,6 @@ export function signatureLessonMeta(g:SignatureGameDef):LessonGameMeta{
   space:[...g.spaces],deviceMode:['교사용 1대'],recommendedPlayers:{...g.players},intensity:g.intensity,
   movementSkills:[g.concept],learningKeywords:['대표 게임',g.concept,...(scored?['팀 점수']:[]),'TV 진행'],
   safetyNotes:[...g.safetyTips,g.seatedNote],teachingTips:[...g.rules,...g.teachingTips],
-  noDeviceAlternative:`선생님이 신호를 말로 외치${scored?'고 칠판에 팀 점수를 적으며':'며'} 진행해요. ${g.rules[0]}`,
+  noDeviceAlternative:g.id==='sig-secret-law'?'탐정 모둠이 복도 쪽을 보고 서면, 선생님이 칠판에 법칙을 잠깐 적었다가 지워요. 모두 법칙대로 움직이고 탐정이 맞혀요.':`선생님이 신호를 말로 외치${scored?'고 칠판에 팀 점수를 적으며':'며'} 진행해요. ${g.rules[0]}`,
  };
 }

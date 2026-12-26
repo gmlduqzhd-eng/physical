@@ -23,6 +23,8 @@ const sentences=(text:string)=>text.match(/[\s\S]*?(?:[.!?](?=\s)|$)/g)!.map(s=>
 export function finishLine(game:GameDef):string{
  const phone=PHONE_PLAY_BY_ID.get(game.type),exp=EXPEDITION_BY_ID.get(game.type),expression=EXPRESSION_BY_ID.get(game.type);
  const sig=getSignatureGame(game.type);
+ // 탐정 놀이는 마당도 마지막 승부도 없이 판을 이어 한다.
+ if(sig?.id==='sig-secret-law')return `탐정 모둠을 바꿔 가며 법칙을 맞혀요. 약 ${sig.minutes}분 하면 끝나요.`;
  if(sig)return `${sig.timing.climax?'연습 판 → 본게임 → 마지막 승부를 마치면 결과 발표로 끝나요':'연습 판을 하고 세 마당을 마치면 끝나요'}. 약 ${sig.minutes}분이에요.`;
  const low=LOW_PLAY_BY_ID.get(game.type);
  // 섞는 놀이는 첫 동작과 멈추는 때가 판마다 달라, 정해진 차례로 적지 않는다.

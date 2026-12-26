@@ -608,3 +608,5 @@ html[data-tv-mode="on"] body:not(:has(#fun-dock-host .fun-dock)) .fun-intro[data
 .fun-result-actions>[data-lesson-other]{grid-column:1/-1}
 /* 낮은 화면(1280x720 TV 등)에서는 큰 규칙 띠를 한 줄로 줄인다: 두 줄이면 신호 칸과 점수판이 서로 겹친다. */
 @media (max-height:820px){.fun-twist[data-big]{padding:0 12px;font-size:clamp(15px,1.7vw,21px)}.fun-twist[data-big] b{display:inline-block;margin:0 .5em 0 0;vertical-align:middle}.fun-twist~.fun-body .fun-signal{padding-block:8px}.fun-twist~.fun-body .fun-signal-text>.fun-signal-icon{display:none}}
+/* 수업 막대가 위에 있으면 놀이 화면이 그만큼 낮다: 낮은 TV(720p)에서 신호 칸의 위아래 여백을 줄이고 꾸밈 그림 글자를 빼서 글이 칸 밖으로 넘치지 않게 한다. */
+@media (max-height:820px){body:has(.today-bar) .fun-signal{padding-block:8px}body:has(.today-bar) .fun-signal-text>.fun-signal-icon{display:none}}

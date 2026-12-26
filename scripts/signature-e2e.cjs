@@ -528,7 +528,10 @@ async function secretLaw(browser) {
       await page.locator('.fun-result').waitFor({ timeout: 5000 });
       await page.clock.runFor(800);
       assert.deepEqual((await page.locator('.fun-result h2').allInnerTexts()).map(t => t.trim()), ['🙋 법칙을 직접 만들어 보고 싶은 사람, 손!'], `${tag}: the result asks for hands`);
-      assert.deepEqual((await page.locator('.sig-law-result li em').allInnerTexts()).map(t => t.trim()), ['법칙을 알려 줬어요', '한 번 만에 맞혔어요'], `${tag}: only "how many guesses" is kept`);
+      assert.deepEqual((await page.locator('.sig-law-result li em').allInnerTexts()).map(t => t.trim()), ['법칙을 알려 줬어요', '한 번 만에 맞혔어요', '시간이 다 됐어요'], `${tag}: how many guesses, plus the round that was cut short`);
+      // 맞히던 도중에 끝났으면 그 판의 법칙도 알려 줍니다(탐정이 답을 모른 채 끝나지 않게).
+      assert.equal(await page.locator('.sig-law-result li[data-law-open] span').count(), 1, `${tag}: the unfinished round shows its law`);
+      assert.ok((await page.locator('.sig-law-result li[data-law-open] span').innerText()).trim().length > 4, `${tag}: the unfinished law has text`);
       assert.doesNotMatch(await page.locator('.fun-result').innerText(), /점수|\d점|우승|비겼|순위/, `${tag}: no score words on the result`);
       assert.equal(await page.locator('.fun-result .fun-primary[data-step-next]').count(), 1, `${tag}: one next-step button on the result`);
       const plays = () => page.evaluate(game => (JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{}').plays || []).filter(p => p.id === game).length, LAW_ID);

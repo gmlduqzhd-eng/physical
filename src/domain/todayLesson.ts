@@ -123,7 +123,7 @@ function buildLowPlan(settings:TodaySettings,seed:number,history:readonly string
  const cool=pick(freshest(calm,g=>g.type,recent),seed,3)??BY_ID.get('stretch')!;
  const reflection=plays[plays.length-1].question;
  return {settings,seed,reflection,stages:[
-  lowStage('warmup',m.warmup,warm,'화면의 어린이를 따라 몸을 깨워요.'),
+  lowStage('warmup',m.warmup,warm,warm.id==='low-animal-bear'?'곰이 자는 동안 살금살금 걸으며 몸을 깨워요.':'화면의 어린이를 따라 몸을 깨워요.'),
   ...plays.map(p=>lowStage('play',slots[long.indexOf(p)],p,p.goal)),
   {kind:'cooldown',minutes:m.cooldown,title:cool.name,gameId:cool.type,emoji:cool.emoji||'🌙',note:'숨을 고르고 몸을 천천히 풀어요.'},
   {kind:'reflect',minutes:m.reflect,title:'도장판 보고 돌아보기',emoji:'🎨',note:reflection},

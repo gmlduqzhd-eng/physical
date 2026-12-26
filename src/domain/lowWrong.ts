@@ -21,9 +21,9 @@ export const WRONG_SECONDS={step:8,ready:4,oops:5,claim:4,end:4} as const;
 export interface WrongSpot {id:string;routine:WrongRoutineId;at:string;emoji:string;cue:string;say:string;move:LowMove;fix:string}
 export const WRONG_SPOTS:readonly WrongSpot[]=[
  {id:'hands-water-only',routine:'hands',at:'손바닥',emoji:'💦',cue:'벌써 끝',say:'물만 묻히고 끝낼래요.',move:'shakeHands',fix:'비누로 문질러야 해요.'},
- {id:'hands-no-back',routine:'hands',at:'손등',emoji:'🧼',cue:'또 손바닥',say:'손등은 안 씻을래요.',move:'rubHands',fix:'손등도 문질러야 해요.'},
+ {id:'hands-no-back',routine:'hands',at:'손등',emoji:'🙅',cue:'또 손바닥',say:'손등은 안 씻을래요.',move:'rubHands',fix:'손등도 문질러야 해요.'},
  {id:'hands-too-short',routine:'hands',at:'손가락 사이',emoji:'💨',cue:'셋 세고 끝',say:'하나, 둘, 셋. 다 씻었어요.',move:'shakeHands',fix:'더 오래 문질러야 해요.'},
- {id:'teeth-one-spot',routine:'teeth',at:'왼쪽 어금니',emoji:'😁',cue:'또 앞니',say:'앞니만 닦을래요.',move:'brushFront',fix:'어금니도 닦아야 해요.'},
+ {id:'teeth-one-spot',routine:'teeth',at:'왼쪽 어금니',emoji:'🙅',cue:'또 앞니',say:'앞니만 닦을래요.',move:'brushFront',fix:'어금니도 닦아야 해요.'},
  {id:'teeth-too-short',routine:'teeth',at:'오른쪽 어금니',emoji:'💨',cue:'셋 세고 끝',say:'하나, 둘, 셋. 다 닦았어요.',move:'cheer',fix:'더 오래 닦아야 해요.'},
  {id:'teeth-no-tongue',routine:'teeth',at:'혀',emoji:'🙅',cue:'혀는 빼요',say:'혀는 안 닦을래요.',move:'wave',fix:'혀도 살살 닦아야 해요.'},
 ];

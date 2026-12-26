@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- 모듈 파일은 화면 부품 묶음(SignatureModule)을 내보낸다. */
 import {useEffect,useSyncExternalStore} from 'react';
-import {HINT_AFTER,LAWS,SHOW_SECONDS,lawOf,lawScreen,lawStep,lawsSeen,newLawGame,roundLine,type LawAction,type LawGame,type LawScreen} from '../../../../../domain/signature/sig-secret-law';
+import {currentLaw,HINT_AFTER,LAWS,SHOW_SECONDS,lawOf,lawScreen,lawStep,lawsSeen,newLawGame,roundLine,type LawAction,type LawGame,type LawScreen} from '../../../../../domain/signature/sig-secret-law';
 import type {FunState} from '../../../../../domain/funLoop';
 import type {SignatureCue} from '../../../../../domain/signatureGames';
 import type {SignatureModule,SignatureModuleProps} from '../moduleTypes';
@@ -75,9 +75,12 @@ function useLawSignal({state}:SignatureModuleProps):SignatureCue|null{
 /** 결과: 판마다 몇 번 만에 맞혔는지만 적는다. */
 function LawResult({state}:SignatureModuleProps){
  const game=useLawGame(state.seed);
- if(!game.rounds.length)return null;
+ // 시간이 다 되어 판 도중에 끝났으면(법칙을 본 뒤) 하던 판의 법칙도 알려 준다: 맞히던 탐정이 답을 모른 채 끝나지 않게.
+ const open=game.step==='move'?currentLaw(state.seed,game):null;
+ if(!game.rounds.length&&!open)return null;
  return <ol className="sig-law-result" aria-label="판마다 몇 번 만에 맞혔나">
   {game.rounds.map((r,i)=><li key={`${r.law}-${i}`}><b>{i+1}판</b><span>{lawOf(r.law).text}</span><em>{roundLine(r)}</em></li>)}
+  {open&&<li data-law-open><b>{game.rounds.length+1}판</b><span>{open.text}</span><em>시간이 다 됐어요</em></li>}
  </ol>;
 }
 const STEPS=['turn','show','move','answer'];

@@ -129,9 +129,9 @@ test('반 기록 자리: 동물 자리가 들어 있고, 차례에 기대는 코
 test('반을 지우면 그 반의 동물도 함께 지우고, 되돌리면 함께 돌아온다',()=>{
  store.clear();roster.reloadRoster();
  roster.createClass('1학년 2반');const b=roster.getRoster().classes.at(-1)!;assert.notEqual(b.id,DEFAULT_CLASS_ID);
- animals.writeClassAnimals(b.id,[one({name:'kong-mongi'})]);animals.writeClassAnimals(DEFAULT_CLASS_ID,[one()]);
+ animals.writeClassAnimals(b.id,[one({name:'som-mongi'})]);animals.writeClassAnimals(DEFAULT_CLASS_ID,[one()]);
  const gone=roster.deleteClass(b.id)!;assert.ok(gone);assert.equal(store.has(classStorageKey(KEY,b.id)),false);assert.deepEqual(json(KEY),[one()],'다른 반 것은 그대로');
- assert.equal(roster.restoreClass(gone),'ok');assert.deepEqual(animals.readClassAnimals(b.id),[one({name:'kong-mongi'})]);assert.deepEqual(animals.readClassAnimals(DEFAULT_CLASS_ID),[one()]);
+ assert.equal(roster.restoreClass(gone),'ok');assert.deepEqual(animals.readClassAnimals(b.id),[one({name:'som-mongi'})]);assert.deepEqual(animals.readClassAnimals(DEFAULT_CLASS_ID),[one()]);
 });
 test('보관·가져오기: 동물을 만든 반에만 칸이 생기고, 옛 보관 파일도 그대로 읽힌다. 되돌리면 가져오기 전으로 돌아온다',()=>{
  store.clear();roster.reloadRoster();
@@ -212,7 +212,7 @@ test('한 판: 카드 세 장 → 모둠이 정하기 → 보여 주고 따라 �
   // 바로 이어 누른 것은 넘어가지 않는다(스페이스를 두 번 눌러 장면을 건너뛰지 않게).
   w.click('data-low-next');assert.equal(phase(w),'make');
   press(w,'data-low-next');assert.equal(phase(w),'show');assert.equal(shownCards(w),ids(want),'보여 주는 동안에도 같은 카드다');
-  assert.match(w.text(),/한 모둠이 보여 주면 다 같이 따라 걸어요\./);assert.match(w.text(),/기다리지 않고 따라 해요/);assert.match(w.text(),/한쪽으로만 돌아요/);
+  assert.match(w.text(),/모둠을 바꿔 가며 보여 줘요. 다 같이 따라 걸어요\./);assert.match(w.text(),/기다리지 않고 따라 해요/);assert.match(w.text(),/한쪽으로만 돌아요/);
   press(w,'data-low-next');assert.equal(phase(w),'name');
   const names=buttons(w).filter(n=>'data-invent-name' in n.props);
   assert.deepEqual(names.map(n=>n.props['data-invent-name']),want.names);assert.equal(buttons(w).length,3,'이름 화면의 단추는 후보 세 개뿐');
@@ -235,13 +235,13 @@ test('소리: 장면마다 한 번 읽어 주고, 소리를 꺼도 화면 글만
  seeded([0,5],()=>{
   const {w}=open();w.take();press(w,'data-low-start');
   assert.deepEqual(w.take().filter(x=>x.startsWith('말:')),['말:새 동물이 나왔어요. 모둠끼리 걷는 법을 정해요.']);
-  press(w,'data-low-next');assert.deepEqual(w.take().filter(x=>x.startsWith('말:')),['말:보여 주고 따라 걸어요. 한 모둠이 보여 주면 다 같이 따라 걸어요.']);
+  press(w,'data-low-next');assert.deepEqual(w.take().filter(x=>x.startsWith('말:')),['말:보여 주고 따라 걸어요. 모둠을 바꿔 가며 보여 줘요. 다 같이 따라 걸어요.']);
   press(w,'data-low-next');assert.deepEqual(w.take().filter(x=>x.startsWith('말:')),['말:이름을 골라요. 손을 들어 하나만 골라요.']);
  });
  seeded([0,5],()=>{
   const quiet=stage(FILE,'AnimalInvent',{play:PLAY,enqueueAction(){}},{voiceOn:false});
   press(quiet,'data-low-start');assert.equal(quiet.take().some(x=>x.startsWith('말:')),false);
-  for(const line of [/모둠끼리 걷는 법을 정해요\./,/한 모둠이 보여 주면 다 같이 따라 걸어요\./,/손을 들어 하나만 골라요\./]){assert.match(quiet.text(),line);if(phase(quiet)!=='name')press(quiet,'data-low-next');}
+  for(const line of [/모둠끼리 걷는 법을 정해요\./,/모둠을 바꿔 가며 보여 줘요. 다 같이 따라 걸어요\./,/손을 들어 하나만 골라요\./]){assert.match(quiet.text(),line);if(phase(quiet)!=='name')press(quiet,'data-low-next');}
  });
 });
 test('오늘 수업 안에서: 끝 화면의 큰 단추는 다음 ▶ 하나다',()=>{

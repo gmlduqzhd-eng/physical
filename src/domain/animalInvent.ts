@@ -38,7 +38,7 @@ export const ANIMAL_PARTS:readonly AnimalPart[]=['legs','arms','face'];
  * 이름 조각. 하늘·숲에서 온 말과 귀여운 끝말만 쓴다: 몸 생김새·빠르기·잘하고 못함을 가리키는 말, 사람 이름으로 흔한 말,
  * 붙였을 때 다른 뜻이 되는 말은 넣지 않았다(48가지를 모두 읽어 보고 정했다). 글자는 받지 않고 이 조각으로만 만든다.
  */
-export const NAME_FRONTS:readonly (readonly [id:string,text:string])[]=[['byeol','별'],['sol','솔'],['dal','달'],['gureum','구름'],['banjjak','반짝'],['kong','콩'],['bangul','방울'],['porong','포롱']];
+export const NAME_FRONTS:readonly (readonly [id:string,text:string])[]=[['byeol','별'],['sol','솔'],['dal','달'],['gureum','구름'],['banjjak','반짝'],['som','솜'],['bangul','방울'],['porong','포롱']];
 export const NAME_BACKS:readonly (readonly [id:string,text:string])[]=[['tori','토리'],['nyangi','냥이'],['gomi','곰이'],['mongi','몽이'],['pongi','퐁이'],['mungchi','뭉치']];
 export const NAME_CHOICES=3;
 /** 이름 id('byeol-tori')를 화면 글('별토리')로. 지금 없는 조각이면 undefined. */

@@ -23,6 +23,6 @@ export function turnsFor(seed:number,count=3):Turn[]{
 /** 그 신호에 약점 둘 가운데 몇째를 낼지 세는 수(짝수면 첫째, 홀수면 둘째). 세 번째 신호마다 쉬는 신호라 공격 신호만 센다. */
 export const turnStep=(turn:Turn|undefined,index:number):number=>{const i=Math.max(0,index),rests=Math.floor(i/3);return turn==='pair'?rests:i-rests;};
 /** 쉬는 신호에 묻는 글. 답(동작 이름·차례 이름)을 적지 않는다. '말 없이'라고 하지 않는다: '함께 세기' 판 규칙과 부딪힌다. */
-export const ASK_NEXT='다음 약점은 무엇일까요? 말 대신 몸으로 미리 보여 줘요';
+export const ASK_NEXT='다음 동작은 무엇일까요? 말 대신 작게 흉내 내요';
 /** '두 번씩'의 둘째 신호 위에 붙는 짧은 줄: 같은 동작이 이어져도 새 신호인 것이 화면만으로 보인다. */
 export const AGAIN='한 번 더!';

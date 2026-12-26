@@ -71,7 +71,7 @@ export function AnimalInvent({play,lesson,stamp=false,onNext,onExit,enqueueActio
  const press=()=>{if(!justMoved())record(stamp);};
 
  const title=phase==='recall'?last!.name:phase==='make'?'새 동물이 나왔어요':phase==='show'?'보여 주고 따라 걸어요':'이름을 골라요';
- const line=phase==='recall'?`${last?.name}처럼 걸어 봐요.`:phase==='make'?'모둠끼리 걷는 법을 정해요.':phase==='show'?'한 모둠이 보여 주면 다 같이 따라 걸어요.':'손을 들어 하나만 골라요.';
+ const line=phase==='recall'?`${last?.name}처럼 걸어 봐요.`:phase==='make'?'모둠끼리 걷는 법을 정해요.':phase==='show'?'모둠을 바꿔 가며 보여 줘요. 다 같이 따라 걸어요.':'손을 들어 하나만 골라요.';
  // 장면이 바뀌면 한 번 읽어 준다. 끝에는 지은 이름과 돌아보기 질문을 읽는다.
  useEffect(()=>{
   if(stopped||phase==='intro')return;

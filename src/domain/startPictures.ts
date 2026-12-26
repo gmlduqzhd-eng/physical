@@ -59,9 +59,9 @@ export const START_PICTURES:Readonly<Record<string,StartPicture>>={
  stretch:P('spread',`${WATCH} 그림을 보고 따라 해요.`),
  // 1~2학년 놀이: 시작 화면에 이미 있는 안전 한 줄 옆에 그림만 둔다.
  'low-animal-freeze':P('spread','서로 떨어져 서서 TV를 봐요. 그림을 보고 따라 해요.'),
- 'low-story-invent':P('teams','모둠끼리 모여요. 책상 둘레를 한쪽으로만 돌아요.'),
+ 'low-story-invent':P('teams','모둠끼리 모여요. 자리 둘레를 한쪽으로만 돌아요.'),
  'low-habit-wrong':P('spread',`${WATCH} 물방울을 따라 해요.`),
- 'low-animal-bear':P('around','모둠마다 책상 둘레를 한 방향으로 돌아요.'),
+ 'low-animal-bear':P('around','화면을 보며 걸어요. 모둠마다 한 방향으로 돌아요.'),
 };
 /**
  * 대상이지만 이 그림을 쓰지 않는 활동과 까닭.
