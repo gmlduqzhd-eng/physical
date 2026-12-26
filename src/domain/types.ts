@@ -56,7 +56,6 @@ export interface RoomGroup {
   is_defused: boolean;
   is_hacked: boolean;
   item_buff_until: string | null;
-  is_blinded_until: string | null;
   spy_device_id: string | null;
   completed_missions: string[];
   pending_missions?: string[];
