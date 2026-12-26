@@ -26,6 +26,9 @@ const moduleSource = id => fs.readFileSync(path.join(repo, 'src/presentation/com
 const SPECIAL = new Set(GAMES.filter(id => /\bspecial:\s*true\b/.test(moduleSource(id))));
 const READ_ONLY_SCORES = new Set(GAMES.filter(id => /\bscoreButtons:\s*false\b/.test(moduleSource(id))));
 assert.ok(SPECIAL.size >= 1 && READ_ONLY_SCORES.size >= 1, 'module flags were read (special / scoreButtons)');
+// Games whose scoreboard is off until the teacher turns it on (scoreboard:'optional' in the domain definition).
+const OPTIONAL_SCORES = new Set(GAMES.filter(id => /\bscoreboard:\s*'optional'/.test(fs.readFileSync(path.join(repo, 'src/domain/signature', `${id}.ts`), 'utf8'))));
+assert.ok(OPTIONAL_SCORES.has('sig-signal-captain'), 'domain flag was read (scoreboard)');
 // Phase names in the order every game must pass through (src/domain/funLoop.ts FUN_PHASE_LABEL).
 const PHASE_ORDER = ['연습 판', '본게임', '마지막 승부'];
 const only = process.argv[3] ? process.argv[3].split(',') : null;
@@ -53,6 +56,13 @@ async function openMore(page, selector) {
   assert.equal(await more.count(), 1, `${selector}: one 더보기`);
   assert.equal(await more.getAttribute('open'), null, `${selector}: 더보기 starts closed`);
   await more.locator('> summary').click();
+}
+/** 점수판을 켤 때만 쓰는 놀이(신호 대장): 시작 화면의 열린 '더보기'에서 점수판을 켭니다. 켜기 전에는 팀 수도 묻지 않습니다. */
+async function turnScoresOn(page, tag) {
+  const box = page.locator('.fun-options').getByRole('checkbox', { name: /^점수판 켜기/ });
+  assert.equal(await box.isChecked(), false, `${tag}: the scoreboard starts off`);
+  assert.equal(await page.locator('.fun-choice').count(), 0, `${tag}: no team count while the scoreboard is off`);
+  await box.check();
 }
 /** 접지 않고 보이는 단추 이름(닫힌 더보기 안은 빼고 읽습니다). */
 const shownButtons = (page, selector) => page.locator(selector).locator('button, summary').evaluateAll(list => list
@@ -128,6 +138,8 @@ async function lessonConfirm(browser) {
     // 준비운동은 시작하지 않았으므로 묻지 않고 본게임으로 넘어갑니다.
     await bar.locator('.today-bar-next').click();
     await page.waitForURL(/\/play\/sig-/, { timeout: 10000 });
+    await page.locator('.fun-intro .fun-primary').waitFor({ timeout: 10000 });
+    if (OPTIONAL_SCORES.has(page.url().match(/\/play\/(sig-[a-z-]+)/)[1])) { await openMore(page, '.fun-options'); await turnScoresOn(page, 'lessonConfirm'); }
     await page.locator('.fun-intro .fun-primary').click();
     const arena = page.locator('.fun-arena');
     await arena.waitFor();
@@ -299,6 +311,75 @@ async function controlGuards(browser) {
   }
 }
 
+// 신호 대장(round 180): 점수판은 켤 때만 보이고, 함정과 거꾸로 카드의 답은 신호 끝에만 나옵니다. 판 끝에는 손들기만 크게 묻습니다.
+async function signalCaptain(browser) {
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+    await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
+    const page = await context.newPage();
+    await page.clock.install();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const tag = `signalCaptain ${viewport.width}`;
+    const shot = name => page.screenshot({ path: path.join(out, `signal-captain-${viewport.width}-${name}.png`) });
+    const look = () => page.evaluate(() => {
+      const arena = document.querySelector('.fun-arena');
+      return { phase: arena?.dataset.phase, cue: document.querySelector('.fun-cue')?.textContent, sub: document.querySelector('.fun-cue-sub')?.textContent, text: arena?.innerText ?? '', overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    try {
+      await page.goto(`${base}/play/sig-signal-captain`, { waitUntil: 'networkidle' });
+      await shot('start');
+      await page.locator('.fun-intro [data-step-next]').click();
+      await page.clock.runFor(1000);
+      await page.locator('.fun-controls button[data-command="next"]').click();
+      // 반 초마다 봅니다. 답이 보인 신호는 바로 앞(20초 안)에 같은 신호가 답 없이 보인 적이 있어야 합니다.
+      let answers = 0;
+      const hidden = new Map(), kept = new Set();
+      for (let i = 0; i < 900 && await page.locator('.fun-result').count() === 0; i++) {
+        const v = await look(), key = `${v.phase}:${v.cue}`, answer = /^반대로 →/.test(v.sub ?? '') ? 'opposite' : /없었어요/.test(v.sub ?? '') ? 'trap' : null;
+        assert.ok(v.overflow <= 1, `${tag}: no horizontal overflow`);
+        assert.doesNotMatch(v.text.replace(/🏆 점수판 켜기/g, ''), /점수|콤보|황금|팀/, `${tag}: nothing about scores while the scoreboard is off`);
+        if (!answer) hidden.set(key, i);
+        else {
+          answers++;
+          assert.ok(i - (hidden.get(key) ?? -Infinity) < 40, `${tag}: "${v.cue}" was shown without hiding its answer first`);
+          if (!kept.has(answer)) { kept.add(answer); await shot(`${answer}-answer`); }
+        }
+        await page.clock.runFor(500);
+      }
+      await page.locator('.fun-result').waitFor({ timeout: 5000 });
+      await page.clock.runFor(500);
+      assert.ok(answers > 8 && kept.has('opposite'), `${tag}: late answers were seen (${answers})`);
+      await shot('result');
+      assert.deepEqual((await page.locator('.fun-result h2').allInnerTexts()).map(t => t.trim()), ['🙋 세 번 넘게 안 속은 사람, 손!'], `${tag}: the result asks for hands`);
+      assert.doesNotMatch(await page.locator('.fun-result').innerText(), /점수|\d점|우승|비겼/, `${tag}: no score words on the result`);
+      assert.equal(await page.locator('.fun-result .fun-primary[data-step-next]').count(), 1, `${tag}: one next-step button on the result`);
+      // 한 판 더 → 더보기에서 점수판을 켜면 점수판이 나오고, 끄면 다시 사라집니다.
+      await page.locator('.fun-result button', { hasText: /한 판 더/ }).click();
+      await page.clock.runFor(1500);
+      const toggle = page.locator('.fun-controls button[data-command="scoreboard"]');
+      await openMore(page, '.fun-controls-more');
+      await toggle.click();
+      await page.clock.runFor(300);
+      assert.equal(await page.locator('.fun-scoreboard').count(), 1, `${tag}: 더보기 turns the scoreboard on`);
+      await page.keyboard.press('1');
+      await page.clock.runFor(300);
+      assert.equal((await page.locator('.fun-team-score').first().innerText()).trim(), '1', `${tag}: key 1 scores once the scoreboard is on`);
+      await shot('scoreboard-on');
+      await openMore(page, '.fun-controls-more');
+      await toggle.click();
+      await page.clock.runFor(300);
+      assert.equal(await page.locator('.fun-scoreboard').count(), 0, `${tag}: and off again`);
+      assert.deepEqual(errors, [], `${tag}: no page errors`);
+    } catch (error) {
+      await page.screenshot({ path: path.join(out, `signal-captain-${viewport.width}-failure.png`), fullPage: true }).catch(() => {});
+      throw error;
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 // 화면 자리 약속: 나가기는 왼쪽 위, '다음'은 오른쪽 아래(그 왼쪽이 일시정지), 남은 시간 막대, 팀 모양, 차례 표시, TV 모드.
 async function layoutRules(browser) {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
@@ -388,6 +469,7 @@ async function playOne(browser, run, id) {
     await page.goto(`${base}/play/${id}`, { waitUntil: 'networkidle' });
     // Team count is inside 더보기 on the start screen ("4팀 (청팀·홍팀·황팀·녹팀)", "2팀 (…)").
     await openMore(page, '.fun-options');
+    if (OPTIONAL_SCORES.has(id)) await turnScoresOn(page, `${id} ${run.name}`);
     const teamButton = page.locator('.fun-choice button', { hasText: new RegExp(`^${run.teams}팀`) });
     await teamButton.first().click();
     assert.equal(await teamButton.first().getAttribute('aria-pressed'), 'true', `${id} ${run.name}: ${run.teams} teams selected`);
@@ -408,7 +490,7 @@ async function playOne(browser, run, id) {
     // In the teacher bar only 다음 · 일시정지 and the game's own buttons are out; the rest waits in the closed 더보기.
     const row = await shownButtons(page, '.fun-controls');
     assert.ok(row.length <= 4 && row.at(-1) === '더보기' && !row.some(t => /모든 팀|깜짝|끝내기/.test(t)), `${id} ${run.name}: short control row (${row})`);
-    // Every signature game shows a scoreboard from the tutorial on, with one column per chosen team.
+    // Every signature game shows a scoreboard from the tutorial on (signal captain: once it is turned on), with one column per chosen team.
     const board = page.locator('.fun-scoreboard').first();
     await board.waitFor({ timeout: 5000 });
     assert.equal(await board.getAttribute('data-teams'), String(run.teams), `${id} ${run.name}: scoreboard teams`);
@@ -513,6 +595,7 @@ async function playOne(browser, run, id) {
     if (!only) { await lessonConfirm(browser); console.log('PASS lesson-confirm'); }
     if (!only) { await controlGuards(browser); console.log('PASS control-guards'); }
     if (!only) { await layoutRules(browser); console.log('PASS layout-rules'); }
+    if (!only || only.includes('sig-signal-captain')) { await signalCaptain(browser); console.log('PASS signal-captain'); }
     for (const run of RUNS) for (const id of GAMES) {
       if (only && !only.includes(id)) continue;
       const r = await playOne(browser, run, id);

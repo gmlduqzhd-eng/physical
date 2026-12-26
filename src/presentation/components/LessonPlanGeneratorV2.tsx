@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect, useId } from 'react';
 import { Search, Sparkles, ChevronDown, ChevronUp, Printer, Copy, Check, RotateCcw, ExternalLink, Play, Shield, BookOpen, Target, Heart, Download } from 'lucide-react';
 import { LESSON_GAME_CATALOG } from '../../data/lessonGameCatalog';
 import type { LessonGameMeta } from '../../data/lessonGameCatalog';
-import { generateLessonPlan, calcGameScore, validateLessonInputs, type GradeGroup, type DomainOption, type ActivityMode, type DeviceOption, type SpaceOption, type GameSelectMode, type FocusArea, type GeneratedPlan } from '../../domain/lessonPlan';
+import { autoLessonGames, generateLessonPlan, calcGameScore, validateLessonInputs, type GradeGroup, type DomainOption, type ActivityMode, type DeviceOption, type SpaceOption, type GameSelectMode, type FocusArea, type GeneratedPlan } from '../../domain/lessonPlan';
 
 // ══════════════════════════════════════════
 // 메인 컴포넌트
@@ -90,7 +90,7 @@ export const LessonPlanGeneratorV2 = () => {
     // 현재 추천된 게임을 제외하고 다시 추천
     // 점수 순서대로 다음 활동을 고른다. 누를 때마다 같은 두 활동만 번갈아 나오지 않게 한다(상위 8개 안에서 돌아감).
     const currentId = plan.recommendedGame?.game.id;
-    const scored = LESSON_GAME_CATALOG.map(g => ({ game: g, score: calcGameScore(g, grade, domain, actMode, space, device, focuses) })).sort((a, b) => b.score - a.score).slice(0, 8);
+    const scored = autoLessonGames().map(g => ({ game: g, score: calcGameScore(g, grade, domain, actMode, space, device, focuses) })).sort((a, b) => b.score - a.score).slice(0, 8);
     const next = scored[(scored.findIndex(item => item.game.id === currentId) + 1) % scored.length];
     if (next) {
       const newPlan = generateLessonPlan(grade, d, domain, unit, actMode, studentCount, space, device, focuses, next.game, 'manual', groupSize);

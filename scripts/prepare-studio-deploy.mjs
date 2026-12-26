@@ -56,6 +56,7 @@ const files = [
   'src/domain/phonePlayKid.ts', 'src/domain/questClarity.ts', 'src/domain/signature/define.ts',
   'src/domain/signature/sig-boss-raid.ts', 'src/domain/signature/sig-memory-relay.ts', 'src/domain/signature/sig-mirror-pair.ts',
   'src/domain/signature/sig-move-bingo.ts', 'src/domain/signature/sig-signal-captain.ts', 'src/domain/signature/sig-stage-show.ts',
+  'src/domain/signature/sig-surprise-freeze.ts',
   'src/domain/signature/types.ts', 'src/domain/signatureGames.ts', 'src/presentation/components/DisplayButtons.tsx',
   'src/presentation/components/TeacherStatusChip.tsx', 'src/presentation/components/minigames/expression/expressionClarity.ts', 'src/presentation/components/minigames/expression/expressionKidText.ts',
   'src/presentation/components/DisplayButtons.css', 'src/presentation/components/TeacherAccountForm.css',

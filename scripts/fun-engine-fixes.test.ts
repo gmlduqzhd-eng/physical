@@ -23,7 +23,7 @@ test('1: sig games replay inside the game — the page click-capture skips them,
  assert.match(page,/onRoundReset=\{resetForNextRound\}/);
  assert.match(page,/const resetForNextRound = useCallback\(\(\) => \{\n\s*completionRef\.current = false;\n\s*setGameFinished\(false\);/);
  const sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
- assert.match(sig,/onReplay=\{\(\)=>\{(disposeRound\(\);)?onRoundReset\?\.\(\);/,'한 판 더 resets the page completion lock first');
+ assert.match(sig,/onReplay=\{on=>\{lastSeed\.current=seedRef\.current;disposeRound\(\);onRoundReset\?\.\(\);/,'한 판 더 resets the page completion lock first');
  // B: the legacy result card is not drawn behind a sig game result
  assert.match(page,/\{gameFinished && !showDetailedResult && !signatureGame && !movedOn && \(/);
 });
@@ -221,5 +221,8 @@ test('A: a reload keeps the game — state, setup, module data, record flag and 
 test('I: TV and remote use the same phase words',()=>{
  assert.equal(FUN_PHASE_LABEL.climax,'마지막 승부');
  const sig=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
- assert.match(sig,/phaseLabel:FUN_PHASE_LABEL\[state\.phase\],events:surprisesNow\(state\)/);
+ // round 180: TV의 단계 이름표와 리모컨이 같은 함수를 쓴다. 준비운동 놀이의 본 판만 '놀이'다.
+ assert.match(sig,/phaseLabelOf=\(game:SignatureGameDef,phase:FunState\['phase'\]\)=>game\.warmupOnly&&phase==='play'\?'놀이':FUN_PHASE_LABEL\[phase\];/);
+ assert.match(sig,/phaseLabel:phaseLabelOf\(game,state\.phase\),[^\n]*events:surprisesNow\(state\)/);
+ assert.match(sig,/data-phase=\{state\.phase\}[^\n]*\{phaseLabelOf\(game,state\.phase\)\}<\/span>/);
 });

@@ -46,8 +46,14 @@ export const LOW_STAGE_MINUTES:Record<TodayMinutes,{warmup:number;plays:readonly
  45:{warmup:6,plays:[7,7,7,7],cooldown:6,reflect:5},
 };
 
+/** 3~6학년의 첫 준비운동. 설명 없이 바로 알고 반 전체가 한꺼번에 움직인다. */
+export const FIRST_WARMUP='sig-surprise-freeze';
 /** 준비운동 후보: 반 전체가 TV 한 대로 바로 할 수 있는 짧은 신체 놀이. */
-export const WARMUP_IDS=['phone-play-010','phone-play-031','phone-play-066','phone-play-104','phone-play-102','weather_dance','seed_sprout'] as const;
+export const WARMUP_IDS=[FIRST_WARMUP,'phone-play-010','phone-play-031','phone-play-066','phone-play-104','phone-play-102','phone-play-056','phone-play-020','weather_dance','seed_sprout'] as const;
+/** 앞사람이 할 때까지 차례를 기다리는 준비운동. 책상이 있는 교실에서는 줄 세우고 기다리다 끝나므로 넓은 곳에서만 권한다. */
+const WAITING_WARMUPS:readonly string[]=['phone-play-010','phone-play-031','phone-play-066'];
+/** 그 대신 교실에서 하는 것: 제자리에서 반 전체가 한꺼번에 같은 신호를 따라 한다. */
+const ROOM_WARMUPS:readonly string[]=['phone-play-056','phone-play-020'];
 /** 정리운동 후보: 숨을 고르고 몸을 천천히 푸는 활동. */
 export const COOLDOWN_IDS=['phone-play-093','phone-play-094','phone-play-097','phone-play-099','stretch'] as const;
 
@@ -56,7 +62,7 @@ const fitsGrade=(g:GameDef,grade:TodayGrade)=>!g.grades?.length||g.grades.includ
 const fitsSpace=(g:GameDef,space:FitSpace)=>activityFit(g).spaces.includes(space);
 /** 준비·정리운동 후보 가운데 학년과 공간이 맞는 활동. */
 export function stageCandidates(kind:'warmup'|'cooldown',grade:TodayGrade,space:FitSpace):GameDef[]{
- const ids=kind==='warmup'?WARMUP_IDS:COOLDOWN_IDS;
+ const ids:readonly string[]=kind==='cooldown'?COOLDOWN_IDS:WARMUP_IDS.filter(id=>!(space===CLASSROOM_SPACE?WAITING_WARMUPS:ROOM_WARMUPS).includes(id));
  return ids.map(id=>BY_ID.get(id)).filter((g):g is GameDef=>!!g&&fitsGrade(g,grade)&&fitsSpace(g,space));
 }
 
@@ -117,13 +123,26 @@ function buildLowPlan(settings:TodaySettings,seed:number,history:readonly string
  ]};
 }
 
+/**
+ * 그날의 준비운동. past(지난 기록)가 없으면 씨앗만으로 고른다: 여러 차시 계획표와 그 차시를 연 수업이 똑같아야 한다.
+ * 깜짝 얼음을 아직 해 본 적이 없으면 그것부터 하고('다른 활동으로'를 눌렀으면 다른 것으로), 그 뒤로는 최근에 한 것을 피한다.
+ * 최근에 한 준비운동부터 빼되 둘은 남긴다(freshest는 본게임까지 함께 세어, 교실처럼 후보가 셋이면 바로 전에 한 것이 또 나올 수 있다).
+ */
+function warmupOf(grade:TodayGrade,space:FitSpace,seed:number,past?:{history:readonly string[];shuffle:number}):GameDef|undefined{
+ const list=stageCandidates('warmup',grade,space),first=list.find(g=>g.type===FIRST_WARMUP);
+ if(!past||!first)return pick(list,seed,1); // 1~2학년은 예전처럼 씨앗으로만
+ if(!past.history.includes(FIRST_WARMUP))return past.shuffle?pick(list.filter(g=>g!==first),seed,1)??first:first;
+ const recent=new Set(past.history.filter(id=>list.some(g=>g.type===id)).slice(0,Math.max(1,list.length-2))),fresh=list.filter(g=>!recent.has(g.type));
+ return pick(fresh.length?fresh:list,seed,1);
+}
 /** 본게임 단계. 공·도구 활동은 한 반이 함께 하는 방법을 안내에 적는다. */
 const mainStage=(main:TodayMain,minutes:number,note=main.how??`${main.oneLine} 시간이 남으면 '한 판 더'로 이어 해요.`):TodayStage=>({kind:'main',minutes,title:main.name,gameId:main.id,emoji:main.emoji,note});
-export function buildTodayPlan(settings:TodaySettings,seed:number):TodayPlan{
+/** past: 오늘보다 앞서 한 활동과 '다른 활동으로'를 누른 횟수. 준비운동을 고를 때만 쓴다. */
+export function buildTodayPlan(settings:TodaySettings,seed:number,past?:{history:readonly string[];shuffle:number}):TodayPlan{
  if(isShortLesson(settings))return buildLowPlan(settings,seed);
  const {grade,space,minutes}=settings;
  const m=STAGE_MINUTES[minutes];
- const warm=pick(stageCandidates('warmup',grade,space),seed,1)??BY_ID.get('stretch');
+ const warm=warmupOf(grade,space,seed,past)??BY_ID.get('stretch');
  const cool=pick(stageCandidates('cooldown',grade,space),seed,3)??BY_ID.get('stretch');
  const main=chosenMain(settings)??mainOrder(grade,space,!!settings.noGear,seed)[0];
  const reflection=main?.reflection||DEFAULT_REFLECTION;
@@ -154,8 +173,8 @@ export function todaySeed(day:string,settings:TodaySettings,shuffle=0):number{
 export function todayPlan(day:string,settings:TodaySettings,shuffle:number,step:number,history:readonly string[]):TodayPlan{
  const seed=todaySeed(day,settings,shuffle);
  if(isShortLesson(settings))return buildLowPlan(settings,seed,history);
- const order=chosenMain(settings)?[]:dayOrder(day,settings,history),main=order[(shuffle+step)%order.length];
- return main?{...buildTodayPlan({...settings,mainId:main.id},seed),settings}:buildTodayPlan(settings,seed);
+ const order=chosenMain(settings)?[]:dayOrder(day,settings,history),main=order[(shuffle+step)%order.length],past={history,shuffle};
+ return main?{...buildTodayPlan({...settings,mainId:main.id},seed,past),settings}:buildTodayPlan(settings,seed,past);
 }
 /** 오늘의 본게임 순서. 시간·팀 수를 바꿔도 본게임(과 바꿔 둔 갈래)이 그대로이게 학년·장소로만 정한다. */
 const dayOrder=(day:string,{grade,space,noGear}:TodaySettings,history:readonly string[])=>mainOrder(grade,space,!!noGear,hashText(`${day}|${grade}|${space}`),history);
@@ -659,7 +678,7 @@ export function rainCandidates(run:TodayRun,space:FitSpace=CLASSROOM_SPACE,limit
  return [...[...list.slice(shift),...list.slice(0,shift)].slice(0,limit-keep.length),...keep];
 }
 /**
- * 남은 단계를 그 공간용으로 바꾼다: 본게임은 고른 게임으로, 아직 안 한 준비·정리운동은 그 공간에 맞지 않으면 맞는 것으로.
+ * 남은 단계를 그 공간용으로 바꾼다: 본게임은 고른 게임으로, 아직 시작하지 않은 준비·정리운동은 그 공간의 후보가 아니면 후보 가운데 하나로.
  * 이미 마친 단계와 '한 판 더'로 한 게임 기록은 그대로 둔다.
  */
 export function swapToSpace(run:TodayRun,gameId:string,space:FitSpace):TodayRun{
@@ -669,10 +688,10 @@ export function swapToSpace(run:TodayRun,gameId:string,space:FitSpace):TodayRun{
  const stages=run.plan.stages.map((s,i)=>{
   if(i<run.index)return s;
   if(i===at){const line=main.how??main.oneLine;return mainStage(main,s.minutes,space===CLASSROOM_SPACE?`${line} 교실이 좁으면: ${main.seatedNote}`:line);}
-  if((s.kind==='warmup'||s.kind==='cooldown')&&s.gameId&&i!==run.index){
-   const g=BY_ID.get(s.gameId);
-   if(g&&fitsSpace(g,space))return s;
-   const alt=stageCandidates(s.kind,grade,space)[0];
+  if((s.kind==='warmup'||s.kind==='cooldown')&&s.gameId&&(i!==run.index||!stageBegun(run))){
+   const list=stageCandidates(s.kind,grade,space);
+   if(list.some(g=>g.type===s.gameId))return s;
+   const alt=pick(list,run.plan.seed,i);
    return alt?{...s,title:alt.name,gameId:alt.type,emoji:alt.emoji||s.emoji}:s;
   }
   // 돌아보기 질문도 바뀐 본게임의 것으로 맞춘다(그대로 하면 질문도 그대로).

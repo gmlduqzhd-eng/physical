@@ -37,13 +37,15 @@ export type FunCommand=
  |{type:'event';event:SurpriseKind}
  |{type:'combo';delta:number}
  |{type:'special'}
+ /** 점수판 켜고 끄기: TV의 '더보기'에서만 보낸다(리모컨으로 받지 않음). 점수판을 고를 수 있는 놀이에서만 듣는다. */
+ |{type:'scoreboard';on:boolean}
  /** speaking: 지금 안내하는 말이 나오는 중(말을 덮으며 신호를 넘기지 않게). */
  |{type:'tick';ms:number;speaking?:boolean}
  /** 목표를 이뤄 끝남(엔진 내부용, 리모컨으로 받지 않음). */
  |{type:'finish'};
 
 export interface FunTiming {
- /** 초 단위. demo는 시범 애니메이션 길이(건너뛸 수 있음). */
+ /** 초 단위. demo는 시범 애니메이션 길이(건너뛸 수 있음). climax가 0이면 마지막 승부 없이 본게임 뒤에 바로 결과다. */
  demo:number;tutorial:number;play:number;climax:number;
  /** 신호 하나가 바뀌는 간격(초). 연습 판은 1.6배 느리게, '빨리빨리!' 동안은 절반. */
  cueSeconds:number;
@@ -51,8 +53,13 @@ export interface FunTiming {
 export interface ScheduledSurprise {phase:'play'|'climax';atMs:number;kind:SurpriseKind}
 export interface FunLogEntry {phase:FunPhase;text:string;
  /** 그때의 신호 번호(필살기처럼 신호 시점이 중요한 기록). */ cue?:number}
+/**
+ * 점수판을 쓰는지. 값이 없으면 늘 쓰는 놀이다(대표 게임 다섯).
+ * on·off: 선생님이 고르는 놀이의 지금 모습. none: 팀도 점수도 없는 놀이라 켤 수 없다.
+ */
+export type FunScoreboard='on'|'off'|'none';
 export interface FunState {
- teams:number;scores:number[];phase:FunPhase;paused:boolean;
+ teams:number;scores:number[];/** 점수판을 고를 수 있거나 없는 놀이에만 있다. */ scoreboard?:FunScoreboard;phase:FunPhase;paused:boolean;
  /** 지금 단계에서 흐른 시간(ms). */ phaseMs:number;
  timing:FunTiming;
  /** 신호 번호. 신호 간격마다 1씩 늘고, 단계가 바뀌면 0으로 돌아간다. */ cueIndex:number;cueMs:number;
@@ -61,6 +68,7 @@ export interface FunState {
   * (보스가 바뀌는 순간 6초↔12초로 흔들리지 않게). null이면 아직 정하지 않음, 0이면 게임 기본 간격.
   */
  cueLenSec?:number|null;
+ /** 답을 늦게 보여 주는 신호에서 답이 열린 때(그 신호의 cueMs). 없거나 null이면 아직 열리지 않았다. */ answerMs?:number|null;
  combo:number;specials:number;
  /** 지금 깜짝 이벤트. seq는 이벤트마다 1씩 늘어난다(같은 이벤트를 두 번 알리지 않게). */
  event:{kind:SurpriseKind;leftMs:number;seq:number}|null;
@@ -118,20 +126,27 @@ export function resolveSurprises(allow?:SurpriseAllowance):Record<'play'|'climax
  const pick=(phase:'play'|'climax')=>SURPRISE_KINDS.filter(k=>(allow?.[phase]??SURPRISE_KINDS).includes(k)&&(phase==='play'||k!=='freeze'));
  return {play:pick('play'),climax:pick('climax')};
 }
+/** 점수판이 화면에 있는지. 없는 동안에는 점수 명령을 받지 않는다(보이지 않는 점수가 오르지 않게). */
+export const showsScores=(s:Pick<FunState,'scoreboard'>)=>s.scoreboard!=='off'&&s.scoreboard!=='none';
+/** 결과에서 점수를 말해도 되는 판인지. 점수판을 고르는 놀이는 켜 두고 점수를 준 판만 그렇다('0점', '비겼어요'가 나오지 않게). */
+export const hasScores=(s:Pick<FunState,'scoreboard'|'scores'>)=>!s.scoreboard||s.scoreboard==='on'&&s.scores.some(v=>v!==0);
+/** 황금 신호는 '점수 2배'라 점수판이 없으면 뜻이 없다. */
+const withoutGolden=(kinds:readonly SurpriseKind[])=>kinds.filter(k=>k!=='golden');
 /** 지금 단계에서 일으킬 수 있는 깜짝 이벤트(시범·결과는 없음, 연습 판은 본게임 목록). */
 export function surprisesNow(s:FunState):SurpriseKind[]{
- if(s.phase==='climax')return s.allowedSurprises.climax;
- if(s.phase==='play'||s.phase==='tutorial')return s.allowedSurprises.play;
- return [];
+ const kinds=s.phase==='climax'?s.allowedSurprises.climax:s.phase==='play'||s.phase==='tutorial'?s.allowedSurprises.play:[];
+ return showsScores(s)?kinds:withoutGolden(kinds);
 }
-export function createFunState(opts:{teams:number;timing:FunTiming;seed?:number;skipDemo?:boolean;holdDemo?:boolean;surprises?:SurpriseAllowance;minMainMs?:number}):FunState{
+/** 판마다 저절로 일어날 깜짝 이벤트. 때는 씨앗으로 정해져, 점수판을 켜고 꺼도 그대로이고 무엇이 나오는지만 달라진다. */
+const planSurprises=(s:Pick<FunState,'seed'|'timing'|'allowedSurprises'|'scoreboard'>)=>(['play','climax'] as const).flatMap(p=>scheduleSurprises(s.seed,s.timing[p],p,showsScores(s)?s.allowedSurprises[p]:withoutGolden(s.allowedSurprises[p])));
+export function createFunState(opts:{teams:number;timing:FunTiming;seed?:number;skipDemo?:boolean;holdDemo?:boolean;surprises?:SurpriseAllowance;minMainMs?:number;scoreboard?:FunScoreboard}):FunState{
  const teams=Math.min(4,Math.max(1,Math.round(opts.teams)));
  const seed=opts.seed??1;
  const allowedSurprises=resolveSurprises(opts.surprises);
  return {
-  teams,scores:Array(teams).fill(0),phase:opts.skipDemo?'tutorial':'demo',paused:false,phaseMs:0,timing:opts.timing,
+  teams,scores:Array(teams).fill(0),...(opts.scoreboard?{scoreboard:opts.scoreboard}:{}),phase:opts.skipDemo?'tutorial':'demo',paused:false,phaseMs:0,timing:opts.timing,
   cueIndex:0,cueMs:0,cueLenSec:null,combo:0,specials:0,event:null,eventSeq:0,deferred:null,phaseCues:{},holdDemo:!!opts.holdDemo,...(opts.minMainMs?{minMainMs:opts.minMainMs}:{}),allowedSurprises,
-  surprises:[...scheduleSurprises(seed,opts.timing.play,'play',allowedSurprises.play),...scheduleSurprises(seed,opts.timing.climax,'climax',allowedSurprises.climax)],
+  surprises:planSurprises({seed,timing:opts.timing,allowedSurprises,scoreboard:opts.scoreboard}),
   cueHits:{},teamHits:{},log:[],seed,endedBy:null,
  };
 }
@@ -145,8 +160,9 @@ export const secondsLeft=(s:FunState)=>s.phase==='result'?0:Math.max(0,Math.ceil
  * roomSeconds: 이 신호를 시작하려면 단계에 남아 있어야 하는 시간(예: '눈 감기'는 '눈 떠요'까지 갈 수 있을 때만). 모자라면 하던 신호로 끝까지 간다.
  * wholeTurns: 신호 수가 정해진 놀이(라운드·모둠 발표)인지. '얼음'이나 말을 기다리는 동안 단계 시계도 멈춰, 마지막 차례가 짧아지거나 빠지지 않는다.
  * cueSeconds: 지금 신호만 다른 길이로 보여 줄 때(예: '10초 달리기'는 12초). 없으면 게임 기본 간격.
+ * lateAnswer: 지금 신호가 답을 늦게 보여 주는 신호인지(신호 대장의 함정). 엔진이 답을 열 때(answerMs)를 정하고, 답을 볼 시간을 지켜 준다.
  */
-export interface FunHooks {cueSeconds?:(s:FunState)=>number|undefined;mustShow?:(next:FunState)=>boolean;roomSeconds?:(next:FunState)=>number|undefined;wholeTurns?:boolean;
+export interface FunHooks {lateAnswer?:(s:FunState)=>boolean;cueSeconds?:(s:FunState)=>number|undefined;mustShow?:(next:FunState)=>boolean;roomSeconds?:(next:FunState)=>number|undefined;wholeTurns?:boolean;
  /** 지금 신호에 이 깜짝 이벤트가 맞는지(아니면 예약된 이벤트는 맞는 신호까지 미룬다). 없으면 늘 맞음. */ allowsEvent?:(s:FunState,kind:SurpriseKind)=>boolean}
 /** 지금 신호 간격(ms). 연습 판은 느리게, '빨리빨리!' 동안은 빠르게. cueSeconds를 주면 그 신호만 그 길이로. */
 export function cueIntervalMs(s:FunState,cueSeconds?:number):number{
@@ -158,6 +174,11 @@ export function cueIntervalMs(s:FunState,cueSeconds?:number):number{
 }
 /** 안내하는 말이 나오는 동안 신호를 더 붙들어 두는 가장 긴 시간(말이 끝났다는 알림이 오지 않는 기기에서도 놀이가 멈추지 않게). */
 export const CUE_WAIT_MAX_MS=3000;
+/**
+ * 답을 늦게 보여 주는 신호: 앞의 60%가 지나면 답을 연다. 신호를 읽는 말이 아직 나오는 중이면 말이 끝날 때까지(가장 길게 ANSWER_WAIT_MS) 기다린다.
+ * 연 답은 ANSWER_SHOW_MS 동안은 꼭 보인다: '빨리빨리!'로 신호가 짧아졌거나 말이 길었으면 신호가 그만큼 늦게 넘어간다.
+ */
+export const ANSWER_AT=0.6,ANSWER_SHOW_MS=1300,ANSWER_WAIT_MS=2000;
 /** 단계가 이보다 적게 남으면 새 신호를 내지 않고 하던 신호로 끝까지 간다: 새 신호를 다 읽기 전에 단계가 바뀌거나 '다섯, 넷…'이 시작되지 않게. */
 export const LAST_NEW_CUE_MS:Readonly<Record<'tutorial'|'play'|'climax',number>>={tutorial:3000,play:4000,climax:7000};
 /** 이보다 긴 신호(한 차례가 신호 하나인 놀이)는 말을 기다려 늘리지 않는다: 차례 수가 줄지 않게, 대신 이벤트가 차례 끝에 걸치지 않게 한다. */
@@ -185,13 +206,14 @@ export const comboFull=(s:FunState)=>s.combo>=COMBO_MAX;
 function enter(s:FunState,phase:FunPhase,text:string):FunState{
  // 보여 준 신호 수: 지금 신호가 한 번도 보이지 않았으면(시간 0ms에서 단계가 끝남) 세지 않는다.
  const shown=s.cueMs>0?s.cueIndex+1:s.cueIndex;
- const next:FunState={...s,phase,phaseMs:0,cueIndex:0,cueMs:0,cueLenSec:null,event:null,rev:null,deferred:null,phaseCues:{...s.phaseCues,[s.phase]:shown},log:[...s.log,{phase,text}],...(s.phase==='play'?{mainMs:s.phaseMs}:{})};
+ const next:FunState={...s,phase,phaseMs:0,cueIndex:0,cueMs:0,cueLenSec:null,...(s.answerMs==null?{}:{answerMs:null}),event:null,rev:null,deferred:null,phaseCues:{...s.phaseCues,[s.phase]:shown},log:[...s.log,{phase,text}],...(s.phase==='play'?{mainMs:s.phaseMs}:{})};
  // 연습 판에서 누른 점수는 본게임에 들어가면 0부터 다시 센다.
  if(phase==='play')return {...next,scores:Array(s.teams).fill(0),combo:0,specials:0,cueHits:{},teamHits:{}};
  return next;
 }
 const PHASE_TEXT:Record<FunPhase,string>={demo:'시범을 봐요',tutorial:'연습 판 시작',play:'본게임 시작',climax:`${FUN_PHASE_LABEL.climax}!`,result:FUN_PHASE_LABEL.result};
-const nextPhase=(p:FunPhase):FunPhase=>ORDER[Math.min(ORDER.length-1,ORDER.indexOf(p)+1)];
+/** 다음 단계. 마지막 승부가 없는 놀이(0초)는 본게임 뒤가 결과다. */
+export const nextPhase=(s:Pick<FunState,'phase'|'timing'>):FunPhase=>{const to=ORDER[Math.min(ORDER.length-1,ORDER.indexOf(s.phase)+1)];return to==='climax'&&!s.timing.climax?'result':to;};
 
 function applyScore(s:FunState,team:number,delta:number):FunState{
  if(!Number.isInteger(team)||team<0||team>=s.teams||!Number.isFinite(delta)||delta===0)return s;
@@ -253,6 +275,7 @@ const LEGACY_SPECIAL_TEXT='필살기!';
 export const reachedPlay=(s:FunState)=>!s.cut&&s.log.some(e=>e.phase==='play');
 /** 점수·이벤트를 받는 때인지: 일시정지 중·시범·결과에는 받지 않는다. */
 export const acceptsPlayInput=(s:FunState)=>!s.paused&&(s.phase==='tutorial'||s.phase==='play'||s.phase==='climax');
+const acceptsScore=(s:FunState)=>acceptsPlayInput(s)&&showsScores(s);
 
 /**
  * 게임마다 버튼에 걸어 둔 규칙(예: 기억 릴레이 '성공'은 한 차례에 한 번)을 키보드·리모컨에도 똑같이 적용하는 문지기.
@@ -275,7 +298,7 @@ export function reduce(s:FunState,cmd:FunCommand,hooks?:FunHooks):FunState{
  if(s.phase==='result')return s;
  switch(cmd.type){
   case 'next':{
-   const to=nextPhase(s.phase),next=enter(s,to,PHASE_TEXT[to]);
+   const to=nextPhase(s),next=enter(s,to,PHASE_TEXT[to]);
    return to==='result'&&tooShort(s)?{...next,...noScores(s),cut:true}:next;
   }
   case 'end':{
@@ -288,15 +311,21 @@ export function reduce(s:FunState,cmd:FunCommand,hooks?:FunHooks):FunState{
   case 'finish':return isScoringPhase(s)?{...enter(s,'result',PHASE_TEXT.result),endedBy:'goal'}:s;
   case 'pause':return s.paused?s:{...s,paused:true};
   case 'resume':return s.paused?{...s,paused:false}:s;
-  // 일시정지 중·시범에는 점수·이벤트·필살기를 받지 않는다(버튼이 꺼진 것과 같은 규칙).
-  case 'score':return acceptsPlayInput(s)?applyScore(s,cmd.team,cmd.delta):s;
-  case 'scoreAll':{if(!acceptsPlayInput(s))return s;let n=s;for(let t=0;t<s.teams;t++)n=applyScore(n,t,cmd.delta);return n;}
-  case 'combo':return acceptsPlayInput(s)&&Number.isFinite(cmd.delta)?{...s,combo:Math.max(0,Math.min(COMBO_MAX,s.combo+Math.round(cmd.delta)))}:s;
-  case 'special':return acceptsPlayInput(s)&&comboFull(s)?{...s,combo:0,specials:s.specials+1,log:[...s.log,{phase:s.phase,text:SPECIAL_TEXT,cue:s.cueIndex}]}:s;
+  // 일시정지 중·시범에는 점수·이벤트·필살기를 받지 않는다(버튼이 꺼진 것과 같은 규칙). 점수판이 꺼져 있을 때도 점수는 받지 않는다.
+  case 'score':return acceptsScore(s)?applyScore(s,cmd.team,cmd.delta):s;
+  case 'scoreAll':{if(!acceptsScore(s))return s;let n=s;for(let t=0;t<s.teams;t++)n=applyScore(n,t,cmd.delta);return n;}
+  case 'combo':return acceptsScore(s)&&Number.isFinite(cmd.delta)?{...s,combo:Math.max(0,Math.min(COMBO_MAX,s.combo+Math.round(cmd.delta)))}:s;
+  case 'special':return acceptsScore(s)&&comboFull(s)?{...s,combo:0,specials:s.specials+1,log:[...s.log,{phase:s.phase,text:SPECIAL_TEXT,cue:s.cueIndex}]}:s;
   case 'event':{
    // 다른 이벤트가 진행 중이면 덮어쓰지 않는다.
    if(!surprisesNow(s).includes(cmd.event)||!acceptsPlayInput(s)||s.event)return s;
    return startEvent(s,cmd.event);
+  }
+  // 끄면 점수는 지우지 않고 감추기만 한다(잘못 눌렀으면 다시 켜면 된다). 하던 황금 신호는 뜻이 없어져 끝낸다.
+  case 'scoreboard':{
+   if(!s.scoreboard||s.scoreboard==='none'||(s.scoreboard==='on')===cmd.on)return s;
+   const n:FunState={...s,scoreboard:cmd.on?'on':'off'};n.surprises=planSurprises(n);
+   return cmd.on?n:{...n,event:s.event?.kind==='golden'?null:s.event,deferred:s.deferred==='golden'?null:s.deferred};
   }
   case 'tick':return tick(s,cmd.ms,hooks,!!cmd.speaking);
  }
@@ -338,21 +367,29 @@ function tick(s:FunState,ms:number,hooks?:FunHooks,speaking=false):FunState{
  // 신호 길이는 그 신호가 시작될 때 한 번 정한다(신호 도중에 상태가 바뀌어도 길이는 그대로).
  // 얼음 동안에는 정하지 않는다('얼음!' 신호에는 길이가 없어 0으로 굳으면 12초 신호가 6초가 된다).
  if((n.cueLenSec===null||n.cueLenSec===undefined)&&!frozen(n)){const sec=hooks?.cueSeconds?.(n);n={...n,cueLenSec:typeof sec==='number'&&Number.isFinite(sec)&&sec>0?sec:0};}
+ // 답을 늦게 보여 주는 신호: 답을 열 때가 됐으면 연다. 한번 열면 그 신호가 끝날 때까지 그대로다.
+ const late=!!hooks?.lateAnswer?.(n);
+ if(late&&!frozen(n)&&n.answerMs==null){
+  const at=cueIntervalMs(n,n.cueLenSec||undefined)*ANSWER_AT;
+  if(n.cueMs>=at&&(!speaking||n.cueMs>=at+ANSWER_WAIT_MS))n={...n,answerMs:n.cueMs};
+ }
+ // 답을 아직 보여 주지 못했거나 막 보여 줬으면 신호도 단계도 넘기지 않는다(답은 늦더라도 꼭 나온다).
+ const unread=late&&(n.answerMs==null||n.cueMs-n.answerMs<ANSWER_SHOW_MS);
  // 얼음 동안에는 신호를 넘기지 않는다. 넘길 때 남은 시간은 다음 신호로 이어 준다(틱이 조금씩 늦어도 신호가 밀리지 않는다).
  // 이번 틱에 단계가 끝나면 신호를 넘기지 않는다(단계 끝에서 0초짜리 신호가 '보여 준 신호'로 세지지 않게).
  // 연습 판·본게임 끝에서도 하던 말은 마저 한다(버튼으로 막 일으킨 이벤트나 '눈 떠요!'가 호루라기에 잘리지 않게).
  const past=n.phaseMs-phaseSeconds(n)*1000;
- if(past>=0&&speaking&&(n.phase==='tutorial'||n.phase==='play')&&past<CUE_WAIT_MAX_MS)return n;
- if(past>=0){const to=nextPhase(n.phase);n=enter(n,to,PHASE_TEXT[to]);if(to==='result')n={...n,endedBy:'time'};return n;}
+ if(past>=0&&(unread||speaking&&(n.phase==='tutorial'||n.phase==='play')&&past<CUE_WAIT_MAX_MS))return n;
+ if(past>=0){const to=nextPhase(n);n=enter(n,to,PHASE_TEXT[to]);if(to==='result')n={...n,endedBy:'time'};return n;}
  if(!frozen(n)){
   const interval=cueIntervalMs(n,n.cueLenSec||undefined),over=n.cueMs-interval;
   if(over>=0){
    // 말을 다 듣고 움직일 수 있게: 안내가 나오는 중이면 잠깐 더 기다렸다가 넘긴다. 방금 이벤트가 시작됐으면 그 말부터 한다.
-   const wait=n.eventSeq!==s.eventSeq||speaking&&interval<=LONG_CUE_MS&&over<CUE_WAIT_MAX_MS;
-   const next:FunState={...n,cueIndex:n.cueIndex+1,cueMs:Math.min(over,step,interval-1),cueLenSec:null};
+   const wait=unread||n.eventSeq!==s.eventSeq||speaking&&interval<=LONG_CUE_MS&&over<CUE_WAIT_MAX_MS;
+   const next:FunState={...n,cueIndex:n.cueIndex+1,cueMs:Math.min(over,step,interval-1),cueLenSec:null,...(n.answerMs==null?{}:{answerMs:null})};
    const left=phaseSeconds(n)*1000-n.phaseMs,room=(hooks?.roomSeconds?.(next)??0)*1000*(n.phase==='tutorial'?1.6:1);
-   const late=n.phase!=='demo'&&n.phase!=='result'&&(left<room||left<LAST_NEW_CUE_MS[n.phase]&&!hooks?.mustShow?.(next));
-   if(!wait&&!late)n=next;
+   const tooLate=n.phase!=='demo'&&n.phase!=='result'&&(left<room||left<LAST_NEW_CUE_MS[n.phase]&&!hooks?.mustShow?.(next));
+   if(!wait&&!tooLate)n=next;
   }
  }
  if(n.event?.kind==='reverse'&&n.rev&&n.rev.to!==n.cueIndex)n={...n,rev:{...n.rev,to:n.cueIndex}};
@@ -379,10 +416,11 @@ export function restoreFunState(raw:unknown,expect:{timing:FunTiming;teams:numbe
  if(!Array.isArray(v.surprises)||!v.surprises.every(x=>!!x&&typeof x==='object'&&(x.phase==='play'||x.phase==='climax')&&num(x.atMs)&&SURPRISE_KINDS.includes(x.kind)))return null;
  const teamHits=v.teamHits===undefined?{}:v.teamHits;
  if(!teamHits||typeof teamHits!=='object'||!Object.values(teamHits).every(num))return null;
+ if(v.scoreboard!==undefined&&!['on','off','none'].includes(v.scoreboard))return null;
  const s=v as FunState,r=s.rev;
  const rev=r&&typeof r==='object'&&phases.includes(r.phase)&&num(r.from)&&num(r.to)?r:null;
  return {...s,rev,teamHits,eventSeq:num(s.eventSeq)?s.eventSeq:0,deferred:null,phaseCues:s.phaseCues&&typeof s.phaseCues==='object'?s.phaseCues:{},
-  cueLenSec:null,event:null,paused:s.phase!=='demo'&&s.phase!=='result',endedBy:s.endedBy??null};
+  cueLenSec:null,...(s.answerMs===undefined?{}:{answerMs:num(s.answerMs)?s.answerMs:null}),event:null,paused:s.phase!=='demo'&&s.phase!=='result',endedBy:s.endedBy??null};
 }
 
 /** 리모컨 등 바깥에서 온 값이 올바른 명령인지 검사한다. 틀리면 null. tick은 바깥에서 받지 않는다. */
@@ -418,12 +456,14 @@ export function resultSummary(s:FunState,game:{concept:string;reflection:string;
  const top=hits[0]?.[0].split(':');
  const tie=winners.length>1;
  const practiceOnly=!reachedPlay(s);
+ const together=s.endedBy==='teacher'?'여기까지 함께 했어요!':'모두 함께 끝까지 했어요!';
  const headline=practiceOnly?'연습만 했어요 · 본게임은 다음에 해요'
+  :!hasScores(s)?together
   :s.teams===1?`우리 반 ${s.scores[0]}점!`
-  :tie?(max===0?(s.endedBy==='teacher'?'여기까지 함께 했어요!':'모두 함께 끝까지 했어요!'):`${winners.map(i=>TEAM_NAMES[i]).join('·')} 공동 우승!`)
+  :tie?(max===0?together:`${winners.map(i=>TEAM_NAMES[i]).join('·')} 공동 우승!`)
   :`${TEAM_NAMES[winners[0]]} 우승!`;
  return {
-  winners:practiceOnly?[]:winners,tie:practiceOnly?false:tie,practiceOnly,ranking,mvpCue:top&&(top[0]==='play'||top[0]==='climax')?{phase:top[0],index:Number(top[1])}:null,headline,
+  winners:practiceOnly||!hasScores(s)?[]:winners,tie:practiceOnly||!hasScores(s)?false:tie,practiceOnly,ranking,mvpCue:hasScores(s)&&top&&(top[0]==='play'||top[0]==='climax')?{phase:top[0],index:Number(top[1])}:null,headline,
   conceptLine:`오늘 우리는 ${withParticle(game.concept,'을를')} 연습했어요.`,
   question:game.reflection,nextChallenge:game.nextChallenge,
  };

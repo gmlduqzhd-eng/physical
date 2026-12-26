@@ -4,7 +4,7 @@ import {createFunState,reduce,seededRandom,type FunState,type FunHooks} from '..
 import {mirrorPair,mirrorRound,mirrorStep,leaderFor,ROUND_SECONDS} from '../src/domain/signature/sig-mirror-pair';
 import {bossRaid,bossRaidCue,BOSSES,bossesFor} from '../src/domain/signature/sig-boss-raid';
 import {boardSizeFor,buildMoveBoard,cellHints,emptyOwners,LINES_4X4,linesOf,newLinesIfClaimed,turnTeam} from '../src/domain/signature/sig-move-bingo';
-import {signalCaptain,signalCaptainCue,CARD_EVERY} from '../src/domain/signature/sig-signal-captain';
+import {signalCaptain,signalCaptainCue,cardFor,playCards,CARD_EVERY} from '../src/domain/signature/sig-signal-captain';
 import {memoryRelay} from '../src/domain/signature/sig-memory-relay';
 import type {SignatureGameDef} from '../src/domain/signature/types';
 
@@ -104,25 +104,35 @@ test('bingo: 3–4 teams play on a 4×4 board where three in a row is a bingo, a
 test('signal captain: number and traffic-light cards block the surprise reverse; a scheduled reverse waits for a card where it means something',()=>{
  const s=createFunState({teams:2,timing:signalCaptain.timing,seed:1,skipDemo:true});
  const cueAt=(index:number)=>signalCaptainCue(ctxOf(signalCaptain,{...s,phase:'play'},1,'play',index));
- // 본게임 카드 순서: 출동(0) · 새나무(1) · 신호등(2) · 숫자(3)
- assert.deepEqual(cueAt(2*CARD_EVERY+1).blockEvents,['reverse'],'traffic light');
- assert.deepEqual(cueAt(3*CARD_EVERY+1).blockEvents,['reverse'],'number');
- assert.deepEqual(cueAt(3*CARD_EVERY).blockEvents,['reverse'],'the number card announcement too');
- assert.equal(cueAt(1).blockEvents,undefined,'dispatch card allows reverse');
+ // round 180: 본게임 카드 차례는 seed로 섞는다 → 카드 이름으로 찾는다.
+ const order=playCards(1).map(c=>c.id),startOf=(id:string)=>{const i=order.indexOf(id);assert.ok(i>=0,id);return i*CARD_EVERY;};
+ assert.deepEqual(cueAt(startOf('traffic')+1).blockEvents,['reverse'],'traffic light');
+ assert.deepEqual(cueAt(startOf('number')+1).blockEvents,['reverse'],'number');
+ assert.deepEqual(cueAt(startOf('number')).blockEvents,['reverse'],'the number card announcement too');
+ assert.equal(cueAt(startOf('dispatch')+1).blockEvents,undefined,'dispatch card allows reverse');
+ assert.equal(cueAt(startOf('bird-tree')+1).blockEvents,undefined,'bird and tree card allows reverse');
  // a reversed number cue does not say "반대로"
- const rev=signalCaptainCue({...ctxOf(signalCaptain,{...s,phase:'play'},1,'play',3*CARD_EVERY+1),reversed:true});
+ const rev=signalCaptainCue({...ctxOf(signalCaptain,{...s,phase:'play'},1,'play',startOf('number')+1),reversed:true});
  assert.doesNotMatch(rev.sub??'',/거꾸로/);
- // engine: a reverse scheduled during the traffic card is deferred until the number card ends (dispatch again)
- let p=reduce(reduce(createFunState({teams:2,timing:signalCaptain.timing,seed:1,surprises:{play:['reverse'],climax:[]}}),{type:'next'}),{type:'next'});
- const trafficStartMs=2*CARD_EVERY*signalCaptain.timing.cueSeconds*1000;
- p={...p,surprises:[{phase:'play',atMs:trafficStartMs+1000,kind:'reverse'}]};
- const hooks=hooksFor(signalCaptain,1);
- let startedOn:string|null=null;
- while(p.phase==='play'&&!startedOn){
-  p=reduce(p,{type:'tick',ms:250},hooks);
-  if(p.event?.kind==='reverse')startedOn=String(Math.floor(p.cueIndex/CARD_EVERY)%4);
+ // engine: a reverse scheduled during a traffic card waits until a card where it means something (or never comes)
+ let waited=0;
+ for(let seed=1;seed<=20;seed++){
+  let p=reduce(reduce(createFunState({teams:2,timing:signalCaptain.timing,seed,surprises:{play:['reverse'],climax:[]}}),{type:'next'}),{type:'next'});
+  const at=playCards(seed).findIndex(c=>c.id==='traffic'),hooks=hooksFor(signalCaptain,seed);
+  // 앞에 숫자 카드(신호 8초)가 있으면 신호등 카드가 그만큼 늦게 온다.
+  const before=playCards(seed).slice(0,at).reduce((ms,c)=>ms+CARD_EVERY*signalCaptain.timing.cueSeconds*1000+(c.id==='number'?(CARD_EVERY-1)*4000:0),0);
+  p={...p,surprises:[{phase:'play',atMs:before+1000,kind:'reverse'}]};
+  let startedOn:string|null=null,asked:string|null=null;
+  while(p.phase==='play'&&!startedOn){
+   p=reduce(p,{type:'tick',ms:250},hooks);
+   if(p.deferred==='reverse'&&!asked)asked=cardFor({phase:'play',index:p.cueIndex,seed}).id;
+   if(p.event?.kind==='reverse')startedOn=cardFor({phase:'play',index:p.cueIndex,seed}).id;
+  }
+  assert.equal(asked,'traffic',`seed ${seed}: it was due during the traffic card`);
+  assert.ok(startedOn===null||startedOn==='dispatch'||startedOn==='bird-tree',`seed ${seed}: reverse started on card ${startedOn}`);
+  if(startedOn)waited++;
  }
- assert.ok(startedOn===null||startedOn==='0'||startedOn==='1',`reverse started on card ${startedOn}`);
+ assert.ok(waited>0,'it does come later when such a card follows');
 });
 
 test('memory relay phases are whole turns (no dead time), and a too-short last turn becomes a whole-class finish',()=>{

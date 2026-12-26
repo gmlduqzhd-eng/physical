@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFunState,cueIntervalMs,reduce,reduceGated,restoreFunState,stateBeforeCue,type FunCommand,type FunState} from '../src/domain/funLoop';
 import {bossRaid,bossRaidCue,BOSSES} from '../src/domain/signature/sig-boss-raid';
-import {signalCaptain,signalCaptainCue,NUMBER_CUE_SECONDS,CARD_EVERY} from '../src/domain/signature/sig-signal-captain';
+import {signalCaptain,signalCaptainCue,playCards,NUMBER_CUE_SECONDS,CARD_EVERY} from '../src/domain/signature/sig-signal-captain';
 import {memoryRelay,memoryRelayGate,memoryResultLine,relayTeam,sequenceLength,turnTooShort,START_LENGTH} from '../src/domain/signature/sig-memory-relay';
 import {mirrorPair,mirrorStep,STEPS_PER_ROUND,CLOSE_SECONDS} from '../src/domain/signature/sig-mirror-pair';
 import {stageShow,curtainGroup,reactionTarget,scenesFor} from '../src/domain/signature/sig-stage-show';
@@ -29,7 +29,8 @@ test('per-cue seconds: the boss "10초" cue lasts 12s and number cards 8s; the e
  assert.ok(BOSSES.some(b=>/10초/.test(b.weak)));
  // 숫자 카드 신호는 8초
  const sc=createFunState({teams:2,timing:signalCaptain.timing,seed:1,skipDemo:true});
- const numberIndex=3*CARD_EVERY+1;// 본게임 네 번째 카드(숫자)의 첫 동작 신호
+ const numberIndex=playCards(sc.seed).findIndex(c=>c.id==='number')*CARD_EVERY+1;// 숫자 카드의 첫 동작 신호(round 180: 카드 차례는 seed로 섞는다)
+ assert.ok(numberIndex>0);
  const cue=signalCaptainCue(ctxOf(signalCaptain,{...sc,phase:'play'},'play',numberIndex));
  assert.match(cue.text,/^\d!$/);
  assert.equal(cue.seconds,NUMBER_CUE_SECONDS);
@@ -184,7 +185,7 @@ test('the gate blocks specials in games without one (wired in SignaturePlay)',as
  // 아래는 화면에 드러나지 않는 연결(명령 거르기·저장소 정리·리모컨 스냅숏)이라 브라우저로도 관찰하기 어려워 소스로 확인한다.
  assert.match(src,/cmd\.type==='special'&&!mod\.special\?null/);
  assert.doesNotMatch(src,/useEffect\(\(\)=>\(\)=>dispose\?\.\(seed\)/,'module stores are not disposed in an unmount cleanup');
- // 결과 단계 리모컨 스냅숏에는 결과 제목을 보낸다.
- assert.match(src,/cue:state\.phase==='result'\?resultHeadlineOf\(game,state\):cue\.text/);
+ // 결과 단계 리모컨 스냅숏에는 결과 제목(round 180: 손들기가 있는 놀이는 그 물음)을 보낸다.
+ assert.match(src,/cue:state\.phase==='result'\?resultAskOf\(game,state,solo\)\?\?resultHeadlineOf\(game,state\):cue\.text/);
  const cmd:FunCommand={type:'special'};assert.equal(cmd.type,'special');
 });
