@@ -7,14 +7,14 @@ import {BACKUP_MARK_KEY,noteBackedUp,reloadBackupMark} from './backupMarkStore';
 import {readJsonStorage,swapStorage,type RawItem} from './browserStorage';
 import {announceRecords} from './storageSync';
 
-const [PROGRESS,JOURNEY,WEEK,DONE,TWIST,SERIES]=CLASS_DATA_KEYS;
+const [PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,SERIES]=CLASS_DATA_KEYS;
 /** 모든 반이 함께 쓰는 기록의 저장 자리. 보관 파일에만 담고 계정에는 올리지 않는다. */
 export const DEVICE_RECORD_KEYS:Record<keyof BackupExtras['device'],string>={notes:'physical_activity_notes_v1',favorites:'physical_favorites',gear:'physical_owned_gear_v1',medals:'physical_class_medals_v1',league:'physical_class_league_v1'};
 const readJson=(key:string):unknown=>{try{const raw=window.localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch{return null;}};
 
 /** 지금 기기의 모든 반 기록을 계정에 올릴 글로 만든다. 메모처럼 직접 쓴 글과 이 기기에만 두는 표시는 넣지 않는다. */
 export function exportBackupText(now=new Date()):string{
- return JSON.stringify(buildBackup(getRoster(),id=>({progress:readJson(classStorageKey(PROGRESS,id)),journey:readJson(classStorageKey(JOURNEY,id)),series:readJson(classStorageKey(SERIES,id)),twist:readJson(classStorageKey(TWIST,id))}),now.toISOString()));
+ return JSON.stringify(buildBackup(getRoster(),id=>({progress:readJson(classStorageKey(PROGRESS,id)),journey:readJson(classStorageKey(JOURNEY,id)),series:readJson(classStorageKey(SERIES,id)),twist:readJson(classStorageKey(TWIST,id)),animals:readJson(classStorageKey(ANIMALS,id))}),now.toISOString()));
 }
 /** 값이 들어 있을 때만 칸을 만든다(빈 칸은 적지 않는다). */
 const filled=<K extends string>(name:K,value:unknown)=>value&&typeof value==='object'&&Object.keys(value).length?{[name]:value}:{};
@@ -78,6 +78,8 @@ export function importBackup(parsed:BackupContents):ImportUndo|null{
   put(classStorageKey(SERIES,id),Object.keys(d.series).length?d.series:undefined);
   // 수업 끝에 고른 판 규칙도 같다: 보관본에 없으면 이 기기 반의 것이 남지 않게 지운다.
   put(classStorageKey(TWIST,id),d.twist);
+  // 우리 반 동물도 같다.
+  put(classStorageKey(ANIMALS,id),d.animals);
   if(more?.done||hasDone)put(classStorageKey(DONE,id),more?.done);
   if(more?.week||hasWeek)put(classStorageKey(WEEK,id),more?.week);
  }

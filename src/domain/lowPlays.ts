@@ -1,5 +1,5 @@
 /**
- * 1~2학년 놀이 58개: 동물 걸음 나라 8 · 이야기 따라 움직이기 6 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8
+ * 1~2학년 놀이 59개: 동물 걸음 나라 8 · 이야기 따라 움직이기 7 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8
  * · 건강·안전 습관 6 · 계절과 학교생활 8 · 마음 가라앉히기 6.
  * 글을 잘 못 읽어도 그림을 보고 따라 할 수 있게, 한 화면에 동작 하나만 둔다(LowPlay 화면).
  * 글은 모두 이 앱에서 새로 썼다. 성취기준 번호는 확인되지 않아 '연계 확인 필요'로 둔다.
@@ -35,6 +35,7 @@ export interface LowPlayDef {
  spaces:readonly ('교실'|'체육관'|'운동장')[];
  subCategory:string;seated:string;easy:string;hard:string;safety:readonly string[];question:string;
  skills:readonly string[];calm?:boolean;/** 그림 어린이가 드는 물건(물건을 쓰는 놀이만). */prop?:'balloon'|'ball'|'bag';
+ /** 화면 없이 할 때의 안내. 없으면 동작 세 가지를 차례로 말하는 안내를 쓴다. */ noDevice?:string;
  /** 언제 멈출지 모르게 차례와 시간을 판마다 섞는 놀이(lowRun). steps는 [움직이기·얼음] 짝으로 적고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. */ mix?:boolean;
 }
 export interface LowPack {id:LowPackId;label:string;emoji:string;note:string}
@@ -255,6 +256,21 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   seated:'앉아서 팔로 눈을 굴리고 천천히 고개를 숙여요.',easy:'무릎은 조금만 굽혀요.',hard:'열을 세는 동안 아주 천천히 녹아요.',
   safety:[STEP_SAFE,'무릎은 편한 만큼만 굽혀요.'],question:'천천히 녹을 때 몸이 어떻게 달라졌나요?',skills:['힘 주기와 빼기','몸으로 나타내기']},
 
+ // 아이가 정하는 놀이: 화면은 카드만 주고 걷는 법은 모둠이 정한다(화면은 AnimalInvent). 아래 동작은 한 판의 차례다.
+ {id:'low-story-invent',pack:'story',name:'우리 반 동물 발명',emoji:'🐾',goal:'카드로 새 동물을 만들고, 걷는 법은 모둠이 정해요.',
+  rules:['카드 세 장을 봐요.','모둠끼리 걷는 법을 정해요.','보여 주면 다 같이 따라 해요.'],
+  steps:steps(
+   ['🃏','카드 세 장','다리, 팔, 얼굴을 하나씩 봐요.','look',20],
+   ['🤝','모둠이 정해요','어떻게 움직일지 같이 골라요.','wave',30],
+   ['🚶','해 봐요','정한 대로 천천히 움직여요.','march',30],
+   ['🙋','보여 줘요','한 모둠이 먼저 해요.','handUp',30],
+   ['👣','따라 해요','보는 모둠도 바로 움직여요.','bigStep',30],
+   ['🔁','다음 모둠','차례를 바꿔 또 보여 줘요.','sneak',30],
+   ['🏷️','이름 골라요','우리 반 동물을 뭐라고 부를까요?','cheer',20]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  noDevice:'쪽지에 다리·팔·얼굴 동작을 하나씩 적어 세 장을 뽑고, 그 동물이 걷는 법을 모둠이 정해 보여 줘요.',
+  seated:'의자에 앉아 팔과 얼굴로 동물을 만들어요.',easy:'다리와 팔 카드 두 장만 써요.',hard:'걷다가 멈춰 서는 모습도 정해요.',
+  safety:['달리지 않아요. 모둠마다 한쪽으로만 돌아요.',STEP_SAFE],question:'우리 반 동물은 어떻게 걸었나요?',skills:['걷기','흉내 내기','함께 정하기']},
  // ── 공이랑 친해지기 ─────────────────────────────
  {id:'low-ball-balloon',pack:'ball',prop:'balloon',name:'풍선 톡톡',emoji:'🎈',goal:'풍선이 바닥에 닿기 전에 톡톡 쳐요.',
   rules:['풍선을 위로 톡 쳐요.','떨어져도 괜찮아요.','“멈춰!” 하면 꼭 안아요.'],
@@ -826,6 +842,8 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   safety:['내 몸만 살살 토닥여요.','말하고 싶지 않으면 말하지 않아도 돼요.'],question:'나에게 어떤 말을 해 주고 싶나요?',skills:['편하게 숨 쉬기','몸 늘이기']},
 ];
 
+/** 제 화면(AnimalInvent)으로 여는 '우리 반 동물 발명'. */
+export const INVENT_ID='low-story-invent';
 export const LOW_PLAY_IDS=LOW_PLAYS.map(p=>p.id);
 export const LOW_PLAY_BY_ID:ReadonlyMap<string,LowPlayDef>=new Map(LOW_PLAYS.map(p=>[p.id,p]));
 /** 따로 챙길 준비물이 있는 놀이인지. */
@@ -875,5 +893,5 @@ export const lowLessonMeta=():LessonGameMeta[]=>LOW_PLAYS.map(p=>({
  movementSkills:[...p.skills],learningKeywords:[LOW_PACKS.find(x=>x.id===p.pack)!.label,'그림 보고 따라 하기','듣고 움직이기'],
  safetyNotes:[...p.safety],
  teachingTips:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
- noDeviceAlternative:p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`,
+ noDeviceAlternative:p.noDevice??(p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`),
 }));

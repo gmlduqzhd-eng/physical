@@ -19,8 +19,8 @@ import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, us
 // 활동 화면은 지금 여는 것 하나만 받는다(놀이 화면 첫 묶음을 가볍게).
 import {countsForStamp} from '../domain/lowStamps';
 import {LowStampBoard} from './components/low/LowStampBoard';
-import {LOW_PLAYS,LOW_PLAY_BY_ID,isLowPlay,lowPlayDomain} from '../domain/lowPlays';
-import {ActivityLoading,ConsolidatedActivity,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
+import {INVENT_ID,LOW_PLAYS,LOW_PLAY_BY_ID,isLowPlay,lowPlayDomain} from '../domain/lowPlays';
+import {ActivityLoading,AnimalInvent,ConsolidatedActivity,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
 import { GAMES } from '../domain/gamesData';
 import { FEATURED_GAMES } from '../domain/featuredGames';
 import { MascotBadge } from './components/MascotBadge';
@@ -518,6 +518,7 @@ const GamePlaySession = () => {
     if(phone&&again?.phone)return <PhonePlayAgain key={key} play={phone} last={again.phone} enqueueAction={localEnqueueAction} onLeave={()=>setAgain(null)}/>;
     if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':fromToday?'오늘 수업으로':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
     const low=LOW_PLAY_BY_ID.get(gameType);
+    if(low?.id===INVENT_ID)return <AnimalInvent key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} lesson={lowLesson} stamp={stampPlay} onNext={lessonStage?goNext:undefined}/>;
     if(low)return <LowPlay key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} lesson={lowLesson} stamp={stampPlay} onNext={lessonStage?goNext:undefined}/>;
     if(isSafetyLessonId(gameType))return <SafetyLesson key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;
     if (isQuestId(gameType)) return <MovementQuest key={key} {...commonProps} gameId={gameType} solo={soloMode} onExit={handleReturnToCatalog}/>;

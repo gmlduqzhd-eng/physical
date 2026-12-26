@@ -25,6 +25,8 @@ const PUSH=[
  'low-street-hopscotch','low-street-stones',
  // 바닥에 앉거나(니은 만들기) 물처럼 녹아 바닥에 눕기 쉽다
  'low-learn-letter','low-calm-snowman',
+ // 모둠 책상 둘레를 걷는다. 책상을 조금 벌려 길을 낸다
+ 'low-story-invent',
 ];
 export const LOW_DESKS:ReadonlyMap<string,Desks>=new Map([...KEEP.map(id=>[id,'keep'] as const),...PUSH.map(id=>[id,'push'] as const)]);
 /** 책상을 그대로 두고 자리에서 바로 할 수 있는지. */
