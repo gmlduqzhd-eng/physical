@@ -196,10 +196,10 @@ test('깜짝 얼음은 본게임 어디에도 들어가지 않는다: 후보·�
  assert.ok(!autoLessonGames().some(g=>g.id===ID));assert.ok(autoLessonGames().some(g=>g.id==='sig-signal-captain'));
  for(const grade of UPPER)for(const domain of ['자동','스포츠','운동','표현'] as const)assert.notEqual(generateLessonPlan(grade,40,domain,'','자동 추천',24,'교실','교사용 1대',[],undefined,'auto').recommendedGame?.game.id,ID);
 });
-test('활동 찾기에는 나온다: 이름·얼음·준비운동으로 찾고, 단계는 준비운동 하나이고, 추천 47개에 들어 있다',()=>{
+test('활동 찾기에는 나온다: 이름·얼음·준비운동으로 찾고, 단계는 준비운동 하나이고, 추천 48개에 들어 있다',()=>{
  const game=AVAILABLE_GAMES.find(g=>g.type===ID)!;assert.equal(game.name,'깜짝 얼음');assert.equal(game.emoji,'🧊');assert.match(game.desc,/^움직이다가 “얼음!”이 나오면 그 자리에서 멈춰요/);
  for(const q of ['깜짝 얼음','얼음','준비운동','3학년 준비운동','6학년 얼음'])assert.ok(AVAILABLE_GAMES.filter(activitySearch(q)).some(g=>g.type===ID),q);
- assert.deepEqual(lessonStages(game),['warmup']);assert.ok(FEATURED_GAMES.some(g=>(g as Any).type===ID));assert.equal(FEATURED_GAMES.length,47);assert.equal(RECOMMENDED_COUNT,47);
+ assert.deepEqual(lessonStages(game),['warmup']);assert.ok(FEATURED_GAMES.some(g=>(g as Any).type===ID));assert.equal(FEATURED_GAMES.length,48);assert.equal(RECOMMENDED_COUNT,48);
  for(const space of TODAY_SPACES)assert.ok(activityFit(game).spaces.includes(space),space);
 });
 test('소개 글과 자료: 3분·3~6학년·[4체02-03]·점수 없음. 벌·탈락·동물 흉내를 시키지 않고, 앉아서 하는 방법과 넓은 곳에서 걷는 방법이 있다',()=>{

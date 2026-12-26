@@ -121,7 +121,7 @@ test('견주어 본 활동에는 정한 번호만 쓰고, 낱말로 비슷한 �
    assert.deepEqual(pickStandards(findStandards(grade,game.domain),lesson).map(s=>s.code),want,`${game.type} ${grade}: 지도안도 같다`);
   }
  }
- assert.equal(reviewedCount,48,'견주어 본 살아 있는 활동 수');
+ assert.equal(reviewedCount,49,'견주어 본 살아 있는 활동 수');
  // 활동을 고르지 않은 지도안은 전처럼 영역 기본 번호 두 개를 준다.
  for(const grade of GRADES)for(const domain of ['운동','스포츠','표현'] as const)assert.equal(pickStandards(findStandards(grade,domain)).length,2);
 });

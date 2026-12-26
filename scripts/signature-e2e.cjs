@@ -29,6 +29,12 @@ assert.ok(SPECIAL.size >= 1 && READ_ONLY_SCORES.size >= 1, 'module flags were re
 // Games whose scoreboard is off until the teacher turns it on (scoreboard:'optional' in the domain definition).
 const OPTIONAL_SCORES = new Set(GAMES.filter(id => /\bscoreboard:\s*'optional'/.test(fs.readFileSync(path.join(repo, 'src/domain/signature', `${id}.ts`), 'utf8'))));
 assert.ok(OPTIONAL_SCORES.has('sig-signal-captain'), 'domain flag was read (scoreboard)');
+// round 182: 점수판이 아예 없고 판을 선생님이 단추로 넘기는 놀이(비밀 법칙 탐정). 팀 수·점수 키·마지막 승부가 없어 playOne 대신 secretLaw()가 끝까지 해 봅니다.
+const LAW_ID = 'sig-secret-law';
+const lawSource = fs.readFileSync(path.join(repo, 'src/domain/signature', `${LAW_ID}.ts`), 'utf8');
+const NO_SCORES = new Set(/\bscoreboard:\s*'none'/.test(lawSource) ? [LAW_ID] : []);
+const LAWS = [...lawSource.matchAll(/\{id:'[a-z-]+',text:'([^']+)',hint:'([^']+)'\}/g)].map(m => ({ text: m[1], hint: m[2] }));
+assert.ok(NO_SCORES.has(LAW_ID) && LAWS.length >= 12 && LAWS.length <= 20, `domain data was read (scoreboard none, ${LAWS.length} laws)`);
 // Phase names in the order every game must pass through (src/domain/funLoop.ts FUN_PHASE_LABEL).
 const PHASE_ORDER = ['연습 판', '본게임', '마지막 승부'];
 const only = process.argv[3] ? process.argv[3].split(',') : null;
@@ -139,7 +145,8 @@ async function lessonConfirm(browser) {
     await bar.locator('.today-bar-next').click();
     await page.waitForURL(/\/play\/sig-/, { timeout: 10000 });
     await page.locator('.fun-intro .fun-primary').waitFor({ timeout: 10000 });
-    if (OPTIONAL_SCORES.has(page.url().match(/\/play\/(sig-[a-z-]+)/)[1])) { await openMore(page, '.fun-options'); await turnScoresOn(page, 'lessonConfirm'); }
+    const lessonGame = page.url().match(/\/play\/(sig-[a-z-]+)/)[1], scored = !NO_SCORES.has(lessonGame);
+    if (OPTIONAL_SCORES.has(lessonGame)) { await openMore(page, '.fun-options'); await turnScoresOn(page, 'lessonConfirm'); }
     await page.locator('.fun-intro .fun-primary').click();
     const arena = page.locator('.fun-arena');
     await arena.waitFor();
@@ -154,7 +161,10 @@ async function lessonConfirm(browser) {
     assert.equal(await ask.getAttribute('aria-modal'), 'true', 'lessonConfirm: modal dialog');
     assert.ok(await poll(async () => await arena.getAttribute('data-paused') === 'true', 3000), 'lessonConfirm: the game is paused while asking');
     assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.today-bar-ask')), 'lessonConfirm: focus is inside the dialog');
-    const scoreBefore = await page.locator('.fun-team-score').first().innerText();
+    // 점수판이 없는 놀이가 오늘의 본게임이면 점수 대신 점수판이 끝까지 없는지 봅니다.
+    const scoreNow = async () => scored ? page.locator('.fun-team-score').first().innerText() : String(await page.locator('.fun-scoreboard, .fun-team-score').count());
+    const scoreBefore = await scoreNow();
+    if (!scored) assert.equal(scoreBefore, '0', 'lessonConfirm: a game without scores shows no scoreboard');
     await page.keyboard.press('1');
     await page.keyboard.press('p');
     for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
@@ -162,7 +172,7 @@ async function lessonConfirm(browser) {
     await page.waitForTimeout(300);
     assert.equal(await arena.getAttribute('data-phase'), 'tutorial', 'lessonConfirm: keys do not move the game');
     assert.equal(await arena.getAttribute('data-paused'), 'true', 'lessonConfirm: P does not resume behind the dialog');
-    assert.equal(await page.locator('.fun-team-score').first().innerText(), scoreBefore, 'lessonConfirm: 1 does not score behind the dialog');
+    assert.equal(await scoreNow(), scoreBefore, 'lessonConfirm: 1 does not score behind the dialog');
     assert.equal(await ask.count(), 1, 'lessonConfirm: the dialog stays open');
     // 확인 창이 떠 있는 동안 덮개에는 '다시 시작'이 없고 '확인 창에서 골라 주세요'만 보입니다.
     // 덮개(무대)를 마우스로 눌러도(무대 전체가 inert) 게임은 멈춘 채, 확인 창은 그대로, 초점도 창 안에 남습니다.
@@ -395,6 +405,148 @@ async function signalCaptain(browser) {
   }
 }
 
+// 비밀 법칙 탐정(round 182): 탐정이 뒤돈 5초 동안만 법칙이 보이고, 가린 뒤에는 화면 어디에도 없습니다.
+// 두 판을 끝까지 합니다(세 번 틀려 힌트 → 알려 주기, 한 번에 맞히기). 들키면 새 법칙이 나오고, 결과에는 몇 번 만에 맞혔는지만 남습니다.
+async function secretLaw(browser) {
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+    await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
+    const page = await context.newPage();
+    await page.clock.install();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const tag = `secretLaw ${viewport.width}x${viewport.height}`;
+    const shot = name => page.screenshot({ path: path.join(out, `secret-law-${viewport.width}-${name}.png`) });
+    const arena = page.locator('.fun-arena');
+    /** 화면에 실린 법칙 글(보이는 글과 HTML 전체에서 찾습니다). */
+    const lawsOnScreen = async () => { const html = await page.content(), text = await page.evaluate(() => document.body.innerText); return LAWS.filter(l => html.includes(l.text) || text.includes(l.text)).map(l => l.text); };
+    const cue = async () => (await page.locator('.fun-cue').innerText()).trim();
+    const act = name => page.locator(`.sig-law [data-law-action="${name}"]`);
+    const fits = async label => {
+      const o = await page.evaluate(() => { const a = document.querySelector('.fun-arena'); return { x: document.documentElement.scrollWidth - innerWidth, ax: a.scrollWidth - a.clientWidth, ay: a.scrollHeight - a.clientHeight }; });
+      assert.ok(o.x <= 1 && o.ax <= 1, `${tag} ${label}: no horizontal overflow`);
+      if (viewport.width === 1280) assert.ok(o.ay <= 2, `${tag} ${label}: the TV screen fits without scrolling (${o.ay}px over)`);
+    };
+    try {
+      await page.goto(`${base}/play/${LAW_ID}`, { waitUntil: 'networkidle' });
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: no law on the start screen`);
+      assert.deepEqual((await shownButtons(page, '.fun-intro')).slice(-2), ['▶ 시작', '더보기'], `${tag}: only 시작 and 더보기 on the start screen`);
+      const startBox = await page.locator('.fun-intro .fun-primary').boundingBox();
+      assert.ok(startBox && startBox.y + startBox.height <= viewport.height + 1, `${tag}: 시작 is inside the first screen`);
+      assert.doesNotMatch(await page.locator('.fun-intro').innerText(), /표현|춤|점수|팀 수/, `${tag}: the start screen calls it a detective game and asks for no teams`);
+      await shot('start');
+      await page.locator('.fun-intro [data-step-next]').click();
+      await page.clock.runFor(1000);
+      assert.equal(await arena.getAttribute('data-phase'), 'tutorial', `${tag}: tutorial started`);
+      assert.equal(await page.locator('.fun-scoreboard, .fun-team-score, .fun-timer, .fun-timebar').count(), 0, `${tag}: no scoreboard and no countdown`);
+      const row = await shownButtons(page, '.fun-controls');
+      assert.ok(row.length <= 3 && row.at(-1) === '더보기', `${tag}: short control row (${row})`);
+      await fits('tutorial');
+      await shot('tutorial');
+      await page.locator('.fun-controls button[data-command="next"]').click();
+      await page.clock.runFor(500);
+      assert.equal(await arena.getAttribute('data-phase'), 'play', `${tag}: main round`);
+      // 첫 판: 돌아서기 → 5초 보기 → 가리기 → 세 번 틀려 힌트 → 알려 주기.
+      assert.equal(await cue(), '탐정은 뒤돌아요', `${tag}: detectives turn first`);
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: no law before the detectives have turned`);
+      await fits('turn');
+      await shot('turn');
+      await act('ready').click();
+      await page.clock.runFor(300);
+      const first = await lawsOnScreen();
+      assert.equal(first.length, 1, `${tag}: one law is shown`);
+      assert.equal(await cue(), '탐정은 뒤돌아요', `${tag}: "탐정은 뒤돌아요" stays big while the law is up`);
+      assert.match(await page.locator('.sig-law-card').innerText(), /비밀 법칙/, `${tag}: the law card is labelled`);
+      const sizes = await page.evaluate(() => ({ cue: parseFloat(getComputedStyle(document.querySelector('.fun-cue')).fontSize), law: parseFloat(getComputedStyle(document.querySelector('.sig-law-card strong')).fontSize) }));
+      assert.ok(sizes.cue >= 26 && sizes.law >= 26, `${tag}: both lines are large (${sizes.cue}px, ${sizes.law}px)`);
+      await fits('show');
+      await shot('show');
+      await page.clock.runFor(4200);
+      assert.deepEqual(await lawsOnScreen(), first, `${tag}: the law stays for five seconds`);
+      await page.clock.runFor(700);
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: after five seconds the law is nowhere on the page`);
+      assert.equal(await cue(), '법칙을 지키며 움직여요', `${tag}: everyone moves by the law`);
+      assert.equal(await page.locator('.sig-law-hint').count(), 0, `${tag}: no hint yet`);
+      await fits('move');
+      await shot('move');
+      for (let miss = 1; miss <= 3; miss++) {
+        assert.equal(await page.locator('.sig-law-hint').count(), 0, `${tag}: no hint before the third miss`);
+        await act('wrong').click();
+        await page.clock.runFor(300);
+        assert.deepEqual(await lawsOnScreen(), [], `${tag}: a wrong guess does not show the law`);
+      }
+      assert.equal((await page.locator('.sig-law-hint').innerText()).replace(/^힌트\s*/, '').trim(), LAWS.find(l => l.text === first[0]).hint, `${tag}: the hint of this law after three misses`);
+      assert.match(await act('wrong').innerText(), /법칙 알려 주기/, `${tag}: the next miss tells the law`);
+      await fits('hint');
+      await shot('hint');
+      await act('wrong').click();
+      await page.clock.runFor(300);
+      assert.deepEqual(await lawsOnScreen(), first, `${tag}: the law is told`);
+      assert.equal(await cue(), '법칙을 알려 줄게요', `${tag}: told, not solved`);
+      await fits('told');
+      // 둘째 판: 다른 법칙, 한 번에 맞히기.
+      await act('next').click();
+      await page.clock.runFor(300);
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: the next round starts hidden`);
+      assert.match(await page.locator('.fun-cue-sub').innerText(), /탐정 모둠을 바꿔요/, `${tag}: the detective group changes`);
+      await act('ready').click();
+      await page.clock.runFor(300);
+      const second = await lawsOnScreen();
+      assert.ok(second.length === 1 && second[0] !== first[0], `${tag}: a different law in the second round`);
+      await page.clock.runFor(5200);
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: hidden again`);
+      await act('right').click();
+      await page.clock.runFor(300);
+      assert.equal(await cue(), '한 번 만에 맞혔어요', `${tag}: solved at the first guess`);
+      await fits('answer');
+      await shot('answer');
+      // 셋째 판: 탐정이 화면을 봤으면 새 법칙.
+      await act('next').click();
+      await act('ready').click();
+      await page.clock.runFor(300);
+      const third = await lawsOnScreen();
+      await act('caught').click();
+      await page.clock.runFor(300);
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: caught hides the law at once`);
+      assert.match(await page.locator('.fun-cue-sub').innerText(), /새 법칙을 뽑았어요/, `${tag}: a new law was drawn`);
+      await act('ready').click();
+      await page.clock.runFor(300);
+      const fourth = await lawsOnScreen();
+      assert.ok(fourth.length === 1 && ![...first, ...second, ...third].includes(fourth[0]), `${tag}: the new law has not been shown before`);
+      // 일시정지: 멈춘 화면에는 법칙이 없습니다.
+      await page.keyboard.press('p');
+      await page.locator('.fun-paused').waitFor();
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: a paused screen shows no law`);
+      await page.keyboard.press('p');
+      await page.locator('.fun-paused').waitFor({ state: 'detached' });
+      await page.clock.runFor(5200);
+      assert.deepEqual(await lawsOnScreen(), [], `${tag}: hidden after the pause`);
+      // 끝내기 → 결과: 판마다 몇 번 만에 맞혔는지만 남고, 스스로 한 번 기록됩니다.
+      const end = page.locator('.fun-controls button[data-command="end"]');
+      await openMore(page, '.fun-controls-more');
+      await end.click(); await end.click();
+      await page.locator('.fun-result').waitFor({ timeout: 5000 });
+      await page.clock.runFor(800);
+      assert.deepEqual((await page.locator('.fun-result h2').allInnerTexts()).map(t => t.trim()), ['🙋 법칙을 직접 만들어 보고 싶은 사람, 손!'], `${tag}: the result asks for hands`);
+      assert.deepEqual((await page.locator('.sig-law-result li em').allInnerTexts()).map(t => t.trim()), ['법칙을 알려 줬어요', '한 번 만에 맞혔어요'], `${tag}: only "how many guesses" is kept`);
+      assert.doesNotMatch(await page.locator('.fun-result').innerText(), /점수|\d점|우승|비겼|순위/, `${tag}: no score words on the result`);
+      assert.equal(await page.locator('.fun-result .fun-primary[data-step-next]').count(), 1, `${tag}: one next-step button on the result`);
+      const plays = () => page.evaluate(game => (JSON.parse(localStorage.getItem('physical_class_progress_v1') || '{}').plays || []).filter(p => p.id === game).length, LAW_ID);
+      await page.clock.runFor(1000);
+      assert.equal(await plays(), 1, `${tag}: one recorded play`);
+      assert.deepEqual(await shownButtons(page, '.fun-result'), ['👍 또 할래요', '👎 별로였어요', '🔁 한 판 더', '활동 목록으로', '더보기'], `${tag}: result buttons`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${tag}: no horizontal overflow on the result`);
+      await shot('result');
+      assert.deepEqual(errors, [], `${tag}: no page errors`);
+    } catch (error) {
+      await page.screenshot({ path: path.join(out, `secret-law-${viewport.width}-failure.png`), fullPage: true }).catch(() => {});
+      throw error;
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 // 화면 자리 약속: 나가기는 왼쪽 위, '다음'은 오른쪽 아래(그 왼쪽이 일시정지), 남은 시간 막대, 팀 모양, 차례 표시, TV 모드.
 async function layoutRules(browser) {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
@@ -611,6 +763,7 @@ async function playOne(browser, run, id) {
     if (!only) { await controlGuards(browser); console.log('PASS control-guards'); }
     if (!only) { await layoutRules(browser); console.log('PASS layout-rules'); }
     if (!only || only.includes('sig-signal-captain')) { await signalCaptain(browser); console.log('PASS signal-captain'); }
+    if (!only || only.includes(LAW_ID)) { await secretLaw(browser); console.log('PASS secret-law'); }
     for (const run of RUNS) for (const id of GAMES) {
       if (only && !only.includes(id)) continue;
       const r = await playOne(browser, run, id);

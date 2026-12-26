@@ -37,12 +37,13 @@ import {mirrorPair} from './signature/sig-mirror-pair.js';
 import {memoryRelay} from './signature/sig-memory-relay.js';
 import {stageShow} from './signature/sig-stage-show.js';
 import {surpriseFreeze} from './signature/sig-surprise-freeze.js';
+import {secretLaw} from './signature/sig-secret-law.js';
 
 export type {SignatureGameDef,SignatureCue,SignatureCueContext,DemoFrame,Pose} from './signature/types.js';
 export {defineSignatureGame,pickCue} from './signature/define.js';
 
 /** 대표 게임 전체(추천 순서). ready:false인 게임은 아직 어디에도 나오지 않는다. 준비운동으로만 하는 것(warmupOnly)은 맨 뒤에 둔다. */
-export const SIGNATURE_GAMES:readonly SignatureGameDef[]=[signalCaptain,bossRaid,moveBingo,mirrorPair,memoryRelay,stageShow,surpriseFreeze]
+export const SIGNATURE_GAMES:readonly SignatureGameDef[]=[signalCaptain,bossRaid,moveBingo,mirrorPair,memoryRelay,stageShow,secretLaw,surpriseFreeze]
  .map(g=>({...g,grades:reviewedGrades(g.id,g.grades)}));
 export const READY_SIGNATURE_GAMES=SIGNATURE_GAMES.filter(g=>g.ready);
 /** 25분 본게임으로 할 수 있는 대표 게임. 본게임을 고르는 곳은 모두 이 목록을 쓴다. */
