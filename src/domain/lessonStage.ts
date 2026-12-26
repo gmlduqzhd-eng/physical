@@ -8,6 +8,7 @@ import {activityGroup} from './activityGroups';
 import {isMovementActivity} from './activityShelves';
 import {needsNoSetup} from './quickPicks';
 import {getSignatureGame} from './signatureGames';
+import {LOW_PLAY_BY_ID} from './lowPlays';
 import {COOLDOWN_IDS,WARMUP_IDS} from './todayLesson';
 
 export const LESSON_STAGES=[
@@ -32,6 +33,8 @@ const WARM_GROUPS=new Set(['reaction','moving','fitness','rhythm','balance']);
 
 export function lessonStages(game:GameDef):LessonStage[]{
  if(getSignatureGame(game.type)?.warmupOnly)return ['warmup'];
+ // 물방울이 틀리는 놀이는 생활 지도에 가까운 5분 토막이라 수업의 중심(본활동)으로 권하지 않는다.
+ if(LOW_PLAY_BY_ID.get(game.type)?.wrong)return ['warmup'];
  const group=activityGroup(game).id;
  const calm=group==='calm'||(COOLDOWN_IDS as readonly string[]).includes(game.type);
  if(calm)return ['cooldown'];

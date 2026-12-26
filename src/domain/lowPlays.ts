@@ -37,6 +37,7 @@ export interface LowPlayDef {
  skills:readonly string[];calm?:boolean;/** 그림 어린이가 드는 물건(물건을 쓰는 놀이만). */prop?:'balloon'|'ball'|'bag';
  /** 화면 없이 할 때의 안내. 없으면 동작 세 가지를 차례로 말하는 안내를 쓴다. */ noDevice?:string;
  /** 언제 멈출지 모르게 차례와 시간을 판마다 섞는 놀이(lowRun). steps는 [움직이기·얼음] 짝으로 적고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. */ mix?:boolean;
+ /** 물방울이 일부러 한 곳을 틀리는 놀이(lowWrong·LowWrongPlay). steps는 바른 동작만 앞 절반은 손 씻기, 뒤 절반은 이 닦기로 적고, 여기 적힌 시간은 네 판의 길이를 재는 데만 쓴다. */ wrong?:boolean;
 }
 export interface LowPack {id:LowPackId;label:string;emoji:string;note:string}
 export const LOW_PACKS:readonly LowPack[]=[
@@ -655,6 +656,23 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
   seated:'앉아서 한 발씩 천천히 들어요.',easy:'난간 잡기와 한 칸 오르기만 해요.',hard:'오른쪽으로 다니는 약속도 말해 봐요.',
   safety:['제자리에서 해요. 진짜 계단에서는 놀이하지 않아요.',STEP_SAFE],question:'계단에서 하면 안 되는 일은 무엇인가요?',skills:['무릎 들기','멈추기']},
+ // 길 건너기·계단은 틀린 동작을 재미로 따라 하면 위험해 넣지 않는다. 손 씻기와 이 닦기의 낱말·그림을 그대로 쓴다.
+ {id:'low-habit-wrong',pack:'habit',name:'물방울이 이상해!',emoji:'💧',wrong:true,goal:'손 씻기와 이 닦기에서 물방울이 틀린 곳을 찾아요.',
+  rules:['물방울을 따라 해요.','틀리면 “안 돼!” 팔로 가위표.','바른 동작을 보여 줘요.'],
+  steps:steps(
+   ['💧','물을 묻혀요','두 손에 물을 묻혀요.','wetHands',18],
+   ['🧼','손바닥','손바닥을 대고 문질러요.','rubHands',18],
+   ['✋','손등','손등을 덮고 문질러요.','rubBack',18],
+   ['🖐️','손가락 사이','손깍지를 끼고 문질러요.','rubBetween',18],
+   ['🚿','헹궈요','흐르는 물에 깨끗이 헹궈요.','wetHands',18],
+   ['😁','앞니','앞니를 살살 닦아요.','brushFront',18],
+   ['👈','왼쪽 어금니','왼쪽 안쪽까지 닦아요.','brushLeft',18],
+   ['👉','오른쪽 어금니','오른쪽 안쪽까지 닦아요.','brushRight',18],
+   ['😛','혀','혀도 살살 닦아요.','brushFront',18],
+   ['🥤','입을 헹궈요','물을 머금고 입을 헹궈요.','drink',18]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 그대로 할 수 있어요.',easy:'선생님이 “어디가 이상해요?” 하고 물어봐요.',hard:'친구가 앞에 나와 한 곳을 틀려 봐요.',
+  safety:['칫솔 없이 손만 움직여요.',STEP_SAFE],question:'물방울은 어디를 틀렸나요?',skills:['순서 익히기','살펴보기']},
 
  // ── 계절과 학교생활 ──
  {id:'low-season-spring',pack:'season',name:'봄 새싹이 쏙',emoji:'🌱',goal:'씨앗에서 꽃이 될 때까지 몸으로 해 봐요.',
@@ -892,6 +910,6 @@ export const lowLessonMeta=():LessonGameMeta[]=>LOW_PLAYS.map(p=>({
  recommendedPlayers:{min:p.people==='짝'?2:1,max:30},intensity:p.calm?'낮음':'보통',
  movementSkills:[...p.skills],learningKeywords:[LOW_PACKS.find(x=>x.id===p.pack)!.label,'그림 보고 따라 하기','듣고 움직이기'],
  safetyNotes:[...p.safety],
- teachingTips:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
- noDeviceAlternative:p.noDevice??(p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`),
+ teachingTips:p.wrong?['아이들이 “안 돼!” 하면 단추를 눌러요. 스페이스나 발표용 리모컨으로도 돼요.','먼저 외쳐도 괜찮아요. 물방울이 “나 맞았는데?” 하고 이어 가요.','옆 반이 걱정되면 말없이 팔로 가위표만 하기로 정해요.']:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
+ noDeviceAlternative:p.noDevice??(p.wrong?'선생님이 손 씻기를 보여 주다가 한 곳을 일부러 틀려요. 아이들이 찾아서 바르게 보여 줘요.':p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`),
 }));

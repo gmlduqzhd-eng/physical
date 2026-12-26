@@ -24,7 +24,7 @@ const read=(p:string)=>readFileSync(resolve(import.meta.dirname,'..',p),'utf8');
 /** 지난 판정이 규칙과 화면이 어긋난다고 한 세 활동. */
 const FLAGGED=['phone-play-010','phone-play-031','phone-play-036'];
 // round 182: 새로 만든 놀이는 처음부터 자리 그림을 둔다.
-const NEW_PLAYS=['low-story-invent'];
+const NEW_PLAYS=['low-story-invent','low-habit-wrong'];
 const TARGETS=[...new Set([...READY_SIGNATURE_IDS,...HOME_CARDS.map(c=>c.id),...WARMUP_IDS,...COOLDOWN_IDS,...FLAGGED,...NEW_PLAYS])];
 const phone=(id:string)=>PHONE_PLAY_BY_ID.get(id)!;
 /** 반 전체 화면이 세 과제 동안 실제로 내는 것(서서 할 때). */

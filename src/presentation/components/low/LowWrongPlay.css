@@ -1,0 +1,6 @@
+/* '물방울이 이상해!': 그림 어린이에게 물빛 옷을 입혀 물방울로 보이게 한다(그림은 그대로). */
+.low-wrong .kid-figure{--kid-shirt:var(--kid-umbrella)}
+/* 단추는 '멈춤'과 '“안 돼!” 했어요' 둘뿐이다. */
+.low-play .low-wrong-controls{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)}
+.low-play .low-wrong-controls .low-next{grid-column:auto;grid-row:auto}
+.low-wrong .low-preview{grid-template-columns:repeat(3,minmax(0,1fr))}

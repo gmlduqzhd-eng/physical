@@ -12,6 +12,7 @@
 .kf-ink{fill:var(--kid-ink)}
 .kf-cheek{fill:var(--kid-cheek)}
 .kf-smile{stroke:var(--kid-ink);stroke-width:1.8}
+.kf-oh{fill:var(--kid-ink)}
 .kid-figure .kf-chair{stroke:var(--kid-chair);stroke-width:6}
 .kf-ball{fill:var(--kid-ball);stroke:var(--kid-ball-line);stroke-width:2}
 .kf-balloon{fill:var(--kid-balloon);stroke:var(--kid-balloon-line);stroke-width:2}
