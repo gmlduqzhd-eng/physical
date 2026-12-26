@@ -21,6 +21,7 @@ export interface FunRemoteSnapshot {
  /** TV가 확인 창을 띄워 둔 동안 true: 리모컨 명령을 받지 않고 'TV에서 확인 중'이라고 알린다. */ busy?:boolean;
  /** 점수판이 없을 때만 있다. off: TV에서 꺼 둔 것, none: 점수가 없는 놀이. 리모컨은 점수 단추를 감춘다. */ scoreboard?:'off'|'none';
  /** 지금 일으킬 수 있는 깜짝 이벤트(게임마다 다름). 리모컨은 여기 없는 이벤트 버튼을 끈다. */ events?:SurpriseKind[];
+ /** 이 판에 붙은 판 규칙 한 줄(없는 판에는 없다). TV와 같은 말을 보여 준다. */ twist?:string;
 }
 export interface FunTransport {
  /** 원격에서 값이 오면 onRaw로 넘긴다. 돌려준 함수로 연결을 끊는다. */

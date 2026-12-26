@@ -5,7 +5,7 @@ import {restoreFunState,type FunState,type FunTiming} from '../domain/funLoop';
  * 같은 탭에서 다시 열면 시작 화면에 '이어 하기'가 나온다. 판 기록·모듈 기록(빙고판·응원 수)·기록 여부를 함께 저장한다.
  * 리모컨 방 코드는 따로 저장해, 새로고침해도 휴대폰이 같은 방으로 다시 이어진다.
  */
-export interface FunSetup {teams:number;seated:boolean;skipDemo:boolean;round:number;/** 점수판을 고르는 놀이에서 켜고 시작하는지. '한 판 더'에도 이어진다. */ scores?:boolean}
+export interface FunSetup {teams:number;seated:boolean;skipDemo:boolean;round:number;/** 점수판을 고르는 놀이에서 켜고 시작하는지. '한 판 더'에도 이어진다. */ scores?:boolean;/** 이 판에 붙은 판 규칙(twists.ts의 id). 첫 판은 보통 없다. */ twist?:string;/** 우리 반이 지난 시간에 고른 규칙이면 true. */ ours?:boolean}
 export interface FunSession {
  v:1;gameId:string;savedAt:number;setup:FunSetup;seed:number;state:FunState;
  /** 결과를 이미 기록했는지(새로고침 뒤 두 번 기록하지 않게). */ recorded:boolean;
@@ -36,7 +36,7 @@ export function loadFunSession(gameId:string,timing:FunTiming,now=Date.now()):Fu
  // 이미 결과를 기록한 판은 이어 할 것이 없다(끝난 판을 '하던 판'으로 다시 보여 주지 않는다).
  if(state.phase==='result'&&v.recorded===true){clearFunSession(gameId);return null;}
  const playId=typeof v.playId==='string'&&/^[\w-]{6,48}$/.test(v.playId)?v.playId:undefined;
- return {v:1,gameId,savedAt:v.savedAt,setup:{...setup!,skipDemo:true},seed:v.seed,state,recorded:v.recorded===true,module:v.module,playId};
+ return {v:1,gameId,savedAt:v.savedAt,setup:{...setup!,skipDemo:true,twist:typeof setup!.twist==='string'?setup!.twist:undefined,ours:setup!.ours===true||undefined},seed:v.seed,state,recorded:v.recorded===true,module:v.module,playId};
 }
 export function clearFunSession(gameId:string){try{storage()?.removeItem(sessionKey(gameId));}catch{/* 무시 */}}
 

@@ -5,6 +5,7 @@ import {useBgmHold,useTvVoice} from '../../../application/useTvVoice';
 import {useStepFocus} from '../../../application/useStepFocus';
 import {useReportLessonActivity} from '../todayLessonActivity';
 import {TvVoiceToggle} from '../TvVoiceToggle';
+import {StartPicture} from '../StartPicture';
 import {isTeacherRun} from './common/teacherRun';
 import {STRETCH_LEAD_SECONDS,STRETCH_POSES,STRETCH_SECONDS,breathStep,stretchFlipped,stretchResult,stretchRunSeconds,stretchSpeech,type StretchPoseId} from '../../../domain/stretchPoses';
 import './common/MovementQuest.css';
@@ -159,7 +160,8 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
   <p className="sr-only" role="status">{announce}</p>
   {phase==='ready'&&<>
    <header className="stretch-head"><div><h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭 타이머</h1><p>{STRETCH_POSES.length}가지 동작이 저절로 이어져요. 약 {minutes(seconds)}분이에요.</p></div>{!quiet&&<TvVoiceToggle voice={voice}/>}</header>
-   <button type="button" className="mq-primary stretch-start" onClick={start} data-step-next>▶ 스트레칭 시작</button>
+   {isTeacherRun()&&<StartPicture id="stretch"/>}
+   <button type="button" className="mq-primary stretch-start" onClick={start} data-step-next>▶ 시작</button>
    <p className="stretch-safe">🌿 반동을 주지 않고 천천히 해요. 편한 만큼만 하고, 아프면 바로 멈춰요.</p>
    <div className="stretch-options">
     <fieldset><legend>자세</legend>{([[false,'서서'],[true,'앉아서']] as const).map(([v,label])=><button key={label} type="button" aria-pressed={seated===v} onClick={()=>setSeated(v)}>{label}</button>)}</fieldset>

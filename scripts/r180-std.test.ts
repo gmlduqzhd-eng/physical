@@ -188,7 +188,8 @@ test('활동 자료와 지도안 자료의 번호가 같다',()=>{
 });
 test('추천 번호는 활동 영역·학년군과 맞고, 맞는 낱말이 없으면 해 보는 기준을 준다',()=>{
  for(const game of AVAILABLE_GAMES)for(const entry of teacherGuide(game).standards){
-  assert.ok(entry.standards.length>=1&&entry.standards.length<=2,game.type);
+  // r181: 견주어 보았는데 맞는 번호가 없는 학년군은 비운다('none'). 그 밖에는 전처럼 한두 개다.
+  assert.ok(entry.source==='none'?entry.standards.length===0:entry.standards.length>=1&&entry.standards.length<=2,game.type);
   for(const s of entry.standards)assert.equal(s.gradeGroup,entry.grade,game.type);
   if(entry.source==='suggested')for(const s of entry.standards){assert.equal(s.domain,game.domain,game.type);assert.doesNotMatch(s.text,/^(?:스포츠|(?:기술형|전략형|생태형) 스포츠|표현 활동)의 의미와 유형을 파악한다/,`${game.type}: 몸으로 하는 활동에 알기 기준을 먼저 붙이지 않는다`);}
  }

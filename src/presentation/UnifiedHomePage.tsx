@@ -68,7 +68,7 @@ export function UnifiedHomePage() {
     </header><HomeAccountTabs/>
     <main className="home-doors" aria-labelledby="home-title">
       <div className="home-sky"><span className="home-sky-art" aria-hidden="true"><picture><source media={NO_PICTURE} srcSet={EMPTY_PICTURE}/><img src="/images/home-hero-1600.webp" srcSet="/images/home-hero-900.webp 900w, /images/home-hero-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 1240px" alt="" width={1600} height={900} fetchPriority="high" decoding="async"/></picture></span>
-        <div className="home-sky-text"><h1 id="home-title">무엇을 할까요?</h1><p><span>선생님을 위한 초등 체육 앱이에요.</span> <span>로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.</span></p><IntroVideo label="처음이라면? 소개 영상 (4분)"/></div></div>
+        <div className="home-sky-text"><h1 id="home-title">무엇을 할까요?</h1><p><span>선생님을 위한 초등 체육 앱이에요.</span> <span>로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.</span> <span>놀이가 도는 동안 선생님은 아이들 곁에 있어요.</span></p><IntroVideo label="처음이라면? 소개 영상 (4분)"/></div></div>
       <HomeEntrance order={WIDE} className="home-wide"/><HomeEntrance order={NARROW} className="home-narrow"/>
       <section className="home-today" aria-labelledby="home-today-title">
         <div className="home-row"><h2 id="home-today-title">오늘 해 볼 활동</h2><Link className="home-more" to="/hub" data-home-all>추천 활동 {RECOMMENDED_COUNT}개 모두 보기 →</Link></div>

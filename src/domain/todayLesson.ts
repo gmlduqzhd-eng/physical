@@ -142,6 +142,8 @@ function warmupOf(grade:TodayGrade,space:FitSpace,seed:number,past?:{history:rea
  const recent=new Set(past.history.filter(id=>list.some(g=>g.type===id)).slice(0,Math.max(1,list.length-2))),fresh=list.filter(g=>!recent.has(g.type));
  return pick(fresh.length?fresh:list,seed,1);
 }
+/** 3~6학년 준비운동의 한 줄 안내. 장소를 옮기면 이 글도 함께 바뀐다(swapToSpace). */
+const warmupNote=(space:FitSpace)=>space===CLASSROOM_SPACE?'몸을 깨워요. 의자 옆에 서서 천천히 시작해요.':'몸을 깨워요. 넓게 흩어져 천천히 시작해요.';
 /** 본게임 단계. 공·도구 활동은 한 반이 함께 하는 방법을 안내에 적는다. */
 const mainStage=(main:TodayMain,minutes:number,note=main.how??`${main.oneLine} 시간이 남으면 '한 판 더'로 이어 해요.`):TodayStage=>({kind:'main',minutes,title:main.name,gameId:main.id,emoji:main.emoji,note});
 /** past: 오늘보다 앞서 한 활동과 '다른 활동으로'를 누른 횟수. 준비운동을 고를 때만 쓴다. */
@@ -154,7 +156,7 @@ export function buildTodayPlan(settings:TodaySettings,seed:number,past?:{history
  const main=chosenMain(settings)??mainOrder(grade,space,!!settings.noGear,seed)[0];
  const reflection=main?.reflection||DEFAULT_REFLECTION;
  const stages:TodayStage[]=[];
- if(warm)stages.push({kind:'warmup',minutes:m.warmup,title:warm.name,gameId:warm.type,emoji:warm.emoji||'🔥',note:space===CLASSROOM_SPACE?'몸을 깨워요. 의자 옆에 서서 천천히 시작해요.':'몸을 깨워요. 넓게 흩어져 천천히 시작해요.'});
+ if(warm)stages.push({kind:'warmup',minutes:m.warmup,title:warm.name,gameId:warm.type,emoji:warm.emoji||'🔥',note:warmupNote(space)});
  if(main)stages.push(mainStage(main,m.main));
  if(cool)stages.push({kind:'cooldown',minutes:m.cooldown,title:cool.name,gameId:cool.type,emoji:cool.emoji||'🌙',note:'숨을 고르고 몸을 천천히 풀어요.'});
  stages.push({kind:'reflect',minutes:m.reflect,title:'오늘 수업 돌아보기',emoji:'💬',note:reflection});
@@ -677,6 +679,18 @@ export function swapLowToSpace(run:TodayRun,space:FitSpace,did=false):TodayRun{
  return {...run,plan:{...run.plan,settings:{...run.plan.settings,space},stages}};
 }
 /**
+ * 1~2학년 수업의 돌아보기에서 시간이 넉넉히 남았을 때 하나 더 할 놀이(아주 빨리 넘긴 수업). 없으면 undefined.
+ * 계획에 없고 이 수업에서 아직 하지 않은, 그 장소와 준비물에 맞는 놀이 가운데 한 번 하고도 돌아보기 시간이 남는 것만 고른다.
+ * 수업 계획은 바꾸지 않는다: 놀이를 열었다가 나오면 다시 돌아보기다.
+ */
+export function lowExtraPlay(run:TodayRun,plays:readonly {id:string;at:number}[],now:number):LowPlayDef|undefined{
+ const stage=currentStage(run);
+ if(!stage||stage.kind!=='reflect'||!isShortRun(run))return undefined;
+ const {space,noGear}=run.plan.settings,since=recordsSince(run),room=remainingMinutes(run,now)-stage.minutes;
+ const did=new Set([...run.plan.stages.flatMap(s=>s.gameId??[]),...plays.filter(p=>p.at>=since).map(p=>p.id)]);
+ return pick(playPacks(space,noGear).flatMap(p=>packPlays(p,space,noGear)).filter(p=>!did.has(p.id)&&lowOnceMinutes(p.id)<room),run.plan.seed,did.size);
+}
+/**
  * 그 공간으로 옮길 때 보여 줄 본게임(2~3개). 같은 수업이면 늘 같은 순서로 보여 준다(seed로 돌린다).
  * 급히 옮길 때 바로 할 수 있게 화면 게임을 권하고, 이미 준비물을 챙긴 공·도구 활동이 그 공간에서도 되면 그대로 하기도 함께 둔다.
  */
@@ -694,8 +708,10 @@ export function swapToSpace(run:TodayRun,gameId:string,space:FitSpace):TodayRun{
  if(!rainCandidates(run,space,99).some(g=>g.id===gameId))return run;
  const main=mainOf(gameId)!;
  const {grade}=run.plan.settings,at=mainIndexOf(run),from=run.plan.stages[at].gameId;
- const stages=run.plan.stages.map((s,i)=>{
-  if(i<run.index)return s;
+ const stages=run.plan.stages.map((stage,i)=>{
+  if(i<run.index)return stage;
+  // 아직 끝내지 않은 준비운동의 안내는 옮긴 곳에 맞춘다(교실로 왔는데 '넓게 흩어져'가 남지 않게). 하던 준비운동도 활동은 두고 글만 바꾼다.
+  const s=stage.kind==='warmup'?{...stage,note:warmupNote(space)}:stage;
   if(i===at){const line=main.how??main.oneLine;return mainStage(main,s.minutes,space===CLASSROOM_SPACE?`${line} 교실이 좁으면: ${main.seatedNote}`:line);}
   if((s.kind==='warmup'||s.kind==='cooldown')&&s.gameId&&(i!==run.index||!stageBegun(run))){
    const list=stageCandidates(s.kind,grade,space);

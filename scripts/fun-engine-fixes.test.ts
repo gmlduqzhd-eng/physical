@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {FUN_PHASE_LABEL,acceptsPlayInput,createFunState,reduce,reduceGated,restoreFunState,resultSummary,scheduleSurprises,stateBeforeCue,surprisesNow,takeBackHits,type FunCommand,type FunState} from '../src/domain/funLoop';
 import {createFunCommandBus,type FunRemoteSnapshot} from '../src/application/funCommandBus';
 import {FUN_SESSION_TTL_MS,clearFunSession,loadFunSession,loadRemoteRoom,saveFunSession,saveRemoteRoom} from '../src/application/funSession';
-import {bossDamage,bossRaid,bossStatus,bossesFor,expectedDamage} from '../src/domain/signature/sig-boss-raid';
+import {WIN_TARGET,bossDamage,bossRaid,bossStatus,bossesFor,expectedDamage,raidOdds,weakAt} from '../src/domain/signature/sig-boss-raid';
 import {MAX_LENGTH,memoryRelay,memoryRelayGate,memoryResultLine,memoryStage,sequenceLength,variationFor} from '../src/domain/signature/sig-memory-relay';
 import {cellHints,moveBingo,moveBingoGate} from '../src/domain/signature/sig-move-bingo';
 import {bestByScore,stageShow,stageTally} from '../src/domain/signature/sig-stage-show';
@@ -78,12 +78,12 @@ test('5: while paused nothing scores; one event at a time; the memory-relay gate
 
 test('6: boss MVP uses the boss that was fighting at that cue; a −1 correction restores HP',()=>{
  let s=run(createFunState({teams:1,timing:bossRaid.timing,seed:2,skipDemo:true}),{type:'next'});
- const first=bossesFor(1,bossRaid.timing)[0];
+ const first=bossesFor(1,bossRaid.timing,2)[0];// round 181: 보스 순서·약점은 seed로 정한다(이 판은 seed 2).
  s=run(s,{type:'score',team:0,delta:first.hp});
  assert.equal(bossStatus(s).index,1,'first boss down');
  const atZero=stateBeforeCue(s,{phase:'play',index:0});
- assert.equal(bossStatus(atZero).index,0,'at cue 0 the slime was still fighting');
- assert.equal(bossRaid.cue({phase:'play',index:0,seed:2,reversed:false,frozen:false,seated:false,teams:1,state:atZero}).text,`${first.weak}!`);
+ assert.equal(bossStatus(atZero).index,0,'at cue 0 the first boss was still fighting');
+ assert.equal(bossRaid.cue({phase:'play',index:0,seed:2,reversed:false,frozen:false,seated:false,teams:1,state:atZero}).text,`${weakAt(first,0).move}!`);
  const hpAfter=bossDamage(s);
  s=run(s,{type:'score',team:0,delta:-1});
  assert.equal(bossDamage(s),hpAfter-1,'HP goes back up with the correction');
@@ -96,16 +96,22 @@ test('6: boss MVP uses the boss that was fighting at that cue; a −1 correction
 });
 
 test('E: boss HP scales with team count so the climax happens and one team can still win',()=>{
- for(const teams of [1,2,3,4]){
-  // 기대 피해는 실제 보스 HP 배분(드래곤 신호가 길다)으로 센다.
-  const {play,total}=expectedDamage(teams,bossRaid.timing,bossesFor(teams,bossRaid.timing));
-  const hp=bossesFor(teams,bossRaid.timing).reduce((n,b)=>n+b.hp,0);
-  assert.ok(hp>play,`${teams} teams: bosses survive the expected main-game damage (${hp} > ${play.toFixed(1)})`);
-  // 기대 피해는 보수적으로 세므로(마지막 승부의 필살기를 빼는 등) HP는 마지막 승부까지의 기대 피해의 1.05배까지 둔다.
-  assert.ok(hp<=total*1.05,`${teams} teams: the climax can finish them (${hp} ≤ ${(total*1.05).toFixed(1)})`);
-  const b=bossesFor(teams,bossRaid.timing);assert.ok(b[0].hp<b[1].hp&&b[1].hp<b[2].hp,'bosses get tougher');
+ // round 181: 보스 순서·약점이 seed마다 다르다. 여러 seed(여러 순서·약점)에서 같은 것을 본다.
+ for(let seed=1;seed<=60;seed++){
+  for(const teams of [1,2,3,4]){
+   // 기대 피해는 실제 보스 HP 배분(긴 신호가 걸리는 자리가 판마다 다르다)으로 센다.
+   const {play}=expectedDamage(teams,bossRaid.timing,bossesFor(teams,bossRaid.timing,seed));
+   const hp=bossesFor(teams,bossRaid.timing,seed).reduce((n,b)=>n+b.hp,0);
+   assert.ok(hp>play,`seed ${seed}, ${teams} teams: bosses survive the expected main-game damage (${hp} > ${play.toFixed(1)})`);
+   // round 181: '마지막 승부까지의 기대 피해의 1.05배 이하'라는 어림 대신, 마지막 승부 끝까지 다 물리칠 확률을 그대로 세어 기준 이상인지 본다
+   // (어림은 마지막 승부의 한 방 공격을 빼고 세어 순서·약점에 따라 7%까지 어긋난다. HP도 이제 이 확률로 정한다).
+   const odds=raidOdds(teams,bossRaid.timing,bossesFor(teams,bossRaid.timing,seed));
+   assert.ok(odds.win>=WIN_TARGET,`seed ${seed}, ${teams} teams: the climax can finish them (win ${odds.win.toFixed(3)} ≥ ${WIN_TARGET})`);
+   assert.ok(odds.climax>=0.97,`seed ${seed}, ${teams} teams: the climax happens (${odds.climax.toFixed(3)})`);
+   const b=bossesFor(teams,bossRaid.timing,seed);assert.ok(b[0].hp<b[1].hp&&b[1].hp<b[2].hp,'bosses get tougher');
+  }
+  assert.ok(bossesFor(1,bossRaid.timing,seed).reduce((n,b)=>n+b.hp,0)<bossesFor(4,bossRaid.timing,seed).reduce((n,b)=>n+b.hp,0));
  }
- assert.ok(bossesFor(1,bossRaid.timing).reduce((n,b)=>n+b.hp,0)<bossesFor(4,bossRaid.timing).reduce((n,b)=>n+b.hp,0));
 });
 
 test('F: each game only schedules and accepts the surprise events it allows',()=>{

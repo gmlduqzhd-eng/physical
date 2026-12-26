@@ -51,7 +51,8 @@ test('engine: a cue keeps the length it had when it started, even if the state c
  assert.equal(s.cueIndex,2);
 });
 
-test('boss raid: HP accounts for the long dragon cues; at a 70% success rate the climax is reached and most games are won',()=>{
+// round 181: seed마다 보스 순서와 약점이 다르다(여기 80판은 여러 순서·약점이 섞여 있다). 순서·약점별로는 r181-boss가 본다.
+test('boss raid: HP accounts for the long cues; at a 70% success rate the climax is reached and most games are won',()=>{
  for(const teams of [1,2,3,4]){
   let wins=0,climax=0;const N=80;
   for(let seed=1;seed<=N;seed++){
@@ -73,7 +74,7 @@ test('boss raid: HP accounts for the long dragon cues; at a 70% success rate the
   }
   // 70% 성공이면 대개 이기고(75% 이상), 거의 늘 마지막 승부까지 간다(95% 이상).
   assert.ok(climax/N>=0.95,`teams ${teams}: climax reached ${climax}/${N}`);
-  assert.ok(wins/N>=0.75&&wins/N<=0.99,`teams ${teams}: win rate ${wins}/${N} (HP ${bossesFor(teams,bossRaid.timing).map(b=>b.hp).join('/')})`);
+  assert.ok(wins/N>=0.75&&wins/N<=0.99,`teams ${teams}: win rate ${wins}/${N} (HP at seed 1 ${bossesFor(teams,bossRaid.timing,1).map(b=>b.hp).join('/')})`);
  }
 });
 

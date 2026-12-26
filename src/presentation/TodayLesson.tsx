@@ -29,6 +29,10 @@ import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
 import {FollowUpQr} from './components/FollowUpQr';
 import {LayoutDiagram} from './components/LayoutDiagram';
 import {LowStampBoard} from './components/low/LowStampBoard';
+import {LowExtraPlay} from './components/low/LowExtraPlay';
+import {TwistPicker} from './components/TwistPicker';
+import {useClassTwist} from '../application/classTwistStore';
+import {pickedMain,startTwist} from '../domain/classTwist';
 import './TodayLesson.css';
 
 /**
@@ -243,8 +247,10 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
   return ()=>{document.removeEventListener('visibilitychange',sync);window.removeEventListener('focus',sync);};
  },[]);
  const seed=planned?.seed??todaySeed(day,settings,shuffle);
- const plan=useMemo(()=>planned?buildTodayPlan(settings,seed):todayPlan(day,settings,shuffle,step,history),[planned,settings,seed,day,shuffle,step,history]);
- const mains=mainCandidates(settings.grade,settings.space,settings.noGear),main=mainOf(plan.stages.find(s=>s.kind==='main')?.gameId);
+ // 지난 시간에 우리 반이 고른 판 규칙이 있으면 그 놀이를 본게임으로 잡는다. 계획한 차시이거나, 오늘 본게임을 직접 고르거나 다른 활동으로 바꿨으면 그쪽이 먼저다.
+ const ourPick=useClassTwist(useClassRoster().current),ourMain=planned||shuffle||step?undefined:pickedMain(ourPick,settings)?.id;
+ const plan=useMemo(()=>ourMain?{...buildTodayPlan({...settings,mainId:ourMain},seed,{history,shuffle}),settings}:planned?buildTodayPlan(settings,seed):todayPlan(day,settings,shuffle,step,history),[planned,settings,seed,day,shuffle,step,history,ourMain]);
+ const mains=mainCandidates(settings.grade,settings.space,settings.noGear),main=mainOf(plan.stages.find(s=>s.kind==='main')?.gameId),ourTwist=planned?undefined:startTwist(ourPick,settings,main?.id);
  const auto:TodaySettings={...settings,mainId:undefined,gearAuto:undefined};
  // 계획표의 주소에는 '준비물을 아직 고르지 않은 기기'라는 표시가 없다. 저장한 설정에서 이어받아, 차시를 열어 장소만 바꿔도 고른 것으로 굳지 않게 한다.
  const mine=():TodaySettings=>planned&&loadTodaySettings().gearAuto?{...settings,gearAuto:true}:settings;
@@ -314,6 +320,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
  return <section className="today-card" aria-labelledby="today-title">
   <DroppedRunNotice onBack={onBack}/>
   {planned&&<p className="eyebrow today-planned" data-planned-lesson={planned.no}>📅 여러 차시 계획 {planned.no}차시</p>}
+  {main&&ourTwist&&<p className="today-twist-note" data-our-twist={ourTwist.id}>지난 시간에 우리 반이 고른 규칙으로 시작해요: {main.emoji} {main.name} · {ourTwist.name}</p>}
   <h1 id="today-title" tabIndex={-1}>오늘 수업 {settings.minutes}분</h1>
   <ClassSwitcher manage={false}/>
   {/* 학년과 장소는 시작 버튼 바로 위 한 줄에서 고른다(첫 화면 안에서 확인하고 누르게). */}
@@ -440,7 +447,7 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
    ?<><p className="today-question">{stage.note}</p><LessonEnd run={run} now={now}/><p className="today-lead">{ended?'수업 시간이 끝났어요. 한 명만 짧게 말하고 마쳐요.':`손을 들어 두세 명이 말해 봐요. 약 ${stage.minutes}분이면 충분해요.`}</p>
      <button type="button" className="primary today-primary today-big" onClick={goNext} data-step-next="confirm" data-lesson-finish>수업 끝내기</button>
      {/* 도장판은 커서 단추 아래에 둔다(끝내기 단추가 첫 화면 밖으로 밀리지 않게). */}
-     {isShortRun(run)&&<LowStampBoard since={recordsSince(run)}/>}</>
+     {isShortRun(run)&&<><LowExtraPlay run={run}/><LowStampBoard since={recordsSince(run)}/></>}<TwistPicker run={run}/></>
    :<><div className="today-times"><p className="today-clock" role="status">⏱ {stage.minutes>0?<>지금 {minute}분째 · 계획 {stage.minutes}분{note&&` (${note})`}</>:`지금 ${minute}분째`}{rounds>0?` · ${rounds}${unit} 했어요`:''}</p><LessonEnd run={run} now={now}/></div>
      <p className="today-lead" data-today-lead>{lead}</p>
      {restart&&!ended&&<div className="today-restart"><button type="button" className="today-secondary" onClick={restartNow} data-restart>{restartText(restart)}</button><p>수업 전에 시작을 미리 눌러 두었나요? 지금부터 다시 세고, 끝나는 시각도 바뀌어요.</p></div>}

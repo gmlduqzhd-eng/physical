@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFunState,reduce,seededRandom,type FunState,type FunHooks} from '../src/domain/funLoop';
 import {mirrorPair,mirrorRound,mirrorStep,leaderFor,ROUND_SECONDS} from '../src/domain/signature/sig-mirror-pair';
-import {bossRaid,bossRaidCue,BOSSES,bossesFor} from '../src/domain/signature/sig-boss-raid';
+import {bossRaid,bossRaidCue,bossesFor,raidPlan,weakAt} from '../src/domain/signature/sig-boss-raid';
 import {boardSizeFor,buildMoveBoard,cellHints,emptyOwners,LINES_4X4,linesOf,newLinesIfClaimed,turnTeam} from '../src/domain/signature/sig-move-bingo';
 import {signalCaptain,signalCaptainCue,cardFor,playCards,CARD_EVERY} from '../src/domain/signature/sig-signal-captain';
 import {memoryRelay} from '../src/domain/signature/sig-memory-relay';
@@ -54,16 +54,20 @@ test('mirror pair under timer jitter (253ms, 260ms, random 240–280ms): every �
 });
 
 test('boss cue content is fixed by the boss at the cue start (killing the boss mid-cue does not swap the move)',()=>{
- const s0=createFunState({teams:1,timing:bossRaid.timing,seed:3,skipDemo:true});
- const hp=bossesFor(1,bossRaid.timing);
- // 0번 신호(슬라임) 도중에 슬라임 HP만큼 공격 → 신호는 그대로 슬라임 약점
+ // round 181: 보스 순서와 약점은 seed로 고른다. 첫 보스의 0번 신호는 'N번' 동작(6초)이고 셋째 보스의 0번 신호는 '10초' 동작(12초)인 판으로 본다.
+ const seed=Array.from({length:500},(_,i)=>i+1).find(x=>{const p=raidPlan(x);return !/초/.test(weakAt(p[0],0).move)&&/10초/.test(weakAt(p[2],0).move);})!;
+ assert.ok(seed,'such a round exists');
+ const s0=createFunState({teams:1,timing:bossRaid.timing,seed,skipDemo:true});
+ const hp=bossesFor(1,bossRaid.timing,seed);
+ // 0번 신호(첫 보스) 도중에 첫째·둘째 보스 HP만큼 공격 → 신호는 그대로 첫 보스의 약점
  const mid:FunState={...s0,phase:'play',cueIndex:0,cueHits:{'play:0':hp[0].hp+hp[1].hp}};
- const cue=bossRaidCue(ctxOf(bossRaid,mid,3,'play',0));
- assert.match(cue.sub??'',new RegExp(BOSSES[0].name));
- assert.equal(cue.seconds,undefined,'a 6s slime cue does not become a 12s dragon cue');
- // 다음 신호(1번)는 새 보스(드래곤)
- const next=bossRaidCue(ctxOf(bossRaid,{...mid,cueIndex:1},3,'play',1));
- assert.match(next.sub??'',new RegExp(BOSSES[2].name));
+ const cue=bossRaidCue(ctxOf(bossRaid,mid,seed,'play',0));
+ assert.match(cue.sub??'',new RegExp(hp[0].name));
+ assert.equal(cue.text,`${weakAt(hp[0],0).move}!`);
+ assert.equal(cue.seconds,undefined,'a 6s cue of the first boss does not become a 12s cue of the third boss');
+ // 다음 신호(1번)는 새 보스(셋째)
+ const next=bossRaidCue(ctxOf(bossRaid,{...mid,cueIndex:1},seed,'play',1));
+ assert.match(next.sub??'',new RegExp(hp[2].name));assert.equal(next.text,`${weakAt(hp[2],1).move}!`);
 });
 
 test('bingo: 3–4 teams play on a 4×4 board where three in a row is a bingo, and random play makes bingos',()=>{

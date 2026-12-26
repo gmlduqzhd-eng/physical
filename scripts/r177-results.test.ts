@@ -8,7 +8,7 @@ import {READY_SIGNATURE_GAMES,getSignatureGame} from '../src/domain/signatureGam
 import {LOW_PLAY_BY_ID} from '../src/domain/lowPlays';
 import {LOW_GRADE} from '../src/domain/lowGradeReview';
 import {createFunState,reachedPlay,reduce} from '../src/domain/funLoop';
-import {DEFAULT_TODAY,GYM_SPACE,advanceRun,buildTodayPlan,mainEnough,startRun,type TodayRun,type TodayStage} from '../src/domain/todayLesson';
+import {DEFAULT_TODAY,GYM_SPACE,advanceRun,buildTodayPlan,mainEnough,otherMains,startRun,type TodayRun,type TodayStage} from '../src/domain/todayLesson';
 
 // round 177: 활동 끝 화면·대표 게임·1~2학년 그림 놀이. 선생님 화면은 묻지 않고 저절로 기록하며 단추를 두 개만 보이고, 나머지는 닫힌 '더보기'에 있다.
 // 놀이 화면(GamePlayPage)·막대·저장소는 진짜를 쓰고, React와 시계만 흉내 내어 실제로 눌러 본다. 혼자 하기와 수업방 학생 폰은 전과 같아야 한다.
@@ -38,10 +38,11 @@ const warmup=(id=WARM,grade=DEFAULT_TODAY.grade)=>stages(startRun(buildTodayPlan
 /** 준비운동 6분을 마치고 이 대표 게임을 본게임으로 시작한 수업. */
 const main=(id=SIG)=>advanceRun(stages(startRun(buildTodayPlan({...DEFAULT_TODAY,grade:'3~4학년군',space:GYM_SPACE,mainId:id},7),START-6*MIN),'main',id),'done',START);
 
-function app(path:string,run:TodayRun|null=null){
+/** local: 이 기기에 미리 저장해 둔 것(반이 고른 판 규칙 등). */
+function app(path:string,run:TodayRun|null=null,local:Record<string,string>={}){
  const env={now:START,path,log:[] as string[],uuid:0,bus:null as Any,results:[] as Any[],/** 준비물 없는 놀이가 알리는 결과. */phone:{amount:300,details:{participation:'performed',completion:'complete',totalTime:60}} as Any,classroom:[] as Any[]};
  const bag=(m=new Map<string,string>())=>({getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>void m.set(k,v),removeItem:(k:string)=>void m.delete(k),key:(i:number)=>[...m.keys()][i]??null,get length(){return m.size;}});
- const localStorage=bag(),sessionStorage=bag();if(run)sessionStorage.setItem('physical_today_run_v1',JSON.stringify(run));
+ const localStorage=bag(new Map(Object.entries(local))),sessionStorage=bag();if(run)sessionStorage.setItem('physical_today_run_v1',JSON.stringify(run));
  const sounds=new Proxy({},{get:(_,name:string)=>name==='msUntilSignalEnds'?()=>0:(...a:unknown[])=>{if(name.startsWith('sfx'))env.log.push([name,...a].join(':'));}});
  /** 탭 하나. 새로고침하면 저장소만 남기고 이것을 새로 만든다. */
  const tab=()=>{
@@ -125,6 +126,7 @@ function app(path:string,run:TodayRun|null=null){
   phase:()=>page.all().find(n=>cls(n).includes('fun-arena'))?.props['data-phase'],
   remote:(cmd:Any)=>{env.bus.dispatch(cmd,'remote');page.flush();},
   wait:(ms:number)=>page.run(env.now+ms),sleep:(ms:number)=>{env.now+=ms;},reload:()=>{page=tab();page.flush();},go:(to:string)=>{env.path=to;page=tab();page.flush();},
+  local:(key:string)=>JSON.parse(localStorage.getItem(key)??'null') as unknown,
   plays:()=>(JSON.parse(localStorage.getItem('physical_class_progress_v1')??'{"plays":[]}').plays as {id:string;at:number;play?:string}[]),votes:()=>localStorage.getItem('physical_class_progress_v1')??'',
   keys:()=>Array.from({length:sessionStorage.length},(_,i)=>sessionStorage.key(i)!),run:()=>JSON.parse(sessionStorage.getItem('physical_today_run_v1')!) as TodayRun};
 }
@@ -256,6 +258,34 @@ test("한 판 더: 다음 판도 저절로 한 번 기록하고, 판마다 번�
  const a=app(lesson(SIG),main());toMain(a);toResult(a);a.press('🔁 한 판 더');assert.equal(a.phase(),'tutorial');a.press(/본게임 시작/,'fun-controls');a.wait(1000);toResult(a);
  assert.equal(a.plays().length,2);assert.equal(new Set(a.plays().map(p=>p.play)).size,2);const before=a.run().index;a.press('다음 ▶');
  assert.equal(a.run().index,before+1);assert.equal(a.run().results.at(-1)!.status,'done');assert.equal(a.plays().length,2);assert.doesNotMatch(a.env.path,/sig-/);assert(!a.keys().some(k=>/fun-session/.test(k)),a.keys().join());
+});
+// round 181: 둘째 판부터 판 규칙이 붙고, 같은 본게임을 두 판 하면 결과의 큰 단추가 다른 본게임을 권한다.
+test("같은 본게임 두 판: 둘째 판에는 판 규칙이 붙고, 결과의 채운 단추는 '다른 놀이로' 하나다. 누르면 권한 본게임이 열린다",()=>{
+ const a=app(lesson(SIG),main());toMain(a);assert(!a.has('fun-twist'),'첫 판에는 규칙이 없다');toResult(a);
+ assert.deepEqual(a.filled('fun-result'),['🔁 한 판 더'],'한 판만 했으면 전과 같다');a.press('🔁 한 판 더');
+ const rule=a.text('fun-twist');assert.match(rule,/^이번 판은 이렇게 .+요\.$/);a.reload();a.press('⏯ 이어 하기');assert.equal(a.text('fun-twist'),rule,'새로고침해 이어 해도 같은 규칙이다');a.press('▶ 다시 시작 (P)');
+ a.press(/본게임 시작/,'fun-controls');a.wait(1000);assert.match(a.text('fun-twist'),/^이번 판은 이렇게 /);assert(a.text('fun-twist').length<rule.length,'본게임부터는 이름만 작게');toResult(a);
+ const seen=a.seen('fun-result'),other=otherMains(a.run(),3,SIG)[0];assert.deepEqual(seen,[`다른 놀이로 · ${other.emoji} ${other.name}`,'🔁 한 판 더','다음 ▶','더보기']);assert.deepEqual(a.filled('fun-result'),[seen[0]]);assert.deepEqual(a.nexts(),['game']);
+ a.press(seen[0]);assert.match(a.env.path,new RegExp(`/${other.id}\\?`));assert.deepEqual(a.run().extraMains,[other.id]);assert.equal(a.plays().length,2);
+ // 새 판을 하기에 시간이 모자라면 두 판을 했어도 전처럼 '다음 ▶'을 채운다.
+ const late=app(lesson(SIG),main());toMain(late);toResult(late);late.press('🔁 한 판 더');late.press(/본게임 시작/,'fun-controls');late.wait(1000);late.sleep(20*MIN);toResult(late);assert(mainEnough(late.run(),2,late.env.now));assert.deepEqual(late.filled('fun-result'),['다음 ▶']);assert(!late.seen('fun-result').some(t=>/다른 놀이로/.test(t)));
+ // 수업 밖에서는 규칙만 붙고 다른 놀이를 권하지 않는다.
+ const out=app(`/play/${SIG}`);toMain(out);toResult(out);out.press('🔁 한 판 더');assert(out.has('fun-twist'));out.press(/본게임 시작/,'fun-controls');out.wait(1000);toResult(out);assert.deepEqual(out.filled('fun-result'),['🔁 한 판 더']);assert(!out.seen('fun-result').some(t=>/다른 놀이로/.test(t)));
+});
+test("지난 시간에 반이 고른 규칙: 수업 본게임의 첫 판에 '우리 반이 고른 규칙'으로 붙고, 그 판을 기록하면 다시 붙지 않는다",()=>{
+ const KEY='physical_class_twist_v1',pick={game:SIG,rule:'quiet',at:START-7*24*60*MIN},ours={...main(),cls:'default'};
+ const a=app(lesson(SIG),ours,{[KEY]:JSON.stringify(pick)});begin(a);
+ assert.equal(a.text('fun-twist'),'우리 반이 고른 규칙 말 없이 해요. 모일 때도 손짓으로 불러요.');a.press(startName(a),'fun-controls');a.wait(1000);assert.equal(a.text('fun-twist'),'우리 반이 고른 규칙 말 없이');
+ assert.deepEqual(a.local(KEY),pick,'기록하기 전에는 그대로다');toResult(a);assert.deepEqual(a.local(KEY),{...pick,used:true});
+ // 다음 판에는 보통 판 규칙이 붙고, 방금 한 규칙과는 다르다.
+ a.press('🔁 한 판 더');assert.match(a.text('fun-twist'),/^이번 판은 이렇게 /);assert.doesNotMatch(a.text('fun-twist'),/말 없이 해요/);
+ // 연습만 하고 끝낸 판은 기록하지 않으니 쓴 것이 아니다: 다시 해도 같은 규칙이 붙는다.
+ const b=app(lesson(SIG),ours,{[KEY]:JSON.stringify(pick)});begin(b);b.press('■ 끝내기','fun-controls');b.press('■ 한 번 더 누르면 끝나요','fun-controls');b.wait(1000);assert.equal(b.phase(),'result');assert.deepEqual(b.local(KEY),pick);
+ b.press('🔁 한 판 더');assert.equal(b.text('fun-twist'),'우리 반이 고른 규칙 말 없이 해요. 모일 때도 손짓으로 불러요.');
+ // 붙이지 않는 수업: 기록이 없는 기기, 이미 쓴 규칙, 다른 놀이의 규칙, 이 수업에서 방금 고른 규칙, 여러 차시 계획으로 연 수업, 앞 수업을 이어받은 수업, 다른 반의 수업, 수업 밖.
+ const none=(run:TodayRun|null,stored:unknown,path=lesson(SIG))=>{const c=app(path,run,stored?{[KEY]:JSON.stringify(stored)}:{});begin(c);assert(!c.has('fun-twist'),JSON.stringify([run&&{...run,plan:0},stored]));};
+ none(ours,null);none(ours,{...pick,used:true});none(ours,{...pick,game:'sig-boss-raid',rule:'count'});none(ours,{...pick,at:START+MIN});
+ none({...ours,planKey:'default|/today?week=1'},pick);none({...ours,keptAt:START},pick);none({...ours,cls:'other'},pick);none(main(),pick);none(null,pick,`/play/${SIG}`);
 });
 test('새로고침해서 이어 한 판도 한 번만 기록한다',()=>{
  const a=app(lesson(SIG),main());toMain(a);a.wait(20_000);a.reload();assert(a.has('fun-resume'));assert.deepEqual(a.filled('fun-intro'),['⏯ 이어 하기'],'채운 단추는 하나');a.press('⏯ 이어 하기');assert.equal(a.phase(),'play');a.press('▶ 다시 시작 (P)');toResult(a);assert.equal(a.plays().length,1);assert.equal(a.env.results.length,1);

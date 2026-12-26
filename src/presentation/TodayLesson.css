@@ -166,3 +166,11 @@ html[data-design] body .today-page .today-settings .offline-ready .primary{borde
 /* 수업 끝: 넓은 화면에서는 도장판 옆에 반응과 '새 수업 짜기'를 두어, 글씨를 크게 해도 스크롤 없이 보이게 한다. */
 .today-end,.today-end-low{display:flex;flex-direction:column;gap:14px}
 @media(min-width:900px){.today-end-low{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:center}.today-page .today-end-low .stamp-board{margin:0}}
+/* 수업 끝에 고르는 다음 시간 판 규칙 세 장. '수업 끝내기' 아래에 둔다(큰 단추가 밀리지 않게). 눌린 모양은 .today-choice와 같다. */
+.today-page .today-twist .today-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.today-page .today-twist .today-choice button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:64px;padding:10px 14px;border-radius:14px;text-align:left}
+.today-page .today-twist .today-choice button b{font-size:18px}
+.today-page .today-twist .today-choice button span{font-weight:500;font-size:16px;line-height:1.4}
+@media (max-width:640px){.today-page .today-twist .today-choice{grid-template-columns:1fr}}
+/* 지난 시간에 우리 반이 고른 규칙으로 시작한다는 한 줄(첫 화면 맨 위). */
+.today-page .today-twist-note{margin:0;font-size:16px;font-weight:800;line-height:1.4}

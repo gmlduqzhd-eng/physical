@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- 모듈 파일은 화면 부품 묶음(SignatureModule)을 내보낸다. */
-import {BOSSES,SPECIAL_DAMAGE,bossDamage,bossStatus,bossTotalHp} from '../../../../../domain/signature/sig-boss-raid';
+import {SPECIAL_DAMAGE,bossDamage,bossStatus,bossTotalHp} from '../../../../../domain/signature/sig-boss-raid';
 import {comboFull} from '../../../../../domain/funLoop';
 import type {SignatureModule,SignatureModuleProps} from '../moduleTypes';
 
@@ -10,16 +10,16 @@ function BossPanel({state}:SignatureModuleProps){
  return <div className="sig-boss" data-done={st.done||undefined}>
   <span className="sig-boss-emoji" aria-hidden="true">{st.done?'🏆':st.boss.emoji}</span>
   <div className="sig-boss-body">
-   <b>{st.done?'보스를 모두 물리쳤어요!':`보스 ${st.index+1}/${BOSSES.length} · ${st.boss.name}`}</b>
+   <b>{st.done?'보스를 모두 물리쳤어요!':`보스 ${st.index+1}/${st.bosses.length} · ${st.boss.name}`}</b>
    <div className="sig-hp" role="meter" aria-label={`${st.boss.name} 남은 힘`} aria-valuemin={0} aria-valuemax={st.boss.hp} aria-valuenow={st.hpLeft}><i style={{width:`${st.done?0:pct}%`}}/></div>
    <span>남은 힘 {st.hpLeft}/{st.boss.hp}{state.phase==='climax'?' · 총공격! 공격 2배':''}</span>
   </div>
-  <ol className="sig-boss-list" aria-label="보스 셋">{BOSSES.map((b,i)=><li key={b.id} data-state={i<st.defeated?'done':i===st.index&&!st.done?'now':undefined}><span aria-hidden="true">{b.emoji}</span>{i<st.defeated?'✔':''}</li>)}</ol>
+  <ol className="sig-boss-list" aria-label="보스 셋">{st.bosses.map((b,i)=><li key={b.id} data-state={i<st.defeated?'done':i===st.index&&!st.done?'now':undefined}><span aria-hidden="true">{b.emoji}</span>{i<st.defeated?'✔':''}</li>)}</ol>
  </div>;
 }
 function BossResult({state}:SignatureModuleProps){
  const st=bossStatus(state);
- return <p className="sig-boss-result">줄인 힘 {Math.min(bossDamage(state),bossTotalHp(state))}/{bossTotalHp(state)} · 물리친 보스 {st.defeated}/{BOSSES.length}{state.specials?` · 한 방 공격 ${state.specials}번`:''}</p>;
+ return <p className="sig-boss-result">줄인 힘 {Math.min(bossDamage(state),bossTotalHp(state))}/{bossTotalHp(state)} · 물리친 보스 {st.defeated}/{st.bosses.length}{state.specials?` · 한 방 공격 ${state.specials}번`:''}</p>;
 }
 const bossRaidModule:SignatureModule={
  Panel:BossPanel,Result:BossResult,

@@ -13,6 +13,7 @@ import {sfxChange,sfxCheer,sfxPop,sfxSuccess,sfxSurprise,sfxTap,unlockAudio} fro
 import {VOICE_LINES} from '../../../application/voiceLines';
 import {TvVoiceToggle} from '../TvVoiceToggle';
 import {StartLabel} from '../StartLabel';
+import {StartPicture} from '../StartPicture';
 import {holdNext,justMoved} from '../pressGuard';
 import {useReportLessonActivity} from '../todayLessonActivity';
 import {KidFigure} from './KidFigure';
@@ -174,7 +175,7 @@ export function LowPlay({play,lesson,stamp=false,onNext,onExit,enqueueAction}:Pr
      <button type="button" onClick={()=>{unlockAudio();say(`${play.name}. ${play.rules.join(' ')}`,{priority:true,force:true,long:true});}}><span aria-hidden="true">🔈</span> 읽어 주기</button>
     </div>
     {seated&&<p className="low-note" role="note">{play.seated}</p>}
-    <p className="low-note low-safe"><strong>안전</strong> {play.safety[0]}</p>
+    <p className="low-note low-safe">{!seated&&<StartPicture id={play.id} line={false}/>}<span><strong>안전</strong> {play.safety[0]}</span></p>
    </div>
    <ul className="low-preview" aria-label={`이런 동작을 해요 · ${preview.length}가지`}>{preview.map((s,i)=><li key={i}><div>{figure(s,words(s).cue)}</div><span><span aria-hidden="true">{s.emoji}</span> {words(s).cue}</span></li>)}</ul>
   </div>
