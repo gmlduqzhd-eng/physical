@@ -164,3 +164,11 @@ test('번호 옆 말이 번호와 어긋나지 않는다',()=>{
  // 전통 표현 번호를 단 활동의 제목은 옛말 '민속 표현'이 아니라 고시의 '전통 표현'을 쓴다.
  for(const game of EXPRESSION_GAMES.filter(g=>/^\[6체03-0[45]\]$/.test(g.achievement.code))){assert.match(game.achievement.title,/전통 표현/,game.id);assert.doesNotMatch(game.achievement.title,/민속 표현/,game.id);}
 });
+
+test('지도안: 영역을 자동으로 두면 고른 활동의 영역과 목표를 따르고, 고른 영역에 없어도 이 학년군의 활동 번호는 적는다',async()=>{
+ const game=(id:string)=>LESSON_GAME_CATALOG.find(g=>g.id===id)!;
+ const make=(grade:string,domain:string,id:string)=>generateLessonPlan(grade as never,40,domain as never,'','자동 추천' as never,24,'체육관' as never,'교사 화면 1대' as never,[],game(id),'manual' as never);
+ const auto=make('3~4학년군','자동','sig-signal-captain');assert.equal(auto.curriculum.domain,'스포츠');assert.doesNotMatch(JSON.stringify(auto),/체력 운동의 방법/);
+ const other=make('3~4학년군','스포츠','squat');assert.deepEqual(other.curriculum.standards.map(s=>s.code),['[4체01-02]']);
+ assert.deepEqual(make('5~6학년군','자동','sig-signal-captain').curriculum.standards,[],'이 학년군에 맞는 번호가 없으면 비워 둔다');
+});

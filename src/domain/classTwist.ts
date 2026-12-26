@@ -4,9 +4,12 @@ import type {ClassTwistPick} from './classTwistPick';
 
 export {parseClassTwist,type ClassTwistPick} from './classTwistPick';
 
-/** 수업 끝에 고를 것: 오늘의 본게임과 규칙 세 장. 1~2학년 짧은 수업이거나 본게임에 판 규칙이 없으면 null. */
+/**
+ * 수업 끝에 고를 것: 오늘의 본게임과 규칙 세 장. 1~2학년 짧은 수업이거나 본게임에 판 규칙이 없으면 null.
+ * 여러 차시 계획으로 연 수업(planKey)에서도 고르지 않는다: 다음 차시의 본게임은 계획표가 정해서 고른 규칙을 붙일 수 없다.
+ */
 export function reflectChoices(run:TodayRun):{game:string;cards:Twist[]}|null{
- const game=isShortRun(run)?undefined:run.plan.stages.find(s=>s.kind==='main')?.gameId,cards=twistChoices(game,run.startedAt%1e9);
+ const game=isShortRun(run)||run.planKey?undefined:run.plan.stages.find(s=>s.kind==='main')?.gameId,cards=twistChoices(game,run.startedAt%1e9);
  return game&&cards.length?{game,cards}:null;
 }
 /**

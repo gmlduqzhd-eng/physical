@@ -101,7 +101,7 @@ test('신호: 연습 판은 그 판 본게임의 첫 동작, 본게임은 그 �
   const practice=bossRaid.cue(ctxOf({...s,phase:'tutorial'},{phase:'tutorial',index:0,seated})),first=bossRaid.cue(ctxOf(s,{index:0,seated}));
   assert.equal(practice.text,`지금 ${name(plan[0].weaks[0])}!`);assert.equal(first.text,`${name(plan[0].weaks[0])}!`);
   assert.equal(practice.move,first.move);assert.equal(practice.pose,first.pose);assert.equal(practice.say,first.say);
-  assert.equal(practice.seconds,undefined,'연습 판은 기본 간격');
+  assert.equal(practice.seconds,first.seconds,'연습 판의 신호 길이는 본게임 첫 신호와 같다(초 동작은 그 시간을 채운다)');
   assert.equal(bossRaid.cue(ctxOf({...s,phase:'tutorial'},{phase:'tutorial',index:1,seated})).scorable,false);
   // 보스마다: 그 보스와 싸우는 동안 공격 신호는 첫째 → 둘째 → 쉬기 → 첫째 → 둘째 → 쉬기.
   const hp=bossesFor(2,timing,seed);

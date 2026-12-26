@@ -188,7 +188,9 @@ export function bossRaidCue(ctx:SignatureCueContext):SignatureCue{
   // 허수아비 연습은 이 판 본게임의 첫 신호(첫 보스의 첫 약점)와 같은 동작으로 한다.
   const first=weakAt(raidPlan(ctx.state.seed)[0],0),weak=ctx.seated?first.seated:first.move;
   return ctx.index%2===0
-   ?{text:`지금 ${weak}!`,sub:'🎯 허수아비로 연습해요. 해낸 팀은 공격 버튼을 눌러요(연습 점수는 본게임에서 0부터)',icon:'🎯',move:weak,pose:first.pose,say:ctx.seated?first.saySeated:first.say}
+   ?{text:`지금 ${weak}!`,sub:'🎯 허수아비로 연습해요. 해낸 팀은 공격 버튼을 눌러요(연습 점수는 본게임에서 0부터)',icon:'🎯',move:weak,pose:first.pose,say:ctx.seated?first.saySeated:first.say,
+     // 'N초' 동작은 연습에서도 그 시간을 다 채운다(본게임 신호와 같은 길이).
+     ...(secondsIn(first.move)?{seconds:weakCueSeconds(first,ctx.state.timing)}:{})}
    :{text:'숨 고르기',sub:'연습 판이에요. 다음 신호를 기다려요',icon:'🌬️',tone:'rest',pose:'stand',scorable:false,say:'숨을 고르고 다음 신호를 기다려요.',listen:true};
  }
  // 세 번째 신호마다 쉬는 신호: 계속 뛰지 않게. 쉬는 신호는 늘 읽는다(손뼉만 나면 '또 뛰기'로 듣는다).

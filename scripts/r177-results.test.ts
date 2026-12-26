@@ -275,13 +275,13 @@ test("같은 본게임 두 판: 둘째 판에는 판 규칙이 붙고, 결과의
 test("지난 시간에 반이 고른 규칙: 수업 본게임의 첫 판에 '우리 반이 고른 규칙'으로 붙고, 그 판을 기록하면 다시 붙지 않는다",()=>{
  const KEY='physical_class_twist_v1',pick={game:SIG,rule:'quiet',at:START-7*24*60*MIN},ours={...main(),cls:'default'};
  const a=app(lesson(SIG),ours,{[KEY]:JSON.stringify(pick)});begin(a);
- assert.equal(a.text('fun-twist'),'우리 반이 고른 규칙 말 없이 해요. 손짓으로만 알려요.');a.press(startName(a),'fun-controls');a.wait(1000);assert.equal(a.text('fun-twist'),'우리 반이 고른 규칙 말 없이');
+ assert.equal(a.text('fun-twist'),'우리 반이 고른 규칙 말 없이 해요. 모일 때도 손짓으로 불러요.');a.press(startName(a),'fun-controls');a.wait(1000);assert.equal(a.text('fun-twist'),'우리 반이 고른 규칙 말 없이');
  assert.deepEqual(a.local(KEY),pick,'기록하기 전에는 그대로다');toResult(a);assert.deepEqual(a.local(KEY),{...pick,used:true});
  // 다음 판에는 보통 판 규칙이 붙고, 방금 한 규칙과는 다르다.
  a.press('🔁 한 판 더');assert.match(a.text('fun-twist'),/^이번 판은 이렇게 /);assert.doesNotMatch(a.text('fun-twist'),/말 없이 해요/);
  // 연습만 하고 끝낸 판은 기록하지 않으니 쓴 것이 아니다: 다시 해도 같은 규칙이 붙는다.
  const b=app(lesson(SIG),ours,{[KEY]:JSON.stringify(pick)});begin(b);b.press('■ 끝내기','fun-controls');b.press('■ 한 번 더 누르면 끝나요','fun-controls');b.wait(1000);assert.equal(b.phase(),'result');assert.deepEqual(b.local(KEY),pick);
- b.press('🔁 한 판 더');assert.equal(b.text('fun-twist'),'우리 반이 고른 규칙 말 없이 해요. 손짓으로만 알려요.');
+ b.press('🔁 한 판 더');assert.equal(b.text('fun-twist'),'우리 반이 고른 규칙 말 없이 해요. 모일 때도 손짓으로 불러요.');
  // 붙이지 않는 수업: 기록이 없는 기기, 이미 쓴 규칙, 다른 놀이의 규칙, 이 수업에서 방금 고른 규칙, 여러 차시 계획으로 연 수업, 앞 수업을 이어받은 수업, 다른 반의 수업, 수업 밖.
  const none=(run:TodayRun|null,stored:unknown,path=lesson(SIG))=>{const c=app(path,run,stored?{[KEY]:JSON.stringify(stored)}:{});begin(c);assert(!c.has('fun-twist'),JSON.stringify([run&&{...run,plan:0},stored]));};
  none(ours,null);none(ours,{...pick,used:true});none(ours,{...pick,game:'sig-boss-raid',rule:'count'});none(ours,{...pick,at:START+MIN});

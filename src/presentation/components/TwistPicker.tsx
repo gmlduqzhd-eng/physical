@@ -14,7 +14,7 @@ export function TwistPicker({run}:{run:TodayRun}){
  const mine=pick&&!pick.used&&pick.game===choice.game&&pick.at>=run.startedAt?pick.rule:undefined;
  return <section className="today-gear today-twist" aria-labelledby="today-twist-title" data-twist-pick={mine??''}>
   <h2 id="today-twist-title">다음 시간 규칙을 골라요</h2>
-  <p>눈을 감고 손을 들어 정해요</p>
+  <p>눈을 감고 손을 들어 정해요. 많이 고른 규칙을 누르면 다음 시간 첫 판에 써요.</p>
   <div className="today-choice" role="group" aria-label="다음 시간 규칙">{choice.cards.map(c=><button key={c.id} type="button" aria-pressed={mine===c.id} onClick={()=>writeClassTwist(cls,mine===c.id?null:{game:choice.game,rule:c.id,at:Date.now()})} data-twist-card={c.id}><b>{c.name}</b><span>{c.line}</span></button>)}</div>
  </section>;
 }

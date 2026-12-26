@@ -112,10 +112,17 @@ test('혼자 하기에는 판 규칙을 붙이지 않는다(반이 함께 하는
 test('휴대폰 리모컨: 판 규칙이 있는 판에만 한 줄을 보여 준다. 모양이 틀린 값은 버린다',()=>{
  const snap={gameId:SIG,gameName:'신호 대장',phase:'play',paused:false,secondsLeft:30,teams:2,scores:[0,0],scoreLabel:'점수',cue:'새!',combo:0,comboFull:false} as const;
  assert(!('twist' in funRemote.parseSnapshot(snap)!));
- assert.equal(funRemote.parseSnapshot({...snap,twist:'말 없이 해요. 손짓으로만 알려요.'})!.twist,'말 없이 해요. 손짓으로만 알려요.');
+ assert.equal(funRemote.parseSnapshot({...snap,twist:'말 없이 해요. 모일 때도 손짓으로 불러요.'})!.twist,'말 없이 해요. 모일 때도 손짓으로 불러요.');
  for(const bad of [1,true,{},'']as unknown[])assert(!('twist' in funRemote.parseSnapshot({...snap,twist:bad})!));
  assert.equal(funRemote.parseSnapshot({...snap,twist:'가'.repeat(200)})!.twist!.length,60);
- const phone=app(SIG,{page:'remote'});phone.show({...snap,twist:'말 없이 해요. 손짓으로만 알려요.'});assert.match(phone.text(),/이번 판 규칙 · 말 없이 해요\. 손짓으로만 알려요\./);
+ const phone=app(SIG,{page:'remote'});phone.show({...snap,twist:'말 없이 해요. 모일 때도 손짓으로 불러요.'});assert.match(phone.text(),/이번 판 규칙 · 말 없이 해요\. 모일 때도 손짓으로 불러요\./);
  phone.show({...snap});assert.doesNotMatch(phone.text(),/이번 판 규칙/);
- phone.show({...snap,phase:'result',twist:'말 없이 해요. 손짓으로만 알려요.'});assert.doesNotMatch(phone.text(),/이번 판 규칙/,'결과에서는 보이지 않는다');
+ phone.show({...snap,phase:'result',twist:'말 없이 해요. 모일 때도 손짓으로 불러요.'});assert.doesNotMatch(phone.text(),/이번 판 규칙/,'결과에서는 보이지 않는다');
+});
+
+test('판 규칙은 그 놀이의 신호와 부딪히지 않는다: 신호 대장에는 빠르기 규칙이, 깜짝 얼음에는 멈추는 모양 규칙이 없다',async()=>{
+ const {twistsOf}=await import('../src/domain/signature/twists');
+ assert.doesNotMatch(twistsOf('sig-signal-captain').map(t=>t.line).join(' '),/천천히|느리|빨리/);
+ assert.doesNotMatch(twistsOf('sig-surprise-freeze').map(t=>t.line).join(' '),/자세|낮추|한 발/);
+ assert.doesNotMatch(twistsOf('sig-boss-raid').map(t=>t.line).join(' '),/모둠|발소리/,'보스전은 팀이라고 부르고, 발 구르기와 반대인 규칙은 없다');
 });

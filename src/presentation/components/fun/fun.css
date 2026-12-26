@@ -606,3 +606,5 @@ html[data-tv-mode="on"] body:not(:has(#fun-dock-host .fun-dock)) .fun-intro[data
 .fun-twist[data-big] b{display:block;width:fit-content;margin:0 auto 4px;font-size:.55em;border-color:var(--fun-hi)}
 /* 결과의 '다른 놀이로'는 한 줄을 다 쓴다(단추가 셋이어도 큰 단추가 어느 것인지 한눈에 보이게). */
 .fun-result-actions>[data-lesson-other]{grid-column:1/-1}
+/* 낮은 화면(1280x720 TV 등)에서는 큰 규칙 띠를 한 줄로 줄인다: 두 줄이면 신호 칸과 점수판이 서로 겹친다. */
+@media (max-height:820px){.fun-twist[data-big]{padding:0 12px;font-size:clamp(15px,1.7vw,21px)}.fun-twist[data-big] b{display:inline-block;margin:0 .5em 0 0;vertical-align:middle}.fun-twist~.fun-body .fun-signal{padding-block:8px}.fun-twist~.fun-body .fun-signal-text>.fun-signal-icon{display:none}}

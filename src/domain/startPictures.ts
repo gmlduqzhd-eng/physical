@@ -28,9 +28,9 @@ const WATCH='제자리에 서서 TV를 봐요.';
 export const START_PICTURES:Readonly<Record<string,StartPicture>>={
  // 대표 게임
  'sig-surprise-freeze':P('spread',`${WATCH} 팔을 벌려도 안 닿게 서요.`),
- 'sig-signal-captain':P('spread',`${WATCH} 모두 함께 따라 해요.`),
+ 'sig-signal-captain':P('spread','떨어져 서서 TV를 봐요. 숫자 카드 때만 모여요.'),
  'sig-move-bingo':P('teams','팀끼리 모여 TV를 봐요. 팀이 차례로 칸을 골라요.'),
- 'sig-boss-raid':P('teams','팀끼리 모여 TV를 봐요. 모든 팀이 함께 움직여요.'),
+ 'sig-boss-raid':P('teams','팀끼리 서요. 팔을 뻗어도 안 닿게 떨어져요.'),
  'sig-memory-relay':P('teams','모둠끼리 모여 TV를 봐요. 차례인 모둠이 해요.'),
  // 준비할 때는 모둠끼리 모이고, 발표는 TV 앞에서 한다.
  'sig-stage-show':P('teams','모둠끼리 모여요. TV 앞이 무대예요.'),

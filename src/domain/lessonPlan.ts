@@ -173,7 +173,7 @@ export function generateLessonPlan(
   if (inputError) throw new Error(inputError);
   const isLowGrade = grade === '1~2학년 · 즐거운 생활 연계';
   const gradeKey = isLowGrade ? '1~2학년' : grade;
-  const effectiveDomain = domain === '자동' || domain === '놀이' || domain === '기본 움직임' ? '운동' : domain;
+  let effectiveDomain: '운동' | '스포츠' | '표현' = domain === '자동' || domain === '놀이' || domain === '기본 움직임' ? '운동' : domain;
 
   // Step 1: 교육과정 연계
   let standards: CurriculumStandard[] = [];
@@ -199,10 +199,17 @@ export function generateLessonPlan(
     }
   }
 
+  // 영역을 '자동'으로 두면 지도안의 영역·목표도 고른 활동의 영역을 따른다(스포츠 놀이에 운동 영역 목표가 적히지 않게).
+  if (!isLowGrade && domain === '자동' && recommendedGame && recommendedGame.game.domain !== effectiveDomain) {
+    effectiveDomain = recommendedGame.game.domain;
+    recommendedGame = { ...recommendedGame, reason: generateGameReason(recommendedGame.game, effectiveDomain, gradeKey), role: generateGameRole(recommendedGame.game, effectiveDomain) };
+  }
   // 성취기준은 추천(선택)된 활동에 맞춰 고른다. 영역을 '자동'으로 두면 활동의 영역을 따른다.
   if (!isLowGrade) {
     const standardDomain = domain === '자동' && recommendedGame ? recommendedGame.game.domain : effectiveDomain as '운동' | '스포츠' | '표현';
     standards = pickStandards(findStandards(grade as '3~4학년군' | '5~6학년군', standardDomain), recommendedGame?.game);
+    // 고른 영역에는 없지만 이 학년군에 활동의 번호가 있으면 그 번호를 쓴다('번호를 찾지 못했어요'라고 잘못 적지 않게).
+    if (!standards.length && recommendedGame && recommendedGame.game.domain !== standardDomain) standards = pickStandards(findStandards(grade as '3~4학년군' | '5~6학년군', recommendedGame.game.domain), recommendedGame.game).filter(s => reviewedCodes(recommendedGame!.game.id, recommendedGame!.game.achievementCode)?.includes(s.code));
   }
 
   const gameName = recommendedGame?.game.title || '';

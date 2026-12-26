@@ -46,6 +46,7 @@ test('수업 끝에 고를 세 장: 오늘 본게임이 판 규칙이 있는 놀
  const run=lesson(),got=reflectChoices(run)!;assert.equal(got.game,SIG);assert.equal(got.cards.length,3);assert(got.cards.every(c=>twistsOf(SIG).includes(c)));
  assert.deepEqual(reflectChoices(toStage(run,'reflect')),got,'단계가 바뀌어도 같다');
  const tool=mainCandidates(MID.grade,MID.space,false).find(m=>m.kind==='tool')!;assert(tool);assert.equal(reflectChoices(lesson(MID,tool.id)),null,'공·도구 본게임에는 없다');
+ assert.equal(reflectChoices({...run,planKey:'w1'}),null,'여러 차시 계획으로 연 수업에서는 고르지 않는다(다음 차시에 붙일 수 없다)');
  assert.equal(reflectChoices(lesson({...MID,grade:'1~2학년'},null)),null,'1~2학년 짧은 수업에는 없다');
 });
 test('다음 수업의 본게임: 안 쓴 규칙이 있고 그 놀이가 오늘 설정에 맞을 때만 그 놀이로 잡는다',()=>{
