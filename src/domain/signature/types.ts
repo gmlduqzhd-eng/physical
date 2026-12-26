@@ -20,6 +20,13 @@ export interface SignatureCue {
  /** false면 동작 신호가 아니다(카드 안내·쉬는 신호): MVP 동작으로 뽑지 않는다. */ scorable?:boolean;
  /** 신호와 함께 그릴 막대 사람 자세(선택). */ pose?:Pose;
  /** 이 신호만 다른 길이로 보여 줄 때(초). 예: '10초 달리기'는 12초. 없으면 게임 기본 간격. */ seconds?:number;
+ /**
+  * 답을 늦게 보여 주는 신호(함정·거꾸로): 신호가 끝날 무렵 여기 적은 값으로 바뀐다.
+  * 답이 열리기 전에 보이고 들리는 값(text·sub·pose·tone·say…)에는 답도, 이것이 함정이라는 티도 없어야 한다.
+  * 화면·리모컨에는 screenCue()를 지난 신호만 넘긴다(열리기 전에는 이 칸과 move가 아예 없다).
+  */ reveal?:{sub:string;pose?:Pose};
+ /** 답이 열린 뒤인지(screenCue가 채운다). */ answered?:boolean;
+ /** 글자 크기를 이 글에 맞춘다. 함정만 '출동!'이 없어 글자가 커지면 읽기 전에 티가 난다. */ sizeAs?:string;
  /** 신호 칸 테두리·띠 색(예: 도전하는 팀 색). */ accent?:string;
  /** 큰 글자 위에 붙는 짧은 줄(예: '청팀 도전!'). */ kicker?:string;
  /** sub를 크게 보여 줄 때(예: 빙고 퀴즈의 보기 — 멀리서도 읽혀야 한다). */ bigSub?:boolean;
@@ -45,7 +52,11 @@ export interface SignatureGameDef {
  /** 무엇을 / 어떻게 / 언제 끝 3줄. */ rules:readonly [string,string,string];
  /** 오늘 연습하는 체육 개념 한 낱말(결과: "오늘 우리는 ○○을 연습했어요"). */ concept:string;
  reflection:string;nextChallenge:string;
- /** 선생님이 점수를 주는 기준 한 줄(진행 화면 점수판 위). */ scoringHint:string;
+ /**
+  * 점수판. always: 늘 보인다(기본). optional: 처음에는 감추고 선생님이 '더보기'에서 켠다. none: 팀·점수·우승이 어디에도 없다.
+  */ scoreboard:'always'|'optional'|'none';
+ /** 판이 끝나면 가장 크게 묻고 한 번 말해 주는 손들기. solo는 혼자 하기에서 대신 묻는 말. 없으면 결과 제목을 그대로 쓴다. */ handsUp?:{ask:string;say:string;solo?:string};
+ /** 선생님이 점수를 주는 기준 한 줄(진행 화면 점수판 위). 점수판이 없는 놀이는 비워 둔다. */ scoringHint:string;
  /** 점수판 이름(기본 '점수'). 보스전은 '공격'. */ scoreLabel:string;
  /** 앉아서 하는 방법 한 줄. */ seatedNote:string;
  demo:readonly DemoFrame[];
@@ -54,6 +65,7 @@ export interface SignatureGameDef {
  /** 합쳐진 기존 게임 id(상세 안내·보관함 링크용). */ mergedFrom:readonly string[];
  /** 신호를 만든다. 같은 (phase, index, seed)면 늘 같은 신호여야 한다(리모컨·새로고침에도 같은 화면). */
  cue(ctx:SignatureCueContext):SignatureCue;
+ /** 이 씨앗으로 정해지는 차례의 이름(예: 카드 순서). '한 판 더'에서 앞 판과 같은 차례가 나오지 않게 견준다. */ orderKey?(seed:number):string;
  /** 목표를 이뤄 일찍 끝나는 놀이(보스를 다 물리침 등)는 true를 돌려준다. 엔진이 승리 연출 뒤 결과로 넘긴다. */
  isComplete?(state:FunState):boolean;
  /** 결과 화면 큰 제목을 바꾸고 싶을 때. */ resultHeadline?(state:FunState):string|undefined;

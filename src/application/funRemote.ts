@@ -120,6 +120,7 @@ export function parseSnapshot(raw:unknown):FunRemoteSnapshot|null{
  if(Array.isArray(raw.events))snap.events=EVENT_KINDS.filter(e=>(raw.events as unknown[]).includes(e));
  // TV가 확인 창을 띄운 동안: 휴대폰이 누르기 전부터 'TV에서 확인 중'을 보여 줄 수 있게 넘긴다.
  if(raw.busy===true)snap.busy=true;
+ if(raw.scoreboard==='off'||raw.scoreboard==='none')snap.scoreboard=raw.scoreboard;
  return snap;
 }
 
@@ -445,6 +446,7 @@ export interface TvRemoteControls {
 }
 
 /** 일시정지 중에는 받지 않는 명령(TV 엔진도 무시한다). '다음'도 다시 시작한 뒤에 받는다. */
+const SCORE_COMMANDS=new Set(['score','scoreAll','special','combo']);
 const PAUSED_BLOCKED=new Set(['score','scoreAll','event','special','combo','next']);
 /** 응답을 다시 보낼 수 있게 기기마다 기억하는 최근 응답 수. */
 const ACK_CACHE=16;
@@ -615,6 +617,8 @@ export function createTvTransport(channel:RemoteChannel,opts:{room:string;keys:R
   // TV가 '다음 활동으로 갈까요?'를 묻는 동안에는 받지 않는다(창 뒤에서 게임이 움직이지 않게).
   if(latest.busy)return 'busy';
   if(latest.paused&&PAUSED_BLOCKED.has(cmd.type))return 'paused';
+  // 점수판이 꺼져 있으면 점수를 받지 않는다: 보이지 않는 점수에 '보냈어요'가 뜨지 않게.
+  if(latest.scoreboard&&SCORE_COMMANDS.has(cmd.type))return 'score';
   if(cmd.type==='event'&&latest.events&&!latest.events.includes(cmd.event))return 'event';
   return null;
  };

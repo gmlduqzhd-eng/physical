@@ -115,6 +115,7 @@
 .sig-cards ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .sig-cards li{padding:6px 12px;border-radius:999px;background:var(--fun-panel);border:2px solid var(--fun-line);font-weight:800;font-size:clamp(14px,1.6vw,20px);display:flex;gap:6px}
 .sig-cards li[data-now]{border-color:var(--fun-accent);color:#fde68a;transform:scale(1.06)}
+.sig-cards li[data-hidden]{min-width:2.6em;justify-content:center;border-style:dashed;color:var(--fun-muted)}
 .sig-cards p{margin:0;font-size:clamp(15px,1.8vw,22px);font-weight:700;color:var(--fun-muted);text-align:center}
 .sig-boss{display:flex;align-items:center;gap:clamp(10px,2vw,24px);padding:10px 16px;border-radius:18px;background:var(--fun-panel);border:3px solid var(--fun-line)}
 .sig-boss[data-practice]{border-color:var(--fun-muted)}.sig-boss[data-done]{border-color:var(--fun-hi,#f2f1ec)}
@@ -588,3 +589,13 @@ html[data-tv-mode="on"] body:not(:has(#fun-dock-host .fun-dock)) .fun-intro[data
 }
 /* 글씨를 크게 한 휴대폰에서도 '▶ 시작'은 늘 화면 아래에 보인다. 하던 판이 남아 있으면 '이어 하기'가 큰 단추이므로 그 위를 덮지 않게 제자리에 둔다. */
 @media (max-width:640px),(max-height:499px){.fun-intro[data-short]:not(:has(>.fun-resume))>.fun-start{position:sticky;bottom:8px;z-index:1}}
+/* 판 끝의 손들기: 결과 화면에서 가장 큰 글씨. 점수판을 켠 판은 그 아래에 우승 팀을 한 줄로 둔다. */
+.fun-result h2[data-ask]{font-size:clamp(38px,5.4vw,96px);word-break:keep-all;text-wrap:balance}
+.fun-result-winner{margin:0;font-weight:850;font-size:clamp(20px,2.4vw,40px);color:var(--fun-hi)}
+/* 점수가 없는 판은 보여 줄 것이 손들기뿐이라, TV에서는 두 칸으로 나누지 않고 물음을 화면 가득 키운다. */
+@media (min-width:961px) and (min-height:600px){
+ .fun-arena[data-phase=result] .fun-result[data-hands]{display:flex;align-items:stretch;gap:clamp(10px,2vh,32px);margin:auto;text-align:center}
+ .fun-arena[data-phase=result] .fun-result[data-hands] h2{font-size:clamp(64px,min(9vw,13.5vh),170px);line-height:1.15}
+ .fun-arena[data-phase=result] .fun-result[data-hands] .fun-takeaways li{display:block;text-align:center}.fun-result[data-hands] .fun-takeaways li b{margin-right:.8em}
+ .fun-arena[data-phase=result] .fun-result[data-hands] .fun-result-side{width:min(820px,100%);margin:0 auto;padding-top:0}
+}

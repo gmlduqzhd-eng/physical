@@ -23,7 +23,7 @@ const EVENT_LABEL:Record<SurpriseKind,string>={golden:'황금 신호',reverse:'�
 /** 팀은 색과 함께 모양으로도 구분한다(색을 가리기 어려운 사람도 알 수 있게). */
 const TEAM_SHAPES=['●','▲','■','◆'] as const;
 const DEFAULT_EVENTS:SurpriseKind[]=['golden','reverse','freeze'];
-const ACK_REASON:Record<string,string>={paused:'일시정지 중이라',event:'이 게임에서는 쓰지 않는 이벤트라',rate:'너무 빨리 눌러서',jump:'순서가 맞지 않아서',invalid:'알 수 없는 명령이라',idle:'TV에서 아직 게임을 시작하지 않아서',busy:'TV에서 확인 중이라'};
+const ACK_REASON:Record<string,string>={paused:'일시정지 중이라',event:'이 게임에서는 쓰지 않는 이벤트라',rate:'너무 빨리 눌러서',jump:'순서가 맞지 않아서',invalid:'알 수 없는 명령이라',idle:'TV에서 아직 게임을 시작하지 않아서',busy:'TV에서 확인 중이라',score:'점수판이 꺼져 있어서'};
 
 /** 선생님 휴대폰 리모컨: '다음'·'일시정지'를 화면 절반 크기로, 팀 점수는 그 아래 작은 격자로. 명령은 서명해서 TV의 대표 게임 화면으로 간다. */
 export function FunRemotePage(){
@@ -127,6 +127,8 @@ export function FunRemotePage(){
  const ended=access==='closed'||access==='rejected'||access==='full'||access==='gone'||access==='conflict';
  useWakeLock(valid&&!ended); // TV와 이어진 동안 켜 둔다. 연결이 끝나면 휴대폰이 꺼지게 둔다
  const events=snap?.events??DEFAULT_EVENTS;
+ // 점수판이 없는 동안에는 점수 단추를 감춘다. 선생님이 꺼 둔 것이면 켜는 곳을 짧게 알린다.
+ const board=snap?.scoreboard;
  // '한 방 공격'은 우리 반 보스전에만 있다(다른 게임에서는 감춘다).
  const hasSpecial=snap?.gameId==='sig-boss-raid'||!!snap?.comboFull;
  const teamName=(i:number)=>teams===1?'우리 반':TEAM_NAMES[i];
@@ -171,7 +173,7 @@ export function FunRemotePage(){
   {snap&&!idleNow?<section className="frp-snap" aria-label="TV 상태">
    <p><b>{snap.gameName}</b> · {snap.phaseLabel??PHASE[snap.phase]}{paused?' · ⏸ 일시정지 중':''}{result?'':` · ⏱ ${snap.secondsLeft}초`}</p>
    {!result&&snap.cue&&<p className="frp-cue">{snap.cue}</p>}
-   {result&&<p className="frp-cue">{teams===1?`우리 반 ${snap.scores[0]}점`:snap.scores.map((n,i)=>`${TEAM_NAMES[i]} ${n}`).join(' · ')}</p>}
+   {result&&<p className="frp-cue">{board?snap.cue:teams===1?`우리 반 ${snap.scores[0]}점`:snap.scores.map((n,i)=>`${TEAM_NAMES[i]} ${n}`).join(' · ')}</p>}
   </section>:<p className="frp-note">{ready?(tvIdle?'TV에서 게임을 시작하거나 ‘이어 하기’를 눌러요.':'TV 화면을 기다려요. TV에서 대표 게임을 열어 두세요.'):''}</p>}
   {/* 수업 중에는 화면을 보지 않고 누른다: 가장 자주 쓰는 '다음'과 '일시정지'를 화면 절반 크기로 둔다. */}
   <div className="frp-big" role="group" aria-label="자주 쓰는 버튼" data-play={inPlay||undefined}>
@@ -187,8 +189,9 @@ export function FunRemotePage(){
   </div>
   {/* 알림 띠는 큰 버튼 아래에 둔다(띠가 끼어들어 큰 버튼 자리가 밀리지 않게). */}
   {ready&&tvBusy?<p className="frp-paused" role="status">⏳ TV에서 확인 중이에요 · 지금은 버튼을 눌러도 반영되지 않아요</p>
-   :paused&&ready&&<p className="frp-paused" role="status">⏸ 일시정지 중 · ‘다시 시작’을 누르면 점수를 줄 수 있어요</p>}
-  <section className="frp-teams" aria-label="팀 점수" data-count={teams}>
+   :paused&&ready&&<p className="frp-paused" role="status">⏸ 일시정지 중 · ‘다시 시작’을 누르면 {board?'이어서 해요':'점수를 줄 수 있어요'}</p>}
+  {board==='off'&&!result&&<p className="frp-note">점수판이 꺼져 있어요 · TV의 ‘더보기’에서 켜면 점수를 줄 수 있어요</p>}
+  {!board&&<><section className="frp-teams" aria-label="팀 점수" data-count={teams}>
    {teamRows.map(i=><div key={i} className="frp-team" style={{'--team':TEAM_COLORS[i]} as React.CSSProperties}>
     <b><span className="frp-shape" aria-hidden="true">{TEAM_SHAPES[i]}</span> {teamName(i)} <span className="frp-score">{snap?.scores[i]??0}</span></b>
     <button type="button" className="frp-minus" disabled={!live||!scoring} aria-label={`${teamName(i)} 1점 빼기`} onClick={()=>send({type:'score',team:i,delta:-1},`${teamName(i)} −1`)}>−1</button>
@@ -198,7 +201,7 @@ export function FunRemotePage(){
   <div className="frp-extra" data-count={hasSpecial?2:1}>
    <button type="button" disabled={!live||!scoring} onClick={()=>send({type:'scoreAll',delta:1},teams===1?'우리 반 +1':'모든 팀 +1')}>👍 {teams===1?'우리 반 +1':'모든 팀 +1'}</button>
    {hasSpecial&&<button type="button" disabled={!live||!scoring||!snap?.comboFull} onClick={()=>send({type:'special'},'한 방 공격')}>💥 한 방 공격</button>}
-  </div>
+  </div></>}
   {/* 가끔 쓰는 버튼은 접어 둔다. 잘못 누르면 판이 바뀌는 버튼은 한 번 더 묻는다. */}
   <button type="button" className="frp-more-toggle" aria-expanded={more} aria-controls="frp-more" onClick={()=>setMore(m=>!m)}>{more?'▲ 접기':'▼ 더 보기 · 깜짝 이벤트 · 끝내기'}</button>
   {more&&<div className="frp-more" id="frp-more" role="group" aria-label="가끔 쓰는 버튼">

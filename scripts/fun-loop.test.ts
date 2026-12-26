@@ -155,21 +155,29 @@ test('pickCue avoids back-to-back repeats and uses the whole list',()=>{
 });
 
 test('signal captain: cards rotate with an announcement, tutorial leads with "지금", traps exist, seated text differs',()=>{
- assert.equal(cardFor({phase:'tutorial',index:3}).id,'dispatch');
- assert.equal(cardFor({phase:'climax',index:0}).id,'opposite');
- const cards=Array.from({length:24},(_,i)=>cardFor({phase:'play',index:i}).id);
- assert.deepEqual([...new Set(cards)],SIGNAL_CARDS.slice(0,4).map(c=>c.id));
+ // round 180: 네 장의 차례는 판마다 seed로 섞는다. 어느 차례든 한 판에 네 장이 여섯 신호씩 한 번 나온다.
+ for(let seed=1;seed<=30;seed++){
+  assert.equal(cardFor({phase:'tutorial',index:3,seed}).id,'dispatch');
+  assert.equal(cardFor({phase:'climax',index:0,seed}).id,'opposite');
+  const cards=Array.from({length:24},(_,i)=>cardFor({phase:'play',index:i,seed}).id);
+  assert.deepEqual([...new Set(cards)].sort(),SIGNAL_CARDS.slice(0,4).map(c=>c.id).sort());
+  for(let i=0;i<24;i++)assert.equal(cards[i],cards[i-i%6],`seed ${seed}: ${i}`);
+ }
  assert.match(signalCaptain.cue(ctx({index:6})).text,/카드/,'card change is announced');
  const tut=Array.from({length:10},(_,i)=>signalCaptain.cue(ctx({phase:'tutorial',index:i})).text);
  assert(tut.some(t=>t.startsWith('지금 출동!')),tut.join('|'));
  const play=Array.from({length:6},(_,i)=>signalCaptain.cue(ctx({index:i+1})));
- const all=Array.from({length:60},(_,i)=>signalCaptain.cue(ctx({index:i,seed:i})));
- assert(all.some(c=>c.sub?.includes('출동!”이 없어요')),'there are trap cues');
+ // round 180: 연습 판의 함정은 답을 처음부터, 본게임의 함정은 늦게(reveal) 보여 준다. 답이 열리기 전 값에는 답이 없다(r180-sig가 화면까지 본다).
+ const practice=Array.from({length:60},(_,i)=>signalCaptain.cue(ctx({phase:'tutorial',index:i,seed:i})));
+ assert(practice.some(c=>c.sub?.includes('출동!”이 없어요')&&c.pose==='freeze'),'there are trap cues in practice');assert(practice.every(c=>!c.reveal));
+ const traps=Array.from({length:240},(_,i)=>signalCaptain.cue(ctx({index:i%24,seed:i}))).filter(c=>c.move==='함정에서 멈추기');
+ assert(traps.length>10,'there are trap cues');for(const c of traps){assert.match(c.reveal!.sub,/출동!”이 없었어요/);assert.equal(c.reveal!.pose,'freeze');assert.doesNotMatch(`${c.text}${c.sub}${c.say}`,/출동!”이 없|그대로 멈추/);assert.notEqual(c.pose,'freeze');}
  assert(play.every(c=>c.sub),'every cue explains the rule');
- const traffic=signalCaptain.cue(ctx({index:13}));assert(['go','warn','stop'].includes(traffic.tone??''),JSON.stringify(traffic));
+ const lightAt=[0,6,12,18].find(i=>cardFor({phase:'play',index:i,seed:3}).id==='traffic')!,traffic=signalCaptain.cue(ctx({seed:3,index:lightAt+1}));assert(['go','warn','stop'].includes(traffic.tone??''),JSON.stringify(traffic));
  const seated=Array.from({length:60},(_,i)=>signalCaptain.cue(ctx({index:i,seed:i,seated:true})).text).join(' ');
  assert.doesNotMatch(seated,/한 발 들기|옆으로 한 걸음/);
- assert.match(signalCaptain.cue(ctx({index:1,reversed:true})).sub??'',/거꾸로/);
+ const dispatchAt=[0,6,12,18].find(i=>cardFor({phase:'play',index:i,seed:3}).id==='dispatch')!;
+ assert.match(signalCaptain.cue(ctx({seed:3,index:dispatchAt+1,reversed:true})).sub??'',/거꾸로/);
 });
 
 test('boss raid: damage counts climax double and specials, bosses fall in order, the game completes',()=>{

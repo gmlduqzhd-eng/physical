@@ -9,7 +9,7 @@ import {AVAILABLE_GAMES,type GameDef} from './gamesData.js';
  */
 export const FEATURED_GAME_IDS:readonly string[]=[
  // 대표 게임: 재미 뼈대(팀 점수·깜짝 이벤트·결과 발표)를 쓰는 새 게임
- 'sig-signal-captain', // 신호 대장: 신호 규칙 카드로 바로 이해, 팀 점수로 긴장감
+ 'sig-signal-captain', // 신호 대장: 신호 규칙 카드로 바로 이해, 속았는지 신호 끝에 아는 긴장감
  'sig-boss-raid', // 우리 반 보스전: 반 전체가 한 목표, 보스 HP가 줄어드는 재미
  'sig-move-bingo', // 신체 빙고: 칸 차지와 빙고 순간이 분명함
  'sig-mirror-pair', // 거울 짝꿍: 짝과 함께, '하나 바꾸기' 깜짝 찾기

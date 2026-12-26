@@ -5,11 +5,11 @@ import type {SignatureCueContext,SignatureGameDef} from './types.js';
 const NATIVE=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열'];
 export const nativeNum=(n:number)=>NATIVE[n]||String(n);
 
-type Optional='scoreLabel'|'teamsDefault'|'teamsMin'|'mergedFrom'|'equipment'|'intensity'|'teachingTips'|'spaces'|'grades'|'players';
+type Optional='scoreLabel'|'scoreboard'|'scoringHint'|'teamsDefault'|'teamsMin'|'mergedFrom'|'equipment'|'intensity'|'teachingTips'|'spaces'|'grades'|'players';
 /** 기본값을 채워 대표 게임 정의를 만든다. */
 export function defineSignatureGame(def:Omit<SignatureGameDef,Optional>&Partial<Pick<SignatureGameDef,Optional>>):SignatureGameDef{
  return {
-  scoreLabel:'점수',teamsDefault:2,teamsMin:2,mergedFrom:[],equipment:['교사 화면 1대(TV·전자칠판)','준비물 없음'],intensity:'보통',
+  scoreLabel:'점수',scoreboard:'always',scoringHint:'',teamsDefault:2,teamsMin:2,mergedFrom:[],equipment:['교사 화면 1대(TV·전자칠판)','준비물 없음'],intensity:'보통',
   teachingTips:[],spaces:['교실','체육관','다목적실'],grades:['1~2학년','3~4학년군','5~6학년군'],players:{min:4,max:30},
   ...def,
  };

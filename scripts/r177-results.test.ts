@@ -113,7 +113,9 @@ function app(path:string,run:TodayRun|null=null){
  /** 접지 않은 자리에 보이는 누를 것(닫힌 더보기 안은 뺀다). */
  const shown=(list:Any[]):Any[]=>list.flatMap(n=>typeof n==='string'?[]:[...(control(n)?[n]:[]),...shown(n.tag==='details'&&!n.props.open?n.kids.filter((k:Any)=>k.tag==='summary'):n.kids)]);
  const press=(q:RegExp|string,where?:string)=>{const list=(where?at(where).flatMap(n=>page.walk([n])):page.all()).filter(n=>n.tag==='button'&&(typeof q==='string'?q===page.label(n):q.test(page.label(n))));assert.equal(list.length,1,`단추 ${q}: ${list.length}개`);assert(!list[0].props.disabled,`막힌 단추 ${q}`);list[0].props.onClick({});page.flush();};
- return {env,press,seen:(where:string)=>at(where).flatMap(n=>shown(n.kids)).map(n=>page.label(n)),
+ /** 네모 칸을 켜거나 끈다(이름은 칸을 감싼 label의 글). */
+ const check=(q:RegExp,where:string,on=true)=>{const l=at(where).flatMap(n=>page.walk([n])).filter(n=>n.tag==='label'&&q.test(page.text(n)));assert.equal(l.length,1,`칸 ${q}: ${l.length}개`);page.walk(l).find(n=>n.tag==='input')!.props.onChange({target:{checked:on}});page.flush();};
+ return {env,press,check,seen:(where:string)=>at(where).flatMap(n=>shown(n.kids)).map(n=>page.label(n)),
   filled:(where:string)=>at(where).flatMap(n=>shown(n.kids)).filter(n=>cls(n).some(c=>['fun-primary','low-start','game-stage-primary'].includes(c))).map(n=>page.label(n)),
   /** 닫힌 '더보기' 안에 있는 것. */ folded:(where:string)=>at(where).flatMap(n=>page.walk([n])).filter(n=>n.tag==='details'&&!n.props.open).flatMap(d=>page.walk(d.kids.filter((k:Any)=>k.tag!=='summary')).filter(control)).map(n=>page.label(n)),
   text:(where:string)=>at(where).map(page.text).join(' '),has:(where:string)=>at(where).length>0,
@@ -219,7 +221,10 @@ const toResult=(a:App)=>{for(let i=0;i<600&&a.phase()!=='result';i++)a.wait(1000
 test("대표 게임 시작 화면: 규칙과 '▶ 시작' 하나. 팀 수·앉아서 하기·시범·안내는 '더보기' 안에 있고, 규칙은 한 번만 보인다",()=>{
  for(const g of READY_SIGNATURE_GAMES){
   const a=app(lesson(g.id),main(g.id)),seen=a.seen('fun-intro').filter(t=>t!=='오늘 수업으로');assert.deepEqual(seen,['▶ 시작','더보기'],g.id);assert.deepEqual(a.filled('fun-intro'),['▶ 시작'],g.id);
-  const more=a.folded('fun-intro');assert.equal(more[0],'시범 보고 시작');assert(more.some(t=>/4팀/.test(t)),g.id);assert.match(a.text('fun-options'),/앉아서 하기[\s\S]*점수 기준[\s\S]*단축키[\s\S]*안전/);
+  const more=a.folded('fun-intro');assert.equal(more[0],'시범 보고 시작');assert.match(a.text('fun-options'),/앉아서 하기[\s\S]*단축키[\s\S]*안전/);
+  // round 180: 점수판을 고르는 놀이(신호 대장)는 점수판을 켤 때만 팀 수와 점수 기준을 보인다.
+  if(getSignatureGame(g.id)!.scoreboard==='optional'){assert.match(a.text('fun-options'),/점수판 켜기/);assert(!more.some(t=>/팀 ?수|4팀/.test(t)),g.id);assert.doesNotMatch(a.text('fun-options'),/점수 기준|1~4 팀|모든 팀 \+1|황금 신호/);a.check(/^점수판 켜기/,'fun-options');}
+  assert(a.folded('fun-intro').some(t=>/4팀/.test(t)),g.id);assert.match(a.text('fun-options'),/앉아서 하기[\s\S]*점수 기준[\s\S]*단축키[\s\S]*안전/,g.id);
   for(const r of getSignatureGame(g.id)!.rules)assert.equal(a.text('fun-intro').split(r).length,2,`${g.id}: ${r}`);
   const demo=app(lesson(g.id),main(g.id));demo.press('시범 보고 시작');assert.equal(demo.phase(),'demo','시범은 고르면 볼 수 있다');
  }
@@ -284,7 +289,8 @@ test("활동 목록에서 연 대표 게임: 저절로 기록하고 👍👎를 
 });
 test('혼자 하기와 수업방 학생 폰의 대표 게임은 전과 같다: 시범부터 시작하고, 확인해야 기록한다',()=>{
  for(const path of [`/solo/play/${SIG}`,`/play/${SIG}?room=${ROOM}&group=${ROOM}`]){
-  const a=app(path,main());assert(a.seen('fun-intro').some(t=>/2팀/.test(t)),path);assert(a.seen('fun-intro').includes('시범 건너뛰고 연습 판부터'),path);a.press(/^▶ 시작/,'fun-intro');assert.equal(a.phase(),'demo',path);
+  // round 180: 신호 대장의 점수판은 켜야 나온다. 켜면 팀 수·모든 팀 +1까지 전과 같다.
+  const a=app(path,main());assert(!a.seen('fun-intro').some(t=>/2팀/.test(t)),path);a.check(/^점수판 켜기/,'fun-intro');assert(a.seen('fun-intro').some(t=>/2팀/.test(t)),path);assert(a.seen('fun-intro').includes('시범 건너뛰고 연습 판부터'),path);a.press(/^▶ 시작/,'fun-intro');assert.equal(a.phase(),'demo',path);
   a.press(/연습 판 시작/,'fun-controls');a.press(/본게임 시작/,'fun-controls');a.wait(1000);assert(a.seen('fun-controls').some(t=>/모든 팀 \+1/.test(t))&&a.seen('fun-controls').includes('■ 끝내기')&&!a.seen('fun-controls').includes('더보기'),path);toResult(a);
   assert.deepEqual(a.env.results,[],'저절로 기록하지 않는다');assert(a.seen('fun-result').includes('✅ 모두 참여했어요 · 기록하기')&&a.seen('fun-result').includes('쉬면서 지켜본 친구가 많았어요'),path);assert(!a.has('fun-result-more'),path);
   a.press('✅ 모두 참여했어요 · 기록하기');assert.equal(a.env.results.length,1,path);assert.deepEqual(a.plays(),[],'반 기록에는 넣지 않는다');

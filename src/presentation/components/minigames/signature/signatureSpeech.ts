@@ -1,5 +1,5 @@
 import type {FunPhase,FunState,SurpriseKind} from '../../../../domain/funLoop';
-import {TEAM_NAMES,resultSummary} from '../../../../domain/funLoop';
+import {TEAM_NAMES,hasScores,resultSummary} from '../../../../domain/funLoop';
 import type {SignatureCue,SignatureGameDef} from '../../../../domain/signatureGames';
 import type {SayOptions,SpeechPrefs,SpeechStatus,SpeechTone} from '../../../../application/speechAnnouncer';
 import {VOICE_LINES} from '../../../../application/voiceLines';
@@ -172,12 +172,15 @@ export function createSpeechDirector(io:SpeechPorts):SpeechDirector{
  }};
 }
 
-/** 결과를 말로 알리는 문장. 화면 큰 제목과 뜻이 같다. 점수가 없거나 연습만 했으면 함께 한 것을 말한다. */
-export function resultSayOf(game:SignatureGameDef,state:FunState):string{
+/** 결과를 말로 알리는 문장. 화면 큰 제목과 뜻이 같다. 점수가 없거나 연습만 했으면 함께 한 것을 말한다. 손들기가 있는 놀이는 그것을 한 번 묻는다. */
+export function resultSayOf(game:SignatureGameDef,state:FunState,solo=false):string{
  const summary=resultSummary(state,game);
  if(summary.practiceOnly)return '오늘은 연습까지 했어요. 본게임은 다음에 해 봐요.';
- const own=game.resultSay?.(state);
- if(own)return own;
+ const ask=game.handsUp;
+ if(ask){const line=(solo&&ask.solo?ask.solo:ask.say).replace(/^🙋\s*/u,'');return hasScores(state)?`${scoreSay(state,summary)} ${line}`:line;}
+ return game.resultSay?.(state)??scoreSay(state,summary);
+}
+function scoreSay(state:FunState,summary:ReturnType<typeof resultSummary>):string{
  if(!state.scores.some(v=>v>0))return state.endedBy==='teacher'?'여기까지 함께 했어요!':'모두 함께 끝까지 했어요!';
  if(state.teams===1)return `우리 반이 ${state.scores[0]}점을 모았어요!`;
  const names=summary.winners.map(i=>TEAM_NAMES[i]).join(', ');

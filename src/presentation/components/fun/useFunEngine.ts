@@ -21,6 +21,8 @@ export interface FunEngineOptions {
  gate?:FunCommandGate;
  /** 이 게임에서 쓰는 깜짝 이벤트. */ surprises?:SurpriseAllowance;
  /** 본게임을 이만큼도 하지 않고 끝내면 연습만 한 판으로 본다(createFunState). */ minMainMs?:number;
+ /** 점수판을 고를 수 있거나 없는 놀이만 정한다(createFunState). */ scoreboard?:FunState['scoreboard'];
+ /** 답을 늦게 보여 주는 신호인지. */ lateAnswer?:FunHooks['lateAnswer'];
  /** 새로고침 이어 하기: 저장해 둔 상태에서 시작한다(restoreFunState로 검사한 값). */ initialState?:FunState;
  /** 지금 신호만 다른 길이로 보여 줄 때(초). 없으면 게임 기본 간격. */ cueSeconds?:FunHooks['cueSeconds'];
  /** 안내하는 말이 나오는 중인지. 그동안 다음 신호와 예약된 깜짝 이벤트가 잠깐 기다린다(말이 잘리거나 지난 신호를 뒤늦게 읽지 않게). */ speaking?:()=>boolean;
@@ -64,9 +66,9 @@ export const prefersReducedMotion=()=>typeof window!=='undefined'&&!!window.matc
  */
 export function useFunEngine(opts:FunEngineOptions){
  const restored=useRef(opts.initialState);
- const initial=useMemo(()=>restored.current??createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed,holdDemo:prefersReducedMotion(),surprises:opts.surprises,minMainMs:opts.minMainMs}),[opts.teams,opts.timing,opts.seed,opts.surprises,opts.minMainMs]);
+ const initial=useMemo(()=>restored.current??createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed,holdDemo:prefersReducedMotion(),surprises:opts.surprises,minMainMs:opts.minMainMs,scoreboard:opts.scoreboard}),[opts.teams,opts.timing,opts.seed,opts.surprises,opts.minMainMs,opts.scoreboard]);
  const gateRef=useRef(opts.gate);gateRef.current=opts.gate;
- const hooksRef=useRef<FunHooks>({});hooksRef.current={cueSeconds:opts.cueSeconds,allowsEvent:opts.allowsEvent,mustShow:opts.mustShow,roomSeconds:opts.roomSeconds,wholeTurns:opts.wholeTurns};
+ const hooksRef=useRef<FunHooks>({});hooksRef.current={lateAnswer:opts.lateAnswer,cueSeconds:opts.cueSeconds,allowsEvent:opts.allowsEvent,mustShow:opts.mustShow,roomSeconds:opts.roomSeconds,wholeTurns:opts.wholeTurns};
  // 문지기는 reducer 안에서 지난다: 같은 순간에 들어온 명령도 늘 최신 상태로 판정한다.
  const reducer=useCallback((s:FunState,a:Action)=>a.kind==='reset'?a.state:reduceGated(s,a.cmd,gateRef.current,hooksRef.current),[]);
  const [state,send]=useReducer(reducer,initial);
@@ -79,7 +81,7 @@ export function useFunEngine(opts:FunEngineOptions){
   if(cmd.type==='pause'&&s.paused){send({kind:'cmd',cmd:{type:'resume'}});return;}
   send({kind:'cmd',cmd});
  },[]);
- const reset=useCallback(()=>send({kind:'reset',state:createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed+1})}),[opts.teams,opts.timing,opts.seed]);
+ const reset=useCallback(()=>send({kind:'reset',state:createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed+1,scoreboard:opts.scoreboard})}),[opts.teams,opts.timing,opts.seed,opts.scoreboard]);
 
  // 명령 버스: TV 버튼·키보드·리모컨이 모두 여기로 들어온다.
  // '다음 활동으로 갈까요?' 확인 창이 떠 있는 동안에는 리모컨 명령을 받지 않는다(창 뒤에서 게임이 다시 움직이지 않게).

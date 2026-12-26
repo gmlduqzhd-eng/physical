@@ -5,11 +5,12 @@ import {TeamShape} from './FunParts';
 const MEDAL=['🥇','🥈','🥉','🏅'];
 /**
  * 결과 발표: 우승 팀, 배운 개념, 가장 잘한 동작, 돌아보기 질문, 다음 도전.
+ * 손들기(ask)가 있는 놀이는 그 물음이 가장 큰 제목이고, 점수를 준 판(scored)만 우승 팀과 점수를 함께 보인다.
  * 선생님 화면(teacher)은 기록이 저절로 남아 묻지 않고, 단추는 '한 판 더'와 나가는 것 하나뿐이다. 배운 것·다음 도전은 '더보기'로 접어 둔다.
  * 혼자 하기와 학생 폰은 버튼 하나로 확인해 남긴다(참여를 미리 체크해 두지 않는다).
  */
-export function ResultCeremony({summary,teams,scoreLabel,mvpMove,mvpLabel='가장 잘한 동작',endedBy,extra,afterRecord,onRecord,onReplay,onExit,recorded,exitLabel='활동 목록으로',teacher}:{
- summary:ResultSummary;teams:number;scoreLabel:string;mvpMove?:string;mvpLabel?:string;endedBy:'time'|'goal'|'teacher'|null;extra?:ReactNode;
+export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove,mvpLabel='가장 잘한 동작',endedBy,extra,afterRecord,onRecord,onReplay,onExit,recorded,exitLabel='활동 목록으로',teacher}:{
+ summary:ResultSummary;/** 판 끝에 묻는 손들기. */ ask?:string;/** 점수를 말해도 되는 판인지. */ scored?:boolean;teams:number;scoreLabel:string;mvpMove?:string;mvpLabel?:string;endedBy:'time'|'goal'|'teacher'|null;extra?:ReactNode;
  /** 선생님 반응(👍/👎)·활동 발자국 칸. 결과 화면이 열리면 바로 보인다(기록 전에도 반응을 남길 수 있다). */ afterRecord?:ReactNode;
  onRecord:(participation:'performed'|'rested')=>void;onReplay:()=>void;onExit:()=>void;recorded:boolean;
  /** 나가는 버튼 이름. '오늘 수업'에서 열었으면 '오늘 수업으로'. */ exitLabel?:string;
@@ -22,12 +23,13 @@ export function ResultCeremony({summary,teams,scoreLabel,mvpMove,mvpLabel='가�
  useEffect(()=>{titleRef.current?.focus({preventScroll:true});},[]);
  const learned=<li><b>배운 것</b>{summary.conceptLine}</li>,best=mvpMove&&!summary.practiceOnly&&<li><b>{mvpLabel}</b>{mvpMove}</li>,talk=<li><b>이야기 나누기</b>{summary.question}</li>,challenge=<li><b>다음 도전</b>{summary.nextChallenge}</li>;
  const goNext=!!teacher?.next&&!!teacher.enough;
- return <section className="fun-result" aria-labelledby="fun-result-title" data-practice={summary.practiceOnly||undefined}>
+ return <section className="fun-result" aria-labelledby="fun-result-title" data-practice={summary.practiceOnly||undefined} data-hands={!!teacher&&!!ask&&!scored||undefined}>
   <div className="fun-result-main">
-  <p className="fun-eyebrow">결과 발표</p>
-  <h2 id="fun-result-title" ref={titleRef} tabIndex={-1}>{summary.headline}</h2>
-  {summary.practiceOnly&&!teacher&&<p className="fun-note">연습 판 점수는 결과에 넣지 않아요. ‘한 판 더’로 본게임까지 해 보세요.</p>}
-  {teams>1&&!summary.practiceOnly&&<ol className="fun-podium">{summary.ranking.map(r=><li key={r.team} style={{'--team':TEAM_COLORS[r.team]} as React.CSSProperties} data-rank={r.rank}>
+  {(!ask||scored)&&<p className="fun-eyebrow">결과 발표</p>}
+  <h2 id="fun-result-title" ref={titleRef} tabIndex={-1} data-ask={!!ask||undefined}>{ask??summary.headline}</h2>
+  {ask&&scored&&<p className="fun-result-winner">{summary.headline}</p>}
+  {summary.practiceOnly&&!teacher&&<p className="fun-note">{scored&&'연습 판 점수는 결과에 넣지 않아요. '}‘한 판 더’로 본게임까지 해 보세요.</p>}
+  {scored&&teams>1&&!summary.practiceOnly&&<ol className="fun-podium">{summary.ranking.map(r=><li key={r.team} style={{'--team':TEAM_COLORS[r.team]} as React.CSSProperties} data-rank={r.rank}>
    <span aria-hidden="true">{summary.tie&&r.rank===1&&r.score===0?'🤝':MEDAL[r.rank-1]??'🏅'}</span><b><TeamShape team={r.team}/>{TEAM_NAMES[r.team]}</b><span>{scoreLabel==='점수'?`${r.score}점`:`${scoreLabel} ${r.score}`}</span>
   </li>)}</ol>}
   {extra}
@@ -45,8 +47,8 @@ export function ResultCeremony({summary,teams,scoreLabel,mvpMove,mvpLabel='가�
      :<button type="button" className="fun-secondary" onClick={()=>onRecord('rested')}>‘쉬면서 함께함’으로 기록하기</button>}
    </>:<p className="fun-note" role="status">기록했어요. 위 칸에서 오늘 놀이 반응(👍/👎)을 남길 수 있어요.<span className="fun-note-next"> 한 판 더 하거나 {exitLabel==='활동 목록으로'?'목록으로 돌아가요':'오늘 수업으로 돌아가요'}.</span></p>}
    {/* 주 버튼은 하나만: 기록 전에는 '기록하기', 연습만 한 판은 '한 판 더', 기록한 뒤에는 나가는 버튼. */}
-   <button type="button" className={teacher?goNext?'fun-secondary':'fun-primary':summary.practiceOnly?'fun-primary':'fun-secondary'} onClick={onReplay}>🔁 한 판 더</button>
-   {teacher?.next?<button type="button" className={goNext?'fun-primary':'fun-secondary'} onClick={teacher.next} data-lesson-next="game">다음 ▶</button>
+   <button type="button" className={teacher?goNext?'fun-secondary':'fun-primary':summary.practiceOnly?'fun-primary':'fun-secondary'} onClick={onReplay} data-step-next={(teacher?!goNext:summary.practiceOnly)?'':undefined}>🔁 한 판 더</button>
+   {teacher?.next?<button type="button" className={goNext?'fun-primary':'fun-secondary'} onClick={teacher.next} data-lesson-next="game" data-step-next={goNext?'':undefined}>다음 ▶</button>
     :<button type="button" className={recorded&&!summary.practiceOnly&&!teacher?'fun-primary':'fun-secondary'} onClick={onExit}>{exitLabel}</button>}
   </div>
   {teacher&&<details className="fun-more fun-result-more"><summary>더보기</summary><ul className="fun-takeaways">{learned}{best}{challenge}</ul>{teacher.more}</details>}
