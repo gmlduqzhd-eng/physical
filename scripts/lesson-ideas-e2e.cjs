@@ -30,6 +30,15 @@ const playLow = async (page, end = '.low-done') => {
   for (let i = 0; i < 24 && !(await page.locator(end).count()); i++) await page.click('[data-low-next]');
   await page.waitForSelector(end); await page.waitForTimeout(1000);
 };
+/** 넘기지 않고 끝까지 한다: 모든 동작을 정한 시간의 반 넘게 한다. 시계를 앞으로 돌리므로 그 장면에서 먼저 page.clock.install()을 한다. */
+const playLowThrough = async page => {
+  for (let i = 0; i < 30 && !(await page.locator('.low-done').count()); i++) {
+    if (await page.locator('.low-play[data-phase="watch"]').count()) { await page.click('[data-low-next]'); await page.waitForSelector('.low-play[data-phase="do"]'); }
+    const left = parseInt(await page.locator('.low-time span').innerText(), 10); await page.clock.runFor((Number.isNaN(left) ? 6 : Math.ceil(left / 2) + 1) * 1000);
+    if (await page.locator('.low-play[data-phase="do"]').count()) await page.click('[data-low-next]');
+  }
+  await page.waitForSelector('.low-done'); await page.clock.runFor(1000);
+};
 
 let passed = 0; const pass = name => { passed++; console.log(`PASS ${name}`); };
 async function scene(browser, name, viewport, run) {
@@ -550,7 +559,7 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-conditions] > summary'); await p.getByRole('button', { name: /준비물 없는 놀이만/ }).click(); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
       await p.goto(base + '/guide', { waitUntil: 'networkidle' });
       assert.equal(await p.locator('[data-guide-moments] [data-moment]').count(), 3);
-      assert.deepEqual(await p.$$eval('[data-guide-moments] a', links => links.map(a => a.getAttribute('href'))), ['/play/sig-signal-captain', '/tools?tool=role-swap', '/class-progress?tab=term&sample=1']);
+      assert.deepEqual(await p.$$eval('[data-guide-moments] a', links => links.map(a => a.getAttribute('href'))), ['/play/sig-surprise-freeze', '/tools?tool=role-swap', '/class-progress?tab=term&sample=1']);
       await p.click('[data-guide-term-sample]'); await p.waitForURL(/tab=term&sample=1/); await p.waitForSelector('[data-term-sample]');
       assert.equal(await p.textContent('[data-term-plays]'), '18판'); assert.equal(await p.locator('.cp-share').count(), 0, 'the sample cannot be printed or exported');
       await p.click('[data-term-sample-close]'); await p.waitForSelector('[data-term-sample-open]');
@@ -625,7 +634,9 @@ async function scene(browser, name, viewport, run) {
         await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); const first = new URL(p.url()).pathname; await p.click('[data-low-start]');
         await playLow(p);
         // round 177: 수업 중 끝 화면은 '한 번 더'와 '다음 ▶'뿐이다. '다음 ▶'이 도장을 찍고 바로 다음 단계로 간다(결과 카드를 거치지 않는다).
-        const ends = p.locator('.low-done button, .low-done summary'); assert.deepEqual((await ends.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()), ['🔁 한 번 더', '다음 ▶']);
+        const ends = p.locator('.low-done button, .low-done summary'); assert.deepEqual((await ends.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()), ['다음 ▶', '🔁 한 번 더']);
+        // round 180: 한 동작만 하고 넘긴 판은 다음으로 가려던 것이라 '다음 ▶'이 큰 단추이고, 스페이스·리모컨도 그것을 누른다.
+        assert.equal(await p.locator('.low-start[data-lesson-next="low"][data-step-next]').count(), 1, 'after skipping, 다음 ▶ is the main button');
         for (const box of await ends.evaluateAll(list => list.map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height]; }))) assert.ok(box[0] >= 0 && box[1] <= viewport.height && box[2] >= 44, `both buttons are on the first screen ${box}`);
         assert.equal(await p.locator('.today-bar-next').count(), 0, 'one 다음 ▶ on the screen'); assert.ok(await noOverflow(p));
         await p.click('[data-lesson-next="low"]'); await p.waitForURL(u => u.pathname !== first && /^\/play\/low-(street|story|ball|learn|season|animal)-/.test(u.pathname)); assert.equal(await p.locator('.game-result-card').count(), 0);
@@ -665,10 +676,12 @@ async function scene(browser, name, viewport, run) {
     });
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low lesson (${device}): once more a little harder comes first, and 다음 ▶ stamps before moving on`, viewport, async p => {
+        await p.clock.install();
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); const first = new URL(p.url()).pathname; await p.click('[data-low-start]');
-        const run = () => playLow(p);
+        const run = () => playLowThrough(p);
         await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 1번 했어요/);
         assert.equal(await p.locator('.low-start[data-low-again]').count(), 1, 'another round is the main button while there is time');
+        assert.match(await p.locator('.low-done h1').innerText(), /참 잘했어요/);
         await p.click('[data-low-again]'); await p.waitForSelector('.low-way'); await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 2번 했어요/);
         assert.equal(await p.locator('[data-lesson-next]').count(), 1, 'one 다음 ▶ on the screen'); await p.click('[data-lesson-next="low"]'); await p.waitForURL(u => u.pathname !== first && /^\/play\/low-(street|story|ball|learn|season|animal)-/.test(u.pathname));
         await p.goto(base + '/hub/low/board', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-stamp-board="1"]');

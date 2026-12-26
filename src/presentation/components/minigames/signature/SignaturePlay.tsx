@@ -386,7 +386,8 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
   // 준비·정리운동 단계에서 연 놀이는 다른 준비운동의 결과 카드(LessonAgainCard)와 같은 규칙과 같은 말을 쓴다.
   const stage=lessonRun?currentStage(lessonRun):undefined,repeat=lessonRun?stageRepeat(lessonRun,progress.plays,Math.max(now,lastStagePlayAt(lessonRun,progress.plays))):null;
   // 준비·정리운동을 눌러서 넘겼거나(시간이 다 되어 끝난 것이 아니다) 연습만 하고 끝냈으면, 넘어가려던 것이다: '다음 ▶'을 채운다.
-  const movedOn=summary.practiceOnly||(!!stage&&isPacedStage(stage)&&(state.endedBy===null||state.endedBy==='teacher'));
+  // 본게임은 수업의 대부분이라 그렇게 보지 않는다: 연습만 하고 끝냈으면 '한 판 더'가 큰 단추다.
+  const movedOn=!!stage&&stage.kind!=='main'&&(summary.practiceOnly||(isPacedStage(stage)&&(state.endedBy===null||state.endedBy==='teacher')));
   const enough=!!lessonRun&&(movedOn||(repeat?!repeat.again:stage?.kind!=='main'||mainEnough(lessonRun,stageRounds(lessonRun,progress.plays),now)));
   return arena(<div className="fun-arena" data-phase="result">
    <ResultCeremony summary={{...summary,headline}} ask={resultAskOf(game,state,solo)} scored={scored} teams={teams} scoreLabel={game.scoreLabel} mvpMove={scored?mvp?.move??mvp?.text:undefined} mvpLabel={game.mvpLabel} endedBy={state.endedBy}

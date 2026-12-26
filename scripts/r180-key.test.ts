@@ -173,7 +173,7 @@ test('처리기는 앱에 하나이고, 대표 게임 파일을 앱 첫 묶음�
  // 게임의 처리기는 나중에 걸리므로 누를 때마다 맨 뒤로 다시 건다. 숨긴 창은 창으로 치지 않는다.
  assert.match(view,/keys\.first\(e\);window\.removeEventListener\('keydown',last\);window\.addEventListener\('keydown',last\);/);
  assert.match(view,/\[aria-modal="true"\],\[role="alertdialog"\],dialog\[open\]'\)\]\.filter\(shown\)/);
- assert.match(view,/isRemotePanelOpen\(\)\|\|\[\.\.\.document\.querySelectorAll\('\.activity-classroom-pause'\)\]\.some\(shown\)/);
+ assert.match(view,/isRemotePanelOpen\(\)\|\|\[\.\.\.document\.querySelectorAll\('\.activity-classroom-pause,\.fun-paused\[data-confirming\]'\)\]\.some\(shown\)/);
  assert.match(view,/<div className="step-keys-hint" role="status" aria-live="assertive">\{asking&&<b>한 번 더 누르면 넘어가요<\/b>\}<\/div>/,'화면 낭독기에도 알린다');
 });
 

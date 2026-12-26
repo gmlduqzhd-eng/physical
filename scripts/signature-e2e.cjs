@@ -207,6 +207,12 @@ async function lessonConfirm(browser) {
     await ask.waitFor({ timeout: 3000 });
     assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /^취소$/, 'lessonConfirm: the dialog opens with focus on 취소');
     const urlBefore = page.url();
+    // 발표용 리모컨은 확인 창에서 아무것도 고르지 않습니다: 하던 판이 기록 없이 넘어가지 않습니다.
+    await page.waitForTimeout(800);
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(300);
+    assert.equal(page.url(), urlBefore, 'lessonConfirm: PageDown in the dialog does not leave the activity');
+    assert.equal(await ask.count(), 1, 'lessonConfirm: PageDown leaves the dialog open');
     await page.keyboard.press('Space');
     await ask.waitFor({ state: 'detached', timeout: 3000 });
     await page.waitForTimeout(300);

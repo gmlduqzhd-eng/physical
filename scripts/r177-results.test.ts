@@ -266,7 +266,7 @@ test("끝내기는 한 번 더 물어 누르고, '일부 완료'로 한 번 남�
  for(const x of [a,b]){assert.equal(x.plays().length,1);assert.equal(x.env.results[0].details.completion,'partial');assert.match(x.text('fun-result'),/일부 완료/);assert.deepEqual(x.seen('fun-result'),['🔁 한 판 더','다음 ▶','더보기']);}
 });
 test("연습 판만 하고 끝내면 기록하지 않는다. '다음 ▶'으로 넘어가도 그렇다",()=>{
- const a=app(lesson(SIG),main());begin(a);a.press('■ 끝내기');a.press('■ 한 번 더 누르면 끝나요');a.wait(1000);assert.equal(a.phase(),'result');assert.deepEqual(a.plays(),[]);assert.match(a.text('fun-result'),/연습 판은 기록하지 않아요/);assert.deepEqual(a.seen('fun-result'),['🔁 한 판 더','다음 ▶','더보기']);
+ const a=app(lesson(SIG),main());begin(a);a.press('■ 끝내기');a.press('■ 한 번 더 누르면 끝나요');a.wait(1000);assert.equal(a.phase(),'result');assert.deepEqual(a.plays(),[]);assert.match(a.text('fun-result'),/연습 판은 기록하지 않아요/);assert.deepEqual(a.seen('fun-result'),['🔁 한 판 더','다음 ▶','더보기']);assert.deepEqual(a.filled('fun-result'),['🔁 한 판 더'],'본게임은 연습만 하고 건너뛰게 권하지 않는다');
  a.press('다음 ▶');assert.deepEqual(a.plays(),[]);assert.deepEqual(a.env.results,[]);
 });
 test("본게임에 들어가자마자(5초 안에) 끝낸 판은 연습만 한 것으로 본다: 저절로 '했어요'로 남지 않는다",()=>{

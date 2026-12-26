@@ -444,7 +444,7 @@ function generateSafety(game: LessonGameMeta | undefined, space: string, isLow: 
   if (space === '체육관') s.push('체육관 바닥의 미끄러움 여부를 사전에 확인한다.');
   if (space === '운동장') s.push('운동장 바닥 상태(돌, 웅덩이 등)를 사전에 점검한다.');
   // 책상에 앉아서 하는 활동에는 책상을 치우라고 하지 않는다.
-  if (space === '교실') s.push(game && isDeskQuest(game.id) ? `${DESK_QUEST_META[game.id].people}별로 앉을 자리를 정하고 가방을 치워 지나다닐 길을 만든다. 책상을 벽 쪽으로 밀지 않아도 된다.` : game && desksStay(game.id) ? '책상은 그대로 두고, 의자를 넣은 뒤 의자 옆에 서서 한다.' : '책상과 의자를 정리하여 충분한 활동 공간을 확보한다.');
+  if (space === '교실') s.push(game && isDeskQuest(game.id) ? `${DESK_QUEST_META[game.id].people}별로 앉을 자리를 정하고 가방을 치워 지나다닐 길을 만든다. 책상을 벽 쪽으로 밀지 않아도 된다.` : game && desksStay(game.id) ? '책상은 그대로 두고 의자 옆 제자리에서 한다.' : '책상과 의자를 정리하여 충분한 활동 공간을 확보한다.');
   s.push('활동 중 몸이 불편한 학생은 즉시 교사에게 알리도록 안내한다.');
   if (isLow) s.push('1~2학년 학생의 발달 수준을 고려하여 과도한 경쟁을 지양한다.');
   return s;

@@ -35,8 +35,8 @@ function reveal(el:HTMLElement):boolean{
  }
  return false;
 }
-/** 휴대폰 리모컨 창과 선생님이 수업방을 멈춘 덮개: 닫히고 나서 진행한다. 놀이의 일시정지 덮개에는 '다시 시작'이 있어 그 단추를 누른다. */
-const blocked=()=>isRemotePanelOpen()||[...document.querySelectorAll('.activity-classroom-pause')].some(shown);
+/** 휴대폰 리모컨 창과 선생님이 수업방을 멈춘 덮개: 닫히고 나서 진행한다. 놀이의 일시정지 덮개에는 '다시 시작'이 있어 그 단추를 누른다. 다만 확인 창에서 고르라고 멈춘 동안에는 받지 않는다(하던 판을 기록 없이 넘기지 않게, 눈으로 보고 고른다). */
+const blocked=()=>isRemotePanelOpen()||[...document.querySelectorAll('.activity-classroom-pause,.fun-paused[data-confirming]')].some(shown);
 
 /**
  * 앱에 하나만 둔다. 어느 수업 화면에서나 스페이스나 발표용 리모컨(PageDown) 한 번이면 [data-step-next] 단추를 대신 눌러 준다.

@@ -124,7 +124,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🐰','토끼','토끼처럼 작게 콩콩 뛰어요.','hop',10],
    ['🌬️','쉬어요','천천히 숨을 쉬어요.','breathe',12],
    ['🦗','메뚜기','옆으로 작게 폴짝 뛰어요.','sideHop',10],
-   ['🐻','곰','쉬면서 제자리에서 걸어요.','bigStep',15],
+   ['🐻','곰','쉬면서 제자리에서 곰처럼 걸어요.','bigStep',15],
    ['🦘','캥거루','한 번 폴짝! 그리고 멈춰요.','hop',10,[['hop',1]]],
    ['🐱','고양이','제자리에서 살금살금 걸어요.','sneak',12]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
