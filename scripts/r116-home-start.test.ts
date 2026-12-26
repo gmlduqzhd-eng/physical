@@ -8,16 +8,16 @@ import { appRoutes, homeNodes, linksOf, nodesOf, openPart, renderPage, shownIn, 
 import { errorId } from '../src/domain/errorCounts';
 import { screenNameFor } from '../src/domain/glossary';
 import { routeTitle } from '../src/domain/routeTitles';
+import { NEW_LESSON_PATH } from '../src/domain/todayGrades';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const sources = (readdirSync('src', { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f)).map(f => `src/${f}`);
 
 test('수업 시작: 방식을 묻지 않고 바로 오늘 수업으로. 예전 주소와 이 기기에 남은 예전 설정도 문제없다', async () => {
-  // 처음 화면의 답이 곧 수업 시작이다(넓은 화면은 학년, 좁은 화면은 '선생님이에요').
+  // round 179: 처음 화면의 입구 '수업 시작' 하나가 어느 폭에서나 오늘 수업의 새 계획을 연다(학년은 거기서 고른다).
   const home = await homeNodes();
   const starts = (v: 'wide' | 'narrow') => linksOf(shownIn(home, v)).filter(to => /^\/today(\?|$)/.test(to));
-  assert.equal(starts('wide').length, 3);
-  assert.equal(starts('narrow').length, 1);
+  for (const v of ['wide', 'narrow'] as const) assert.deepEqual(starts(v), [NEW_LESSON_PATH], v);
   // 즐겨찾기해 둔 예전 주소(/start-lesson, /start-lesson?choose=1)는 오늘 수업으로 이어진다.
   assert.equal(appRoutes().find(r => r.path === '/start-lesson')?.element, '<MovedTo to="/today"/>');
   // 없앤 화면과 그 화면만 쓰던 파일은 남아 있지 않고, 앱 안에서 예전 주소로 보내는 곳도 없다.
@@ -56,10 +56,14 @@ test('처음 화면 단추: 공용 색만 쓰고, 멀리서도 읽히는 크기�
     assert.doesNotMatch(read(file), /font-size:(?:[0-9]|1[0-3])px/, file);
   }
   const heights = [...css.matchAll(/\.home-door[^{}]*\{[^{}]*min-height:(?:clamp\()?(\d+)px/g)].map(m => Number(m[1]));
-  assert.ok(heights.length >= 4);
+  assert.ok(heights.length >= 2);
   assert.ok(heights.every(h => h >= 56), `단추 높이: ${heights}`);
+  // 아래쪽 칸의 단추와 글자 링크도 손가락으로 누르기 쉽다.
+  const small = [...css.matchAll(/\.(home-tile|home-chip|home-more|intro-video-link)\{[^{}]*min-height:(\d+)px/g)];
+  assert.deepEqual([...new Set(small.map(m => m[1]))].sort(), ['home-chip', 'home-more', 'home-tile', 'intro-video-link']);
+  assert.ok(small.every(m => Number(m[2]) >= 44), `${small.map(m => m[0].slice(0, 40))}`);
   // 어디에 초점이 있는지 테두리로 보인다.
-  assert.match(css, /\.home-door:focus-visible\{outline:4px solid var\(--ui-signal\)/);
+  assert.match(css, /:is\(\.home-door,\.home-picture,\.home-tile,\.home-chip,\.home-more,\.intro-video-link\):focus-visible\{outline:4px solid var\(--ui-signal\)/);
 });
 
 test("없앤 화면에 있던 '다른 준비 방법'은 머리글 '더보기'에, '하던 수업 이어가기'는 모둠 폰 수업에 있다", async () => {

@@ -88,7 +88,7 @@ html[data-design=forest] body .header-popup-layer.header-more-popover{background
 .header-more-links a:focus-visible{outline:3px solid var(--forest-accent);outline-offset:-3px}
 /* 링크 공유와 앱 설치만 한 줄에 나란히 두고 나머지는 한 줄씩(dense: 둘 사이에 공유 안내가 떠도 앱 설치는 제자리에 있다). */
 .header-more-popover .header-more-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:8px;min-width:200px}
-.header-more-popover .header-more-panel>:is(nav,div,.header-more-item){grid-column:1/-1}
+.header-more-popover .header-more-panel>:is(nav,div){grid-column:1/-1}
 .header-more-popover .header-more-panel>button{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;padding:10px 12px;border:1px solid var(--forest-line,#ced1c3);border-radius:14px;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .header-more-popover .header-more-panel>button:disabled{opacity:.6;cursor:default}
 .header-more-popover .header-more-panel>button>svg{width:20px;height:20px;flex:none}

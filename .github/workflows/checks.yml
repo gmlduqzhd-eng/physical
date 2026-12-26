@@ -74,8 +74,8 @@ jobs:
   screens:
     # Runs beside the catalog job: screen layout, class records, lesson tools, and the classroom journey.
     runs-on: ubuntu-latest
-    # 설치(최대 12분) + 빌드 두 번 + 명령별 제한(합 20분)보다 길게.
-    timeout-minutes: 36
+    # 설치(최대 12분) + 빌드 두 번 + 명령별 제한(합 22분)보다 길게.
+    timeout-minutes: 38
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -109,7 +109,7 @@ jobs:
           for attempt in $(seq 1 30); do curl --silent --fail --output /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
           timeout --foreground 3m npm run test:mobile:ci
           timeout --foreground 3m npm run test:records:e2e
-          timeout --foreground 8m npm run test:lesson-ideas
+          timeout --foreground 10m npm run test:lesson-ideas
       - name: Teacher and student classroom journey (isolated API fixtures)
         # Supabase and /api/teacher are answered by in-script fixtures; nothing reaches a real database.
         run: |

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createElement} from 'react';
-import {homeNodes,linksOf,nodesOf,renderPage} from './home-for-test';
+import {homeNodes,nodesOf,renderPage} from './home-for-test';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {FEATURED_GAME_IDS,FEATURED_GAMES,MERGED_INTO,featuredFirst,hubPool,includesArchive,isFeatured,mergedInto} from '../src/domain/featuredGames';
 import {matchesActivitySearch} from '../src/domain/activitySearch';
@@ -57,10 +57,9 @@ test('the hub wires the view toggle, archive badge and merged link, and the list
  assert.match(src,/data-archive/);
  assert.match(src,/data-merged-into/);
  assert.match(src,/보관함까지 모두 보기/);
- // round 176: 처음 화면은 활동을 골라 보여 주지 않는다. 그 대신 '활동 찾기' 단추가 여는 목록이 추천 활동부터 추천 순서대로 보여 준다.
- const door=(await homeNodes()).filter(n=>'data-home-hub' in n.attrs);
- assert.deepEqual(door.map(n=>n.attrs.href),['/hub'],'조건 없는 활동 찾기로 간다');
- assert.ok(!linksOf(await homeNodes()).some(to=>to.startsWith('/play/')),'처음 화면에는 활동 이름을 두지 않는다');
+ // round 179: 처음 화면은 그림 카드 네 장만 보여 준다(고르는 기준은 r179-home-cards). '활동 찾기'와 '모두 보기'가 여는 목록이 추천 활동부터 추천 순서대로 보여 준다.
+ const door=(await homeNodes()).filter(n=>n.attrs['data-home-door']==='hub'||'data-home-all' in n.attrs);
+ assert.deepEqual(door.map(n=>n.attrs.href),['/hub','/hub','/hub'],'조건 없는 활동 찾기로 간다(넓은 화면·좁은 화면의 입구와 모두 보기)');
  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
  const cards=nodesOf(await renderPage(createElement(ActivityLibrary),door[0].attrs.href)).filter(n=>'data-game-card' in n.attrs).map(n=>n.attrs['data-game-card']);
  assert.ok(cards.length>=12);assert.deepEqual(cards,FEATURED_GAMES.slice(0,cards.length).map(g=>g.type));

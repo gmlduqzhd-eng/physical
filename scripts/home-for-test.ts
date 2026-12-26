@@ -40,6 +40,8 @@ export function nodesOf(html:string):HtmlNode[]{
 }
 /** 누르거나 Tab으로 갈 수 있는 것. */
 export const isControl=(n:HtmlNode)=>n.tag==='a'?'href' in n.attrs:['button','summary','input','select','textarea'].includes(n.tag)||'tabindex' in n.attrs&&n.attrs.tabindex!=='-1';
+/** 처음 화면 단추의 이름: 입구 카드는 큰 글씨(설명 줄 빼고), 나머지는 앞뒤 그림과 화살표를 뺀 글. */
+export const nameOf=(n:HtmlNode,all:readonly HtmlNode[])=>(all.find(x=>x.tag==='strong'&&x.parents.includes(n))?.text??n.text).replace(/^[^\dA-Za-z가-힣]+/,'').replace(/\s*→$/,'').trim();
 /** 화면에서 여는 주소들. */
 export const linksOf=(nodes:readonly HtmlNode[])=>nodes.filter(n=>n.tag==='a'&&'href' in n.attrs).map(n=>n.attrs.href);
 

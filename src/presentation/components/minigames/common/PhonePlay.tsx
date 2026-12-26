@@ -12,7 +12,7 @@ import {phoneTeamMotion,phoneRoles,phoneRoundCues,phoneStrategies,phoneNextHint,
 import {phoneFillOptions,phoneMemoryTask,phoneRoundCheck,phoneObservation,phoneScenario,phoneBundle,seatedPlay,withSeatedRound} from '../../../../domain/phoneTaskRules';
 import {PhonePlayIcon} from '../../PhonePlayIcon';
 import {PhonePlayClass} from './PhonePlayClass';
-import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,deviceMemorySignals,deviceRuleLine} from '../../../../domain/phoneClassMode';
+import {CLASS_DEFAULT_SECONDS,CLASS_TASK_SECONDS,classMovementSeconds,classRunMinutes,deviceMemorySignals,deviceRuleLine} from '../../../../domain/phoneClassMode';
 import {codeTable,deviceSecretRound} from '../../../../domain/phonePlaySecret';
 import {moveHint} from '../../../../domain/moveFigures';
 import {MoveFigures} from '../../MoveFigure';
@@ -229,7 +229,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   </>;
  // 준비와 설정. 학생 폰과 혼자 하기는 첫 화면의 '준비·설정 더 보기'에, 선생님 화면은 규칙 화면의 '더보기'에 같은 것을 넣는다.
  const resumeCard=resume&&<PlayResumeCard label={resume.mode==='class'?resume.round>2?'기록 화면':`${resume.round+1}번째 과제`:`${resume.records.length+1}번째 과제`} note={resume.mode==='class'?'반 전체 진행':`과제 ${resume.records.length}개는 기록했어요`} onResume={resumeRun} onRestart={()=>{clearPlayResume(play.id);setResume(null);}}/>;
- const badges=<div className="pp-badges"><span>약 {p.minutes}분</span><span>{p.intensity} 강도</span><span>{p.players} · {range.min===range.max?range.min:`${range.min}~${range.max}`}명</span><span>{p.space}</span></div>;
+ const badges=<div className="pp-badges"><span>약 {solo?p.minutes:classRunMinutes(taskSeconds)}분</span><span>{p.intensity} 강도</span><span>{p.players} · {range.min===range.max?range.min:`${range.min}~${range.max}`}명</span><span>{p.space}</span></div>;
  const spaceNote=!solo&&p.space!=='제자리'&&<p className="pc-space-note" role="note">{p.space==='두 걸음'?'교실이라면 책상을 밀어 저마다 두 걸음 통로를 만든 뒤 시작해요. 어렵다면 “앉아서 참여하기”를 켜요.':'강당이나 넓은 교실에서 해요. 교실이 좁으면 “앉아서 참여하기”를 켜요.'}</p>;
  const timePick=!solo&&<label>반 전체 · 과제마다 움직이는 시간<select aria-label="과제마다 움직이는 시간" value={taskSeconds} onChange={e=>setTaskSeconds(Number(e.target.value))}>{CLASS_TASK_SECONDS.map(n=><option key={n} value={n}>{n}초 · 모두 {Math.round(classMovementSeconds(n)/6)/10}분 움직임</option>)}</select></label>;
  const prepText=<><h2>이렇게 준비해요</h2><p>{phoneSetup(p)}</p><ol>{p.rules.map(rule=><li key={rule}>{rule}</li>)}</ol><p><strong>완료 기준</strong> · {p.check}</p></>;

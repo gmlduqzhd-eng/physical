@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PHONE_PLAYS} from '../src/domain/phonePlayCatalog';
-import {classOutcomeResult,classPhaseMs,classRoundView,classTaskSeconds,classMovementSeconds,CLASS_TASK_SECONDS,CLASS_DEFAULT_SECONDS} from '../src/domain/phoneClassMode';
+import {classOutcomeResult,classPhaseMs,classRoundView,classRunMinutes,classTaskSeconds,classMovementSeconds,CLASS_TASK_SECONDS,CLASS_DEFAULT_SECONDS} from '../src/domain/phoneClassMode';
 import {normalizeGameResultDetails,canReportCompletion,classroomResultScore,earnsParticipationReward} from '../src/domain/gameResultDetails';
 
 test('every one of the 65 plays has a brief and readable signals for all three tasks in whole-class mode',()=>{
@@ -14,6 +14,9 @@ test('every one of the 65 plays has a brief and readable signals for all three t
 });
 test('task time is one of the offered lengths and movement time is three tasks',()=>{
  for(const seconds of CLASS_TASK_SECONDS){assert.equal(classTaskSeconds(seconds),seconds);assert.equal(classMovementSeconds(seconds),seconds*3);assert.equal(classPhaseMs('active',seconds,false),seconds*1000);}
+ // 배지의 '약 N분': 처음 고른 시간이면 활동 자료의 시간과 같고, 고른 시간이 길면 움직이는 시간보다 짧게 적지 않는다.
+ assert.ok(PHONE_PLAYS.every(p=>p.minutes===classRunMinutes(CLASS_DEFAULT_SECONDS)));
+ for(const seconds of CLASS_TASK_SECONDS)assert.ok(classRunMinutes(seconds)*60>=classMovementSeconds(seconds),`${seconds}초`);
  assert.equal(classTaskSeconds(7),CLASS_DEFAULT_SECONDS);assert.equal(classTaskSeconds(Number.NaN),CLASS_DEFAULT_SECONDS);
  assert(classPhaseMs('brief',45,true)>classPhaseMs('brief',45,false),'a memory task shows its order longer');assert.equal(classPhaseMs('record',45,false),0);
  assert(classMovementSeconds(CLASS_DEFAULT_SECONDS)>72,'the default must move longer than the 72 seconds of the device flow');

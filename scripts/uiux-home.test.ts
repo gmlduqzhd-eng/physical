@@ -38,16 +38,17 @@ test('recent activities keep the newest first, without repeats, and ignore broke
  assert.match(read('src/presentation/GamePlayPage.tsx'),/if\(!soloMode&&!hasBattle\)recordRecentActivity\(gameType\)/);
 });
 
-test('home asks one question; recent activities, favourites and the other entries live in the hub',async()=>{
+test('home always shows the lesson, student, hub and tools ways; the hub keeps recent and favourite activities in its conditions',async()=>{
  const home=read('src/presentation/UnifiedHomePage.tsx');
- // round 176: 어느 폭에서나 수업(오늘 수업)·학생·활동 찾기·수업 도구 네 길은 보인다.
+ // 어느 폭에서나 수업(오늘 수업)·학생·활동 찾기·수업 도구 네 길은 보인다.
  const nodes=await homeNodes();
  for(const v of HOME_VARIANTS){
   const links=shownIn(nodes,v).filter(n=>n.tag==='a');
   assert.ok(links.some(n=>/^\/today\?/.test(n.attrs.href)),v);
-  for(const attr of ['data-home-student','data-home-hub','data-home-tools'])assert.equal(links.filter(n=>attr in n.attrs).length,1,`${v} ${attr}`);
+  for(const door of ['student','hub'])assert.equal(links.filter(n=>n.attrs['data-home-door']===door).length,1,`${v} ${door}`);
+  assert.equal(links.filter(n=>'data-home-tools' in n.attrs).length,1,v);
  }
- // round 178: 지난번에 한 활동은 정렬 '최근에 한 것 먼저', 즐겨찾기는 '⭐ 즐겨찾기만'으로 '조건' 안에 있다(보이는 모습은 r176-first-screen이 확인).
+ // round 178: 지난번에 한 활동은 정렬 '최근에 한 것 먼저', 즐겨찾기는 '⭐ 즐겨찾기만'으로 '조건' 안에 있다(보이는 모습은 r176-first-screen이 확인). 처음 화면의 '지난번에 한 활동' 줄은 r179-home-cards가 본다.
  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
  const folded=nodesOf(await renderPage(createElement(ActivityLibrary),'/hub')).filter(n=>n.parents.some(p=>'data-conditions' in p.attrs));
  assert.deepEqual(folded.filter(n=>n.tag==='option'&&n.attrs.value==='recent').map(n=>n.text),['최근에 한 것 먼저']);

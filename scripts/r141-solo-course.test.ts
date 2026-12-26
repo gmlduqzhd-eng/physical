@@ -87,7 +87,7 @@ test('the sample term sheet is fixed, labelled as a sample, and never printed or
 test('students without a password reach the course from the student door in one more tap; the solo list starts with it', async () => {
   // round 176: 처음 화면의 '혼자 5분 코스' 줄은 없앴다. 학생 단추를 누르면 비밀번호 칸 아래에 바로 보인다(접힌 칸 안이 아니다).
   const home = await homeNodes();
-  for (const variant of HOME_VARIANTS) assert.deepEqual(shownIn(home, variant).filter(n => 'data-home-student' in n.attrs).map(n => n.attrs.href), ['/lobby'], variant);
+  for (const variant of HOME_VARIANTS) assert.deepEqual(shownIn(home, variant).filter(n => n.attrs['data-home-door'] === 'student').map(n => n.attrs.href), ['/lobby'], variant);
   const { Lobby } = await import('../src/presentation/Lobby');
   const solo = nodesOf(await renderPage(createElement(Lobby), '/lobby')).filter(n => 'data-lobby-solo' in n.attrs);
   assert.deepEqual(solo.map(n => [n.attrs.href, n.text]), [['/solo/today', '비밀번호가 없어요 · 혼자 5분 코스']]);

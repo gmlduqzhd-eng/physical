@@ -1,5 +1,5 @@
 // 휴대폰·태블릿 크기에서 주요 화면이 옆으로 넘치지 않고, 오류 없이 열리는지 본다(로컬 미리보기 전용).
-// 처음 화면은 한 화면에 다 들어오고 단추가 다시 늘지 않는지도 센다(round 176).
+// 처음 화면은 입구 셋이 첫 화면에 들어오고 단추가 다시 늘지 않는지도 센다(round 176, round 179에 새 모양으로 바꿨다).
 // 혼자 하기(/solo)는 주소에 수업방 정보가 붙어 있어도 수업 서버를 부르지 않는지도 함께 본다.
 // 예전 mobile-device-audit·solo-mode-smoke가 보던 것 가운데 지금 화면에도 맞는 부분만 남겼다.
 //   node scripts/mobile-layout-smoke.cjs http://127.0.0.1:4173
@@ -9,17 +9,20 @@ const assert = require('node:assert/strict');
 const base = (process.argv[2] || process.env.AUDIT_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) throw new Error('로컬 미리보기 주소에서만 돌려요: ' + base);
 /**
- * 처음 화면: 질문 하나와 그 답만 둔다. 새 기능이 생겨도 여기에는 단추를 더하지 않는다(전에는 한 줄씩 늘어 8개가 31개가 되었다).
- * max는 화면에 보이는 누를 것의 수('본문으로 건너뛰기' 빼고)다. 늘려서 통과시키지 말고 새 단추를 활동 찾기·수업 도구·이용 안내로 옮긴다.
- * scroll이 false인 크기에서는 위아래로도 밀리지 않아야 한다. phone은 폰·태블릿처럼(터치, 폰 화면 배율) 여는 크기다.
+ * 처음 화면: 배너 → 입구 셋 → 오늘 해 볼 활동 → 앱이 맡는 일·이런 날엔. 새 기능이 생겨도 여기에는 단추를 더하지 않는다(전에는 한 줄씩 늘어 8개가 31개가 되었다).
+ * MAX는 화면에 보이는 누를 것의 수('본문으로 건너뛰기' 빼고)다. 늘려서 통과시키지 말고 새 단추를 활동 찾기·수업 도구·이용 안내로 옮긴다.
+ * inside는 스크롤하지 않은 첫 화면에 통째로 들어와야 하는 입구의 수, cards는 그림 카드의 그림까지 첫 화면에 보이는지다. phone은 폰·태블릿처럼(터치, 폰 화면 배율) 여는 크기다.
  */
-const WIDE = { title: '몇 학년 체육이에요?', max: 12, answers: { '1~2학년': '/today?grade=1~2학년', '3~4학년': '/today?grade=3~4학년군', '5~6학년': '/today?grade=5~6학년군', '학생 들어가기': '/lobby', '활동 찾기': '/hub', '수업 도구': '/tools?tool=timer' } };
-const NARROW = { title: '누구예요?', max: 10, answers: { '학생이에요': '/lobby', '선생님이에요': '/today?new=1', '활동 찾기': '/hub', '수업 도구': '/tools?tool=timer' } };
+const TITLE = '무엇을 할까요?', MAX = 28;
+const WIDE = { '수업 시작': '/today?new=1', '학생 들어가기': '/lobby', '활동 찾기': '/hub' };
+const NARROW = { '학생 들어가기': '/lobby', '수업 시작': '/today?new=1', '활동 찾기': '/hub' };
 const FIRST_SCREENS = [
-  { width: 1366, height: 768, ...WIDE, scroll: false }, { width: 1280, height: 720, ...WIDE, scroll: true },
-  { width: 390, height: 844, ...NARROW, phone: true, scroll: false }, { width: 360, height: 640, ...NARROW, phone: true, scroll: true },
-  // 묻는 것이 바뀌는 경계: 눕힌 폰은 900px보다 넓어도 낮아서 '누구예요?'이고(답 단추가 모두 첫 화면 안), 900px를 막 넘은 창은 학년을 묻는다.
-  { width: 915, height: 412, ...NARROW, phone: true, scroll: true }, { width: 901, height: 700, ...WIDE, scroll: true },
+  { width: 1920, height: 1080, doors: WIDE, inside: 3, cards: true }, { width: 1366, height: 768, doors: WIDE, inside: 3, cards: true }, { width: 1280, height: 720, doors: WIDE, inside: 3, cards: true },
+  { width: 390, height: 844, doors: NARROW, inside: 3, phone: true }, { width: 360, height: 640, doors: NARROW, inside: 2, phone: true }, { width: 320, height: 568, doors: NARROW, inside: 1, phone: true },
+  // 입구의 차례가 바뀌는 경계: 눕힌 폰은 900px보다 넓어도 낮아서 학생이 먼저이고, 900px를 막 넘은 창은 수업 시작이 먼저다.
+  { width: 915, height: 412, doors: NARROW, inside: 3, phone: true }, { width: 901, height: 700, doors: WIDE, inside: 3 }, { width: 820, height: 1180, doors: NARROW, inside: 3, cards: true, phone: true },
+  // 교실 TV: TV 모드에 글씨 '더 크게'까지 켜도 입구 셋이 첫 화면에 들어온다. 폰에서 TV 모드를 켜도 이름이 잘리지 않는다.
+  { width: 1366, height: 625, doors: WIDE, inside: 3, tv: true, scale: 'xlarge' }, { width: 1024, height: 768, doors: WIDE, inside: 3, tv: true, scale: 'xlarge' }, { width: 390, height: 844, doors: NARROW, inside: 3, phone: true, tv: true },
 ];
 const VIEWPORTS = [[320, 568], [360, 800], [390, 844], [430, 932], [667, 375], [844, 390], [768, 1024]];
 // round 176: /start-lesson은 없앴다(오늘 수업으로 간다). 거기 있던 '세 순간'은 /guide로, 다른 준비 방법은 /today의 '바꾸기' 안으로 옮겨 그 화면들을 잰다.
@@ -67,10 +70,11 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
       await context.close();
     }
 
-    // 처음 화면: 한 화면에 다 들어오고, 답 단추가 모두 크고 가려지지 않으며, 누를 것이 다시 늘지 않는다.
-    for (const { width, height, title, max, answers, scroll, phone = false } of FIRST_SCREENS) {
-      const at = `${width}x${height} 처음 화면`;
+    // 처음 화면: 입구가 첫 화면에 들어오고, 모든 단추가 크고 가려지지 않으며, 누를 것이 다시 늘지 않는다.
+    for (const { width, height, doors, inside, cards = false, phone = false, tv = false, scale } of FIRST_SCREENS) {
+      const size = `${width}x${height}${tv ? ' TV 모드' : ''}${scale ? ' 더 크게' : ''}`, at = `${size} 처음 화면`;
       const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
+      await context.addInitScript(({ tv, scale }) => { if (tv) localStorage.setItem('physical_tv_mode_v1', 'on'); if (scale) localStorage.setItem('physical_text_scale_v1', scale); }, { tv, scale });
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -80,32 +84,43 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
       const seen = await page.evaluate(({ width, height }) => {
         // 그려진 것은 모두 센다(투명하거나 화면 밖에 두어도 Tab으로 닿으면 누를 것이다).
         const drawn = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-        const name = e => (e.getAttribute('aria-label') || e.innerText || e.textContent).trim().replace(/\s+/g, ' ');
+        const name = e => (e.querySelector('strong')?.innerText || e.getAttribute('aria-label') || e.innerText || e.textContent).trim().replace(/\s+/g, ' ');
         const controls = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])')].filter(e => drawn(e) && !e.matches('.skip-link'));
         const page = document.documentElement;
-        return {
-          title: document.querySelector('h1').innerText.trim(),
-          controls: controls.map(name),
-          answers: controls.filter(e => e.closest('main')).map(e => {
-            const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return { name: name(e), to: decodeURIComponent(e.getAttribute('href') || ''), height: r.height, inside: r.left >= 0 && r.top >= 0 && r.right <= width && r.bottom <= height, open: !!hit && (e === hit || e.contains(hit)) };
-          }),
-          down: page.scrollHeight - height, side: page.scrollWidth - width,
-        };
+        const first = [...document.querySelectorAll('[data-home-door]')].filter(drawn).map(e => { const r = e.getBoundingClientRect(); return { name: name(e), to: e.getAttribute('href'), inside: r.left >= 0 && r.top >= 0 && r.right <= width && r.bottom <= height }; });
+        const art = [...document.querySelectorAll('.home-picture-art')].map(e => e.getBoundingClientRect().bottom);
+        // 글자가 실제로 그려지는 자리. 칸(요소)의 크기만 재면 칸보다 긴 글자가 나가거나 잘려도 모른다.
+        const spills = (e, box) => { const range = document.createRange(), texts = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = texts.nextNode());) if (t.data.trim() && drawn(t.parentElement)) { range.selectNodeContents(t); const own = t.parentElement.getBoundingClientRect(); for (const r of range.getClientRects()) if (r.width > 1 && (r.right > box.right + 1 || r.left < box.left - 1 || r.bottom > box.bottom + 1 || r.right > own.right + 1)) return true; } return false; };
+        // 머리글 단추의 이름도 TV 모드에서 잘린 적이 있다.
+        const head = [...document.querySelectorAll('header .icon-toolbar :is(a, button)')].filter(e => drawn(e) && spills(e, e.getBoundingClientRect())).map(name);
+        // 아래쪽 단추는 그 자리로 내려가서 잰다.
+        const each = controls.filter(e => e.closest('main')).map(e => {
+          e.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          // 이름이 칸 밖으로 나가 잘리거나 옆 칸을 덮지 않는지.
+          const cut = spills(e, r) || [e, ...e.querySelectorAll('*')].some(x => drawn(x) && !x.closest('svg') && (x.getBoundingClientRect().right > r.right + 1 || x.getBoundingClientRect().left < r.left - 1));
+          return { name: name(e), height: r.height, width: r.width, wide: r.left >= 0 && r.right <= width, open: !!hit && (e === hit || e.contains(hit)), cut };
+        });
+        return { title: document.querySelector('h1').innerText.trim(), controls: controls.map(name), first, art, each, head, side: page.scrollWidth - width };
       }, { width, height });
-      if (seen.title !== title) failures.push(`${at}: 질문이 달라요(${seen.title})`);
-      const got = Object.fromEntries(seen.answers.map(a => [a.name, a.to]));
-      if (JSON.stringify(got) !== JSON.stringify(answers)) failures.push(`${at}: 답 단추가 달라요(${JSON.stringify(got)})`);
-      if (seen.controls.length > max) failures.push(`${at}: 누를 것이 ${seen.controls.length}개로 늘었어요(많아도 ${max}개): ${seen.controls.join(' · ')}`);
-      for (const a of seen.answers) {
-        if (a.height < 44) failures.push(`${at}: '${a.name}' 단추가 ${a.height}px로 낮아요`);
-        if (!a.inside) failures.push(`${at}: '${a.name}' 단추가 창 밖으로 나가요`);
+      if (seen.title !== TITLE) failures.push(`${at}: 제목이 달라요(${seen.title})`);
+      const got = Object.fromEntries(seen.first.map(a => [a.name, a.to]));
+      if (JSON.stringify(got) !== JSON.stringify(doors)) failures.push(`${at}: 입구가 달라요(${JSON.stringify(got)})`);
+      const missing = seen.first.slice(0, inside).filter(a => !a.inside);
+      if (missing.length) failures.push(`${at}: 첫 화면에 다 들어오지 않는 입구가 있어요(${missing.map(a => a.name).join(', ')})`);
+      if (cards && !(seen.art.length === 4 && seen.art.every(bottom => bottom <= height))) failures.push(`${at}: 그림 카드의 그림이 첫 화면에 다 보이지 않아요(${seen.art.join()})`);
+      if (seen.controls.length > MAX) failures.push(`${at}: 누를 것이 ${seen.controls.length}개로 늘었어요(많아도 ${MAX}개): ${seen.controls.join(' · ')}`);
+      if (seen.controls.length < 20) failures.push(`${at}: 누를 것이 ${seen.controls.length}개뿐이에요. 세는 방법을 확인해 주세요`);
+      for (const a of seen.each) {
+        if (a.height < 44 || a.width < 44) failures.push(`${at}: '${a.name}' 단추가 작아요(${a.width}x${a.height})`);
+        if (!a.wide) failures.push(`${at}: '${a.name}' 단추가 창 옆으로 나가요`);
         if (!a.open) failures.push(`${at}: '${a.name}' 단추를 다른 것이 가려요`);
+        if (a.cut) failures.push(`${at}: '${a.name}' 글이 칸 밖으로 나가요`);
       }
-      if (!scroll && seen.down > 1) failures.push(`${at}: 위아래로 ${seen.down}px 밀려요`);
+      if (seen.head.length) failures.push(`${at}: 머리글 단추의 이름이 잘려요(${seen.head.join(', ')})`);
       if (seen.side > 1) failures.push(`${at}: 옆으로 ${seen.side}px 넘쳐요`);
       if (errors.length) failures.push(`${at}: ${errors.join(' | ')}`);
-      firstScreens.push(`${width}x${height}:${seen.controls.length}`);
+      firstScreens.push(`${size}:${seen.controls.length}`);
       await context.close();
     }
 

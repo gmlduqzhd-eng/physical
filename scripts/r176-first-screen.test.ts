@@ -1,4 +1,6 @@
-// r176: 처음 화면은 질문 하나와 그 답만 둔다. 이 파일이 '다시 늘어나지 않기'와 '옮긴 것은 모두 새 자리에 있기'를 지킨다.
+// r176: 처음 화면이 다시 늘어나지 않게 지킨다. 줄인 뒤에도 예전에 있던 곳에 모두 닿는지도 본다.
+// round 179: 질문 하나만 있던 처음 화면이 너무 비어 보여, 배너·입구 셋·그림 카드 넉 장·앱이 맡는 일·이런 날엔으로 정했다. 칸과 단추 수는 여기서 멈춘다.
+// 그림 카드와 도구의 내용은 r179-home-cards가 본다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {globSync,readFileSync,statSync} from 'node:fs';
@@ -6,32 +8,34 @@ import {basename} from 'node:path';
 import {createElement,type ComponentType} from 'react';
 import {matchPath} from 'react-router-dom';
 import ts from 'typescript';
-import {HOME_VARIANTS,appRoutes,cssOf,homeNodes,importsOf,isControl,isRedirect,linksOf,mediaMatches,nodesOf,openPart,parseCss,renderPage,screensAround,shownIn,styleOf,visibleIn,type HomeVariant,type HtmlNode,type Screen} from './home-for-test';
-import {NEW_LESSON_PATH,TODAY_GRADES,gradeLessonPath} from '../src/domain/todayGrades';
+import {HOME_VARIANTS,appRoutes,cssOf,homeNodes,importsOf,isControl,isRedirect,linksOf,mediaMatches,nameOf,nodesOf,openPart,parseCss,renderPage,screensAround,shownIn,styleOf,visibleIn,type HomeVariant,type HtmlNode,type Screen} from './home-for-test';
+import {NEW_LESSON_PATH,TODAY_GRADES} from '../src/domain/todayGrades';
 import {parseTodaySettings} from '../src/domain/todayLesson';
 import {LOW_PACKS} from '../src/domain/lowPlays';
 import {homeGame,mergedTargetId} from '../src/domain/homeCatalog';
 import {MORE_LINKS} from '../src/domain/moreLinks';
+import {HOME_DAYS,HOME_TOOLS} from '../src/domain/homeCards';
+import {QUICK_SITUATIONS} from '../src/domain/quickSituations';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const NAME:Record<HomeVariant,string>={wide:'넓은 화면(PC·TV)',narrow:'좁은 화면(폰·세로 태블릿)'};
 /** 누를 수 있는 것의 최대 개수(건너뛰기 링크는 빼고 센다). 늘리지 않는다. */
-const LIMIT:Record<HomeVariant,number>={wide:12,narrow:10};
+const LIMIT:Record<HomeVariant,number>={wide:28,narrow:28};
 const home=await homeNodes();
 const shown={wide:shownIn(home,'wide'),narrow:shownIn(home,'narrow')};
 const has=(nodes:readonly HtmlNode[],attr:string)=>nodes.filter(n=>attr in n.attrs);
 
 // ── 다시 늘어나지 않기 ──────────────────────────────────
 
-test('처음 화면에서 누를 수 있는 것은 넓은 화면 12개, 좁은 화면 10개를 넘지 않는다',()=>{
+test('처음 화면에서 누를 수 있는 것은 28개를 넘지 않는다(머리글 5·소개 영상 1·입구 3·그림 카드 5·도구 7·이런 날엔 4·맨 아래 3)',()=>{
  for(const v of HOME_VARIANTS){
   const found=shown[v].filter(isControl);
   assert.ok(found.length<=LIMIT[v],`처음 화면이 커졌어요. ${NAME[v]}에서 누를 수 있는 것이 ${found.length}개예요(최대 ${LIMIT[v]}개).
 처음 화면(UnifiedHomePage.tsx)에는 단추나 줄을 더하지 마세요. 이 숫자를 올리지도 마세요.
 새 기능은 이렇게 넣어 주세요: 활동은 활동 찾기(ActivityLibrary.tsx), 다른 화면은 머리글 '더보기'(moreLinks.ts), 도구는 수업 도구(ClassTools.tsx), 설명은 이용 안내(Manual.tsx·TeacherGuidePage.tsx).
 지금 있는 것: ${found.map(n=>n.text||n.attrs['aria-label']||n.tag).join(' / ')}`);
-  assert.ok(found.length>=8,`${NAME[v]}: 세는 방법이 고장 나지 않았는지`);
+  assert.ok(found.length>=20,`${NAME[v]}: 세는 방법이 고장 나지 않았는지`);
  }
 });
 
@@ -40,13 +44,10 @@ test('로그인한 선생님에게만 보이는 줄도 네 개를 넘지 않는�
  assert.ok(row.length<=4,`선생님 메뉴 줄이 ${row.length}개예요. 새 기능은 처음 화면 대신 활동 찾기·수업 도구·이용 안내에 넣어 주세요.`);
 });
 
-test('질문은 하나, 제목도 하나: 넓은 화면은 학년, 좁은 화면은 사람을 묻는다',()=>{
- const question={wide:'몇 학년 체육이에요?',narrow:'누구예요?'};
+test('칸은 넷뿐이다: 배너의 큰 제목 하나와 그 아래 칸 제목 셋. 접는 칸은 두지 않는다',()=>{
  for(const v of HOME_VARIANTS){
   const headings=shown[v].filter(n=>/^h[1-6]$/.test(n.tag));
-  assert.deepEqual(headings.map(n=>n.tag),['h1'],`${NAME[v]}: 처음 화면에는 칸 제목을 더 두지 않아요. 새 칸은 활동 찾기·수업 도구·이용 안내에 만들어 주세요.`);
-  const asked=shown[v].filter(n=>n.tag==='span'&&n.parents.at(-1)===headings[0]).map(n=>n.text);
-  assert.deepEqual(asked,[question[v]]);
+  assert.deepEqual(headings.map(n=>[n.tag,n.text]),[['h1','무엇을 할까요?'],['h2','오늘 해 볼 활동'],['h2','🙌 이런 일은 앱이 맡아요'],['h2','☔ 이런 날엔 이걸로']],`${NAME[v]}: 처음 화면에는 칸을 더 두지 않아요. 새 칸은 활동 찾기·수업 도구·이용 안내에 만들어 주세요.`);
   // 접었다 펴는 칸에 숨겨 넣지도 않는다.
   assert.equal(shown[v].filter(n=>n.tag==='details').length,0,`${NAME[v]}: 접는 칸도 두지 않아요.`);
  }
@@ -57,11 +58,11 @@ test('질문은 하나, 제목도 하나: 넓은 화면은 학년, 좁은 화면
 const homeCss=cssOf('src/presentation/UnifiedHomePage.tsx');
 const size=({width,height}:Screen)=>`${width}×${height}`;
 const inside=(attrOrClass:string)=>(n:HtmlNode)=>[n,...n.parents].some(x=>x.classes.includes(attrOrClass)||attrOrClass in x.attrs);
-/** 질문과 답 단추(그림은 빼고)가 어느 갈래와 똑같이 보이는지. 둘이 섞이거나 빠지면 어느 쪽도 아니다. */
+/** 제목과 누를 것이 어느 갈래와 똑같이 보이는지. 둘이 섞이거나 빠지면 어느 쪽도 아니다. */
 function variantOn(css:ReturnType<typeof parseCss>){
- const doors=home.filter(n=>inside('home-doors')(n)&&!inside('home-sky-art')(n)),view=visibleIn(css,doors);
- const want=HOME_VARIANTS.map(v=>[v,shownIn(doors,v)] as const);
- return {screens:screensAround(view.media),at:(screen:Screen)=>{const now=view.at(screen);return want.find(([,nodes])=>nodes.length===now.length&&nodes.every((n,i)=>n===now[i]))?.[0]??`섞임: ${now.filter(n=>isControl(n)||n.tag==='span').map(n=>n.text).join(' / ')||'아무것도 없음'}`;}};
+ const doors=home.filter(inside('home-doors')),view=visibleIn(css,doors),told=(nodes:readonly HtmlNode[])=>nodes.filter(n=>isControl(n)||/^h[1-6]$/.test(n.tag));
+ const want=HOME_VARIANTS.map(v=>[v,told(shownIn(doors,v))] as const);
+ return {screens:screensAround(view.media),at:(screen:Screen)=>{const now=told(view.at(screen));return want.find(([,nodes])=>nodes.length===now.length&&nodes.every((n,i)=>n===now[i]))?.[0]??`섞임: ${now.map(n=>n.text).join(' / ')||'아무것도 없음'}`;}};
 }
 
 test('어떤 크기의 화면에서도 두 갈래 가운데 정확히 하나만 보인다(900.5px 같은 틈도, 눕힌 폰도)',()=>{
@@ -70,11 +71,13 @@ test('어떤 크기의 화면에서도 두 갈래 가운데 정확히 하나만 
  // 폭 900px까지, 그리고 높이 500px까지(옆으로 눕힌 폰)는 좁은 화면이다.
  for(const s of view.screens)assert.equal(view.at(s),s.width<=900||s.height<=500?'narrow':'wide',size(s));
  for(const [width,height,want] of [[1366,768,'wide'],[1920,1080,'wide'],[901,700,'wide'],[820,1180,'narrow'],[390,844,'narrow'],[360,640,'narrow'],[915,412,'narrow'],[844,390,'narrow']] as const)assert.equal(view.at({width,height}),want,size({width,height}));
- // 어느 쪽에서도 활동 찾기와 수업 도구, 학생이 들어가는 길은 하나씩 있다.
- for(const v of HOME_VARIANTS)for(const attr of ['data-home-hub','data-home-tools','data-home-student'])assert.equal(has(shown[v],attr).length,1,`${NAME[v]}: ${attr}`);
- // 눕힌 폰은 낮으므로 큰 단추 둘을 나란히 두고, 세운 폰은 위아래로 둔다.
- const who=styleOf(homeCss,home.find(n=>n.classes.includes('home-who'))!,'grid-template-columns');
- assert.match(who.at({width:915,height:412})??'',/^repeat\(2,/);assert.doesNotMatch(who.at({width:390,height:844})??'',/repeat|\s/);
+ // 어느 쪽에서도 입구는 셋이고, 맨 앞만 다르다: 넓은 화면은 수업 시작, 좁은 화면은 학생 들어가기.
+ const order=(v:HomeVariant)=>has(shown[v],'data-home-door').map(n=>n.attrs['data-home-door']);
+ assert.deepEqual([order('wide'),order('narrow')],[['lesson','student','hub'],['student','lesson','hub']]);
+ for(const v of HOME_VARIANTS)assert.equal(has(shown[v],'data-home-tools').length,1,NAME[v]);
+ // 눕힌 폰은 낮으므로 입구 셋을 나란히 두고, 세운 폰은 위아래로 둔다.
+ const row=styleOf(homeCss,home.find(n=>n.classes.includes('home-entrance')&&n.classes.includes('home-narrow'))!,'grid-template-columns');
+ assert.match(row.at({width:915,height:412})??'',/^repeat\(3,/);assert.doesNotMatch(row.at({width:390,height:844})??'',/repeat|\s/);
  // 이 검사가 틈을 정말 잡는지: 예전 규칙(901px부터·900px까지)에서는 그 사이에서 둘 다 보인다.
  const old=variantOn(parseCss('@media(min-width:901px){.home-narrow{display:none!important}}@media(max-width:900px){.home-wide{display:none!important}}'));
  assert.deepEqual([...new Set(old.screens.filter(s=>!(HOME_VARIANTS as readonly string[]).includes(old.at(s))).map(s=>s.width))].sort(),[900.02,900.5,900.98]);
@@ -88,17 +91,17 @@ test('그림을 보이지 않는 화면에서는 그림 파일도 받지 않고,
  assert.match(skip.attrs.srcSet??skip.attrs.srcset,/^data:image\/gif;base64,[\w+/]+=*$/,'건너뛸 때는 아무 주소도 부르지 않는 빈 그림');
  const view=visibleIn(homeCss,[...picture[0].parents,...home.filter(n=>n===picture[0]||n===img)]),screens=screensAround([...view.media,skip.attrs.media]);
  for(const s of screens)assert.equal(!mediaMatches(skip.attrs.media,s),view.at(s).includes(img),`${size(s)}: 그림이 보이는지와 받는지가 다르다`);
- for(const [width,height,seen] of [[390,844,false],[915,412,false],[768,880,false],[768,900,true],[820,1180,true],[1366,768,true]] as const)assert.equal(view.at({width,height}).includes(img),seen,size({width,height}));
+ for(const [width,height,seen] of [[390,844,true],[320,568,true],[915,412,false],[1366,500,false],[820,1180,true],[1366,768,true]] as const)assert.equal(view.at({width,height}).includes(img),seen,size({width,height}));
 });
 
-test('채운 단추 묶음은 갈래마다 정확히 하나다(답이 어디 있는지 한눈에)',()=>{
+test('채운 단추는 갈래마다 정확히 하나다(어디부터 누를지 한눈에)',()=>{
  for(const v of HOME_VARIANTS){
   assert.equal(shown[v].filter(n=>n.classes.some(c=>c==='primary'||c==='ui-btn--primary')).length,0,`${NAME[v]}: 다른 모양의 주 단추를 두지 않아요.`);
-  const filled=shown[v].filter(n=>n.classes.includes('home-door--main')),groups=new Set(filled.map(n=>n.parents.at(-1)));
-  assert.equal(groups.size,1,`${NAME[v]}: 채운 단추 묶음이 ${groups.size}개`);
-  assert.deepEqual(filled.map(n=>n.text),v==='wide'?TODAY_GRADES.map(g=>g.label):['학생이에요']);
+  const filled=shown[v].filter(n=>n.classes.includes('home-door--main'));
+  assert.deepEqual(filled.map(n=>nameOf(n,home)),[v==='wide'?'수업 시작':'학생 들어가기'],NAME[v]);
+  assert.equal(filled[0],shown[v].filter(n=>isControl(n)&&'data-home-door' in n.attrs)[0],`${NAME[v]}: 맨 앞 입구`);
  }
- // 채운 색은 답 단추(.home-door--main)에만 쓴다.
+ // 채운 색은 맨 앞 입구(.home-door--main)에만 쓴다.
  for(const file of ['src/presentation/HomeDoors.css','src/presentation/UnifiedHomePage.css'])
   for(const [,selector] of read(file).matchAll(/([^{}]+)\{[^{}]*background:var\(--ui-action(?:-press)?\)/g))assert.match(selector,/\.home-door--main/,`${file}: ${selector.trim()}`);
 });
@@ -107,7 +110,7 @@ test('채운 단추 묶음은 갈래마다 정확히 하나다(답이 어디 있
 
 test('처음 화면의 모든 링크는 실제로 있는 화면으로, 다른 주소를 거치지 않고 바로 간다',()=>{
  const routes=appRoutes(),links=[...new Set(linksOf(home).filter(h=>h.startsWith('/')))];
- assert.ok(links.length>=8);
+ assert.ok(links.length>=20);
  for(const href of links){
   const route=routes.find(r=>matchPath(r.path,new URL(href,'http://localhost').pathname));
   assert.ok(route,`${href}: src/App.tsx에 이 주소가 없어요.`);
@@ -115,25 +118,20 @@ test('처음 화면의 모든 링크는 실제로 있는 화면으로, 다른 �
  }
 });
 
-test('학년 단추는 오늘 수업의 학년을 빠짐없이 담고, 그 주소가 다시 같은 학년으로 읽힌다',async()=>{
- const doors=has(shown.wide,'data-home-grade');
- assert.deepEqual(doors.map(n=>n.attrs['data-home-grade']),TODAY_GRADES.map(g=>g.id));
- assert.deepEqual(doors.map(n=>n.text),TODAY_GRADES.map(g=>g.label));
- assert.equal(has(shown.narrow,'data-home-grade').length,0,'폰에서는 학생이 학년을 잘못 누르지 않게 학년 단추를 두지 않는다');
+test("'수업 시작'은 어느 폭에서나 오늘 수업의 새 계획을 열고, 학년은 거기서 한 번에 고른다. 학년을 적은 예전 주소도 그대로 열린다",async()=>{
+ for(const v of HOME_VARIANTS)assert.deepEqual(shown[v].filter(n=>n.attrs['data-home-door']==='lesson').map(n=>[nameOf(n,home),n.attrs.href]),[['수업 시작',NEW_LESSON_PATH]],NAME[v]);
+ assert.equal(new URL(NEW_LESSON_PATH,'http://localhost').pathname,'/today');
  const {TodayLesson}=await import('../src/presentation/TodayLesson');
- for(const [i,g] of TODAY_GRADES.entries()){
-  const href=doors[i].attrs.href,url=new URL(href,'http://localhost');
-  assert.equal(href,gradeLessonPath(g.id));
-  assert.equal(url.pathname,'/today');
-  assert.equal(parseTodaySettings({grade:url.searchParams.get('grade')}).grade,g.id);
-  // 열린 화면에서도 그 학년이 골라져 있다.
-  const page=nodesOf(await renderPage(createElement(TodayLesson),href));
-  const picked=page.filter(n=>n.tag==='button'&&n.attrs['aria-pressed']==='true'&&n.parents.some(p=>p.attrs['aria-label']==='학년'));
+ const grades=(page:readonly HtmlNode[])=>page.filter(n=>n.tag==='button'&&n.parents.some(p=>p.attrs['aria-label']==='학년'));
+ const fresh=grades(nodesOf(await renderPage(createElement(TodayLesson),NEW_LESSON_PATH)));
+ assert.deepEqual(fresh.map(n=>n.text),TODAY_GRADES.map(g=>g.label));assert.ok(!fresh.some(n=>n.parents.some(p=>p.tag==='details')),'학년은 접어 두지 않는다');
+ // round 176~178의 처음 화면에는 학년 단추가 있었다. 그 주소를 즐겨찾기해 둔 선생님에게는 그 학년이 골라진 채로 열린다.
+ for(const g of TODAY_GRADES){
+  const href=`/today?grade=${encodeURIComponent(g.id)}`;
+  assert.equal(parseTodaySettings({grade:new URL(href,'http://localhost').searchParams.get('grade')}).grade,g.id);
+  const picked=grades(nodesOf(await renderPage(createElement(TodayLesson),href))).filter(n=>n.attrs['aria-pressed']==='true');
   assert.deepEqual(picked.map(n=>n.text),[g.label]);
  }
- // 폰의 '선생님이에요'도 같은 화면으로 간다(학년은 거기서 고른다).
- assert.deepEqual(has(shown.narrow,'data-home-teacher').map(n=>n.attrs.href),[NEW_LESSON_PATH]);
- assert.equal(new URL(NEW_LESSON_PATH,'http://localhost').pathname,'/today');
 });
 
 // ── 가볍게 열리기 ───────────────────────────────────────
@@ -143,7 +141,7 @@ test('처음 화면은 활동 자료를 받지 않는다: 바로 이어 받는 �
  // 형식만 가져오는 줄(import type)과 필요할 때 받는 import()는 처음 화면의 무게가 아니다(importsOf가 뺀다).
  const walk=(file:string)=>{if(seen.has(file)||!/\.tsx?$/.test(file))return;seen.add(file);importsOf(file).forEach(walk);};
  walk('src/presentation/UnifiedHomePage.tsx');
- assert.ok(seen.has('src/domain/todayGrades.ts')&&seen.size>15,'따라가기가 고장 나지 않았는지');
+ assert.ok(seen.has('src/domain/todayGrades.ts')&&seen.has('src/domain/homeCards.ts')&&seen.size>15,'따라가기가 고장 나지 않았는지');
  const heavy=/^(gamesData|phonePlayCatalog|lessonGameCatalog|featuredGames|activityFit|activityShelves|gameLifecycle|playRecipes|quickPicks|lowPlays|todayLesson|todayMains|homeCatalog|homeIndex\.generated|encyclopedia|supabase)$/;
  for(const file of seen){
   assert.doesNotMatch(basename(file).replace(/\.tsx?$/,''),heavy,`처음 화면이 ${file}을(를) 받아요.`);
@@ -194,16 +192,18 @@ async function tapsFrom(v:HomeVariant):Promise<Map<string,number>>{
 test('처음 화면과 없앤 수업 방식 화면에 있던 곳은 모두 몇 번만 누르면 닿는다(넓은 화면·좁은 화면 모두)',async()=>{
  // [있던 것, 그 주소, 처음 화면에서 몇 번까지]
  const moved:readonly (readonly [string,string|RegExp,number])[]=[
-  ['저학년 놀이터','/hub/low',2],
-  ...LOW_PACKS.map(p=>[`저학년 놀이터 · ${p.label}`,`/hub/low#${p.id}`,3] as const),
+  ['저학년 놀이터','/hub/low',1],
+  ...LOW_PACKS.map(p=>[`저학년 놀이터 · ${p.label}`,`/hub/low#${p.id}`,2] as const),
   ['예시로 둘러보기','/demo',2],
   ['1분 안내(소개·세 순간)','/guide',2],
-  ['선생님 로그인 · 내 수업','/teacher/manage',3],
+  ['선생님 로그인 · 내 수업','/teacher/manage',1],
   ['비밀번호 없이 혼자 5분 코스','/solo/today',2],
-  ['신호 외치기','/play/sig-signal-captain',2],
+  ['신호 대장','/play/sig-signal-captain',1],
   ['타이머','/tools?tool=timer',1],
-  ['모둠 교대','/tools?tool=role-swap',2],
-  ['모둠 나누기','/tools?tool=groups',3],
+  ['역할 교대','/tools?tool=role-swap',1],
+  ['모둠 나누기','/tools?tool=groups',1],
+  ['번호 뽑기','/tools?tool=draw',1],
+  ['우리 반 기록','/class-progress',1],
   ['기록·학기 정리','/class-progress?tab=term',2],
   ['학기 정리 예시','/class-progress?tab=term&sample=1',3],
   // 없앤 수업 방식 고르기(/start-lesson)에 있던 곳
@@ -301,7 +301,7 @@ test('이번 주 테마와 준비물 없는 놀이는 조건 안의 단추이고
  assert.ok(list.some(n=>n.tag==='h2'&&n.text===`조건에 맞는 활동 ${count}개`),`${count}개`);
 });
 
-test('소개 영상과 예시 둘러보기는 이용 안내의 처음 쓰는 선생님 칸으로 옮겼다',async()=>{
+test('소개 영상과 예시 둘러보기는 이용 안내의 처음 쓰는 선생님 칸에도 있다',async()=>{
  const box=(await open('/manual')).find(n=>n.tag==='aside'&&/처음 쓰는 선생님/.test(n.attrs['aria-label']??''));
  assert.ok(box);
  const inside=(await open('/manual')).filter(n=>n.parents.includes(box));
@@ -310,42 +310,47 @@ test('소개 영상과 예시 둘러보기는 이용 안내의 처음 쓰는 선
  assert.deepEqual(linksOf(inside),['/guide','/demo','/about']); // round 178: 앱 소개도 여기에 한 번만 둔다
 });
 
-test('이 앱을 쓰기 좋은 세 순간은 1분 안내로 옮겼다',async()=>{
+test('이 앱을 쓰기 좋은 세 순간은 1분 안내에 있다',async()=>{
  const guide=await open('/guide'),moments=has(guide,'data-moment');
  assert.deepEqual(moments.map(n=>n.attrs['data-moment']),['start','swap','end']);
  assert.deepEqual(moments.map(m=>linksOf(guide.filter(n=>n.parents.includes(m)))),[['/play/sig-signal-captain'],['/tools?tool=role-swap'],['/class-progress?tab=term&sample=1']]);
 });
 
-test('곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 상황 단추에 있다',async()=>{
+test('곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 상황 단추이고, 처음 화면에서 누르면 그 단추가 눌린 채로 열린다',async()=>{
  const situations=has(await open('/hub'),'data-quick-situation').map(n=>n.attrs['data-quick-situation']);
  for(const id of ['rain','classroom','noprep','five'])assert.ok(situations.includes(id),id);
+ for(const v of HOME_VARIANTS)assert.deepEqual(has(shown[v],'data-home-day').map(n=>[n.attrs['data-home-day'],nameOf(n,home)]),HOME_DAYS.map(d=>[d.id,QUICK_SITUATIONS.find(s=>s.id===d.id)!.label]),NAME[v]);
+ for(const door of has(shown.wide,'data-home-day')){
+  const hub=await open(door.attrs.href);
+  assert.deepEqual(hub.filter(n=>'data-quick-situation' in n.attrs&&n.attrs['aria-pressed']==='true').map(n=>n.attrs['data-quick-situation']),[door.attrs['data-home-day']]);
+ }
 });
 
-test("앱 주소 QR은 머리글 '더보기' 안에 있고, 누르면 처음 화면의 QR 창이 열린다",()=>{
- // 닫힌 메뉴는 그려지지 않으므로, 처음 화면 → 머리글 줄 → 더보기 메뉴로 이어지는 고리를 하나씩 본다.
- assert.match(read('src/presentation/UnifiedHomePage.tsx'),/more=\{\{ icon: <QrCode aria-hidden="true"\/>, label: '앱 주소 QR', onSelect: \(\) => \{ void qr\.current\?\.open\(\); \} \}\}/);
- assert.match(read('src/presentation/components/HeaderToolbar.tsx'),/<HeaderMoreMenu item=\{more\} otherScreens=\{moreLinks\}\/>/);
- const menu=read('src/presentation/components/HeaderUtilities.tsx'),panel=menu.slice(menu.indexOf('header-more-panel'),menu.indexOf('{app.guide}'));
- assert.match(panel,/\{item && <button type="button" className="header-more-item" onClick=\{\(\) => \{ closeToTrigger\(\); item\.onSelect\(\); \}\}>\{item\.icon\}\{item\.label\}<\/button>\}/);
- assert.ok(panel.indexOf('item.label')<panel.indexOf('MORE_LINKS')&&panel.indexOf('MORE_LINKS')<panel.indexOf('링크 공유'),'그 화면에만 있는 항목이 맨 위, 다른 화면들, 링크 공유 차례');
+test('앱 주소 QR은 처음 화면 머리글의 제 단추이고, 누르면 QR 창이 열린다',()=>{
+ for(const v of HOME_VARIANTS){
+  const [button,...more]=has(shown[v],'data-home-qr');assert.equal(more.length,0);
+  assert.deepEqual([button.tag,button.text,button.attrs['aria-haspopup'],button.attrs['aria-controls']],['button','앱 QR','dialog','access-qr-dialog'],NAME[v]);
+  assert.ok(button.parents.some(p=>p.attrs['aria-label']==='상단 메뉴'));assert.match(button.attrs.title,/^앱 주소 QR/);
+  assert.equal(shown[v].filter(n=>n.classes.includes('more-trigger')).length,1,`${NAME[v]}: 더보기 단추`);
+ }
+ assert.match(read('src/presentation/UnifiedHomePage.tsx'),/onClick=\{\(\) => \{ void qr\.current\?\.open\(\); \}\} data-home-qr>/);
  const dialog=home.find(n=>n.tag==='dialog'&&n.attrs.id==='access-qr-dialog');
  assert.ok(dialog&&home.some(n=>n.tag==='img'&&n.parents.includes(dialog)&&/앱 주소 QR 코드/.test(n.attrs.alt)));
- for(const v of HOME_VARIANTS)assert.equal(shown[v].filter(n=>n.classes.includes('more-trigger')).length,1,`${NAME[v]}: 더보기 단추`);
 });
 
-test("'더보기' 단추의 이름은 그 화면에만 있는 항목이 있을 때만 그것을 함께 말한다",async()=>{
+test("'더보기' 단추의 이름은 어느 화면에서나 같다",async()=>{
  const names=(nodes:readonly HtmlNode[])=>nodes.filter(n=>n.classes.includes('more-trigger')).map(n=>[n.attrs['aria-label'],n.attrs.title]);
- const plain='더보기 (다른 화면 · 링크 공유 · 앱 설치)',qr='더보기 (앱 주소 QR · 다른 화면 · 링크 공유 · 앱 설치)';
- assert.deepEqual(names(home),[[qr,qr]]);
+ const plain='더보기 (다른 화면 · 링크 공유 · 앱 설치)';
+ assert.deepEqual(names(home),[[plain,plain]]);
  for(const path of ['/hub','/today','/manual','/tools'])assert.deepEqual(names(await open(path)),[[plain,plain]],path);
 });
 
 // ── 없어진 단추를 가리키는 안내가 없게 ─────────────────────
 
-/** 처음 화면의 답 단추는 이것뿐이다. 다른 화면의 안내는 이 이름만 부를 수 있다. */
-const HOME_BUTTONS=['1~2학년','3~4학년','5~6학년','학생이에요','선생님이에요','학생 들어가기','활동 찾기','수업 도구'];
+/** 처음 화면의 단추는 이것뿐이다(날마다 바뀌는 그림 카드는 빼고). 다른 화면의 안내는 이 이름만 부를 수 있다. */
+const HOME_BUTTONS=['수업 시작','학생 들어가기','활동 찾기','수업 도구','처음이라면? 소개 영상 (4분)','추천 활동 46개 모두 보기','신호 대장','타이머','역할 교대','모둠 나누기','우리 반 기록','번호 뽑기','비 오는 날','준비물 없이','5분 남았어요','저학년 놀이터'];
 /** 예전 처음 화면의 단추. 따옴표 없이 불러도 찾는다. */
-const GONE=['수업 시작','수업 시작하기','학생 참여하기','찾아보기','활동·도구 찾기','참여 QR'];
+const GONE=['학생이에요','선생님이에요','학년 단추','수업 시작하기','학생 참여하기','찾아보기','활동·도구 찾기','참여 QR'];
 const bare=(name:string)=>name.replace(/^[^\dA-Za-z가-힣]+/,'').trim();
 /** 이어 붙인 문장이거나, 한 자리에 적힌 글 조각이거나, 단추·링크의 이름. */
 interface Words{text:string;as:'문장'|'조각'|'단추'}
@@ -385,17 +390,17 @@ function wrongSentences(words:readonly Words[]):string[]{
  return [...wrong];
 }
 
-test("없어진 단추('수업 시작'·'학생 참여하기' 등)를 처음 화면에서 누르라고 하는 글이 없다",()=>{
+test("없어진 단추('선생님이에요'·'학생 참여하기' 등)를 처음 화면에서 누르라고 하는 글이 없다",()=>{
  // 이름 목록이 진짜 처음 화면과 같은지부터 본다.
- const doors=[...new Set(HOME_VARIANTS.flatMap(v=>shown[v].filter(n=>isControl(n)&&inside('home-doors')(n)).map(n=>n.text)))];
- assert.deepEqual([...doors].sort(),[...HOME_BUTTONS].sort());
+ const doors=[...new Set(HOME_VARIANTS.flatMap(v=>shown[v].filter(n=>isControl(n)&&inside('home-doors')(n)&&!('data-home-card' in n.attrs)).map(n=>nameOf(n,home))))];
+ assert.deepEqual([...doors].sort(),[...HOME_BUTTONS].sort());assert.ok(HOME_TOOLS.every(t=>HOME_BUTTONS.includes(t.label)));
  const sources=[...globSync('src/**/*.{ts,tsx}')].filter(f=>/(?:처음|첫) ?화면|홈|학생 참여하기/.test(read(f)));
  assert.ok(sources.length>20,'훑는 파일이 빠지지 않았는지');
  for(const file of sources)assert.deepEqual(wrongSentences(wordsIn(file,read(file))),[],`${file}: 처음 화면에 없는 단추를 눌러 보라고 해요. 지금 있는 단추: ${HOME_BUTTONS.join(' · ')}`);
  // 이 검사가 정말 찾아내는지: 예전에 남아 있던 안내와, 쓰는 모양을 바꾼 것들.
  const found=(source:string)=>wrongSentences(wordsIn('시험.tsx',source)).length;
- for(const bad of ["const m='교사 인증이 필요합니다. 처음 화면의 ‘수업 시작’에서 선생님 로그인을 한 뒤 다시 시도하세요.';","throw Error('수업 참여는 홈의 ‘학생 참여하기’로 들어와요.');",'const a=<p>공용 패드 설정은 처음 화면의 ‘수업 시작’에서 이용해요.</p>;','const b=<p>처음 화면에서 <b>수업 시작</b>을 눌러요.</p>;','const c=<p>첫 화면에서 수업 시작을 눌러요.</p>;','const d=<p>처음 화면에서 ‘활동 찾기’나 ‘찾아보기’를 눌러요.</p>;','const e=<p>아래의 <b>학생 참여하기</b>를 눌러요.</p>;','const f=`${1}번은 처음 화면의 ‘오늘의 활동’을 눌러요.`;'])assert.ok(found(bad)>0,`잡아야 하는 글: ${bad}`);
- for(const good of ["// 처음 화면의 ‘수업 시작’\nconst m='처음 화면에서 ‘학생이에요’나 ‘학생 들어가기’를 눌러요.';",'const a=<p>처음 화면의 ‘선생님이에요’를 누르고 ‘▶ 수업 시작’을 눌러요.</p>;','const b=<p>사파리에서 홈 화면에 추가를 눌러요.</p>;','const c=<Link to="/lobby">학생 참여하기</Link>;','const d=<p>예전 처음 화면이 나와요. 지금은 ‘▶ 수업 시작’만 누르면 돼요.</p>;'])assert.equal(found(good),0,`괜찮은 글: ${good}`);
+ for(const bad of ["const m='교사 인증이 필요합니다. 처음 화면의 ‘선생님이에요’에서 선생님 로그인을 한 뒤 다시 시도하세요.';","throw Error('수업 참여는 홈의 ‘학생 참여하기’로 들어와요.');",'const a=<p>공용 패드 설정은 처음 화면의 ‘수업 시작하기’에서 이용해요.</p>;','const b=<p>처음 화면에서 <b>5~6학년</b>을 눌러요.</p>;','const c=<p>첫 화면에서 학생이에요를 눌러요.</p>;','const d=<p>처음 화면에서 ‘활동 찾기’나 ‘찾아보기’를 눌러요.</p>;','const e=<p>아래의 <b>학생 참여하기</b>를 눌러요.</p>;','const f=`${1}번은 처음 화면의 ‘오늘의 활동’을 눌러요.`;'])assert.ok(found(bad)>0,`잡아야 하는 글: ${bad}`);
+ for(const good of ["// 처음 화면의 ‘선생님이에요’\nconst m='처음 화면에서 ‘수업 시작’이나 ‘학생 들어가기’를 눌러요.';",'const a=<p>처음 화면의 ‘수업 시작’을 누르고, 학년을 고른 뒤 ‘▶ 수업 시작’을 눌러요.</p>;','const b=<p>사파리에서 홈 화면에 추가를 눌러요.</p>;','const c=<Link to="/lobby">학생 참여하기</Link>;','const d=<p>예전 처음 화면이 나와요. 지금은 ‘▶ 수업 시작’만 누르면 돼요.</p>;'])assert.equal(found(good),0,`괜찮은 글: ${good}`);
 });
 
 // ── 처음 화면에서 이어지는 입장·로그인 화면 ─────────────────

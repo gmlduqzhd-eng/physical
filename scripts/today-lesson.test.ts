@@ -7,7 +7,10 @@ import {
  COOLDOWN_IDS,DEFAULT_TODAY,STAGE_MINUTES,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,WARMUP_IDS,
  advanceRun,isShortLesson,buildTodayPlan,currentStage,mainCandidates,mainPath,parseRun,stagePath,startRun,type TodaySettings,
 } from '../src/domain/todayLesson';
-import {NEW_LESSON_PATH,gradeLessonPath} from '../src/domain/todayGrades';
+import {NEW_LESSON_PATH} from '../src/domain/todayGrades';
+
+/** 학년을 적은 주소. round 176~178의 처음 화면 학년 단추가 열던 것이라 즐겨찾기에 남아 있을 수 있어, 단추가 없어진 뒤에도 그대로 연다. */
+const gradeLessonPath=(grade:string)=>`/today?grade=${encodeURIComponent(grade)}`;
 
 const BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
 const ALL:TodaySettings[]=TODAY_GRADES.flatMap(g=>TODAY_SPACES.flatMap(space=>TODAY_MINUTES.map(minutes=>({...DEFAULT_TODAY,grade:g.id,space,minutes}))));
@@ -101,10 +104,9 @@ test('저장된 값이 이상하면 이어 하지 않는다', ()=>{
 test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허용·팀 수 이어 받기', ()=>{
  const app=readFileSync('src/App.tsx','utf8');
  for(const p of ['/today','/guide','/print/signature-cards'])assert.ok(app.includes(`path="${p}"`),p);
- // round 176: 홈의 학년 단추와 '선생님이에요'가 오늘 수업을 바로 연다. 수업 방식 고르기 화면은 없애고 주소만 이어 준다.
+ // round 179: 홈의 입구 '수업 시작'이 오늘 수업을 바로 연다. 수업 방식 고르기 화면은 없애고 주소만 이어 준다.
  const home=readFileSync('src/presentation/UnifiedHomePage.tsx','utf8');
- assert.match(home,/TODAY_GRADES\.map\(g => <Link [^>]*to=\{gradeLessonPath\(g\.id\)\}[^>]*>\{g\.label\}<\/Link>\)/);
- assert.match(home,/<Link [^>]*to=\{NEW_LESSON_PATH\}[^>]*>선생님이에요<\/Link>/);
+ assert.match(home,/lesson: \{ to: NEW_LESSON_PATH, icon: Play, name: '수업 시작'/);
  for(const g of TODAY_GRADES){const to=new URL(gradeLessonPath(g.id),'https://physical.test');assert.equal(to.pathname,'/today',g.id);assert.equal(to.searchParams.get('grade'),g.id);}
  assert.equal(new URL(NEW_LESSON_PATH,'https://physical.test').pathname,'/today');
  assert.ok(app.includes('<Route path="/start-lesson" element={<MovedTo to="/today"/>} />'));

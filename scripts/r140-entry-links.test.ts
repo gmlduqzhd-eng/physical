@@ -13,9 +13,9 @@ test('tools, sports and safety keep one way in each: tools on home, sports and s
   const hub = linksOf(nodesOf(await renderPage(createElement(ActivityLibrary), '/hub')));
   for (const to of ['/tools', '/sports', '/safety']) assert.ok(!hub.includes(to), to);
   for (const to of ['/sports', '/safety']) assert.equal(MORE_LINKS.filter(l => l.to === to).length, 1, to);
-  // round 176: 수업 방식 고르기 화면에 있던 두 입구. 수업 도구는 처음 화면에서 바로(타이머부터) 연다.
+  // round 179: 수업 도구는 처음 화면의 '이런 일은 앱이 맡아요' 칸에서 전체 목록을 연다(타이머 같은 도구는 그 아래 칸에서 바로).
   const home = await homeNodes();
-  for (const variant of HOME_VARIANTS) assert.deepEqual(shownIn(home, variant).filter(n => 'data-home-tools' in n.attrs).map(n => [n.text, n.attrs.href]), [['수업 도구', '/tools?tool=timer']], variant);
+  for (const variant of HOME_VARIANTS) assert.deepEqual(shownIn(home, variant).filter(n => 'data-home-tools' in n.attrs).map(n => [n.text, n.attrs.href]), [['수업 도구 →', '/tools']], variant);
   // round 178: '더 많은 교사 도구'가 있던 가운데 화면은 없앴다. 종목 교실은 머리글 '더보기' 목록에 있다.
   // 모둠 폰 수업에는 이 화면과 상관없는 링크를 다시 모으지 않는다.
   assert.equal((await import('../src/domain/moreLinks')).MORE_LINKS.filter(l => l.to === '/sports').length, 1);

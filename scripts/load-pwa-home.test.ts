@@ -4,7 +4,7 @@ import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {routeTitle,playIdOf} from '../src/domain/routeTitles';
 import {MORE_LINKS} from '../src/domain/moreLinks';
-import {HOME_VARIANTS,homeNodes,isControl,linksOf,shownIn} from './home-for-test';
+import {HOME_VARIANTS,homeNodes,linksOf,nameOf,shownIn} from './home-for-test';
 
 const read=(p:string)=>readFileSync(p,'utf8');
 const cssFiles=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?cssFiles(join(dir,e.name)):e.name.endsWith('.css')?[join(dir,e.name)]:[]);
@@ -71,6 +71,10 @@ test('installed app: any orientation, PNG icons, and the home picture is kept fo
  const found=[...'srcSet:`/images/home-hero-900.webp`,src:"/images/home-hero-1600.webp"'.matchAll(re)].map(m=>m[1]);
  assert.deepEqual(found,['/images/home-hero-900.webp','/images/home-hero-1600.webp']);
  for(const f of found)assert.ok(existsSync(join('public',f)));
+ // 빌드는 여러 크기를 한 문자열에 적는다(srcSet). 그 안의 크기도 모두 받아 두어야 휴대폰에서 끊겼을 때 그림이 깨지지 않는다.
+ const many=sw.match(/source\.matchAll\((\/\(\\\/images.*?\/g)\)/);assert.ok(many);
+ const set=read('src/presentation/UnifiedHomePage.tsx').match(/srcSet=("[^"]+")/);assert.ok(set);
+ assert.deepEqual([...set[1].matchAll(new RegExp(many[1].slice(1,many[1].lastIndexOf('/')),'g'))].map(m=>m[1]),['/images/home-hero-900.webp','/images/home-hero-1600.webp']);
 });
 
 test('music stays off until asked, and the chosen brightness is remembered (first visit follows the device)',()=>{
@@ -85,13 +89,15 @@ test('music stays off until asked, and the chosen brightness is remembered (firs
 });
 
 test('home keeps one clear start and does not repeat the same doors',async()=>{
- // round 176: 처음 화면은 질문 하나와 그 답만 둔다. 넓은 화면은 학년(오늘 수업), 좁은 화면은 학생·선생님이 첫 답이다.
+ // round 179: 처음 화면은 입구 셋으로 시작한다. 넓은 화면은 수업 시작, 좁은 화면은 학생 들어가기가 맨 앞이다.
  const home=await homeNodes();
  for(const v of HOME_VARIANTS){
   const shown=shownIn(home,v),links=linksOf(shown);
-  assert.equal(new Set(links).size,links.length,`${v}: 같은 곳으로 가는 단추가 두 개다`);
-  const answers=shown.filter(n=>isControl(n)&&n.parents.some(p=>p.tag==='main')).map(n=>n.text);
-  assert.deepEqual(answers,v==='wide'?['1~2학년','3~4학년','5~6학년','학생 들어가기','활동 찾기','수업 도구']:['학생이에요','선생님이에요','활동 찾기','수업 도구']);
+  // 두 번 나와도 되는 곳은 둘뿐이다: 활동 찾기(입구와 그림 카드 위의 '모두 보기'), 신호 대장(그림 카드로 나오는 날의 도구 칸).
+  const twice=[...new Set(links.filter((to,i)=>links.indexOf(to)!==i))].filter(to=>to!=='/hub'&&to!=='/play/sig-signal-captain');
+  assert.deepEqual(twice,[],`${v}: 같은 곳으로 가는 단추가 두 개다`);assert.equal(links.filter(to=>to==='/hub').length,2,v);
+  const doors=shown.filter(n=>'data-home-door' in n.attrs).map(n=>nameOf(n,home));
+  assert.deepEqual(doors,v==='wide'?['수업 시작','학생 들어가기','활동 찾기']:['학생 들어가기','수업 시작','활동 찾기']);
  }
  // 추천 활동 개수는 활동 찾기의 목록 제목이 말한다.
  assert.match(read('src/presentation/ActivityLibrary.tsx'),/추천 활동 \$\{source\.length\}개/);

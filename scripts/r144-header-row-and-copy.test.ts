@@ -31,7 +31,7 @@ test('logo links and text links are 44px tall', () => {
 test('the first question is spaced from the header line', async () => {
   // round 176: '오늘은 어떻게 수업하나요?' 화면이 없어지고, 묻는 일은 처음 화면이 맡는다. 그 질문도 머리글 줄에 붙지 않게 띄운다(폰은 자리가 좁아 조금 덜).
   const main = (await homeNodes()).find(n => n.tag === 'main')!, gap = styleOf(cssOf('src/presentation/UnifiedHomePage.tsx'), main, 'padding-top');
-  for (const s of SCREENS) assert.equal(gap.at(s), s.width <= 900 || s.height <= 500 ? '14px' : '28px', `${s.width}x${s.height}`);
+  for (const s of SCREENS) assert.equal(gap.at(s), s.width <= 900 || s.height <= 500 ? '14px' : '24px', `${s.width}x${s.height}`);
   // 모둠 폰 수업의 '지난 설정으로 · 내 수업 찾기' 줄과 맨 아래 글자 링크도 44px 높이로 눌린다.
   const setup = read('src/presentation/ClassroomSetup.css');
   assert.match(setup, /\.setup-again>button\{[^}]*min-height:52px/);

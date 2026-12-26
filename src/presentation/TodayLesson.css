@@ -142,6 +142,8 @@ html[data-tv-mode="on"] .fun-result .lesson-more-list button{min-height:clamp(56
 .today-end-shift p{margin:0;font-weight:700}
 .today-page .today-end-shift .today-choice button:disabled{opacity:.5;cursor:default}
 /* '지금부터 40분': 미리 눌러 둔 첫 단계에서만 보인다. 어떤 때 누르는지 옆(좁으면 아래)에 적는다. */
+/* 처음 화면의 '수업 시작'을 눌렀는데 하던 수업이 이어서 나올 때 맨 위에 적는 한 줄. */
+.today-page .today-resumed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0;padding:8px 14px;border-radius:var(--ui-radius-2);background:var(--ui-tint);color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:700;line-height:1.5;word-break:keep-all}
 .today-restart{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .today-restart p{margin:0;font-size:clamp(15px,1.4vw,17px)}
 .today-card h1:focus{outline:none}

@@ -26,7 +26,7 @@ const walk=(list:(Drawn|string)[]):Drawn[]=>list.flatMap(n=>typeof n==='string'?
 const textIn=(n:Drawn|string):string=>typeof n==='string'?n:n.kids.map(textIn).join('');
 const compiled=ts.transpileModule(read('src/presentation/components/HeaderUtilities.tsx'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 /** 주소 하나에서 연 '더보기'. log: 초점·공유·설치가 일어난 차례. */
-function moreMenu(path:string,item?:{icon:unknown;label:string;onSelect:()=>void},otherScreens?:boolean){
+function moreMenu(path:string,otherScreens?:boolean){
  const env={path,log:[] as string[],replaced:[] as boolean[]},cells:unknown[]=[];let at=0,effects:Fn[]=[],dirty=false;
  const cell=(init:()=>unknown)=>{const i=at++;if(!(i in cells))cells[i]=init();return i;};
  const react={useId:()=>':h:',useRef:(current:unknown)=>cells[cell(()=>({current:current??{focus:()=>env.log.push('초점')}}))],
@@ -46,7 +46,7 @@ function moreMenu(path:string,item?:{icon:unknown;label:string;onSelect:()=>void
   const {type,props}=n as {type:unknown;props:Record<string,unknown>};
   return typeof type==='function'?expand((type as Fn)(props)):[{tag:String(type),props,kids:expand(props.children)}];
  };
- const draw=()=>{let all:Drawn[]=[];for(let n=0;!n||dirty;n++){assert.ok(n<9,'끝없이 다시 그린다');dirty=false;at=0;effects=[];all=walk(expand(jsx(exports.HeaderMoreMenu,{item,otherScreens})));for(const e of effects)e();}return all;};
+ const draw=()=>{let all:Drawn[]=[];for(let n=0;!n||dirty;n++){assert.ok(n<9,'끝없이 다시 그린다');dirty=false;at=0;effects=[];all=walk(expand(jsx(exports.HeaderMoreMenu,{otherScreens})));for(const e of effects)e();}return all;};
  const show=()=>{const all=draw(),panel=all.find(n=>n.tag==='section');return {trigger:all.find(n=>String(n.props.className).includes('more-trigger'))!,panel,links:panel?walk(panel.kids).filter(n=>n.tag==='a'):[],buttons:panel?walk(panel.kids).filter(n=>n.tag==='button'):[]};};
  return {env,show,studio:(origin:string|null)=>exports.setHeaderCheckLinkBase(origin),/** 막힌 이동(preventDefault)이면 true. */press:(n:Drawn)=>{let stopped=false;(n.props.onClick as Fn)({preventDefault(){stopped=true;}});return stopped;},close:()=>(show().panel!.props.onClose as Fn)()};
 }
@@ -87,13 +87,6 @@ test('지금 화면은 알려 주고, 고르면 목록이 닫힌다. 다시 열�
  menu.press(menu.show().trigger);assert.equal(menu.show().panel,undefined,'단추를 한 번 더 누르면 닫힌다');
 });
 
-test('그 화면에만 있는 항목(처음 화면의 앱 주소 QR)은 맨 위에 있고, 누르면 목록을 닫고 연다',()=>{
- const log:string[]=[],menu=moreMenu('/',{icon:null,label:'앱 주소 QR',onSelect:()=>log.push('QR')});
- assert.equal(menu.show().trigger.props['aria-label'],'더보기 (앱 주소 QR · 다른 화면 · 링크 공유 · 앱 설치)');
- menu.press(menu.show().trigger);const {buttons}=menu.show();assert.deepEqual(buttons.map(textIn),['앱 주소 QR','링크 공유','앱 설치']);
- menu.press(buttons[0]);assert.deepEqual(log,['QR']);assert.deepEqual(menu.env.log,['초점'],'QR 창을 닫으면 초점이 더보기로 돌아온다');assert.equal(menu.show().panel,undefined);
-});
-
 test('학생이 보는 화면과 경기 중에 띄우는 화면에는 다른 화면 이름이 없다',()=>{
  const PUPIL=['/lobby','/join','/join?room=a','/mobile/a/b','/mobile/a/b?tab=rank','/play/zigzag?guided=1','/play/zigzag?room=a&group=b','/records?returnTo=/mobile/a/b'];
  for(const path of PUPIL){const [at,q]=path.split('?');assert.ok(isStudentRoute(at,q?`?${q}`:''),path);}
@@ -107,7 +100,7 @@ test('학생이 보는 화면과 경기 중에 띄우는 화면에는 다른 화
 
 test('공용 화면 수업: 놀이를 고를 때와 끝난 뒤에만 다른 화면 이름이 있고, 진행하는 동안에는 링크 공유와 앱 설치만 있다',()=>{
  assert.match(read('src/presentation/SharedScreenLesson.tsx'),/<FlowShell utilities moreLinks=\{phase==='intro'\|\|phase==='finished'\}>/);
- const menu=moreMenu('/together',undefined,false);assert.equal(menu.show().trigger.props['aria-label'],'더보기 (링크 공유 · 앱 설치)');
+ const menu=moreMenu('/together',false);assert.equal(menu.show().trigger.props['aria-label'],'더보기 (링크 공유 · 앱 설치)');
  menu.press(menu.show().trigger);assert.deepEqual(menu.show().links,[]);assert.deepEqual(menu.show().buttons.map(textIn),['링크 공유','앱 설치']);
  // 목록을 거슬러 올라갈 때 고른 줄이 붙박이 제목 줄에 가려지지 않는다.
  assert.match(read('src/presentation/components/HeaderUtilities.css'),/\.header-more-popover\{scroll-padding-top:68px\}/);
@@ -118,7 +111,7 @@ test('학생 화면의 머리글에는 더보기 단추부터 없다',async()=>{
  const bar=async(path:string,studentMode?:boolean)=>nodesOf(await renderPage(createElement(HeaderToolbar,{studentMode,children:null}),path)).filter(n=>n.classes.includes('more-trigger')).length;
  assert.equal(await bar('/lobby'),0);assert.equal(await bar('/mobile/a/b'),0);assert.equal(await bar('/hub',true),0);assert.equal(await bar('/hub'),1);
  // 가짜로 그린 위의 검사와 진짜 화면이 어긋나지 않는지: 처음 화면의 진짜 머리글.
- assert.deepEqual((await homeNodes()).filter(n=>isControl(n)&&n.classes.includes('more-trigger')).map(n=>n.attrs['aria-label']),['더보기 (앱 주소 QR · 다른 화면 · 링크 공유 · 앱 설치)']);
+ assert.deepEqual((await homeNodes()).filter(n=>isControl(n)&&n.classes.includes('more-trigger')).map(n=>n.attrs['aria-label']),['더보기 (다른 화면 · 링크 공유 · 앱 설치)']);
 });
 
 test("활동 찾기 아래 '더 찾기'의 예전 자리표로 들어오면 목록이 열리고, 닫으면 자리표를 지워 다시 열리지 않는다",()=>{

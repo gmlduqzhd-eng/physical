@@ -6,11 +6,14 @@ import {createElement} from 'react';
 import ts from 'typescript';
 import {renderHtml,textOf} from './render-for-test';
 import {T0,app,at,bag,tap,textIn,walk,type Bag,type Drawn} from './today-for-test';
-import {NEW_LESSON_PATH,gradeLessonPath} from '../src/domain/todayGrades';
+import {NEW_LESSON_PATH} from '../src/domain/todayGrades';
 import {isStrayPress,screenChanged,watchDoublePress} from '../src/application/doublePress';
 import {todayFrom} from '../src/presentation/todayFrom';
 import {mainOf} from '../src/domain/todayMains';
 import {CLASSROOM_SPACE,DEFAULT_TODAY,FIELD_SPACE,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,advanceRun,buildTodayPlan,currentStage,endRun,localDayKey,mainCandidates,parseRun,planGear,plannedLessonPath,startRun,todayPlan,type TodayGrade,type TodayRun,type TodaySettings} from '../src/domain/todayLesson';
+
+/** 학년을 적은 주소. round 176~178의 처음 화면 학년 단추가 열던 것이라 즐겨찾기에 남아 있을 수 있어, 단추가 없어진 뒤에도 그대로 연다. */
+const gradeLessonPath=(grade:string)=>`/today?grade=${encodeURIComponent(grade)}`;
 
 const MIN=60_000,DAY=24*60;
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
@@ -102,6 +105,25 @@ test('다른 학년의 하던 수업이 남아 있으면 묻는다: 이어 하�
   // 잘못 눌렀으면 되돌린다: 다시 같은 물음으로 돌아온다.
   const undone=b.click('data-undo');assert.deepEqual(b.run(),json(run));assert.equal(undone.one('data-left-over')!.props['data-left-over'],'grade');
  }
+});
+
+test("처음 화면의 '수업 시작'으로 와서 하던 수업이 이어서 나오면 언제 시작한 몇 학년 수업인지 적고, 바로 새로 짤 수 있다",async()=>{
+ for(const {id:grade} of TODAY_GRADES){
+  const run=lesson(grade),a=await app(NEW_LESSON_PATH,{run,now:at(12)}),s=a.show(),line=textIn(s.one('data-resumed')!);
+  assert.ok(line.includes(`${new Date(T0).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}에 시작한 ${label(grade)} 수업을 이어서 하고 있어요.`),line);assert.deepEqual(a.run(),json(run),'보여 주기만 한다');
+  // 초점은 제목에 가므로, 화면 낭독기도 이 줄을 함께 읽는다.
+  assert.equal(s.all.find(n=>n.props.id==='today-stage-title')!.props['aria-describedby'],'today-resumed');
+  const fresh=a.click(/^새로 짜기$/);assert.ok(isSetup(fresh)&&!fresh.has('data-resumed'));assert.equal(a.run(),null);assert.equal(a.env.focused,'today-title');
+  a.click('data-undo');assert.deepEqual(a.run(),json(run),'잘못 눌렀으면 되돌린다');
+  // 활동을 하고 돌아온 화면이나 그냥 연 화면에는 없다. 새 계획에서 막 시작한 수업에도 없다.
+  assert.ok(!(await app('/today',{run,now:at(12)})).show().has('data-resumed'));
+  const b=await app(NEW_LESSON_PATH);b.click(START);assert.ok(!(await app(b.path(),{run:b.run(),now:at(1),saved:b.saved})).show().has('data-resumed'));
+ }
+ // '지금부터 다시 세기'를 눌러도 줄이 그대로다(사라지면 아래 단추가 손가락 밑으로 올라온다).
+ const r=await app(NEW_LESSON_PATH,{run:lesson(MID),now:at(12)});r.show();const again=r.click('data-restart');assert.equal(r.run()!.startedAt,at(12));assert.ok(again.has('data-resumed')&&!again.has('data-restart'));
+ // 물어본 뒤에 이어 하기를 골랐으면 이미 알고 있다.
+ const k=await app(NEW_LESSON_PATH,{run:lesson(MID),now:at(5),cls:'b'});assert.ok(k.show().has('data-left-over'));assert.ok(!k.click(/^이어 하기$/).has('data-resumed'));
+ const c=await app(NEW_LESSON_PATH,{run:lesson(MID),now:at(80)});assert.ok(c.show().has('data-left-over'));assert.ok(!c.click(/^이어 하기$/).has('data-resumed'));
 });
 
 test('같은 학년이거나 선생님이에요로 왔으면 하던 수업을 묻지 않고 이어 간다',async()=>{

@@ -20,6 +20,8 @@ export function classPhaseMs(phase:string,taskSeconds:number,memory:boolean){
 }
 /** Movement time of the three tasks, which is what the class actually spends moving. */
 export const classMovementSeconds=(taskSeconds:number)=>classTaskSeconds(taskSeconds)*3;
+/** 규칙 보기부터 끝 화면까지 걸리는 시간(분, 반올림): 움직이는 시간에 안내와 넘기는 시간 40초쯤을 더한다. 처음 고른 시간(45초)이면 활동 자료의 3분과 같다. */
+export const classRunMinutes=(taskSeconds:number)=>Math.max(1,Math.round((classMovementSeconds(taskSeconds)+40)/60));
 /**
  * One confirmation for the whole class. It keeps the existing scale (100 per task, 50 for a partial task)
  * and never reports completion for a class that rested or only partly took part.

@@ -30,9 +30,9 @@ test('교실 PC·TV처럼 낮은 넓은 화면에서도 처음 화면의 배너�
   const [, gap, top, bottom] = css.match(/main\.home-doors\{display:grid;gap:(\d+)px;padding:(\d+)px 0 (\d+)px\}/)!.map(Number);
   const HEADER = 95; // 머리글 줄의 높이(브라우저에서 잰 값)
   for (const screen of [600, 720, 768, 860, 1080]) {
+    // round 179: 단추는 한 줄(입구 셋)이다. 그 아래 '오늘 해 볼 활동' 제목(44px)까지 보여 더 있다는 것을 알 수 있다.
     const all = HEADER + top + height(/\.home-sky\{[^}]*min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + gap
-      + height(/\.home-door--main\{min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + gap
-      + height(/\.home-door\{[^}]*min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + bottom;
+      + height(/\.home-door\{[^}]*min-height:clamp\((\d+)px,(\d+)vh,(\d+)px\)/, screen) + gap + 44 + bottom;
     assert.ok(all <= screen, `${screen}px 화면에서 ${Math.round(all)}px`);
   }
 });
@@ -128,8 +128,8 @@ test('낯선 말 바꾸기: 접속·개설방·API·서버 점수 대신 쉬운 
   assert.match(intro, /수업 시작하기 <ArrowRight/);
   assert.match(intro, /to="\/lobby">\s*\{SCREEN\.join\}/);
   for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/GameHub.tsx', 'src/presentation/components/AccessQrDialog.tsx']) assert.doesNotMatch(read(file), /접속 QR/, file);
-  // round 176: 수업방의 '참여 QR'과 헷갈리지 않게 '앱 주소 QR'이라고 부른다(머리글 '더보기' 안).
-  assert.match(read('src/presentation/UnifiedHomePage.tsx'), /label: '앱 주소 QR'/);
+  // 수업방의 '참여 QR'과 헷갈리지 않게 '앱 주소 QR'이라고 부른다(머리글 단추에는 짧게 '앱 QR').
+  assert.match(read('src/presentation/UnifiedHomePage.tsx'), /title="앱 주소 QR [^"]*"[^\n]*<span>앱 QR<\/span>/);
   for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/IntroLandingPage.tsx', 'src/presentation/GameHub.tsx']) assert.doesNotMatch(read(file), /참여 QR/, file);
   const device = read('src/presentation/DeviceCheck.tsx');
   assert.doesNotMatch(device, /API:|서버 연결 시험/);
