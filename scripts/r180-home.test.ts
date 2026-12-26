@@ -14,19 +14,21 @@ const home=await homeNodes();
 const SETS:readonly HomeCard[][]=Array.from({length:HOME_CARDS.length/HOME_CARDS_A_DAY},(_,i)=>HOME_CARDS.slice(i*HOME_CARDS_A_DAY,(i+1)*HOME_CARDS_A_DAY));
 const can=(card:HomeCard,grade:1|3|5)=>!card.grade||card.grade===({1:'1~2학년',3:'3~4학년',5:''} as const)[grade]||card.grade==='3학년부터'&&grade>=3;
 
-test('배너의 두 줄은 무슨 앱인지 말한다: 선생님·초등·체육·40분·TV, 로그인과 학생 폰이 없어도 된다는 것',()=>{
+// r181: 셋째 줄 '놀이가 도는 동안 선생님은 아이들 곁에 있어요.'가 생겼다(둘째 묶음까지 끝나 쓸 수 있게 된 말).
+test('배너의 세 줄은 무슨 앱인지 말한다: 선생님·초등·체육·40분·TV, 로그인과 학생 폰이 없어도 된다는 것, 놀이가 도는 동안 선생님은 아이들 곁에 있다는 것',()=>{
  for(const v of HOME_VARIANTS){
   const shown=shownIn(home,v),words=shown.find(n=>n.classes.includes('home-sky-text'))!,lines=shown.filter(n=>n.tag==='span'&&n.parents.at(-1)?.tag==='p'&&n.parents.includes(words)).map(n=>n.text);
-  assert.deepEqual(lines,['선생님을 위한 초등 체육 앱이에요.','로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.'],v);
-  assert.equal(words.text,`무엇을 할까요? ${lines.join(' ')}`,`${v}: 배너에는 제목과 이 두 줄뿐이다`);
+  assert.deepEqual(lines,['선생님을 위한 초등 체육 앱이에요.','로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.','놀이가 도는 동안 선생님은 아이들 곁에 있어요.'],v);
+  assert.equal(words.text,`무엇을 할까요? ${lines.join(' ')}`,`${v}: 배너에는 제목과 이 세 줄뿐이다`);
  }
- // 아직 지키지 못하는 약속은 쓰지 않는다.
- assert.doesNotMatch(read('src/presentation/UnifiedHomePage.tsx'),/아이들 곁에/);
+ // 지키지 못하는 약속은 쓰지 않는다: 줄 세우기·모둠 나누기·판 사이에는 선생님이 화면 앞에 온다.
+ assert.doesNotMatch(read('src/presentation/UnifiedHomePage.tsx'),/40분 내내|내내 아이들|\d+번 이하/);
 });
 
-test('두 줄은 한 문장이 한 줄씩이고, 낱말 가운데서 끊기지 않는다(글씨를 키운 화면·좁은 폰 포함)',()=>{
- const css=cssOf('src/presentation/UnifiedHomePage.tsx'),line=home.find(n=>n.tag==='span'&&n.text.startsWith('로그인도 학생 폰도'))!;
- for(const screen of [{width:1920,height:1080},{width:1280,height:720},{width:820,height:1180},{width:390,height:844},{width:360,height:640},{width:844,height:390}]){
+test('세 줄은 한 문장이 한 줄씩이고, 낱말 가운데서 끊기지 않는다(글씨를 키운 화면·좁은 폰 포함)',()=>{
+ const css=cssOf('src/presentation/UnifiedHomePage.tsx'),lines=home.filter(n=>n.tag==='span'&&n.parents.at(-1)?.tag==='p'&&n.parents.some(p=>p.classes.includes('home-sky-text')));
+ assert.equal(new Set(lines.map(n=>n.text)).size,3);
+ for(const line of lines)for(const screen of [{width:1920,height:1080},{width:1280,height:720},{width:820,height:1180},{width:390,height:844},{width:360,height:640},{width:844,height:390}]){
   assert.equal(styleOf(css,line,'display').at(screen),'block');assert.equal(styleOf(css,line,'text-wrap').at(screen),'balance');
   assert.equal(styleOf(css,line.parents.at(-1)!,'word-break').at(screen),'keep-all');
  }

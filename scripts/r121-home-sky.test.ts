@@ -45,7 +45,8 @@ test('on phones and tall tablets the picture is a strip above the title; only a 
   assert.equal(styleOf(css, art, 'display').at(FLAT_PHONE), 'none');
   for (const screen of [PHONE, TALL_TABLET]) {
     assert.equal(styleOf(css, art, 'display').at(screen), 'block');
-    assert.equal(styleOf(css, art, 'height').at(screen), 'clamp(116px,28vw,240px)', '폰에서 첫 입구가 밀려나지 않게 낮은 띠');
+    // round 181: 안내가 세 줄이 되어 띠를 더 낮췄다(116px·28vw → 80px·22vw).
+    assert.equal(styleOf(css, art, 'height').at(screen), 'clamp(80px,22vw,240px)', '폰에서 첫 입구가 밀려나지 않게 낮은 띠');
     assert.equal(styleOf(css, art, 'position').at(screen), 'relative', '글 뒤가 아니라 글 위의 띠');
   }
   // 글이 그림 아래로 내려온 화면에서는 글 뒤에 하늘색 판이 남지 않는다(어두운 화면 포함).
