@@ -13,6 +13,8 @@ import {useStepFocus} from '../../../../application/useStepFocus';
 import {TvVoiceToggle} from '../../TvVoiceToggle';
 import {TvModeButton} from '../../DisplayButtons';
 import {StartLabel} from '../../StartLabel';
+import {StartPicture} from '../../StartPicture';
+import {startPicture} from '../../../../domain/startPictures';
 import {speechBlocked} from './teacherRun';
 import {useTheme} from '../../../../application/ThemeContext';
 import type {GameResultDetails} from '../../../../domain/gameResultDetails';
@@ -153,11 +155,13 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
  // 시작하기 전에 정할 것. 앉아서 할 때는 서거나 흩어지라고 하지 않는다. 전하기·보내기 차례가 있는 놀이는 규칙 카드에서부터 보여 준다.
  const hasTurns=p.secret?.kind==='relay'||p.secret?.kind==='code';
  const groupLine=!together?'자리를 넓게 잡고 화면을 봐요':p.players==='짝'?`${seated?'짝끼리':'짝과 떨어져 서고,'} 1번·2번을 정해요`:`${seated?'모둠끼리':'모둠과 떨어져 서고,'} 한 사람씩 번호를 정해요`;
- const lineUp=relay?relayLineUp(seated):seated?groupLine:CLASSIC_CLASS_BRIEF[p.id]??groupLine;
+ // 선생님 화면에서 자리 그림을 정해 둔 놀이는 그 한 줄이 서는 자리 안내다(앉아서 할 때는 그림과 맞지 않아 쓰지 않는다).
+ const spot=teacher&&!seated?startPicture(p.id):undefined;
+ const lineUp=spot?.line??(relay?relayLineUp(seated):seated?groupLine:CLASSIC_CLASS_BRIEF[p.id]??groupLine);
  // 그만두기를 누른 뒤에는(leaving) 멈춤만 풀고 새 소리·말은 내지 않는다.
  const stopped=(paused&&!leaving)||classroomPaused,quiet=stopped||leaving;
  // 선생님 화면: 역할이나 번호를 정해야 하면 그 한 줄을 '▶ 시작' 바로 위에 둔다. 거기서 읽은 말은 3초를 세는 동안 되풀이하지 않는다.
- const decide=!teacher?'':p.setup&&!seated?`먼저 정해요 · ${p.setup}`:together?lineUp:'';
+ const decide=!teacher?'':p.setup&&!seated?`먼저 정해요 · ${p.setup}`:together||spot?lineUp:'';
  // 멈추거나 단계가 바뀌면 '정답 보기'를 닫는다(열어 둔 채 다음 과제로 넘어가지 않게).
  useEffect(()=>{setPeek(false);},[stopped,phase,round]);
  // 순서를 보다가 멈췄으면(아직 덜 돌아섰을 때 등) 이어서 할 때 처음부터 다시 보여 준다.
@@ -321,7 +325,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
    {teacher?null:waitForTeacher?<p className="pc-setup" role="note">먼저 정해요 · {p.setup}</p>:p.setup&&!seated?<p className="pc-setup" role="note">정한 역할 그대로 · {p.setup}</p>:hasTurns?<p className="pc-setup" role="note">{lineUp}</p>:<p className="pc-left">잠시 뒤 시작해요</p>}
   </div>}
   {atFirst&&first.note}
-  {phase==='rules'&&decide&&<p className="pc-setup pc-decide" role="note">{decide}</p>}
+  {phase==='rules'&&decide&&<p className="pc-setup pc-decide" role="note">{spot&&<StartPicture id={p.id} line={false}/>}{decide}</p>}
   {['countdown','brief','active'].includes(phase)&&<div className="pp-signal pc-signal" data-memory-brief={phase==='brief'&&view.memory||undefined} data-secret={secretStage?'':undefined}>{secretStage??<>
    {!(phase==='countdown'&&decide&&!stopped)&&<p className="pc-task">{stopped?'잠깐 멈췄어요':phase==='countdown'?lineUp:phase==='brief'?`${round+1}번 과제`:`${round+1}번 과제 · ${p.rounds[round]}`}</p>}
    {phase==='active'&&!stopped&&p.id==='phone-play-101'&&<GroupNumber cue={cue}/>}

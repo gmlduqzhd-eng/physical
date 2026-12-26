@@ -7,6 +7,7 @@ import {StartLabel} from './components/StartLabel';
 import {useClassroomActivityStatus} from '../application/useClassroomActivityStatus';
 import {FLAGSHIP_GAMES,isFlagship} from '../domain/flagship';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
+import {StartPicture} from './components/StartPicture';
 import {mergedMovementMeta} from '../domain/mergedMovementVariants';
 import {getRemovedGame,mergedGameUrl,variantsFor} from '../domain/gameLifecycle';
 import {Link,Navigate} from 'react-router-dom';
@@ -578,7 +579,7 @@ const GamePlaySession = () => {
       {!hasStarted && !gameFinished && (
         <div className="game-prepare fixed inset-0 z-[10002] overflow-y-auto p-4"><div className="game-prepare-inner">
           {/* 돌아가기는 위쪽 단추 줄에 하나만 둔다(같은 이름 단추가 두 개였다). */}
-          <div className="game-prepare-heading"><span className="game-prepare-emoji" aria-hidden="true">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span><div><p className="game-prepare-eyebrow">땀방울 원정대 · {soloMode ? '혼자 해보기' : '활동 준비'}</p><h1>{gameInfo.name}</h1><p className="game-prepare-target">{gameInfo.target}</p></div></div>
+          <div className="game-prepare-heading"><span className="game-prepare-emoji" aria-hidden="true">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span><div><p className="game-prepare-eyebrow">땀방울 원정대 · {soloMode ? '혼자 해보기' : '활동 준비'}</p><h1>{gameInfo.name}</h1><p className="game-prepare-target">{gameInfo.target}</p></div>{teacherView&&<StartPicture id={gameType||''}/>}</div>
           <div className="game-prepare-info">{(()=>{
             // 표현·안전 활동은 게임마다 다른 3줄 규칙을 보여 준다. 같은 문구('짝과 표현 발표')를 모든 표현 활동에 붙이지 않는다.
             const id=selectedVariant?.id||gameType||'';

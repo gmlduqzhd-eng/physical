@@ -24,6 +24,9 @@ import {printHref} from '../domain/printSets';
 import {ActivityNoteView} from './components/ActivityNote';
 import {softDisabled} from './softDisabled';
 import {SaveFailed} from './components/SaveFailed';
+import {LayoutDiagram} from './components/LayoutDiagram';
+import {usesLayoutPicture} from '../domain/startPictures';
+import {layoutFor} from '../domain/layoutDiagrams';
 import './SportsClassroom.css';
 import './ClassScreenPage.css';
 
@@ -156,6 +159,8 @@ export function ClassScreenPage(){
     <h2 id="class-screen-rules-title">📋 규칙{kid&&low?' · 1~2학년':''}</h2>
     <LessonRoundIdea gameId={game.type}/>
     <ol>{rules.map((r,i)=><li key={r}><span className="class-screen-num" aria-hidden="true">{i+1}</span><span>{r}</span></li>)}</ol>
+    {/* 자리 그림: 책상 배치 그림이 이미 있는 활동은 그것을 쓴다(인쇄 고리는 여기 두지 않는다). */}
+    {usesLayoutPicture(game.type)&&<LayoutDiagram spec={layoutFor(game.type)}/>}
     {!!main?.gear.length&&<p className="class-screen-safety" data-class-gear><strong>챙길 것</strong> · {main.gear.join(' / ')}</p>}
     {/* 화면에는 첫 말만 두고 나머지는 '더보기'에 둔다. 종이 한 장에는 모두 찍힌다. */}
     {how&&<p className="class-screen-safety" data-class-how><strong>반 전체로 하기</strong> · {how.first}{how.later&&<span className="class-screen-paper"> {how.later}</span>}</p>}

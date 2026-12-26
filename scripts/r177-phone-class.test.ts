@@ -16,6 +16,7 @@ import {VOICE_LINES} from '../src/application/voiceLines.js';
 import {normalizeGameResultDetails} from '../src/domain/gameResultDetails.js';
 import {WARMUP_IDS,COOLDOWN_IDS} from '../src/domain/todayLesson.js';
 import {STRETCH_POSES} from '../src/domain/stretchPoses.js';
+import {startPicture} from '../src/domain/startPictures.js';
 import {LESSON_EXPRESSIONS} from '../src/presentation/components/minigames/common/teacherRun.js';
 
 type Any=any;
@@ -157,7 +158,8 @@ test('예전 첫 화면에 있던 것은 닫힌 더보기 안에 모두 남아 �
 test('먼저 정할 것이 있으면 ▶ 시작 바로 위에 한 줄로 있고, 3초를 세는 동안 되풀이하지 않는다',()=>{
  for(const p of PHONE_PLAYS){
   const w=phone(p.id.slice(-3)),all=w.all(),line=all.filter(n=>w.has(n,'pc-decide'));
-  assert.equal(line.length,p.setup||p.players!=='혼자'?1:0,p.id);if(!line.length)continue;
+  // round 181: 자리 그림을 정해 둔 놀이는 혼자 하는 놀이여도 서는 자리 한 줄(그림과 함께)이 있다.
+  assert.equal(line.length,p.setup||p.players!=='혼자'||startPicture(p.id)?1:0,p.id);if(!line.length)continue;
   const said=textIn(line[0]);if(p.setup)assert.equal(said,`먼저 정해요 · ${p.setup}`);
   const go=all.findIndex(n=>w.has(n,'pc-go')),at=all.indexOf(line[0]);
   assert(at<go&&!all.slice(at+1,go).some(n=>textIn(n)&&!n.kids.some(k=>typeof k!=='string'&&(k===all[go]))),`${p.id}: 사이에 다른 글이 없다`);
@@ -244,10 +246,10 @@ test('거의 다 하고 넘어가면 한 데까지 한 번 기록한다: 반 전
  const d=w.sent[0].payload.details;assert.deepEqual([d.completion,d.participation],['partial','performed']);assert.match(d.metrics['수행 확인'],/두 과제까지/);assert.deepEqual(clean(normalizeGameResultDetails(d)?.metrics),clean(d.metrics));assert.equal([...w.saved.keys()].filter(k=>k.startsWith('play-resume')).length,0,'다음 반에 이어 하기가 나오지 않는다');w.run(60);assert.equal(w.sent.length,1);
  // 단추로 넘기기만 했으면 두 과제를 지나도 남기지 않는다.
  const fast=phone('010');fast.click(/▶ 시작/);for(let i=0;i<200&&!/과제 3\/3/.test(fast.text());i++){if(fast.buttons().some(n=>/바로 시작|다음 과제로/.test(textIn(n))))fast.click(/바로 시작|다음 과제로/);fast.run(.3);}fast.act(()=>fast.report().record?.());assert.equal(fast.sent.length,0);
- const s=stretch('/play/stretch');s.click(/스트레칭 시작/);until(s,()=>/4\s*\/\s*8/.test(s.text()));assert.equal(s.report().record,undefined);until(s,()=>/5\s*\/\s*8/.test(s.text()));s.act(()=>s.report().record());assert.equal(s.sent.length,1);assert.match(s.sent[0].payload.details.metrics['수행 확인'],/8가지 중 4가지/);
+ const s=stretch('/play/stretch');s.click(/▶ 시작/);until(s,()=>/4\s*\/\s*8/.test(s.text()));assert.equal(s.report().record,undefined);until(s,()=>/5\s*\/\s*8/.test(s.text()));s.act(()=>s.report().record());assert.equal(s.sent.length,1);assert.match(s.sent[0].payload.details.metrics['수행 확인'],/8가지 중 4가지/);
  for(const id of LESSON_EXPRESSIONS){const e=expression(id,`/play/${id}`);e.run(4);assert.equal(e.report().record,undefined);until(e,()=>!!e.report()?.record);assert.equal(e.sent.length,0);e.act(()=>e.report().record());assert.equal(e.sent.length,1);assert.deepEqual([e.sent[0].details.completion,e.sent[0].details.participation],['partial','performed']);assert(e.sent[0].score>=50,id);}
  // 혼자 하기와 학생 폰에는 수업 막대가 없으니 저절로 남기는 일도 없다.
- const solo=stretch('/solo/play/stretch');solo.click(/스트레칭 시작/);until(solo,()=>/6\s*\/\s*8/.test(solo.text()));assert.equal(solo.report()?.record,undefined);
+ const solo=stretch('/solo/play/stretch');solo.click(/▶ 시작/);until(solo,()=>/6\s*\/\s*8/.test(solo.text()));assert.equal(solo.report()?.record,undefined);
 });
 
 test('그만두기: 규칙 화면에서는 놀이 밖으로 나가고, 하는 중에는 규칙 화면으로 돌아온다',()=>{
@@ -300,12 +302,12 @@ const stretch=(path:string,props:Any={})=>{const sent:Sent[]=[];return {...open(
 const stretchPhase=(w:Screen)=>w.all().find(n=>'data-stretch' in n.props)?.props['data-stretch'] as string;
 test('스트레칭: 선생님 화면은 끝에서 묻지 않고 한 번 기록하고, 건너뛴 동작은 한 것으로 치지 않는다',()=>{
  const w=stretch('/play/stretch');assert.equal(w.report()?.phase,'ready');assert.equal(w.report()?.record,undefined);
- w.click(/스트레칭 시작/);assert.equal(w.report()?.phase,'playing');until(w,()=>{assert.doesNotMatch(w.text(),/함께 했나요/);assert.notEqual(w.report()?.phase,'result');return w.sent.length>0;});w.run(20);
+ w.click(/▶ 시작/);assert.equal(w.report()?.phase,'playing');until(w,()=>{assert.doesNotMatch(w.text(),/함께 했나요/);assert.notEqual(w.report()?.phase,'result');return w.sent.length>0;});w.run(20);
  assert.equal(w.sent.length,1);assert.deepEqual([w.sent[0].payload.details.completion,w.sent[0].payload.details.participation],['complete','performed']);
- const part=stretch('/play/stretch');part.click(/스트레칭 시작/);until(part,()=>/2\s*\/\s*8|옆구리 늘리기/.test(part.text())&&stretchPhase(part)==='active');part.click(/잠깐 쉬기/);part.click(/여기까지 하고 마치기/);
+ const part=stretch('/play/stretch');part.click(/▶ 시작/);until(part,()=>/2\s*\/\s*8|옆구리 늘리기/.test(part.text())&&stretchPhase(part)==='active');part.click(/잠깐 쉬기/);part.click(/여기까지 하고 마치기/);
  assert.equal(part.sent.length,1);assert.equal(part.sent[0].payload.details.completion,'partial');assert.match(part.sent[0].payload.details.metrics['수행 확인'],/8가지 중 1가지/);
- const none=stretch('/play/stretch');none.click(/스트레칭 시작/);for(let i=0;i<STRETCH_POSES.length;i++)none.click(/건너뛰/);assert.equal(none.sent.length,1);assert.equal(none.sent[0].payload.amount,0);assert.notEqual(none.sent[0].payload.details.participation,'performed');
- for(const [path,props] of [['/solo/play/stretch',{}],[`/play/stretch${PUPIL}`,{quiet:true}]] as const){const s=stretch(path,props);assert.equal(s.report(),null);s.click(/스트레칭 시작/);for(let i=0;i<8;i++)s.click(/건너뛰/);assert.equal(s.sent.length,0);assert.equal(stretchPhase(s),'confirm',path);}
+ const none=stretch('/play/stretch');none.click(/▶ 시작/);for(let i=0;i<STRETCH_POSES.length;i++)none.click(/건너뛰/);assert.equal(none.sent.length,1);assert.equal(none.sent[0].payload.amount,0);assert.notEqual(none.sent[0].payload.details.participation,'performed');
+ for(const [path,props] of [['/solo/play/stretch',{}],[`/play/stretch${PUPIL}`,{quiet:true}]] as const){const s=stretch(path,props);assert.equal(s.report(),null);s.click(/▶ 시작/);for(let i=0;i<8;i++)s.click(/건너뛰/);assert.equal(s.sent.length,0);assert.equal(stretchPhase(s),'confirm',path);}
 });
 
 // ── 날씨 탐험대 · 씨앗의 성장 ─────────────────────────

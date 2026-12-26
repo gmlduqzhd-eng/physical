@@ -55,7 +55,7 @@ function pause(w,a,value){w.env.paused=value;a.dirty=true;a.flush();}
 // 스트레칭은 한 번 시작하면 여덟 동작이 저절로 이어지고, 했는지는 끝에 한 번만 묻는다. 건너뛴 동작이 있으면 일부 수행이다.
 test('stretch clock freezes during classroom pause and a run with skipped poses remains partial',()=>{
  const w=world(),a=w.actor(w.load('src/presentation/components/minigames/StretchTimer.tsx').StretchTimer,{enqueueAction:x=>w.env.received.push(x)});
- click(a,'▶ 스트레칭 시작');w.advance(3000);w.advance(2000);assert(text(view(a)).includes('18초'));pause(w,a,true);w.advance(10000);assert(text(view(a)).includes('18초'));pause(w,a,false);w.advance(1000);assert(text(view(a)).includes('17초'));
+ click(a,'▶ 시작');w.advance(3000);w.advance(2000);assert(text(view(a)).includes('18초'));pause(w,a,true);w.advance(10000);assert(text(view(a)).includes('18초'));pause(w,a,false);w.advance(1000);assert(text(view(a)).includes('17초'));
  w.advance(17000);assert(text(view(a)).includes('2 / 8'),'다음 동작으로 저절로 넘어간다');
  for(let i=0;i<6;i++)click(a,'이 동작 건너뛰기');click(a,'이 동작 건너뛰고 마치기');
  assert.equal(w.env.received.length,0);click(a,/편한 만큼 했어요/);

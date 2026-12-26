@@ -13,6 +13,7 @@ import {requestRemotePanelClose,useRemotePanelOpen} from '../../fun/remotePanelS
 import {ClassFeedbackSlot,ClassMapLink} from '../../ClassFeedbackSlot';
 import {ProgressSaveNote} from '../../LessonAgainCard';
 import {StartLabel} from '../../StartLabel';
+import {StartPicture} from '../../StartPicture';
 import {holdPlayId,newPlayId,releasePlayId,useClassProgress} from '../../../../application/classProgressStore';
 import type {SignatureCue} from '../../../../domain/signatureGames';
 import {SIGNATURE_MODULES} from './modules';
@@ -186,6 +187,7 @@ export function SignaturePlay({gameId,solo=false,pupil=false,groupId='standalone
    </div>
   </section>}
   {!teacher&&<p className="fun-oneline">{game.oneLine}</p>}
+  {teacher&&<StartPicture id={game.id}/>}
   <ol className="fun-rule-card">{(['무엇을','어떻게','언제 끝'] as const).map((h,i)=><li key={h}><b>{h}</b>{game.rules[i]}</li>)}</ol>
   <div className="fun-start">
    {/* 주 버튼은 하나만: 이어 할 판이 있으면 '이어 하기'가 주 버튼이고, 새로 시작은 보조 버튼이 된다. */}
