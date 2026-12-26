@@ -313,7 +313,7 @@ test('스트레칭: 선생님 화면은 끝에서 묻지 않고 한 번 기록�
 const expression=(id:string,path:string,saved?:Map<string,string>)=>{const sent:{score:number;details:Any}[]=[];return {...open('expression/ExpressionGameViewer.tsx','ExpressionGameViewer',()=>({gameType:id,prepared:true,onComplete:(score:number,details:Any)=>sent.push({score,details}),onExit(){}}),{path,saved}),sent};};
 const STARS=/별점|돌아보기/;
 test('날씨 탐험대와 씨앗의 성장: 준비 화면의 규칙을 다시 보이지 않고, 끝에서 묻지 않고 한 번 기록한다',()=>{
- assert.deepEqual([...WARMUP_IDS,...COOLDOWN_IDS].filter(x=>!x.startsWith('phone-play-')&&x!=='stretch'),[...LESSON_EXPRESSIONS],'오늘 수업의 준비·정리운동 후보와 같다');
+ assert.deepEqual([...WARMUP_IDS,...COOLDOWN_IDS].filter(x=>!x.startsWith('phone-play-')&&!x.startsWith('sig-')&&x!=='stretch'),[...LESSON_EXPRESSIONS],'오늘 수업의 준비·정리운동 후보와 같다');
  for(const id of LESSON_EXPRESSIONS){
   const w=expression(id,`/play/${id}`),rules=(x:Screen)=>x.all().filter(n=>w.has(n,'expression-rules3')&&!x.folded(n)).length;
   assert.equal(rules(w),0,`${id}: 준비 화면에서 이미 읽은 규칙`);w.run(4);const r=w.report();assert.equal(r?.phase,'playing');
