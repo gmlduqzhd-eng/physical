@@ -101,7 +101,7 @@ export function seededRandom(seed:number):()=>number{
  return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
 }
 /**
- * 본게임·마지막 승부마다 깜짝 이벤트가 0~2번 일어날 시점을 정한다.
+ * 본게임·마지막 승부마다 깜짝 이벤트가 일어날 시점을 정한다. 본게임에는 1~2번(한 판에 한 번은 꼭 나오게), 마지막 승부에는 0~2번이다.
  * 처음 20%와 단계 끝(SURPRISE_ROOM_MS)에는 일어나지 않고, 두 이벤트 사이는 10초 이상 띄운다. '얼음'은 마지막 승부에 넣지 않는다.
  */
 /** 단계가 이만큼 남으면 새 깜짝 이벤트를 시작하지 않는다: 이벤트를 다 해 볼 시간이 있고, 마지막 승부에서는 '10초 남았어요'와 수 세기에 말이 잘리지 않게. */
@@ -111,7 +111,7 @@ export function scheduleSurprises(seed:number,roundSeconds:number,phase:'play'|'
  const lengthMs=roundSeconds*1000,start=lengthMs*0.2,end=lengthMs-SURPRISE_ROOM_MS[phase];
  const kinds=SURPRISE_KINDS.filter(k=>(phase==='play'||k!=='freeze')&&allowed.includes(k));
  if(end-start<4000||!kinds.length)return [];
- const count=Math.floor(rnd()*3);
+ const count=Math.max(phase==='play'?1:0,Math.floor(rnd()*3));
  const out:ScheduledSurprise[]=[];
  for(let i=0;i<count;i++){
   const atMs=Math.round(start+rnd()*(end-start));

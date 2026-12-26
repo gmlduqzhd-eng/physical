@@ -17,14 +17,15 @@ export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove
  /** 다시 하는 단추 이름. 준비운동은 '한 번 더'. */ again?:string;
  /** 연습만 했을 때 어디까지 해 보라고 할지. 준비운동은 '끝까지'. */ until?:string;
  /** 선생님 화면. next: 오늘 수업 중이면 다음 단계로 가는 길(없으면 나가는 버튼을 둔다). enough: 이만하면 '다음 ▶'을 채운다. more: '더보기' 안에 함께 둘 것. line: 단추 위 한 줄(준비운동을 몇 분 했고 더 할지). */
- teacher?:{next?:()=>void;enough?:boolean;more?:ReactNode;line?:string};
+ /** other: 같은 본게임을 두 판 한 뒤 권하는 다른 본게임. 있으면(그리고 넘어갈 때가 아니면) 그것이 큰 단추다. */
+ teacher?:{next?:()=>void;enough?:boolean;more?:ReactNode;line?:string;other?:{label:string;go:()=>void}};
 }){
  const [askRest,setAskRest]=useState(false);
  // 결과 화면이 열리면 제목으로 초점을 옮긴다(키보드·화면 낭독기가 결과부터 읽게).
  const titleRef=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{titleRef.current?.focus({preventScroll:true});},[]);
  const learned=<li><b>배운 것</b>{summary.conceptLine}</li>,best=mvpMove&&!summary.practiceOnly&&<li><b>{mvpLabel}</b>{mvpMove}</li>,talk=<li><b>이야기 나누기</b>{summary.question}</li>,challenge=<li><b>다음 도전</b>{summary.nextChallenge}</li>;
- const goNext=!!teacher?.next&&!!teacher.enough;
+ const goNext=!!teacher?.next&&!!teacher.enough,other=goNext||summary.practiceOnly?undefined:teacher?.other;
  return <section className="fun-result" aria-labelledby="fun-result-title" data-practice={summary.practiceOnly||undefined} data-hands={!!teacher&&!!ask&&!scored||undefined}>
   <div className="fun-result-main">
   {(!ask||scored)&&<p className="fun-eyebrow">결과 발표</p>}
@@ -50,7 +51,8 @@ export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove
    </>:<p className="fun-note" role="status">기록했어요. 위 칸에서 오늘 놀이 반응(👍/👎)을 남길 수 있어요.<span className="fun-note-next"> {again} 하거나 {exitLabel==='활동 목록으로'?'목록으로 돌아가요':'오늘 수업으로 돌아가요'}.</span></p>}
    {teacher?.line&&<p className="fun-note" role="status" data-stage-line>{teacher.line}</p>}
    {/* 주 버튼은 하나만: 기록 전에는 '기록하기', 연습만 한 판은 '한 판 더', 기록한 뒤에는 나가는 버튼. */}
-   <button type="button" className={teacher?goNext?'fun-secondary':'fun-primary':summary.practiceOnly?'fun-primary':'fun-secondary'} onClick={onReplay} data-step-next={(teacher?!goNext:summary.practiceOnly)?'':undefined}>🔁 {again}</button>
+   {other&&<button type="button" className="fun-primary" onClick={other.go} data-lesson-other="" data-step-next="">{other.label}</button>}
+   <button type="button" className={teacher?goNext||other?'fun-secondary':'fun-primary':summary.practiceOnly?'fun-primary':'fun-secondary'} onClick={onReplay} data-step-next={(teacher?!goNext&&!other:summary.practiceOnly)?'':undefined}>🔁 {again}</button>
    {teacher?.next?<button type="button" className={goNext?'fun-primary':'fun-secondary'} onClick={teacher.next} data-lesson-next="game" data-step-next={goNext?'':undefined}>다음 ▶</button>
     :<button type="button" className={recorded&&!summary.practiceOnly&&!teacher?'fun-primary':'fun-secondary'} onClick={onExit}>{exitLabel}</button>}
   </div>

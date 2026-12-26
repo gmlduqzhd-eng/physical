@@ -175,6 +175,7 @@ export function FunRemotePage(){
   {snap&&!idleNow?<section className="frp-snap" aria-label="TV 상태">
    <p><b>{snap.gameName}</b> · {snap.phaseLabel??PHASE[snap.phase]}{paused?' · ⏸ 일시정지 중':''}{result?'':snap.hidesTime?inPlay&&` · 판 끝까지 약 ${Math.ceil(snap.secondsLeft/60)}분`:` · ⏱ ${snap.secondsLeft}초`}</p>
    {!result&&snap.cue&&<p className="frp-cue">{snap.cue}</p>}
+   {!result&&snap.twist&&<p className="frp-note" data-twist>이번 판 규칙 · {snap.twist}</p>}
    {result&&<p className="frp-cue">{board?snap.cue:teams===1?`우리 반 ${snap.scores[0]}점`:snap.scores.map((n,i)=>`${TEAM_NAMES[i]} ${n}`).join(' · ')}</p>}
   </section>:<p className="frp-note">{ready?(tvIdle?'TV에서 게임을 시작하거나 ‘이어 하기’를 눌러요.':'TV 화면을 기다려요. TV에서 대표 게임을 열어 두세요.'):''}</p>}
   {/* 수업 중에는 화면을 보지 않고 누른다: 가장 자주 쓰는 '다음'과 '일시정지'를 화면 절반 크기로 둔다. */}
