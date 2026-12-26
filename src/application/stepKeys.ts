@@ -43,16 +43,17 @@ export function awayStepButton<T>(list:readonly StepButton<T>[],dialogOpen:boole
 }
 
 // 누른 때는 StepKeys와 대표 게임 엔진이 함께 센다(시작 화면에서 누른 키가 튀어 연습 판까지 넘기지 않게).
-let heldAt=-Infinity;
-export const holdStepKeys=(now=performance.now())=>{heldAt=now;};
-export const stepKeysHeld=(now=performance.now())=>now-heldAt<STEP_HOLD_MS;
+let heldFrom=-Infinity,heldFor=0;
+/** 지금부터 잠깐(ms) 다음 누름을 세지 않는다. */
+export const holdStepKeys=(now=performance.now(),ms=STEP_HOLD_MS)=>{heldFrom=now;heldFor=ms;};
+export const stepKeysHeld=(now=performance.now())=>now-heldFrom<heldFor;
 
 let confirmed=false;
 /** 두 번 눌러 확인을 마친 단추를 누르는 동안인지. 그 단추는 같은 것을 창으로 또 묻지 않아도 된다. */
 export const stepConfirmed=()=>confirmed;
 
 /** 화면이 해 주는 일. 판단(createStepKeys)은 화면 없이도 검사할 수 있게 여기서 나눈다. */
-export interface StepScreen<T> {/** 일시정지 덮개·휴대폰 리모컨 창이 떠 있어 받지 않을 때 */ blocked:()=>boolean;buttons:()=>{list:readonly StepButton<T>[];dialogOpen:boolean};press:(el:T)=>void;/** 화면 밖의 단추가 보이게 옮긴다. 키가 원래 하는 일(화면 내리기)로 보이게 할 수 있으면 아무것도 하지 않고 false */ reveal:(el:T)=>boolean;/** '한 번 더 누르면 넘어가요'를 보이거나 감춘다 */ ask:(on:boolean)=>void;now:()=>number}
+export interface StepScreen<T> {/** 휴대폰 리모컨 창이나 수업방이 멈춘 덮개가 떠 있어 받지 않을 때 */ blocked:()=>boolean;buttons:()=>{list:readonly StepButton<T>[];dialogOpen:boolean};press:(el:T)=>void;/** 화면 밖의 단추가 보이게 옮긴다. 키가 원래 하는 일(화면 내리기)로 보이게 할 수 있으면 아무것도 하지 않고 false */ reveal:(el:T)=>boolean;/** '한 번 더 누르면 넘어가요'를 보이거나 감춘다 */ ask:(on:boolean)=>void;now:()=>number}
 type KeyDown=StepKeyPress&{preventDefault:()=>void;stopImmediatePropagation:()=>void};
 export function createStepKeys<T>(screen:StepScreen<T>){
  let armed:{el:T;label:string;at:number}|null=null,down='';

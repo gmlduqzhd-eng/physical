@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {makeQuestRound,safeRoute} from '../src/domain/movementQuests';
+import {DOUBLE_PRESS_MS} from '../src/application/doublePress';
 // Browser → request → response contract tests. All classroom/Auth responses are
 // isolated fixtures; this script never writes to the operational database.
 const base=process.argv[2]||'http://127.0.0.1:4173',out=path.resolve(process.env.TEST_OUTPUT_DIR||'test-results/journeys/classroom-local');fs.mkdirSync(out,{recursive:true});
@@ -69,7 +70,8 @@ try{for(const teacherWidth of [390,1440]){
  await student.setViewportSize({width:studentWidth,height:844});await student.evaluate(()=>document.fonts.ready);
  const place=await student.evaluate(()=>{const pin=document.querySelector<HTMLElement>('.student-pin-input')!,solo=document.querySelector<HTMLElement>('[data-lobby-solo]')!,press=[...document.querySelectorAll<HTMLElement>('a[href],button,input')].filter(e=>e.offsetParent),a=pin.getBoundingClientRect(),b=solo.getBoundingClientRect();return {next:press[press.indexOf(pin)+1]===solo,pinBottom:a.bottom,left:b.left,top:b.top,right:b.right,bottom:b.bottom,scrolled:scrollY};}),said=JSON.stringify(place);
  assert(place.next&&place.top>=place.pinBottom,`the solo link comes right after the password box ${said}`);assert(place.bottom-place.top>=44&&place.left>=0&&place.right<=studentWidth,`the solo link is a full tap target ${said}`);assert(place.scrolled===0&&place.bottom<=844,`the solo link is in the first screen ${said}`);
- await student.setViewportSize({width:studentWidth,height:900});await alone.click();await student.waitForURL(/\/solo\/today$/);await student.locator('[data-solo-step]').first().waitFor();
+ await student.setViewportSize({width:studentWidth,height:900});// 같은 자리를 바로 또 누른 것(두 번 튄 누름)은 세지 않는다. 처음 화면의 '학생 들어가기'와 이 링크가 가까워, 두 번 누른 학생이 혼자 코스로 새지 않는다. 0.5초가 지나 읽고 누르면 넘어간다.
+ await student.waitForTimeout(DOUBLE_PRESS_MS);await alone.click();await student.waitForURL(/\/solo\/today$/);await student.locator('[data-solo-step]').first().waitFor();
  // round 178: 비밀번호가 틀리면 그 칸 바로 아래에서 알려 주고 그 칸으로 돌아간다. 다시 적으면 안내가 사라지고 고른 번호는 남는다.
  await student.goto(base+'/lobby');await student.getByLabel('모둠 비밀번호 (숫자 4개)',{exact:true}).fill('1357');await student.getByRole('button',{name:'12번',exact:true}).click();await button(student,'들어가기').click();await student.locator('#student-pin-error').waitFor();
  const wrong=await student.evaluate(()=>{const pin=document.querySelector<HTMLElement>('.student-pin-input')!,said=document.querySelector<HTMLElement>('#student-pin-error')!,a=pin.getBoundingClientRect(),b=said.getBoundingClientRect();return {gap:b.top-a.bottom,seen:b.top>=0&&b.bottom<=innerHeight,focus:document.activeElement===pin,text:said.textContent??'',others:document.querySelectorAll('.student-entry-error').length};});

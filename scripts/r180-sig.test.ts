@@ -202,6 +202,28 @@ test('연습 판은 함정의 답을 처음부터 보여 준다',()=>{
  for(let seed=1;seed<=6;seed++){const a=app(SIG,{seed});a.press(/^▶ 시작/);for(let i=0;i<120&&a.phase()==='tutorial';i++){const s=a.state(),cue=s&&s.phase==='tutorial'&&!frozen(s)?cueOf(signalCaptain,s,false):null;if(cue?.move==='함정에서 멈추기'){shown++;assert.ok(a.text('fun-signal').includes('“출동!”이 없어요 → 그대로 멈춰요'));assert.match(a.html('fun-signal'),/data-pose="freeze"/);}a.wait(250);}}
  assert.ok(shown>20);
 });
+test('연습 판에는 카드 안내 뒤 처음 세 신호 안에 함정이 꼭 한 번 나온다: 한 번은 해 보고 본게임에 들어간다',()=>{
+ for(let seed=1;seed<=2000;seed++)for(const seated of [false,true])assert.equal([1,2,3].filter(i=>cueAt('tutorial',i,seed,{seated}).move==='함정에서 멈추기').length,1,String(seed));
+});
+test('일시정지 덮개의 \'다시 시작\'에는 표시가 있어 발표용 리모컨으로도 이어지고, 덮개 뒤에서는 넘어가지 않는다',()=>{
+ const a=app(SIG,{seed:3});toMain(a);a.wait(1000);a.press(/일시정지/);assert.ok(a.has('fun-paused'));
+ assert.equal(a.stepNext().map(n=>a.label(n)).join(),'▶ 다시 시작 (P)');
+ for(const key of ['PageDown',' ']){a.key(key);assert.equal(a.phase(),'play');assert.ok(a.has('fun-paused'),'게임은 이 키를 쓰지 않고 StepKeys에 남긴다');}
+ a.stepNext()[0].props.onClick({});assert.ok(!a.has('fun-paused'));
+});
+test('한 번 더 누르려던 사이에 판이 스스로 끝나면, 3초가 지날 때까지 그 누름이 결과 화면의 단추를 누르지 않는다',()=>{
+ const last=()=>{const a=app(SIG,{seed:3});toMain(a);while(a.phase()!=='result')a.wait(250);return a.env.now;};
+ for(const early of [500,2000,2900]){
+  // 같은 씨앗이면 끝나는 때도 같다: 한 번 재고, 다시 해서 끝나기 바로 전에 한 번 누른다.
+  const end=last(),a=app(SIG,{seed:3});toMain(a);while(a.env.now<end-early)a.wait(50);assert.notEqual(a.phase(),'result');
+  const pressed=a.env.now;a.key('PageDown');assert.match(a.text(),/한 번 더 누르면/);while(a.phase()!=='result')a.wait(50);
+  const keys=a.module('application/stepKeys');assert.equal(keys.stepKeysHeld(a.env.now),true);assert.equal(keys.stepKeysHeld(pressed+2999),true,`${early}`);
+  assert.equal(keys.stepKeysHeld(Math.max(pressed+3000,a.env.now+700)),false,'그 뒤에는 다시 된다');
+ }
+ // 알고 두 번 눌러 넘긴 것은 튄 누름만 막는다.
+ const b=app(SIG,{seed:3});toMain(b);b.wait(8000);while(b.phase()!=='result'){b.key('PageDown');b.wait(800);b.key('PageDown');b.wait(100);}
+ const keys=b.module('application/stepKeys');b.wait(700);assert.equal(keys.stepKeysHeld(b.env.now),false);
+});
 test('규칙 카드 줄: 아직 안 나온 카드는 모두 ‘?’이고, 나온 카드만 나온 차례대로 보인다',()=>{
  const a=app(SIG,{seed:4}),rail=()=>[...a.at('sig-cards')[0].kids[0].kids].map((li:Any)=>a.label(li).replace(/^\?아직 안 나온 카드$/,'?')),short=(id:string)=>SIGNAL_CARDS.find(c=>c.id===id)!;
  a.press(/^▶ 시작/);assert.deepEqual(rail(),['🚨출동','?','?','?','?'],'연습 판');a.press(/본게임 시작/);

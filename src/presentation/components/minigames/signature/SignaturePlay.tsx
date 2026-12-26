@@ -26,7 +26,7 @@ import {LessonMainMore} from '../../LessonMainMore';
 import {useLessonNext} from '../../lessonNext';
 import {useTodayRun} from '../../../../application/todayLessonStore';
 import {useNow} from '../../../../application/useNow';
-import {currentStage,isStageGame,lastStagePlayAt,mainEnough,stageRepeat,stageRepeatText,stageRounds} from '../../../../domain/todayLesson';
+import {currentStage,isPacedStage,isStageGame,lastStagePlayAt,mainEnough,stageRepeat,stageRepeatText,stageRounds} from '../../../../domain/todayLesson';
 import {getLessonActivity,setLessonConfirming,useLessonConfirming,useReportLessonActivity} from '../../todayLessonActivity';
 import {useModalDialog} from '../../../../application/useModalDialog';
 import '../../fun/fun.css';
@@ -385,11 +385,13 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
   const Extra=mod.Result,scored=hasScores(state);
   // 준비·정리운동 단계에서 연 놀이는 다른 준비운동의 결과 카드(LessonAgainCard)와 같은 규칙과 같은 말을 쓴다.
   const stage=lessonRun?currentStage(lessonRun):undefined,repeat=lessonRun?stageRepeat(lessonRun,progress.plays,Math.max(now,lastStagePlayAt(lessonRun,progress.plays))):null;
-  const enough=!!lessonRun&&(repeat?!repeat.again:stage?.kind==='main'?mainEnough(lessonRun,stageRounds(lessonRun,progress.plays),now):!summary.practiceOnly);
+  // 준비·정리운동을 눌러서 넘겼거나(시간이 다 되어 끝난 것이 아니다) 연습만 하고 끝냈으면, 넘어가려던 것이다: '다음 ▶'을 채운다.
+  const movedOn=summary.practiceOnly||(!!stage&&isPacedStage(stage)&&(state.endedBy===null||state.endedBy==='teacher'));
+  const enough=!!lessonRun&&(movedOn||(repeat?!repeat.again:stage?.kind!=='main'||mainEnough(lessonRun,stageRounds(lessonRun,progress.plays),now)));
   return arena(<div className="fun-arena" data-phase="result">
    <ResultCeremony summary={{...summary,headline}} ask={resultAskOf(game,state,solo)} scored={scored} teams={teams} scoreLabel={game.scoreLabel} mvpMove={scored?mvp?.move??mvp?.text:undefined} mvpLabel={game.mvpLabel} endedBy={state.endedBy}
     extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:teacher?<>{!lessonRun&&<ClassFeedbackSlot gameId={game.id} playId={playId} showMap={false}/>}<ProgressSaveNote/></>:<><ClassFeedbackSlot gameId={game.id} playId={playId}/>{recorded&&<LessonMainMore gameId={game.id}/>}</>}
-    {...(game.warmupOnly?{again:'한 번 더',until:'끝까지'}:{})} teacher={teacher?lessonRun?{next:()=>{if(goNext())onLeave();},enough,line:stage&&repeat?stageRepeatText(stage,repeat):undefined,more:<LessonMainMore gameId={game.id}/>}:{more:<ClassMapLink progress={progress}/>}:undefined} recorded={recorded} onRecord={record} onReplay={()=>onReplay(state.scoreboard==='on')} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
+    {...(game.warmupOnly?{again:'한 번 더',until:'끝까지'}:{})} teacher={teacher?lessonRun?{next:()=>{if(goNext())onLeave();},enough,line:stage&&repeat&&!(movedOn&&repeat.again)?stageRepeatText(stage,repeat):undefined,more:<LessonMainMore gameId={game.id}/>}:{more:<ClassMapLink progress={progress}/>}:undefined} recorded={recorded} onRecord={record} onReplay={()=>onReplay(state.scoreboard==='on')} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
   </div>);
  }
 
@@ -459,7 +461,7 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
   <FinalCountdown seconds={left} active={engine.finalCountdown}/>
   {/* 확인 창이 떠 있는 동안은 '다시 시작'을 숨기고, 위 창에서 고르라고 크게 알린다(누를 수 없는 버튼처럼 보이지 않게). */}
   {confirming?<div className="fun-paused" data-confirming="true" role="status"><strong>⏸ 잠깐 멈췄어요</strong><p className="fun-paused-note">확인 창에서 골라 주세요</p></div>
-  :state.paused&&<div className="fun-paused" role="status"><strong>⏸ 일시정지</strong>{panelOpen&&<p className="fun-paused-note">📱 리모컨 창을 연 동안 멈춰요 · 창을 닫으면 다시 움직여요</p>}<button ref={resumeRef} type="button" className="fun-primary" onClick={()=>dispatch({type:'pause'})}>▶ 다시 시작 (P)</button></div>}
+  :state.paused&&<div className="fun-paused" role="status"><strong>⏸ 일시정지</strong>{panelOpen&&<p className="fun-paused-note">📱 리모컨 창을 연 동안 멈춰요 · 창을 닫으면 다시 움직여요</p>}<button ref={resumeRef} type="button" className="fun-primary" onClick={()=>dispatch({type:'pause'})} data-step-next="">▶ 다시 시작 (P)</button></div>}
   {engine.completeNow&&<div className="fun-victory" role="alert"><strong>🎉 해냈어요!</strong></div>}
  </div>);
 }

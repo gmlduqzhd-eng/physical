@@ -2,6 +2,7 @@ import { withParticle } from './koreanParticle';
 import { AVAILABLE_GAMES } from './gamesData';
 import { FLAGSHIPS } from './flagship';
 import { DESK_QUEST_META, isDeskQuest } from './deskBallQuests';
+import { desksStay } from './lowDesks';
 import { LESSON_GAME_CATALOG, type LessonGameMeta } from '../data/lessonGameCatalog';
 import { getSignatureGame, isSignatureId } from './signatureGames';
 import { findStandards, LOW_GRADE_THEMES, CORE_COMPETENCIES, type CurriculumStandard } from '../data/curriculumStandards';
@@ -443,7 +444,7 @@ function generateSafety(game: LessonGameMeta | undefined, space: string, isLow: 
   if (space === '체육관') s.push('체육관 바닥의 미끄러움 여부를 사전에 확인한다.');
   if (space === '운동장') s.push('운동장 바닥 상태(돌, 웅덩이 등)를 사전에 점검한다.');
   // 책상에 앉아서 하는 활동에는 책상을 치우라고 하지 않는다.
-  if (space === '교실') s.push(game && isDeskQuest(game.id) ? `${DESK_QUEST_META[game.id].people}별로 앉을 자리를 정하고 가방을 치워 지나다닐 길을 만든다. 책상을 벽 쪽으로 밀지 않아도 된다.` : '책상과 의자를 정리하여 충분한 활동 공간을 확보한다.');
+  if (space === '교실') s.push(game && isDeskQuest(game.id) ? `${DESK_QUEST_META[game.id].people}별로 앉을 자리를 정하고 가방을 치워 지나다닐 길을 만든다. 책상을 벽 쪽으로 밀지 않아도 된다.` : game && desksStay(game.id) ? '책상은 그대로 두고, 의자를 넣은 뒤 의자 옆에 서서 한다.' : '책상과 의자를 정리하여 충분한 활동 공간을 확보한다.');
   s.push('활동 중 몸이 불편한 학생은 즉시 교사에게 알리도록 안내한다.');
   if (isLow) s.push('1~2학년 학생의 발달 수준을 고려하여 과도한 경쟁을 지양한다.');
   return s;
@@ -502,7 +503,7 @@ function generateAlternatives(game: LessonGameMeta | undefined, _device: DeviceO
   const alts = [];
   alts.push({ scenario: '태블릿이 1대뿐일 때', solution: 'TV/프로젝터에 연결하여 전체 학급이 화면을 보면서 동시에 신체활동을 실시한다.' });
   alts.push({ scenario: '인터넷이나 기기 사용이 어려울 때', solution: game ? `「${game.title}」의 핵심 규칙을 교사 구호, 카드, 칠판으로 전환하여 진행한다. ${game.noDeviceAlternative}` : '교사 구호와 활동 카드를 이용하여 동일한 움직임 목표로 수업을 진행한다.' });
-  if (!game || !isDeskQuest(game.id)) alts.push({ scenario: '체육관이 아닌 교실에서 해야 할 때', solution: '책상과 의자를 벽 쪽으로 밀어 중앙에 활동 공간을 만들고, 이동 범위를 제한한 버전으로 진행한다.' });
+  if (!game || !(isDeskQuest(game.id) || desksStay(game.id))) alts.push({ scenario: '체육관이 아닌 교실에서 해야 할 때', solution: '책상과 의자를 벽 쪽으로 밀어 중앙에 활동 공간을 만들고, 이동 범위를 제한한 버전으로 진행한다.' });
   alts.push({ scenario: '학생 수가 많을 때 (30명 이상)', solution: '스테이션 순환 방식으로 3~4개 활동 구역을 설치하고, 5분 간격으로 순환한다.' });
   alts.push({ scenario: '공간이 좁을 때', solution: '제자리 활동 위주로 변형하고, 이동 동작은 방향 전환 대신 제자리 스텝으로 대체한다.' });
   return alts;

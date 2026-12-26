@@ -188,6 +188,15 @@ async function lessonConfirm(browser) {
     await page.keyboard.press('Space');
     assert.ok(await poll(async () => await arena.getAttribute('data-paused') === null, 3000), 'nativeSpace: Space on the resume button resumes');
     assert.equal(await arena.getAttribute('data-phase'), 'tutorial', 'nativeSpace: Space on the resume button does not advance the game');
+    // 발표용 리모컨(PageDown)은 초점이 어디에 있든 덮개의 '다시 시작'을 누릅니다. 게임은 넘어가지 않습니다.
+    await page.waitForTimeout(800);
+    await page.keyboard.press('p');
+    assert.ok(await poll(async () => await arena.getAttribute('data-paused') === 'true', 3000), 'remoteResume: P pauses');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('PageDown');
+    assert.ok(await poll(async () => await arena.getAttribute('data-paused') === null, 3000), 'remoteResume: PageDown resumes from the cover');
+    assert.equal(await arena.getAttribute('data-phase'), 'tutorial', 'remoteResume: PageDown on the cover does not advance the game');
+    await page.waitForTimeout(800);
     await page.locator('.fun-head .tv-voice-more').focus();
     await page.keyboard.press('Space');
     assert.ok(await poll(async () => await page.locator('.tv-voice-panel').count() === 1, 3000), 'nativeSpace: Space opens the voice settings');

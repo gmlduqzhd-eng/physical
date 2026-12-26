@@ -183,6 +183,8 @@ export function LowPlay({play,lesson,stamp=false,onNext,onExit,enqueueAction}:Pr
  if(phase==='done'){
   // 계획한 횟수가 남았고 한 번 더 할 시간이 되면(1분까지는 넘어가도 된다) '한 번 더'를 큰 단추로 권한다.
   const more=!!lesson&&round<lesson.rounds&&spent+lowPlaySeconds(play)*pace*1000<=(lesson.minutes+1)*60000;
+  // 반도 안 하고 넘겼으면 다음으로 가려던 것이다: 수업 중에는 '다음 ▶'을 큰 단추로 둔다.
+  const askAgain=more&&(most||!onNext);
   const harder=!seated,againLabel=harder&&!play.calm?'조금 어렵게 한 번 더':'한 번 더 하기';
   const againButton=(cls?:string)=><button type="button" className={cls} onClick={()=>again(harder)} data-low-again data-step-next={cls&&''}>{!cls&&<span aria-hidden="true">🔁 </span>}{againLabel}</button>;
   const recordButton=(cls?:string)=><button type="button" className={cls} onClick={press} data-low-record data-step-next={cls&&''}>다 했어요</button>;
@@ -190,7 +192,7 @@ export function LowPlay({play,lesson,stamp=false,onNext,onExit,enqueueAction}:Pr
   const twoButtons=()=>{
    const again2=(big:boolean)=><button type="button" className={big?'low-start':undefined} onClick={()=>again(harder)} data-low-again data-step-next={big?'':undefined}><span aria-hidden="true">🔁 </span>한 번 더</button>;
    const go=(big:boolean)=>onNext?<button type="button" className={big?'low-start':undefined} onClick={onNext} data-lesson-next="low" data-step-next={big?'':undefined}>다음 ▶</button>:<button type="button" className={big?'low-start':undefined} onClick={press} data-low-record data-step-next={big?'':undefined}>도장 찍기</button>;
-   return <div className="low-pair">{more?again2(true):go(true)}{more?go(false):again2(false)}</div>;
+   return <div className="low-pair">{askAgain?again2(true):go(true)}{askAgain?go(false):again2(false)}</div>;
   };
   return <section className="low-play" data-low-play={play.id} data-phase="done" aria-labelledby="low-title">
   <div className="low-done">

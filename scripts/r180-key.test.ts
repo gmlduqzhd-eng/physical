@@ -116,7 +116,7 @@ test('한 번 더 누르려던 사이에 활동이 스스로 끝나면, 새 화�
  }
 });
 
-test('대표 게임이 이미 쓴 키, 꾹 누름, 일시정지 덮개·리모컨 창은 무시한다',()=>{
+test('대표 게임이 이미 쓴 키, 꾹 누름, 리모컨 창·수업방이 멈춘 덮개는 무시한다',()=>{
  const game=screen([button('막대',{bar:true})],{engine:()=>true});assert.equal(game.press('PageDown').blocked,true);assert.equal(game.world.engineKeys,1);assert.deepEqual(game.world.pressed,[]);
  const over=screen([button('막대',{bar:true})],{blocked:true});assert.equal(over.press('PageDown').blocked,false);assert.deepEqual(over.world.pressed,[]);
  // 꾹 누르고 있으면 한 번만 세고, 그동안 화면이 주르륵 내려가지 않는다. 우리가 쓰지 않은 키의 꾹 누름은 막지 않는다.
@@ -157,8 +157,8 @@ test('대표 게임은 PageDown도 스페이스와 똑같이 다음으로 받고
  for(const target of [at('INPUT',{type:'text'}),at('SELECT'),at('TEXTAREA'),at('INPUT',{type:'range'})])assert.equal(keyToFunCommand({key:'PageDown',target}),null,target.tagName);
  assert.equal(keyToFunCommand({key:'PageUp'}),null);
  const engine=read('src/presentation/components/fun/useFunEngine.ts'),onKey=engine.slice(engine.indexOf('const onKey='),engine.indexOf("window.addEventListener('keydown',onKey)"));
- // 본게임은 지금처럼 두 번 눌러야 넘어간다. 멈춘 동안에는 덮개 뒤에서 넘어가지 않고, PageDown을 쓴 때를 함께 세어 튄 누름을 버린다.
- const order=["if(!cmd)return;","isRemotePanelOpen()&&cmd.type!=='pause'","e.preventDefault();","if(cmd.type==='next'&&stateRef.current.paused)return;","if(e.key==='PageDown')holdStepKeys();","if(!armed.current){arm();return;}","bus.dispatch(cmd,'key')"].map(x=>onKey.indexOf(x));
+ // 본게임은 지금처럼 두 번 눌러야 넘어간다. 멈춘 동안에는 덮개 뒤에서 넘어가지 않고 쓰지 않은 키로 남겨(StepKeys가 '다시 시작'을 누른다), PageDown을 쓴 때를 함께 세어 튄 누름을 버린다.
+ const order=["if(!cmd)return;","isRemotePanelOpen()&&cmd.type!=='pause'","if(cmd.type==='next'&&stateRef.current.paused)return;","e.preventDefault();","if(e.key==='PageDown')holdStepKeys();","if(!armed.current){arm();return;}","bus.dispatch(cmd,'key')"].map(x=>onKey.indexOf(x));
  assert.ok(order.every((n,i)=>n>=0&&(!i||n>order[i-1])),String(order));
  assert.match(engine,new RegExp(`export const SKIP_CONFIRM_MS=${STEP_CONFIRM_MS};`),'한 번 더 누르기를 기다리는 시간은 어디서나 같다');
  holdStepKeys(1000);assert.equal(stepKeysHeld(1000+STEP_HOLD_MS-1),true);assert.equal(stepKeysHeld(1000+STEP_HOLD_MS),false);
@@ -173,7 +173,7 @@ test('처리기는 앱에 하나이고, 대표 게임 파일을 앱 첫 묶음�
  // 게임의 처리기는 나중에 걸리므로 누를 때마다 맨 뒤로 다시 건다. 숨긴 창은 창으로 치지 않는다.
  assert.match(view,/keys\.first\(e\);window\.removeEventListener\('keydown',last\);window\.addEventListener\('keydown',last\);/);
  assert.match(view,/\[aria-modal="true"\],\[role="alertdialog"\],dialog\[open\]'\)\]\.filter\(shown\)/);
- assert.match(view,/isRemotePanelOpen\(\)\|\|\[\.\.\.document\.querySelectorAll\('\.fun-paused,\.activity-classroom-pause'\)\]\.some\(shown\)/);
+ assert.match(view,/isRemotePanelOpen\(\)\|\|\[\.\.\.document\.querySelectorAll\('\.activity-classroom-pause'\)\]\.some\(shown\)/);
  assert.match(view,/<div className="step-keys-hint" role="status" aria-live="assertive">\{asking&&<b>한 번 더 누르면 넘어가요<\/b>\}<\/div>/,'화면 낭독기에도 알린다');
 });
 

@@ -313,7 +313,7 @@ test('예시 둘러보기는 이용 안내의 처음 쓰는 선생님 칸에 있
 test('이 앱을 쓰기 좋은 세 순간은 1분 안내에 있다',async()=>{
  const guide=await open('/guide'),moments=has(guide,'data-moment');
  assert.deepEqual(moments.map(n=>n.attrs['data-moment']),['start','swap','end']);
- assert.deepEqual(moments.map(m=>linksOf(guide.filter(n=>n.parents.includes(m)))),[['/play/sig-signal-captain'],['/tools?tool=role-swap'],['/class-progress?tab=term&sample=1']]);
+ assert.deepEqual(moments.map(m=>linksOf(guide.filter(n=>n.parents.includes(m)))),[['/play/sig-surprise-freeze'],['/tools?tool=role-swap'],['/class-progress?tab=term&sample=1']]);
 });
 
 test('곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 상황 단추이고, 처음 화면에서 누르면 그 단추가 눌린 채로 열린다',async()=>{

@@ -86,6 +86,8 @@ test('대문 놀이와 손잡고 둥글게는 교실에서 권하지 않는다: 
  assert.equal(lowPlayCandidates('street',CLASSROOM_SPACE,true).length,0,'교실의 준비물 없는 골목놀이는 없다(그래서 그 묶음은 건너뛴다)');
 });
 
+/** 교실의 놀이 자리에 오는 동물 놀이: 자리에서 바로 하는 것과, 책상을 밀고 하는 동물 얼음 놀이. */
+const AT_SEAT=(id:string)=>LOW_DESKS.get(id)==='keep'||id==='low-animal-freeze';
 test('비 오는 날 교실로: 못 하는 놀이는 자리에서 바로 할 수 있는 놀이로 바뀌고, 겹치지 않는다',()=>{
  let swapped=0;
  for(const from of [GYM_SPACE,FIELD_SPACE])for(const noGear of [undefined,true] as const)for(const minutes of TODAY_MINUTES)for(let seed=0;seed<SEEDS;seed++){
@@ -94,7 +96,7 @@ test('비 오는 날 교실로: 못 하는 놀이는 자리에서 바로 할 수
   assert.equal(new Set(list).size,list.length,why);assert.equal(next.plan.stages.length,run.plan.stages.length);
   for(const [i,s] of next.plan.stages.entries())if(s.gameId){
    assert.ok(activityFit(AVAILABLE_GAMES.find(g=>g.type===s.gameId)!).spaces.includes(CLASSROOM_SPACE),`${why} → ${s.gameId}`);assert.equal(s.minutes,run.plan.stages[i].minutes);
-   if(ONLY_WIDE.includes(run.plan.stages[i].gameId!)){swapped++;if(noGear)assert.equal(LOW_DESKS.get(s.gameId),'keep',why);}
+   if(ONLY_WIDE.includes(run.plan.stages[i].gameId!)){swapped++;if(noGear)assert.ok(AT_SEAT(s.gameId),why);}
   }
  }
  assert.ok(swapped>50,`바꿔 본 놀이 ${swapped}개`);
@@ -109,7 +111,7 @@ test('수업 짜기: 모든 장소·시간·준비물에서 씨앗 400개 모두
   assert.equal(new Set(list).size,list.length,`${why}: ${list}`);assert.deepEqual(plan.stages.map(s=>s.kind),['warmup',...LOW_STAGE_MINUTES[minutes].plays.map(()=>'play'),'cooldown','reflect'],why);
   for(const id of list)assert.ok(activityFit(AVAILABLE_GAMES.find(g=>g.type===id)!).spaces.includes(space),`${why}: ${id}`);
   if(noGear)for(const id of list){const p=LOW_PLAY_BY_ID.get(id);assert.ok(!p||!lowPlayNeedsGear(p),`${why}: ${id}`);}
-  if(space===CLASSROOM_SPACE)for(const s of plan.stages)if(s.kind==='play'&&LOW_PLAY_BY_ID.get(s.gameId!)!.pack==='animal')assert.equal(LOW_DESKS.get(s.gameId!),'keep',`${why}: 놀이 자리의 동물 놀이는 자리에서 바로 하는 것`);
+  if(space===CLASSROOM_SPACE)for(const s of plan.stages)if(s.kind==='play'&&LOW_PLAY_BY_ID.get(s.gameId!)!.pack==='animal')assert.ok(AT_SEAT(s.gameId!),`${why}: 놀이 자리의 동물 놀이는 자리에서 바로 하는 것과 동물 얼음 놀이뿐`);
  }
 });
 
@@ -164,11 +166,13 @@ test('책상: 교실에서 나올 수 있는 활동은 모두 어느 쪽인지 �
  const inRoom=LOW_PLAYS.filter(p=>activityFit(AVAILABLE_GAMES.find(g=>g.type===p.id)!).spaces.includes(CLASSROOM_SPACE)).map(p=>p.id),cool=[...stageCandidates('cooldown',GRADE,CLASSROOM_SPACE).map(g=>g.type),'stretch'];
  assert.deepEqual([...inRoom,...cool].filter(id=>!LOW_DESKS.has(id)),[],'빠진 활동');assert.deepEqual([...LOW_DESKS.keys()].filter(id=>!inRoom.includes(id)&&!cool.includes(id)),[],'교실에서 하지 않는 활동은 적지 않는다');
  // '걷기·날기·던지기·굴리기'가 글에 있는데 '그대로'라고 적은 놀이가 없다.
- for(const id of inRoom)if(LOW_DESKS.get(id)==='keep'){const p=LOW_PLAY_BY_ID.get(id)!;assert.ok(!lowPlayNeedsGear(p),id);for(const s of p.steps)assert.doesNotMatch(s.say,/던져|굴려|돌아다녀|누워/,`${id}: ${s.say}`);}
+ for(const id of inRoom)if(LOW_DESKS.get(id)==='keep'){const p=LOW_PLAY_BY_ID.get(id)!;assert.ok(!lowPlayNeedsGear(p),id);for(const s of p.steps)assert.doesNotMatch(s.say,/던져|굴려|돌아다녀|누워/,`${id}: ${s.say}`);
+  // 걷자고 하는 놀이는 규칙이나 그 말에 '제자리'가 있다: 책상 사이를 걸어 다니지 않게.
+  const still=/제자리/.test([...p.rules,...p.safety].join(' '));for(const s of p.steps)if(/걸어/.test(s.say))assert.ok(still||/제자리/.test(s.say),`${id}: ${s.say}`);}
 });
 
 test('책상: 모두 자리에서 되는 날만 그대로, 하나라도 빈 바닥이 필요하면 밀기. 교실이 아니거나 3~6학년이면 없다',()=>{
- assert.equal(desksFor(['low-animal-freeze','low-learn-count','low-calm-wave']),'keep');assert.equal(desksFor(['low-animal-freeze','low-story-sea','low-calm-wave']),'push');assert.equal(desksFor(['없는 활동']),'push','짐작이 갈리면 밀기');
+ assert.equal(desksFor(['low-animal-fastslow','low-learn-count','low-calm-wave']),'keep');assert.equal(desksFor(['low-animal-fastslow','low-story-sea','low-calm-wave']),'push');assert.equal(desksFor(['low-animal-freeze','low-learn-count','low-calm-wave']),'push','얼음 놀이는 걸어 다닌다');assert.equal(desksFor(['없는 활동']),'push','짐작이 갈리면 밀기');
  const seen=new Set<string>();
  for(const noGear of [undefined,true] as const)for(let seed=0;seed<SEEDS;seed++){const plan=buildTodayPlan(low({minutes:30,noGear}),seed),desks=planDesks(plan)!;assert.equal(desks,ids(plan).every(id=>LOW_DESKS.get(id)==='keep')?'keep':'push');seen.add(desks);}
  assert.deepEqual([...seen].sort(),['keep','push'],'두 그림이 모두 쓰인다');

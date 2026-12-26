@@ -103,8 +103,8 @@ const PLAY_PACKS:readonly LowPackId[]=['street','story','ball','learn','season']
 /** 준비물 없는 놀이로만 짤 때: 공 놀이는 모두 준비물이 있어 준비운동에서 안 쓴 동물 놀이로 바꾼다. */
 const NO_GEAR_PACKS:readonly LowPackId[]=['street','story','season','learn','animal'];
 export const lowPlayCandidates=(pack:LowPackId,space:FitSpace,noGear=false):LowPlayDef[]=>LOW_PLAYS.filter(p=>p.pack===pack&&!p.calm&&lowFits(p,space)&&!(noGear&&lowPlayNeedsGear(p)));
-/** 본게임 자리에서 그 묶음으로 할 놀이. 교실의 동물 놀이는 책상 옆에서 바로 할 수 있는 것(얼음 놀이, 폴짝 뛰기 등)만 쓴다. */
-const packPlays=(pack:LowPackId,space:FitSpace,noGear=false)=>lowPlayCandidates(pack,space,noGear).filter(p=>pack!=='animal'||space!==CLASSROOM_SPACE||atSeat(p.id));
+/** 본게임 자리에서 그 묶음으로 할 놀이. 교실의 동물 놀이는 책상 옆에서 바로 할 수 있는 것(폴짝 뛰기 등)과 동물 얼음 놀이만 쓴다. */
+const packPlays=(pack:LowPackId,space:FitSpace,noGear=false)=>lowPlayCandidates(pack,space,noGear).filter(p=>pack!=='animal'||space!==CLASSROOM_SPACE||atSeat(p.id)||p.id==='low-animal-freeze');
 /** 그 장소에서 돌려 쓸 묶음. 할 놀이가 없는 묶음(교실의 준비물 없는 골목놀이)은 차례를 건너뛴다. 교실에는 골목놀이가 적어 동물 놀이도 함께 돌린다. */
 const playPacks=(space:FitSpace,noGear?:boolean)=>[...(noGear?NO_GEAR_PACKS:PLAY_PACKS),...(!noGear&&space===CLASSROOM_SPACE?['animal' as const]:[])].filter(p=>packPlays(p,space,noGear).length);
 const lowStage=(kind:TodayStageKind,minutes:number,p:LowPlayDef,note:string):TodayStage=>({kind,minutes,title:p.name,gameId:p.id,emoji:p.emoji,note:lowPlayNeedsGear(p)?`${note} 준비물: ${p.equipment.join(' · ')}`:note});
@@ -154,7 +154,7 @@ export function buildTodayPlan(settings:TodaySettings,seed:number,past?:{history
  const main=chosenMain(settings)??mainOrder(grade,space,!!settings.noGear,seed)[0];
  const reflection=main?.reflection||DEFAULT_REFLECTION;
  const stages:TodayStage[]=[];
- if(warm)stages.push({kind:'warmup',minutes:m.warmup,title:warm.name,gameId:warm.type,emoji:warm.emoji||'🔥',note:'몸을 깨워요. 넓게 흩어져 천천히 시작해요.'});
+ if(warm)stages.push({kind:'warmup',minutes:m.warmup,title:warm.name,gameId:warm.type,emoji:warm.emoji||'🔥',note:space===CLASSROOM_SPACE?'몸을 깨워요. 의자 옆에 서서 천천히 시작해요.':'몸을 깨워요. 넓게 흩어져 천천히 시작해요.'});
  if(main)stages.push(mainStage(main,m.main));
  if(cool)stages.push({kind:'cooldown',minutes:m.cooldown,title:cool.name,gameId:cool.type,emoji:cool.emoji||'🌙',note:'숨을 고르고 몸을 천천히 풀어요.'});
  stages.push({kind:'reflect',minutes:m.reflect,title:'오늘 수업 돌아보기',emoji:'💬',note:reflection});

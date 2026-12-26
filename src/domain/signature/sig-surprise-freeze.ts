@@ -11,8 +11,8 @@ export interface FreezeShape {id:string;name:string;/** "…멈춰요"로 끝나
 export const STILL:FreezeShape={id:'still',name:'그대로 얼음',how:'그대로 멈춰요',pose:'freeze'};
 export const SHAPES:readonly FreezeShape[]=[
  {id:'one-leg',name:'한 발로 얼음',how:'한 발로 멈춰요',seatedHow:'한 발을 들고 멈춰요',pose:'oneLeg'},
- // 다가가지 않고 바로 옆 사람과 한다. 닿기 싫은 사람은 마주 보기만 한다.
- {id:'palms',name:'짝과 손바닥 얼음',how:'옆 친구와 손바닥을 대거나 마주 보고 멈춰요',pose:'armsFront'},
+ // 다가가지 않는다. 떨어져 선 그대로 손바닥만 내밀어, 닿지 않아도 된다.
+ {id:'palms',name:'짝과 손바닥 얼음',how:'제자리에서 옆 친구 쪽으로 손바닥을 펴고 멈춰요',seatedHow:'앉은 채로 옆 친구 쪽으로 손바닥을 펴고 멈춰요',pose:'armsFront'},
  {id:'low',name:'가장 낮게 얼음',how:'가장 낮게 웅크리고 멈춰요',seatedHow:'앉은 채로 가장 낮게 웅크리고 멈춰요',pose:'squat'},
  {id:'wide',name:'가장 넓게 얼음',how:'친구에게 닿지 않을 만큼 가장 넓게 멈춰요',pose:'armsSide'},
 ];
@@ -122,7 +122,7 @@ export const surpriseFreeze=defineSignatureGame({
  id:'sig-surprise-freeze',ready:true,warmupOnly:true,hidesTime:true,
  name:'깜짝 얼음',emoji:'🧊',
  oneLine:'움직이다가 “얼음!”이 나오면 그 자리에서 멈춰요. 언제 나올지는 아무도 몰라요.',
- rules:['의자 옆 제자리에서 나오는 움직임을 따라 해요.','“얼음!”이 나오면 멈춰요. “얼룩말!”처럼 비슷한 말에는 계속 움직여요.','세 마당을 하면 끝나요. 마당마다 멈추는 모양이 바뀌어요.'],
+ rules:['제자리에서 나오는 움직임을 따라 해요.','“얼음!”이 나오면 멈춰요. “얼룩말!”처럼 비슷한 말에는 계속 움직여요.','세 마당을 하면 끝나요. 마당마다 멈추는 모양이 바뀌어요.'],
  concept:'움직이다가 멈추기',
  reflection:'어느 모양으로 멈출 때 가장 흔들렸나요? 덜 흔들리려면 어떻게 하면 좋을까요?',
  nextChallenge:'다음에는 한 곳을 바라보며 멈춰 봐요.',
@@ -142,6 +142,6 @@ export const surpriseFreeze=defineSignatureGame({
  domain:'스포츠',subCategory:'반응·민첩 준비운동',
  achievement:{code:'[4체02-03]',title:'움직임 요소에 따른 기본 움직임 기술',desc:'움직임 요소에 따른 기본 움직임 기술의 수행 방법을 파악하고 시도한다.'},
  grades:['3~4학년군','5~6학년군'],spaces:['교실','체육관','다목적실','운동장'],minutes:3,players:{min:2,max:30},intensity:'보통',
- safetyTips:['팔을 벌려도 옆 친구와 의자에 닿지 않게 떨어져 서요.','미끄러운 양말은 벗고, 뛰지 않고 제자리에서 움직여요.'],
- teachingTips:['흔들리거나 속은 친구도 빼지 않아요. 씩 웃고 다시 해요.','체육관이나 운동장에서는 천천히 걸어 다니면서 해도 돼요.','손이 닿는 것이 싫은 친구는 손바닥을 마주 보기만 해요.'],
+ safetyTips:['팔을 벌려도 옆 친구와 의자에 닿지 않게 떨어져 서요. 교실에서는 의자 옆에 서요.','미끄러운 양말은 벗고, 뛰지 않고 제자리에서 움직여요.'],
+ teachingTips:['흔들리거나 속은 친구도 빼지 않아요. 씩 웃고 다시 해요.','체육관이나 운동장에서는 천천히 걸어 다니면서 해도 돼요.','‘짝과 손바닥 얼음’은 손이 닿지 않아도 돼요. 친구 쪽으로 다가가지 않아요.'],
 });

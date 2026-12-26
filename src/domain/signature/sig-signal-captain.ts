@@ -10,7 +10,7 @@ export const SIGNAL_CARDS:readonly RuleCard[]=[
  {id:'dispatch',title:'출동 카드',icon:'🚨',rule:'“출동!”이 붙은 말만 따라 해요. 없으면 그대로 멈춰요.',seatedRule:'“출동!”이 붙은 말만 앉은 채로 따라 해요.',say:'출동이 붙으면 따라 하고, 없으면 멈춰요!'},
  {id:'bird-tree',title:'새·나무 카드',icon:'🐦',rule:'새 = 두 팔 벌려 날기 · 나무 = 두 손 모아 위로',seatedRule:'새 = 앉아서 두 팔 벌리기 · 나무 = 두 손 모아 위로',say:'새는 날고, 나무는 두 손을 위로!',seatedSay:'새는 두 팔 벌리고, 나무는 두 손을 위로!'},
  {id:'traffic',title:'신호등 카드',icon:'🚦',rule:'초록 = 제자리 걷기 · 노랑 = 천천히 · 빨강 = 멈춤',seatedRule:'초록 = 앉아서 발 구르기 · 노랑 = 천천히 · 빨강 = 멈춤',say:'초록은 걷고, 노랑은 천천히, 빨강은 멈춰요!',seatedSay:'초록은 발을 구르고, 노랑은 천천히, 빨강은 멈춰요!'},
- {id:'number',title:'숫자 카드',icon:'🔢',rule:'숫자만큼 걸어가 모여서 손을 잡아요.',seatedRule:'숫자만큼 손가락을 펴서 높이 들어요.',say:'부르는 수만큼 모둠을 만들어요. 걸어서 모여요!',seatedSay:'숫자만큼 손가락을 들어요!'},
+ {id:'number',title:'숫자 카드',icon:'🔢',rule:'숫자만큼 걸어가 모여서 손을 잡거나 나란히 서요.',seatedRule:'숫자만큼 손가락을 펴서 높이 들어요.',say:'부르는 수만큼 모둠을 만들어요. 걸어서 모여요!',seatedSay:'숫자만큼 손가락을 들어요!'},
  // 보기로 든 “왼쪽!”은 실제 신호(OPPOSITES)에 없는 말이다: 규칙 줄이 답을 미리 알려 주지 않게.
  {id:'opposite',title:'거꾸로 카드',icon:'🔄',rule:'말과 반대로 움직여요. “왼쪽!”이면 오른쪽으로!',seatedRule:'말과 반대로 움직여요. “왼쪽!”이면 오른쪽으로!',say:'이번엔 말과 반대로 움직여요!'},
 ];
@@ -54,8 +54,8 @@ export function signalCaptainCue(ctx:SignatureCueContext):SignatureCue{
  switch(card.id){
   case 'dispatch':{
    const m=r(MOVES) as typeof MOVES[number];
-   // 셋 중 하나는 '출동' 없이 나오는 함정 신호.
-   const trap=pickCue([false,false,true],ctx,5);
+   // 셋 중 하나는 '출동' 없이 나오는 함정 신호. 연습 판은 카드 안내 바로 뒤부터 세어, 처음 세 신호 안에 함정이 꼭 하나 나온다.
+   const trap=pickCue([false,false,true],ctx.phase==='tutorial'?{...ctx,index:ctx.index-1}:ctx,5);
    const move=ctx.seated?m.seated:m.say,call=(ctx.seated?m.seatedCall:m.call)??move;
    const real=`${prefix}출동! ${move}!`;
    if(!trap)cue={text:real,sub:rule,move,pose:m.pose,say:`출동! ${call}!`};
@@ -79,7 +79,7 @@ export function signalCaptainCue(ctx:SignatureCueContext):SignatureCue{
   case 'number':{
    const n=r([2,3,4,2,3]) as number;
    // 걸어가 모이고 손을 잡을 시간을 준다(8초).
-   cue={text:`${n}!`,sub:ctx.seated?`손가락 ${n}개를 높이 들어요`:`${n}명이 걸어가 모여 손을 잡아요`,icon:'👥',move:`${n}명 모이기`,pose:'wave',seconds:NUMBER_CUE_SECONDS,say:ctx.seated?`손가락 ${nativeNum(n)} 개!`:`${nativeNum(n)} 명씩 모여요!`};
+   cue={text:`${n}!`,sub:ctx.seated?`손가락 ${n}개를 높이 들어요`:`${n}명이 걸어가 모여 손을 잡거나 나란히 서요`,icon:'👥',move:`${n}명 모이기`,pose:'wave',seconds:NUMBER_CUE_SECONDS,say:ctx.seated?`손가락 ${nativeNum(n)} 개!`:`${nativeNum(n)} 명씩 모여요!`};
    break;
   }
   default:{
@@ -98,7 +98,7 @@ export const signalCaptain=defineSignatureGame({
  id:'sig-signal-captain',ready:true,
  name:'신호 대장',emoji:'🚨',
  oneLine:'큰 화면의 신호를 보고 몸으로 따라 해요. 라운드마다 규칙 카드가 바뀌어요!',
- rules:['화면에 나오는 신호를 보고 몸으로 따라 해요.','규칙 카드(출동·새와 나무·신호등·숫자·거꾸로)가 바뀌면 새 규칙으로 해요. 답은 신호 끝에 나와요.','마지막 승부까지 하면 끝나요. 세 번 넘게 안 속은 사람은 손을 들어요.'],
+ rules:['화면에 나오는 신호를 보고 몸으로 따라 해요.','규칙 카드(출동·새와 나무·신호등·숫자·거꾸로)가 바뀌면 새 규칙으로 해요. 속이는 말의 답은 신호 끝에 나와요.','마지막 승부까지 하면 끝나요. 세 번 넘게 안 속은 사람은 손을 들어요.'],
  concept:'신호를 보고 빨리 움직이기',
  reflection:'어떤 규칙 카드가 가장 헷갈렸나요? 왜 그랬을까요?',
  nextChallenge:'다음에는 신호 간격을 더 짧게 해서 도전해 봐요.',

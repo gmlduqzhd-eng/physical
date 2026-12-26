@@ -206,7 +206,7 @@ test('소개 글과 자료: 3분·3~6학년·[4체02-03]·점수 없음. 벌·�
  const g=getSignatureGame(ID)!,meta=signatureLessonMeta(g),words=JSON.stringify([g.oneLine,g.rules,g.reflection,g.nextChallenge,g.seatedNote,g.demo,g.safetyTips,g.teachingTips,g.handsUp,meta]);
  assert.equal(g.name,'깜짝 얼음');assert.equal(g.emoji,'🧊');assert.equal(g.minutes,3);assert.deepEqual(g.grades,UPPER);assert.equal(g.achievement.code,'[4체02-03]');assert.equal(g.scoreboard,'none');assert.equal(g.warmupOnly,true);
  assert.deepEqual(meta.activityModes,['학급 전체']);assert.ok(isSignatureId(ID));
- assert.doesNotMatch(words,/우승|벌칙|벌로|아웃|흉내|팀 점수|체력이 는다|더 많이 움직/);assert.match(g.teachingTips.join(' '),/빼지 않아요[\s\S]*체육관이나 운동장에서는 천천히 걸어 다니면서/);assert.match(g.seatedNote,/^앉아서/);assert.match(g.rules[0],/의자 옆 제자리/);
+ assert.doesNotMatch(words,/우승|벌칙|벌로|아웃|흉내|팀 점수|체력이 는다|더 많이 움직/);assert.match(g.teachingTips.join(' '),/빼지 않아요[\s\S]*체육관이나 운동장에서는 천천히 걸어 다니면서/);assert.match(g.seatedNote,/^앉아서/);assert.match(g.rules[0],/^제자리에서/);assert.doesNotMatch(g.rules.join(' '),/의자/,'체육관과 운동장에서도 쓰는 글이다');assert.doesNotMatch(words,/손바닥을 대/,'닿지 않고 한다');
  // 앉아서 하면 일어서야 하는 동작이 나오지 않는다.
  for(const seed of SEEDS.slice(0,60))freezePlan(seed).forEach((s,i)=>{const c=cueAt('play',i,seed,true);if(s.kind==='move')assert.doesNotMatch(c.text,/걸어요|들며 걸|굽혔다/,c.text);});
 });

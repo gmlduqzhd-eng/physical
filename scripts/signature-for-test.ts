@@ -96,6 +96,7 @@ export function app(gameId:string,o:Setup={}){
   check:(q:RegExp,on=true)=>{const l=all().filter(n=>n.tag==='label'&&q.test(text(n)));assert.equal(l.length,1);walk(l).find(n=>n.tag==='input').props.onChange({target:{checked:on}});flush();},
   key:(key:string,shiftKey=false)=>{for(const f of [...heard.get('keydown')??[]])f({key,shiftKey,preventDefault(){},target:null});flush();},
   remote:(cmd:Any)=>{env.bus.dispatch(cmd,'remote');flush();},
+  /** 화면이 쓰는 그 모듈(누른 때처럼 앱에 하나뿐인 값을 볼 때). */ module:(file:string)=>load(`${SRC}/${file}.ts`),
   stepNext:()=>all().filter(n=>'data-step-next' in n.props&&n.props['data-step-next']!==undefined),
   show:(snap:FunRemoteSnapshot)=>{flush();env.phone.onStatus('connected');env.phone.onAccess('approved');env.phone.onState(funRemote.parseSnapshot(snap));flush();}};
 }

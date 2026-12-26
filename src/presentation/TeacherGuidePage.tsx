@@ -23,7 +23,7 @@ export function TeacherGuidePage(){
   <section className="today-card entry-scope entry-moments" aria-labelledby="guide-moments-title" data-guide-moments>
    <h2 id="guide-moments-title">수업 내내 쓰지 않아도 돼요. 이 세 순간에 써 보세요</h2>
    <ol>
-    <li data-moment="start"><b>🔔 시작 5분</b><span>TV가 준비운동 신호를 대신 외쳐요. 선생님은 돌아다니며 자세를 봐요.</span><Link to="/play/sig-signal-captain">신호 대장 열기 →</Link></li>
+    <li data-moment="start"><b>🔔 시작 5분</b><span>TV가 준비운동 신호를 대신 외쳐요. 선생님은 돌아다니며 자세를 봐요.</span><Link to="/play/sig-surprise-freeze">깜짝 얼음 열기 →</Link></li>
     <li data-moment="swap"><b>🔄 모둠이 자주 바뀌는 경기</b><span>교대 순서·시간·점수는 앱이 세요. 기다리는 모둠도 할 일이 화면에 보여요.</span><Link to="/tools?tool=role-swap">역할 교대 열기 →</Link></li>
     <li data-moment="end"><b>📝 끝 30초</b><span>끝 화면에서 👍·👎만 눌러도 쌓여서, 학기말에 정리 한 장이 돼요.</span><Link to="/class-progress?tab=term&sample=1" data-guide-term-sample>학기 정리 예시 보기 →</Link></li>
    </ol>

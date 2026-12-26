@@ -6,6 +6,7 @@
 import type {GameDef} from './gamesData';
 import {activityFit} from './activityFit';
 import {activityGroup,type ActivityGroupId} from './activityGroups';
+import {desksStay} from './lowDesks';
 
 export type VariationLabel='더 쉽게'|'더 어렵게'|'인원이 적을 때'|'좁은 곳에서';
 export interface Variation {label:VariationLabel;text:string}
@@ -31,6 +32,7 @@ function fewPeople(game:Pick<GameDef,'type'|'spaces'|'activityType'|'durationMin
  return '모둠을 2~3명으로 줄이고, 한 사람이 여러 역할을 번갈아 맡아요. 선생님이 한 모둠이 되어 함께해도 좋아요.';
 }
 function smallSpace(game:Pick<GameDef,'type'|'spaces'|'activityType'|'durationMinutes'>):string{
+ if(desksStay(game.type))return '교실에서도 돼요. 책상은 그대로 두고 의자 옆에서 해요.';
  return activityFit(game).spaces.includes('교실')
   ?'교실에서도 돼요. 책상을 벽 쪽으로 밀어 길을 만들고, 뛰지 말고 걸어서 움직여요.'
   :'넓은 곳이 없으면 거리를 절반으로 줄이고 달리기는 빠르게 걷기로 바꿔요. 교실이라면 제자리에서 하는 동작으로 바꿔요.';

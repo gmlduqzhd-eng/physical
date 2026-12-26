@@ -296,7 +296,7 @@ test("준비운동으로 연 깜짝 얼음: 한 번 하면 저절로 기록하�
  // 늦게 시작해 시간을 다 썼으면 한 번만 하고 넘어간다.
  const late=app(lesson(ID),warmup(ID));late.sleep(5*MIN);late.reload();toMain(late);toResult(late);assert.deepEqual(late.filled('fun-result'),['다음 ▶']);
  // 연습만 하고 끝내면 기록하지 않는다. 그냥 넘어가도 했다고 남지 않는다.
- const b=app(lesson(ID),warmup(ID));begin(b);b.press('■ 끝내기');b.press('■ 한 번 더 누르면 끝나요');b.wait(1000);assert.deepEqual(b.plays(),[]);assert.match(b.text('fun-result'),/연습 판은 기록하지 않아요\. 끝까지 하면/);assert.doesNotMatch(b.text('fun-result'),/본게임/);assert.deepEqual(b.filled('fun-result'),['🔁 한 번 더']);
+ const b=app(lesson(ID),warmup(ID));begin(b);b.press('■ 끝내기');b.press('■ 한 번 더 누르면 끝나요');b.wait(1000);assert.deepEqual(b.plays(),[]);assert.match(b.text('fun-result'),/연습 판은 기록하지 않아요\. 끝까지 하면/);assert.doesNotMatch(b.text('fun-result'),/본게임/);assert.deepEqual(b.filled('fun-result'),['다음 ▶'],'눌러서 넘긴 사람은 다음으로 가려던 것이다');
 });
 const toMain2=(a:App)=>{assert.equal(a.phase(),'tutorial');a.press(startName(a),'fun-controls');a.wait(1000);};
 test("새 판을 하기에 시간이 모자라면 '다음 ▶'을 채운다. 채운 단추는 늘 하나다",()=>{
