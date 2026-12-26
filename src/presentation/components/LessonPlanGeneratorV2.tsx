@@ -3,6 +3,7 @@ import { Search, Sparkles, ChevronDown, ChevronUp, Printer, Copy, Check, RotateC
 import { LESSON_GAME_CATALOG } from '../../data/lessonGameCatalog';
 import type { LessonGameMeta } from '../../data/lessonGameCatalog';
 import { STANDARD_CHECK_NOTE } from '../../data/curriculumStandards';
+import { NO_STANDARD_NOTE } from '../../domain/reviewedStandards';
 import { autoLessonGames, generateLessonPlan, calcGameScore, validateLessonInputs, type GradeGroup, type DomainOption, type ActivityMode, type DeviceOption, type SpaceOption, type GameSelectMode, type FocusArea, type GeneratedPlan } from '../../domain/lessonPlan';
 
 // ══════════════════════════════════════════
@@ -186,7 +187,9 @@ export const LessonPlanGeneratorV2 = () => {
                   <p className="text-amber-700/90 dark:text-amber-200/80 text-sm">테마: {plan.curriculum.lowGradeTheme}</p>
                   <p className="text-slate-500 dark:text-slate-400 text-sm mt-2">※ 1~2학년은 독립된 체육 교과가 없으므로 성취기준 코드를 별도로 제시하지 않습니다.</p>
                 </div>
-              ) : plan.curriculum.standards.length > 0 && (
+              ) : plan.curriculum.standards.length === 0 ? (
+                <p className="text-slate-600 dark:text-slate-300 text-sm" data-no-standard>※ {NO_STANDARD_NOTE}</p>
+              ) : (
                 <div className="space-y-2">
                   {plan.curriculum.standards.map(s => (
                     <div key={s.code} className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 border border-slate-200 dark:border-slate-700/50">
@@ -197,11 +200,11 @@ export const LessonPlanGeneratorV2 = () => {
                   <p className="text-slate-500 dark:text-slate-400 text-sm">※ {STANDARD_CHECK_NOTE}</p>
                 </div>
               )}
-              <div className="grid grid-cols-3 gap-2 text-sm">
+              {plan.curriculum.knowledge && <div className="grid grid-cols-3 gap-2 text-sm">
                 <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-blue-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-blue-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-blue-400 font-bold block mb-1">지식·이해{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.knowledge}</span></div>
                 <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-emerald-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-emerald-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-emerald-400 font-bold block mb-1">과정·기능{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.process}</span></div>
                 <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-purple-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-purple-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-400 font-bold block mb-1">가치·태도{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.attitude}</span></div>
-              </div>
+              </div>}
             </div>
           </SectionCard>
 
@@ -577,11 +580,12 @@ function planToText(plan: GeneratedPlan): string {
     t += `통합교과(즐거운 생활) 연계 신체활동\n테마: ${plan.curriculum.lowGradeTheme}\n`;
   } else {
     plan.curriculum.standards.forEach(s => { t += `${s.code} ${s.text}\n`; });
-    t += `※ ${STANDARD_CHECK_NOTE}\n`;
+    t += plan.curriculum.standards.length ? `※ ${STANDARD_CHECK_NOTE}\n` : `※ ${NO_STANDARD_NOTE}\n`;
   }
   t += `핵심 역량: ${plan.curriculum.competencies.join(', ')}\n`;
   const ex = exampleMark(plan);
-  t += `지식·이해${ex}: ${plan.curriculum.knowledge}\n과정·기능${ex}: ${plan.curriculum.process}\n가치·태도${ex}: ${plan.curriculum.attitude}\n\n`;
+  // 내용 요소는 고른 성취기준에 딸린 말이라, 번호가 없으면 적지 않는다.
+  t += plan.curriculum.knowledge ? `지식·이해${ex}: ${plan.curriculum.knowledge}\n과정·기능${ex}: ${plan.curriculum.process}\n가치·태도${ex}: ${plan.curriculum.attitude}\n\n` : '\n';
 
   t += `🌱 학습 목표\n━━━━━━━━━━━━━━━━━━━━\n`;
   plan.learningGoals.goals.forEach(g => { t += `• ${g}\n`; });
@@ -647,11 +651,15 @@ function planToMarkdown(plan: GeneratedPlan): string {
   } else if (plan.curriculum.standards.length > 0) {
     plan.curriculum.standards.forEach(s => { md += `- **${s.code}** ${s.text}\n`; });
     md += `\n※ ${STANDARD_CHECK_NOTE}\n\n`;
+  } else {
+    md += `※ ${NO_STANDARD_NOTE}\n\n`;
   }
   md += `**핵심 역량:** ${plan.curriculum.competencies.join(', ')}\n\n`;
   const ex = exampleMark(plan);
-  md += `| 지식·이해${ex} | 과정·기능${ex} | 가치·태도${ex} |\n|-----------|----------|----------|\n`;
-  md += `| ${plan.curriculum.knowledge} | ${plan.curriculum.process} | ${plan.curriculum.attitude} |\n\n`;
+  if (plan.curriculum.knowledge) {
+    md += `| 지식·이해${ex} | 과정·기능${ex} | 가치·태도${ex} |\n|-----------|----------|----------|\n`;
+    md += `| ${plan.curriculum.knowledge} | ${plan.curriculum.process} | ${plan.curriculum.attitude} |\n\n`;
+  }
 
   // 학습 목표
   md += `## 🌱 학습 목표\n\n`;

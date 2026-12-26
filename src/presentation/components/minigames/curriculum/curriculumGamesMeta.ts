@@ -34,7 +34,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '셔틀런 삑 비트 인터벌',
     emoji: '🏃',
     domain: '운동',
-    code: '[6체01-01]',
+    code: '[4체01-02]',
     target: '심폐지구력 및 페이스 조절',
     duration: 25,
   },

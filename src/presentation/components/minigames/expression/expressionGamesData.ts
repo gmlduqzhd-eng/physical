@@ -600,7 +600,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     subCategory: '민속 표현 (전통 탈춤)',
     achievement: {
       code: '[6체03-04]',
-      title: '민속 표현의 문화적 배경과 기본 동작',
+      title: '전통 표현의 문화적 배경과 기본 동작',
       desc: '우리나라 전통 탈춤의 사위와 오금질을 익혀 신명나는 민속 움직임을 표현한다.',
     },
     grades: ['5~6학년군'],
@@ -631,7 +631,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     subCategory: '민속 표현 (집단 원무 대형)',
     achievement: {
       code: '[6체03-04]',
-      title: '민속 표현의 협동 및 대형 구성',
+      title: '전통 표현의 대형과 기본 동작',
       desc: '민속 무용의 다양한 대형 변화를 이해하고 모둠원 전체가 하나 되어 협력한다.',
     },
     grades: ['5~6학년군'],
@@ -657,7 +657,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     subCategory: '세계 민속 무용 표현',
     achievement: {
       code: '[6체03-04]',
-      title: '세계 민속 표현의 문화적 이해',
+      title: '세계 여러 나라 전통 표현의 이해',
       desc: '세계 여러 나라 민속 춤의 고유한 스텝과 손동작을 문화적 맥락과 함께 시연한다.',
     },
     grades: ['5~6학년군'],
@@ -744,7 +744,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '스포츠 표현 (스턴트 치어리딩 모션)',
     achievement: {
-      code: '[6체03-03]',
+      code: '[6체03-02]',
       title: '스포츠 표현 동작 및 대형 협동',
       desc: '치어리딩의 기본 모션과 대열을 익히고 절도 있는 협동심으로 활력을 표현한다.',
     },
@@ -775,7 +775,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '스포츠 표현 (음악 줄넘기)',
     achievement: {
-      code: '[6체03-03]',
+      code: '[6체03-02]',
       title: '음악 줄넘기 동작 및 타이밍 구성',
       desc: '음악의 비트에 줄넘기 스텝 기술을 일치시켜 리드미컬하게 신체 기능을 뽐낸다.',
     },
@@ -806,7 +806,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '스포츠 표현 (격투기 융합 에어로빅)',
     achievement: {
-      code: '[6체03-03]',
+      code: '[6체03-02]',
       title: '스포츠 기능과 리듬의 융합 표현',
       desc: '투기 스포츠(태권도, 복싱)의 방어와 공격 기술을 에어로빅 리듬과 결합하여 시연한다.',
     },
