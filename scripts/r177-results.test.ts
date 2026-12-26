@@ -58,9 +58,11 @@ function app(path:string,run:TodayRun|null=null){
    useSyncExternalStore:(sub:Any,get:Any)=>{const [c,i]=cell(()=>null);if(!c[i])c[i]={off:sub(()=>{dirty=true;})};return get();}};
   const jsx=(type:Any,props:Any,key?:Any)=>({type,props,key}),none=()=>null,blank:Any=new Proxy({},{get:()=>none});
   const timer=(repeat:boolean)=>(fn:Any,ms:number)=>{timers.set(++next,{at:env.now+Math.max(1,ms),ms:Math.max(1,ms),repeat,fn});return next;},clear=(n:number)=>void timers.delete(n);
-  const listen={addEventListener(){},removeEventListener(){}},clock={setInterval:timer(true),setTimeout:timer(false),clearInterval:clear,clearTimeout:clear};
+  const events=new Map<string,Set<Any>>(),listen={addEventListener(){},removeEventListener(){}},clock={setInterval:timer(true),setTimeout:timer(false),clearInterval:clear,clearTimeout:clear};
   const at=()=>new URL(env.path,'http://x'),location={get pathname(){return at().pathname;},get search(){return at().search;},hash:''};
-  const window:Any={localStorage,sessionStorage,scrollTo(){},matchMedia:()=>({matches:false,...listen}),location,...clock,...listen,dispatchEvent(){}},document={activeElement:null,body:{},hidden:false,visibilityState:'visible',documentElement:{dataset:{}},querySelector:none,getElementById:none,...listen};
+  const window:Any={localStorage,sessionStorage,scrollTo(){},matchMedia:()=>({matches:false,...listen}),location,...clock,
+   // 기록·수업이 바뀌었다는 알림은 진짜처럼 전한다(결과 화면이 방금 한 판을 세어 다음에 할 것을 권한다).
+   addEventListener:(t:string,f:Any)=>void events.set(t,(events.get(t)??new Set<Any>()).add(f)),removeEventListener:(t:string,f:Any)=>void events.get(t)?.delete(f),dispatchEvent:(e:Event)=>{for(const f of [...events.get(e.type)??[]])f(e);return true;}},document={activeElement:null,body:{},hidden:false,visibilityState:'visible',documentElement:{dataset:{}},querySelector:none,getElementById:none,...listen};
   const node=(props:Any)=>({focus(){},closest:none,querySelector:none,contains:()=>false,getBoundingClientRect:()=>({height:0,width:0}),style:{setProperty(){},removeProperty(){}},open:!!props.open,removeAttribute(){}});
   // 화면과 상관없는 훅은 늘 같은 값을 돌려준다(기록·음악·계정).
   const quiet={status:'open',paused:false},voice={prefs:{on:false},status:'none',busy:()=>false,say:()=>false,stop(){},fresh(){}},music={enabled:false,volume:0,suspendLesson(){}},queue={enqueueAction:(a:Any)=>void env.classroom.push(a),queueLength:0,isOnline:true,storageAvailable:true,syncWarning:null},guided={enqueueCompletion(){},receipt:null,error:null,retry(){}},profile={addGameResult:(...a:Any[])=>void env.results.push({id:a[0],score:a[2],details:a[5]}),updateLatestRpe(){}},coach={speak:(t:string)=>void env.log.push(`말:${t}`)},pet={addXpAndCoins(){}},prefs={tvMode:false},motion={isGranted:true,requestPermission(){}};
@@ -284,6 +286,19 @@ test("막대의 '다음 ▶'으로 하던 게임을 두고 넘어가면 이어 �
  const a=app(lesson(SIG),main());toMain(a);a.wait(20_000);assert(a.keys().some(k=>/fun-session/.test(k)));
  a.press('다음 ▶');assert.match(a.text(),/그냥 넘어가면 기록되지 않아요/);a.wait(1000);a.press('다음 ▶');assert.doesNotMatch(a.env.path,/sig-/);assert(!a.keys().some(k=>/fun-session/.test(k)),a.keys().join());assert.deepEqual(a.plays(),[]);
 });
+test("준비운동으로 연 깜짝 얼음: 한 번 하면 저절로 기록하고, 다른 준비운동처럼 계획한 횟수를 알려 준다. '한 판 더'와 '다른 본게임'은 나오지 않는다",()=>{
+ const ID='sig-surprise-freeze',a=app(lesson(ID),warmup(ID));toMain(a);assert.deepEqual(a.nexts(),['bar']);toResult(a);
+ assert.deepEqual(a.plays().map(p=>p.id),[ID]);assert.deepEqual(a.seen('fun-result'),['🔁 한 번 더','다음 ▶','더보기']);assert.deepEqual(a.filled('fun-result'),['🔁 한 번 더']);assert.deepEqual(a.nexts(),['game']);
+ // 결과 카드(LessonAgainCard)의 한 줄과 같은 말이다.
+ assert.match(a.text('fun-result'),/분 했어요 · 계획 \d+분/);assert.doesNotMatch(a.text('fun-result'),/한 판 더|다른 본게임|본게임/);assert(!a.folded('fun-result').some(t=>/본게임/.test(t)));
+ a.press('🔁 한 번 더');toMain2(a);toResult(a);assert.equal(a.plays().length,2);assert.equal(new Set(a.plays().map(p=>p.play)).size,2);assert.deepEqual(a.filled('fun-result'),['다음 ▶'],'계획한 두 번을 다 했다');
+ const before=a.run().index;a.press('다음 ▶');assert.equal(a.run().index,before+1);assert.equal(a.run().results.at(-1)!.status,'done');assert.equal(a.plays().length,2,'넘어갈 때 또 기록하지 않는다');
+ // 늦게 시작해 시간을 다 썼으면 한 번만 하고 넘어간다.
+ const late=app(lesson(ID),warmup(ID));late.sleep(5*MIN);late.reload();toMain(late);toResult(late);assert.deepEqual(late.filled('fun-result'),['다음 ▶']);
+ // 연습만 하고 끝내면 기록하지 않는다. 그냥 넘어가도 했다고 남지 않는다.
+ const b=app(lesson(ID),warmup(ID));begin(b);b.press('■ 끝내기');b.press('■ 한 번 더 누르면 끝나요');b.wait(1000);assert.deepEqual(b.plays(),[]);assert.match(b.text('fun-result'),/연습 판은 기록하지 않아요\. 끝까지 하면/);assert.doesNotMatch(b.text('fun-result'),/본게임/);assert.deepEqual(b.filled('fun-result'),['🔁 한 번 더']);
+});
+const toMain2=(a:App)=>{assert.equal(a.phase(),'tutorial');a.press(startName(a),'fun-controls');a.wait(1000);};
 test("새 판을 하기에 시간이 모자라면 '다음 ▶'을 채운다. 채운 단추는 늘 하나다",()=>{
  const a=app(lesson(SIG),main());a.sleep(24*MIN);a.reload();toMain(a);toResult(a);assert(mainEnough(a.run(),1,a.env.now));assert.deepEqual(a.filled('fun-result'),['다음 ▶']);
 });

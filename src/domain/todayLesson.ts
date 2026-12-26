@@ -126,12 +126,12 @@ function buildLowPlan(settings:TodaySettings,seed:number,history:readonly string
 /**
  * 그날의 준비운동. past(지난 기록)가 없으면 씨앗만으로 고른다: 여러 차시 계획표와 그 차시를 연 수업이 똑같아야 한다.
  * 깜짝 얼음을 아직 해 본 적이 없으면 그것부터 하고('다른 활동으로'를 눌렀으면 다른 것으로), 그 뒤로는 최근에 한 것을 피한다.
- * 교실은 후보가 셋뿐이라 freshest를 쓰면 바로 전에 한 것이 또 나온다. 둘만 남을 때까지 최근 것부터 뺀다.
+ * 최근에 한 준비운동부터 빼되 둘은 남긴다(freshest는 본게임까지 함께 세어, 교실처럼 후보가 셋이면 바로 전에 한 것이 또 나올 수 있다).
  */
 function warmupOf(grade:TodayGrade,space:FitSpace,seed:number,past?:{history:readonly string[];shuffle:number}):GameDef|undefined{
  const list=stageCandidates('warmup',grade,space),first=list.find(g=>g.type===FIRST_WARMUP);
- if(!past)return pick(list,seed,1);
- if(first&&!past.history.includes(FIRST_WARMUP))return past.shuffle?pick(list.filter(g=>g!==first),seed,1)??first:first;
+ if(!past||!first)return pick(list,seed,1); // 1~2학년은 예전처럼 씨앗으로만
+ if(!past.history.includes(FIRST_WARMUP))return past.shuffle?pick(list.filter(g=>g!==first),seed,1)??first:first;
  const recent=new Set(past.history.filter(id=>list.some(g=>g.type===id)).slice(0,Math.max(1,list.length-2))),fresh=list.filter(g=>!recent.has(g.type));
  return pick(fresh.length?fresh:list,seed,1);
 }

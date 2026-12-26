@@ -9,12 +9,13 @@ const MEDAL=['🥇','🥈','🥉','🏅'];
  * 선생님 화면(teacher)은 기록이 저절로 남아 묻지 않고, 단추는 '한 판 더'와 나가는 것 하나뿐이다. 배운 것·다음 도전은 '더보기'로 접어 둔다.
  * 혼자 하기와 학생 폰은 버튼 하나로 확인해 남긴다(참여를 미리 체크해 두지 않는다).
  */
-export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove,mvpLabel='가장 잘한 동작',endedBy,extra,afterRecord,onRecord,onReplay,onExit,recorded,exitLabel='활동 목록으로',again='한 판 더',teacher}:{
+export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove,mvpLabel='가장 잘한 동작',endedBy,extra,afterRecord,onRecord,onReplay,onExit,recorded,exitLabel='활동 목록으로',again='한 판 더',until='본게임까지',teacher}:{
  summary:ResultSummary;/** 판 끝에 묻는 손들기. */ ask?:string;/** 점수를 말해도 되는 판인지. */ scored?:boolean;teams:number;scoreLabel:string;mvpMove?:string;mvpLabel?:string;endedBy:'time'|'goal'|'teacher'|null;extra?:ReactNode;
  /** 선생님 반응(👍/👎)·활동 발자국 칸. 결과 화면이 열리면 바로 보인다(기록 전에도 반응을 남길 수 있다). */ afterRecord?:ReactNode;
  onRecord:(participation:'performed'|'rested')=>void;onReplay:()=>void;onExit:()=>void;recorded:boolean;
  /** 나가는 버튼 이름. '오늘 수업'에서 열었으면 '오늘 수업으로'. */ exitLabel?:string;
  /** 다시 하는 단추 이름. 준비운동은 '한 번 더'. */ again?:string;
+ /** 연습만 했을 때 어디까지 해 보라고 할지. 준비운동은 '끝까지'. */ until?:string;
  /** 선생님 화면. next: 오늘 수업 중이면 다음 단계로 가는 길(없으면 나가는 버튼을 둔다). enough: 이만하면 '다음 ▶'을 채운다. more: '더보기' 안에 함께 둘 것. line: 단추 위 한 줄(준비운동을 몇 분 했고 더 할지). */
  teacher?:{next?:()=>void;enough?:boolean;more?:ReactNode;line?:string};
 }){
@@ -29,7 +30,7 @@ export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove
   {(!ask||scored)&&<p className="fun-eyebrow">결과 발표</p>}
   <h2 id="fun-result-title" ref={titleRef} tabIndex={-1} data-ask={!!ask||undefined}>{ask??summary.headline}</h2>
   {ask&&scored&&<p className="fun-result-winner">{summary.headline}</p>}
-  {summary.practiceOnly&&!teacher&&<p className="fun-note">{scored&&'연습 판 점수는 결과에 넣지 않아요. '}‘{again}’로 본게임까지 해 보세요.</p>}
+  {summary.practiceOnly&&!teacher&&<p className="fun-note">{scored&&'연습 판 점수는 결과에 넣지 않아요. '}‘{again}’로 {until} 해 보세요.</p>}
   {scored&&teams>1&&!summary.practiceOnly&&<ol className="fun-podium">{summary.ranking.map(r=><li key={r.team} style={{'--team':TEAM_COLORS[r.team]} as React.CSSProperties} data-rank={r.rank}>
    <span aria-hidden="true">{summary.tie&&r.rank===1&&r.score===0?'🤝':MEDAL[r.rank-1]??'🏅'}</span><b><TeamShape team={r.team}/>{TEAM_NAMES[r.team]}</b><span>{scoreLabel==='점수'?`${r.score}점`:`${scoreLabel} ${r.score}`}</span>
   </li>)}</ol>}
@@ -42,7 +43,7 @@ export function ResultCeremony({summary,ask,scored=true,teams,scoreLabel,mvpMove
   {/* 연습만 한 판은 기록하지 않으므로 반응 칸도 두지 않는다(기록 없는 판의 반응이 쌓이지 않게). */}
   {!summary.practiceOnly&&afterRecord}
   <div className="fun-result-actions">
-   {summary.practiceOnly?<p className="fun-note" role="status">연습 판은 기록하지 않아요. 본게임까지 하면 기록할 수 있어요.</p>:teacher?null:!recorded?<>
+   {summary.practiceOnly?<p className="fun-note" role="status">연습 판은 기록하지 않아요. {until} 하면 기록할 수 있어요.</p>:teacher?null:!recorded?<>
     <button type="button" className="fun-primary" onClick={()=>onRecord('performed')}>✅ 모두 참여했어요 · 기록하기</button>
     {!askRest?<button type="button" className="fun-secondary" onClick={()=>setAskRest(true)}>쉬면서 지켜본 친구가 많았어요</button>
      :<button type="button" className="fun-secondary" onClick={()=>onRecord('rested')}>‘쉬면서 함께함’으로 기록하기</button>}

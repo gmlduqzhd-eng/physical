@@ -389,7 +389,7 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
   return arena(<div className="fun-arena" data-phase="result">
    <ResultCeremony summary={{...summary,headline}} ask={resultAskOf(game,state,solo)} scored={scored} teams={teams} scoreLabel={game.scoreLabel} mvpMove={scored?mvp?.move??mvp?.text:undefined} mvpLabel={game.mvpLabel} endedBy={state.endedBy}
     extra={Extra?<Extra {...props}/>:undefined} afterRecord={solo?undefined:teacher?<>{!lessonRun&&<ClassFeedbackSlot gameId={game.id} playId={playId} showMap={false}/>}<ProgressSaveNote/></>:<><ClassFeedbackSlot gameId={game.id} playId={playId}/>{recorded&&<LessonMainMore gameId={game.id}/>}</>}
-    again={game.warmupOnly?'한 번 더':undefined} teacher={teacher?lessonRun?{next:()=>{if(goNext())onLeave();},enough,line:stage&&repeat?stageRepeatText(stage,repeat):undefined,more:<LessonMainMore gameId={game.id}/>}:{more:<ClassMapLink progress={progress}/>}:undefined} recorded={recorded} onRecord={record} onReplay={()=>onReplay(state.scoreboard==='on')} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
+    {...(game.warmupOnly?{again:'한 번 더',until:'끝까지'}:{})} teacher={teacher?lessonRun?{next:()=>{if(goNext())onLeave();},enough,line:stage&&repeat?stageRepeatText(stage,repeat):undefined,more:<LessonMainMore gameId={game.id}/>}:{more:<ClassMapLink progress={progress}/>}:undefined} recorded={recorded} onRecord={record} onReplay={()=>onReplay(state.scoreboard==='on')} onExit={onExit} exitLabel={fromTodayLesson()?'오늘 수업으로':undefined}/>
   </div>);
  }
 
