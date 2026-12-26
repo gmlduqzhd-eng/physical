@@ -10,6 +10,7 @@ const KEEP=[
  // 배우기·습관·학교생활: 서서 팔과 발만 움직이거나 '제자리에서 해요'라고 적힌 것
  'low-learn-shape','low-learn-count','low-learn-split','low-learn-side','low-learn-clock','low-learn-pattern',
  'low-habit-hands','low-habit-teeth','low-habit-stairs','low-season-school','low-season-cheer',
+ 'low-habit-wrong',
  // 정리운동: 서서 숨 쉬고 팔을 움직이는 것. 스트레칭은 의자나 책상을 잡고 한다.
  'low-calm-balloon','low-calm-flower','low-calm-squeeze','low-calm-wave','low-calm-hug','low-animal-sleep',
  'phone-play-093','phone-play-094','phone-play-097','phone-play-099','stretch',

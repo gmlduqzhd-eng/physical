@@ -16,10 +16,10 @@ import {canReportCompletion} from '../src/domain/gameResultDetails';
 
 const low=AVAILABLE_GAMES.filter(g=>g.grades.includes(LOW_GRADE));
 
-test('1~2학년 놀이 58개: 동물 8 · 이야기 6 · 공 10 · 골목놀이 6 · 배우기 8 · 습관 6 · 계절·학교 8 · 마음 6',()=>{
+test('1~2학년 놀이 59개: 동물 8 · 이야기 6 · 공 10 · 골목놀이 6 · 배우기 8 · 습관 7 · 계절·학교 8 · 마음 6',()=>{
  const count=(pack:string)=>LOW_PLAYS.filter(p=>p.pack===pack).length;
- assert.deepEqual([count('animal'),count('story'),count('ball'),count('street'),count('learn'),count('habit'),count('season'),count('calm')],[8,6,10,6,8,6,8,6]);
- assert.equal(LOW_PLAY_BY_ID.size,58);assert.equal(new Set(LOW_PLAYS.map(p=>p.name)).size,58);
+ assert.deepEqual([count('animal'),count('story'),count('ball'),count('street'),count('learn'),count('habit'),count('season'),count('calm')],[8,6,10,6,8,7,8,6]);
+ assert.equal(LOW_PLAY_BY_ID.size,59);assert.equal(new Set(LOW_PLAYS.map(p=>p.name)).size,59);
  for(const p of LOW_PLAYS){
   const game=AVAILABLE_GAMES.find(g=>g.type===p.id),lesson=LESSON_GAME_CATALOG.find(l=>l.id===p.id);
   assert(game&&lesson,p.id);assert.deepEqual(game.grades,[LOW_GRADE]);assert.deepEqual(lesson.grades,[LOW_GRADE]);
@@ -65,7 +65,7 @@ test('활동 목록: 1~2학년을 고르면 보관함까지, 1~2학년만 하는
  assert.equal(hubPool({...view,grade:LOW_GRADE}).length,AVAILABLE_GAMES.length);
  assert(hubPool({...view,grade:'3~4학년군'}).length<AVAILABLE_GAMES.length);
  const sorted=lowOnlyFirst(low),only=low.filter(isLowOnly).length;
- assert.equal(only,63);assert(sorted.slice(0,only).every(isLowOnly));assert(!isLowOnly(sorted[only]));
+ assert.equal(only,64);assert(sorted.slice(0,only).every(isLowOnly));assert(!isLowOnly(sorted[only]));
  assert(matchesActivitySearch(GAMES.find(g=>g.type==='low-animal-parade')!,'펭귄'));
 });
 test('상세 자료·수업 단계: 동물 걸음은 준비운동, 아기 동물 잠자기는 정리운동',()=>{

@@ -26,7 +26,7 @@ test('마음 가라앉히기: 2분 안에 끝나고 숨을 참게 하지 않으�
  assert(pack('calm').some(p=>cool.has(p.id)),'1~2학년 수업의 정리운동에도 나온다');
 });
 test('습관 놀이: 안전 묶음으로 보이고, 길 건너기는 멈추기 → 살피기 → 차 확인 → 건너기 차례다',()=>{
- for(const p of pack('habit')){assert.equal(activityGroup(game(p.id)).id,'safety',p.id);assert(!lessonStages(game(p.id)).includes('warmup'),p.id);}
+ for(const p of pack('habit')){assert.equal(activityGroup(game(p.id)).id,'safety',p.id);if(p.wrong)assert.deepEqual(lessonStages(game(p.id)),['warmup'],'물방울이 틀리는 놀이는 짧게 여는 놀이로만 권한다');else assert(!lessonStages(game(p.id)).includes('warmup'),p.id);}
  const cues=LOW_PLAY_BY_ID.get('low-habit-crossing')!.steps.map(s=>s.cue);
  assert.deepEqual(cues.slice(0,5),['먼저 멈춰요','양쪽을 봐요','손을 들어요','차가 멈췄나요?','걸어서 건너요']);
  assert.match(LOW_PLAY_BY_ID.get('low-habit-crossing')!.safety[0],/어른과 함께/);assert.match(LOW_PLAY_BY_ID.get('low-habit-stairs')!.safety[0],/제자리/);
