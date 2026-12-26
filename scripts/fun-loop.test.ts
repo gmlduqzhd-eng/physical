@@ -7,7 +7,7 @@ import {MAIN_SIGNATURE_GAMES,READY_SIGNATURE_GAMES,READY_SIGNATURE_IDS,SIGNATURE
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
 import {SIGNAL_CARDS,cardFor,signalCaptain} from '../src/domain/signature/sig-signal-captain';
-import {BOSSES,BOSS_TOTAL_HP,bossDamage,bossRaid,bossStatus} from '../src/domain/signature/sig-boss-raid';
+import {BOSSES,bossDamage,bossRaid,bossStatus,bossTotalHp,bossesFor,raidPlan} from '../src/domain/signature/sig-boss-raid';
 import type {SignatureCueContext} from '../src/domain/signature/types';
 
 const timing={demo:10,tutorial:20,play:60,climax:20,cueSeconds:4};
@@ -186,17 +186,23 @@ test('signal captain: cards rotate with an announcement, tutorial leads with "�
 });
 
 test('boss raid: damage counts climax double and specials, bosses fall in order, the game completes',()=>{
+ // round 181: 보스 순서와 HP는 판의 seed로 정한다. 이 판(seed 1, 2팀)의 순서·HP로 본다.
  let s=run(createFunState({teams:2,timing:bossRaid.timing,seed:1,skipDemo:true}),{type:'next'});
- assert.equal(bossStatus(s).boss.id,'slime');
- s=run(s,{type:'score',team:0,delta:5},{type:'score',team:1,delta:5});
- assert.equal(bossDamage(s),10);assert.equal(bossStatus(s).boss.id,'golem');assert.equal(bossStatus(s).defeated,1);
+ const order=raidPlan(1).map(b=>b.id),hp=bossesFor(2,bossRaid.timing,1).map(b=>b.hp),total=hp[0]+hp[1]+hp[2];
+ assert.deepEqual(bossStatus(s).bosses.map(b=>b.id),order);assert.equal(bossTotalHp(s),total);
+ assert.equal(bossStatus(s).boss.id,order[0]);
+ const a=Math.ceil(hp[0]/2);
+ s=run(s,{type:'score',team:0,delta:a},{type:'score',team:1,delta:a});
+ assert.equal(bossDamage(s),2*a);assert.equal(bossStatus(s).boss.id,order[1]);assert.equal(bossStatus(s).defeated,1);
  s=run(s,{type:'next'},{type:'score',team:0,delta:5});
- assert.equal(bossDamage(s),20,'climax hits count double');
+ assert.equal(bossDamage(s),2*a+10,'climax hits count double');
  s=run(s,{type:'combo',delta:100},{type:'special'});
- assert.equal(bossDamage(s),25);
- assert.equal(bossRaid.isComplete!(s),false);
- s=run(s,{type:'score',team:1,delta:5},{type:'score',team:0,delta:5});
- assert(bossDamage(s)>=BOSS_TOTAL_HP);assert.equal(bossRaid.isComplete!(s),true);
+ assert.equal(bossDamage(s),2*a+15);
+ assert.ok(2*a+15<total);assert.equal(bossRaid.isComplete!(s),false);
+ while(bossDamage(s)<total-2){assert.equal(bossRaid.isComplete!(s),false);s=run(s,{type:'score',team:1,delta:1});}
+ assert.equal(bossStatus(s).boss.id,order[2],'bosses fall in the order of this round');
+ s=run(s,{type:'score',team:0,delta:1});
+ assert(bossDamage(s)>=total);assert.equal(bossRaid.isComplete!(s),true);
  assert.equal(bossStatus(s).defeated,BOSSES.length);
  assert.match(bossRaid.resultHeadline!(s)!,/모두 물리쳤어요/);
  // 연습 판 공격은 본게임에 이어지지 않는다.
@@ -206,5 +212,8 @@ test('boss raid: damage counts climax double and specials, bosses fall in order,
  const cues=Array.from({length:9},(_,i)=>bossRaid.cue(ctx({index:i},s)).tone);
  assert.equal(cues.filter(t=>t==='rest').length,3);
  assert.match(bossRaid.cue(ctx({phase:'tutorial',index:0})).text,/^지금 /);
- assert.match(bossRaid.cue(ctx({seated:true,index:0},run(createFunState({teams:2,timing:bossRaid.timing,skipDemo:true}),{type:'next'}))).text,/두 팔 위로/);
+ // 앉아서 하기: 그 판 첫 보스의 첫 약점을 앉아서 하는 동작으로 낸다(round 181: 약점은 seed로 고른다).
+ const seatedState=run(createFunState({teams:2,timing:bossRaid.timing,skipDemo:true}),{type:'next'});
+ assert.equal(bossRaid.cue(ctx({seated:true,index:0},seatedState)).text,`${raidPlan(seatedState.seed)[0].weaks[0].seated}!`);
+ assert.equal(bossRaid.cue(ctx({index:0},seatedState)).text,`${raidPlan(seatedState.seed)[0].weaks[0].move}!`);
 });
