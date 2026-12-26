@@ -159,7 +159,7 @@ test('쉬는 도구의 끝은 부드러운 소리, 몸으로 하는 도구의 �
  // 스트레칭은 여덟 동작이 저절로 이어진다. 음성 안내를 끄면 동작·쪽이 바뀔 때마다 부드러운 소리 하나만 난다.
  const stretch=(did:boolean)=>{
   const w=stage('src/presentation/components/minigames/StretchTimer.tsx','StretchTimer',{groupId:'g',enqueueAction(){}},{voiceOn:false});
-  w.click(/스트레칭 시작/);w.run(1_000);w.click(/잠깐 쉬기/);assert.equal(w.musicHeld(),true,'쉬는 동안 놀이 음악도 쉰다');w.click(/이어서 하기/);assert.equal(w.musicHeld(),false);
+  w.click(/▶ 시작/);w.run(1_000);w.click(/잠깐 쉬기/);assert.equal(w.musicHeld(),true,'쉬는 동안 놀이 음악도 쉰다');w.click(/이어서 하기/);assert.equal(w.musicHeld(),false);
   assert.deepEqual(w.take(),['sfxTap']);w.run(200_000);assert.deepEqual([...new Set(w.take())],['sfxPop'],'호루라기나 점수 소리는 내지 않는다');
   w.click(did?/편한 만큼 했어요/:/쉬었어요/);
   return w.take().at(-1);

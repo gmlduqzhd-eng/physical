@@ -103,3 +103,8 @@ html[data-design] .flow.activity-tools-scope .class-screen-more[open]{padding-bo
  .class-screen-grid{display:block}
  .class-screen-box{border:1px solid currentColor}
 }
+/* round 181: 규칙 아래의 책상 배치 그림(자리 그림). 규칙 칸 안에서는 그림을 작게, 설명을 옆에 둔다. */
+.class-screen-rules .layout-diagram{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 0;padding:8px 12px}
+.class-screen-rules .layout-diagram svg{flex:none;width:auto;max-width:100%;height:clamp(96px,20vh,160px);margin:0}
+.class-screen-rules .layout-diagram figcaption{flex:1 1 180px;min-width:0}
+.class-screen-rules .layout-diagram figcaption{margin:0}

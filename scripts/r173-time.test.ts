@@ -281,7 +281,7 @@ type Sent={payload:{id:string;amount:number;details:{completion:string;participa
 
 test('스트레칭: 한 번 시작하면 여덟 동작이 저절로 이어지고, 했는지는 끝에 한 번만 묻는다',()=>{
  const sent:Sent[]=[],w=screen({groupId:'g',enqueueAction:(a:Sent)=>sent.push(a)});
- assert.equal(w.phase(),'ready');assert.equal(w.report(),null);w.click(/스트레칭 시작/);
+ assert.equal(w.phase(),'ready');assert.equal(w.report(),null);w.click(/▶ 시작/);
  let seconds=0;while(w.phase()!=='confirm'){w.run(1);seconds++;assert(seconds<400);assert(!w.text().includes('함께 했나요')||w.phase()==='confirm');}
  assert.equal(seconds,stretchRunSeconds(20));
  assert.equal(w.said.filter(t=>/^(첫 번째|다음|마지막), /.test(t)).length,8);assert.equal(w.said.filter(t=>/반대쪽|반대 방향/.test(t)).length,STRETCH_POSES.filter(p=>p.half).length);
@@ -292,7 +292,7 @@ test('스트레칭: 한 번 시작하면 여덟 동작이 저절로 이어지고
 
 test('스트레칭: 쉬기·탭 숨김·수업 멈춤에는 시간이 멈추고, 건너뛴 동작은 한 것으로 치지 않는다',()=>{
  const sent:Sent[]=[],w=screen({groupId:'g',enqueueAction:(a:Sent)=>sent.push(a)});
- w.click(/스트레칭 시작/);w.run(8);assert(w.text().includes('15초'));
+ w.click(/▶ 시작/);w.run(8);assert(w.text().includes('15초'));
  w.click(/잠깐 쉬기/);w.run(60);assert(w.text().includes('15초'));w.click(/이어서 하기/);w.run(1);assert(w.text().includes('14초'));
  w.hide(true);w.run(60);w.hide(false);w.run(60);assert(w.text().includes('14초'),'돌아와도 누를 때까지 기다린다');w.click(/이어서 하기/);
  w.pause(true);w.run(60);assert(w.text().includes('14초'));w.pause(false);
@@ -302,12 +302,12 @@ test('스트레칭: 쉬기·탭 숨김·수업 멈춤에는 시간이 멈추고,
  w.click(/잠깐 쉬기/);w.click(/여기까지 하고 마치기/);assert.equal(w.phase(),'confirm');assert.equal(w.report()?.phase,'result');
  w.click(/편한 만큼 했어요/);assert.equal(sent[0].payload.details.completion,'partial');assert.match(sent[0].payload.details.metrics['수행 확인'],/8가지 중 2가지/);
  // 모두 건너뛰면 '했어요'를 고를 수 없다.
- const none=screen({groupId:'g',enqueueAction(){}});none.click(/스트레칭 시작/);for(let i=0;i<8;i++)none.click(/건너뛰/);assert.deepEqual(none.buttons(),['쉬었어요 · 마치기']);
+ const none=screen({groupId:'g',enqueueAction(){}});none.click(/▶ 시작/);for(let i=0;i<8;i++)none.click(/건너뛰/);assert.deepEqual(none.buttons(),['쉬었어요 · 마치기']);
 });
 
 test("스트레칭: '한 번 더'는 고른 시간 그대로 바로 시작하고, 학생 폰에서는 말하지 않는다",()=>{
  const w=screen({groupId:'g',enqueueAction(){},again:true});assert.equal(w.phase(),'lead');w.run(3);assert.equal(w.phase(),'active');
- const phone=screen({groupId:'g',enqueueAction(){},quiet:true});phone.click(/스트레칭 시작/);phone.run(60);assert.deepEqual(phone.said,[]);assert(phone.sounds.includes('sfxPop'));
+ const phone=screen({groupId:'g',enqueueAction(){},quiet:true});phone.click(/▶ 시작/);phone.run(60);assert.deepEqual(phone.said,[]);assert(phone.sounds.includes('sfxPop'));
  assert.match(read('src/presentation/GamePlayPage.tsx'),/<StretchTimer key=\{key\} \{\.\.\.commonProps\} again=\{!!again\} quiet=\{hasBattle\} \/>/);
 });
 
@@ -317,7 +317,7 @@ test('스트레칭: 동작마다 서서 하는 그림과 앉아서 하는 그림
  w.click(/^앉아서$/);const seat=w.drawings();assert.deepEqual(names(),STRETCH_POSES.map(p=>`${p.name} · 앉아서 하는 그림`));
  assert.equal(new Set([...stand,...seat]).size,16,'그림 열여섯 장이 모두 다르다');
  // 옆구리 늘리기: 반이 지나면 좌우를 뒤집고, 어깨 돌리기는 화살표가 도는 쪽만 바꾼다.
- const run=screen({groupId:'g',enqueueAction(){}});run.click(/스트레칭 시작/);run.run(23+3+9);
+ const run=screen({groupId:'g',enqueueAction(){}});run.click(/▶ 시작/);run.run(23+3+9);
  assert.doesNotMatch(run.drawings()[0],/scale\(-1 1\)/);run.run(2);assert.match(run.drawings()[0],/scale\(-1 1\)/);assert.match(String(run.figures()[0].props['aria-label']),/^옆구리 늘리기 .*반대쪽$/);
  run.run(9+3+9);const roll=run.drawings()[0];run.run(2);assert.equal(run.index(),2);assert.notEqual(run.drawings()[0],roll);assert.doesNotMatch(run.drawings()[0],/scale\(-1 1\)/);
 });

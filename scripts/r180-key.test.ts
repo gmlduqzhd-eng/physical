@@ -189,7 +189,7 @@ test('첫 화면마다 으뜸 단추 하나에 표시가 붙는다: 휴대폰 �
  const nothing=()=>{},base={groupId:'g',enqueueAction:nothing,onExit:nothing};
  const phone=async(solo:boolean)=>marked(await renderHtml(createElement(ThemeProvider,null,createElement(PhonePlay as never,{...base,play:PHONE_PLAY_BY_ID.get('phone-play-010'),solo} as never)),'/play/phone-play-010'));
  for(const solo of [false,true]){const list=await phone(solo);assert.equal(list.length,1,list.join(' · '));assert.match(list[0],solo?/놀이 방법 익히기/:/^▶ 시작/);}
- const stretch=marked(await renderHtml(createElement(ThemeProvider,null,createElement(StretchTimer as never,base as never)),'/play/stretch'));assert.deepEqual(stretch,['▶ 스트레칭 시작']);
+ const stretch=marked(await renderHtml(createElement(ThemeProvider,null,createElement(StretchTimer as never,base as never)),'/play/stretch'));assert.deepEqual(stretch,['▶ 시작']);
  const card=(stepNext?:boolean)=>renderHtml(createElement(PlayResumeCard,{label:'2번째 과제',stepNext,onResume:nothing,onRestart:nothing}));
  assert.deepEqual(marked(await card(true)),['⏯ 2번째 과제부터 이어 하기']);assert.deepEqual(marked(await card()),[]);
 });

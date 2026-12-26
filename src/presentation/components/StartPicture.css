@@ -1,0 +1,28 @@
+/* 시작 화면의 자리 그림. 색은 글자색 하나만 쓴다(어두운 화면·고대비에서도 그대로 보인다). 크기는 글씨 크게 설정을 따라 커지지 않는다. */
+.start-picture{display:flex;align-items:center;gap:12px;min-width:0;margin:0}
+.start-picture svg{flex:none;display:block;width:112px;height:70px;overflow:visible}
+.start-picture .sp-line{min-width:0;font-weight:700;line-height:1.35;word-break:keep-all}
+.sp-kid{fill:currentColor}
+.sp-tv rect{fill:none;stroke:currentColor;stroke-width:3}.sp-tv path{fill:currentColor}
+.sp-arrow{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.sp-hint{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:5 5;opacity:.65}
+/* 낮은 화면(눕힌 휴대폰)에서는 그림을 감추고 한 줄만 남긴다: 규칙 세 줄과 ▶ 시작이 첫 화면에 남아야 한다. */
+@media (max-height:520px){.start-picture svg{display:none}}
+/* 대표 게임: TV 모드의 두 칸 배치에서는 한 줄을 다 쓴다. */
+.fun-intro>.start-picture .sp-line{font-size:clamp(16px,1.6vw,22px)}
+html[data-tv-mode="on"] .fun-intro>.start-picture{grid-column:1/-1}
+/* 반 전체 신호 놀이: '▶ 시작' 바로 위 한 줄 안에 작게 넣는다. */
+.phone-class .pc-decide:has(.start-picture){display:flex;align-items:center;justify-content:center;gap:14px}
+.phone-class .pc-decide .start-picture{flex:none}
+.phone-class .pc-decide .start-picture svg{width:auto;height:clamp(44px,9.5vh,80px)}
+@media (max-width:520px){.phone-class .pc-decide:has(.start-picture){flex-direction:column;gap:4px}.phone-class .pc-decide .start-picture svg{height:44px}}
+/* 표현 활동 준비 화면: 제목 줄 오른쪽 빈 곳에 그림, 그 아래 한 줄. 좁으면 한 줄만 제목 아래로 내려간다. */
+.game-prepare-heading>.start-picture{margin-left:auto;flex-direction:column;gap:4px;max-width:260px;text-align:center;text-wrap:balance}
+.game-prepare-heading>.start-picture .sp-line{font-size:14px}
+@media (max-width:719px){.game-prepare-heading:has(.start-picture){flex-wrap:wrap;row-gap:4px}.game-prepare-heading>.start-picture{flex:1 0 100%;max-width:none;margin:0;text-align:left}.game-prepare-heading>.start-picture svg{display:none}}
+/* 스트레칭 */
+.stretch .start-picture{margin:0 0 10px}
+/* 1~2학년 놀이: 안전 한 줄 옆에 작게 */
+.low-safe:has(.start-picture){display:flex;align-items:center;gap:10px}
+.low-safe .start-picture{flex:none;color:var(--forest-ink)}
+.low-safe .start-picture svg{width:auto;height:40px}
