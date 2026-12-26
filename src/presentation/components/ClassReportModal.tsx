@@ -572,7 +572,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                   </div>
                   <h4 className="hidden print:block">{draftHeading(item)}</h4>
 
-                  {item.standardCodes.length > 0 && <p className="record-draft-standard print:hidden">참고 성취기준 {item.standardCodes.join(', ')} {item.standardTitle} · 실제 활동과 맞는지 확인해 주세요.</p>}
+                  {item.standardTitle && <p className="record-draft-standard print:hidden">{item.standardCodes.length ? `참고 성취기준 ${item.standardCodes.join(', ')} ` : ''}{item.standardTitle} · 실제 활동과 맞는지 확인해 주세요.</p>}
 
                   {isEditing
                     ? <textarea

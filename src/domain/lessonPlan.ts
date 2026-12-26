@@ -122,18 +122,25 @@ export function calcGameScore(game: LessonGameMeta, grade: GradeGroup, domain: D
   return Math.min(100, score);
 }
 
-/** 활동과 가장 잘 맞는 성취기준 두 개. 활동에 적힌 성취기준 → 스포츠 유형 → 활동 설명에 나오는 낱말 순서로 고른다. */
-const GENERIC_WORDS = new Set(['표현', '이해', '기본', '스포츠', '기능', '요소', '움직임', '의미']);
-/** 성취기준 영역 낱말과 함께 찾을 활동 낱말. */
+/** 성취기준 이름(subArea)에서 어느 활동에나 걸려 점수를 매기지 않는 낱말. */
+const GENERIC_WORDS = new Set(['표현', '이해', '기본', '기능', '요소', '움직임', '의미', '활동', '방법', '운동', '동작', '작품', '구성', '유형']);
+/** 성취기준 이름의 낱말과 함께 찾을 활동 낱말. */
 const STANDARD_SYNONYMS: Record<string, string[]> = {
   기술형: ['표적', '기록', '던지', '차기', '슛', '굴리', '조준'], 전략형: ['전략', '수비', '공격', '작전', '패스', '영역', '빈 공간', '빈자리'], 생태형: ['민속', '자연', '전래', '오래달리기'],
-  현대: ['리듬', '박자', '댄스', '춤', 'K-POP', '음악', '루프'], 전통: ['탈춤', '강강술래', '민속', '전통'], 창작: ['창작', '만들', '연출', '무성 영화', '이야기'],
-  리듬: ['리듬', '박자', '음악', '루프', '퍼커션'], 모방: ['흉내', '모방', '따라', '동물', '로봇'], 도구: ['도구', '리본', '스카프', '줄넘기'], 느낌과: ['감정', '느낌', '기분'],
-  체력: ['체력', '근력', '지구력', '유연성', '버티', '스쿼트'], 건강: ['호흡', '쉼', '건강', '자세'], 안전한: ['안전'],
+  스포츠: ['체조', '줄넘기', '치어리딩'], 현대: ['리듬', '박자', '댄스', '춤', 'K-POP', '음악', '루프'], 전통: ['탈춤', '강강술래', '민속', '전통'], 창작: ['창작', '만들', '연출', '무성 영화', '이야기'],
+  리듬: ['리듬', '박자', '음악', '루프', '퍼커션'], 모방: ['흉내', '모방', '동물', '로봇'], 도구: ['도구', '리본', '스카프', '줄넘기'], 느낌과: ['감정', '느낌', '기분'], 감상과: ['감상', '관객'],
+  체력: ['체력', '근력', '지구력', '유연성', '버티', '스쿼트'], 측정과: ['측정'], 바른: ['호흡', '숨 쉬', '날숨'], 협력과: ['협력', '협동'],
+};
+/** 활동 설명에 맞는 낱말이 없을 때 쓰는 영역별 기본 성취기준(체력 측정·전통 표현처럼 활동과 먼 기준이 붙지 않게). */
+const DEFAULT_CODES: Record<CurriculumStandard['domain'], Record<CurriculumStandard['gradeGroup'], string[]>> = {
+  운동: { '3~4학년군': ['[4체01-02]', '[4체01-06]'], '5~6학년군': ['[6체01-05]', '[6체01-01]'] },
+  스포츠: { '3~4학년군': ['[4체02-04]', '[4체02-09]'], '5~6학년군': ['[6체02-10]', '[6체02-11]'] },
+  표현: { '3~4학년군': ['[4체03-02]', '[4체03-04]'], '5~6학년군': ['[6체03-06]', '[6체03-07]'] },
 };
 /** 성취기준과 활동이 맞는 정도(0이면 맞는 낱말이 없음). */
 export function standardScore(standard: CurriculumStandard, game: LessonGameMeta): number {
-  const text = [game.title, game.description, game.subCategory, ...game.learningKeywords, ...game.movementSkills].join(' ');
+  // '리듬·표현'은 휴대폰 놀이의 갈래 이름이라, 리듬 활동이 아닌 놀이에도 적혀 있다.
+  const text = [game.title, game.description, game.subCategory, ...game.learningKeywords, ...game.movementSkills].join(' ').replace(/리듬·표현/g, '');
   let value = standard.code === game.achievementCode ? 100 : 0;
   if (game.sportType && standard.subArea.includes(game.sportType)) value += 20;
   for (const word of standard.subArea.split(/\s+/)) {
@@ -142,19 +149,13 @@ export function standardScore(standard: CurriculumStandard, game: LessonGameMeta
   }
   return value;
 }
+/** 몸으로 하는 활동에는 '…의 의미와 유형을 파악한다' 같은 알기 기준보다 해 보는 기준을 먼저 붙인다. */
+const isKnowing = (standard: CurriculumStandard) => Number(standard.subArea.includes('의미'));
+/** 활동과 가장 잘 맞는 성취기준(두 개까지). 활동에 적힌 성취기준 → 스포츠 유형 → 활동 설명에 나오는 낱말 순서로 고르고, 맞는 것이 없으면 기본 기준을 쓴다. */
 export function pickStandards(pool: CurriculumStandard[], game?: LessonGameMeta | null): CurriculumStandard[] {
-  if (!game) return pool.slice(0, 2);
-  const text = [game.title, game.description, game.subCategory, ...game.learningKeywords, ...game.movementSkills].join(' ');
-  const score = (standard: CurriculumStandard) => {
-    let value = standard.code === game.achievementCode ? 100 : 0;
-    if (game.sportType && standard.subArea.includes(game.sportType)) value += 20;
-    for (const word of standard.subArea.split(/\s+/)) {
-      if (GENERIC_WORDS.has(word) || word.length < 2) continue;
-      if ([word, ...(STANDARD_SYNONYMS[word] ?? [])].some(key => text.includes(key))) value += 5;
-    }
-    return value;
-  };
-  return pool.map((standard, index) => ({ standard, index, value: score(standard) })).sort((a, b) => b.value - a.value || a.index - b.index).slice(0, 2).map(item => item.standard);
+  const matched = game ? pool.map((standard, index) => ({ standard, index, value: standardScore(standard, game) })).filter(item => item.value > 0) : [];
+  if (matched.length) return matched.sort((a, b) => b.value - a.value || isKnowing(a.standard) - isKnowing(b.standard) || a.index - b.index).slice(0, 2).map(item => item.standard);
+  return pool.length ? DEFAULT_CODES[pool[0].domain][pool[0].gradeGroup].map(code => pool.find(s => s.code === code)!) : [];
 }
 
 // ─── 수업 지도안 생성 엔진 ───
@@ -256,7 +257,7 @@ export function generateLessonPlan(
   const std0 = standards[0];
   return {
     overview: { gradeGroup: grade, duration, unit: unit || `${effectiveDomain} 활동`, topic: unit || `${effectiveDomain} 영역 신체활동`, domain: isLowGrade ? '즐거운 생활 연계' : effectiveDomain, activityMode: resolvedMode, studentCount, space: lessonPlaceLabel(space, recommendedGame?.game) },
-    curriculum: { domain: isLowGrade ? '통합교과(즐거운 생활) 연계 신체활동' : effectiveDomain, standards, competencies, knowledge: isLowGrade ? '신체활동의 즐거움과 기본 움직임' : (std0?.knowledge || '움직임 원리 이해'), process: isLowGrade ? '다양한 놀이를 통한 신체 탐색' : (std0?.process || '움직임 수행'), attitude: isLowGrade ? '친구와 함께하는 즐거움' : (std0?.attitude || '적극적 참여'), isLowGrade, lowGradeTheme },
+    curriculum: { domain: isLowGrade ? '통합교과(즐거운 생활) 연계 신체활동' : effectiveDomain, standards, competencies, knowledge: isLowGrade ? '신체활동의 즐거움과 기본 움직임' : std0.knowledge, process: isLowGrade ? '다양한 놀이를 통한 신체 탐색' : std0.process, attitude: isLowGrade ? '친구와 함께하는 즐거움' : std0.attitude, isLowGrade, lowGradeTheme },
     learningGoals: { goals, successCriteria },
     recommendedGame,
     lessonFlow,

@@ -277,7 +277,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '움직임 공간 요소 탐구',
     achievement: {
-      code: '[4체03-01]',
+      code: '[4체03-02]',
       title: '움직임 표현의 기본 원리 및 요소 탐색',
       desc: '공간의 방향, 높낮이, 경로 요소를 탐색하여 창의적인 신체 움직임을 구성한다.',
     },
@@ -355,7 +355,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '리듬 신체 타악 표현',
     achievement: {
-      code: '[4체03-03]',
+      code: '[4체03-05]',
       title: '리듬에 맞춘 리듬 움직임 구성 및 표현',
       desc: '리듬의 빠르기, 강약, 흐름에 맞추어 다양한 신체 타악 동작을 구성하고 시연한다.',
     },
@@ -381,7 +381,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '영상 연계 K-POP 포인트 안무',
     achievement: {
-      code: '[4체03-03]',
+      code: '[4체03-05]',
       title: '리듬 움직임 구성 및 표현',
       desc: '대중음악 리듬의 흐름을 이해하고 신나는 안무 동작을 모방하여 표현한다.',
     },
@@ -438,7 +438,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '리듬 체조 도구 표현',
     achievement: {
-      code: '[4체03-01]',
+      code: '[4체03-06]',
       title: '움직임 원리 및 궤적 탐색',
       desc: '도구를 활용하여 연속적이고 조화로운 움직임 궤적을 창의적으로 구성한다.',
     },
@@ -464,7 +464,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '음악 템포 적응 움직임',
     achievement: {
-      code: '[4체03-03]',
+      code: '[4체03-05]',
       title: '리듬의 빠르기와 강약 표현',
       desc: '음악의 템포 변화를 감지하고 그에 어울리는 보폭과 속도로 움직임을 변환한다.',
     },
@@ -569,7 +569,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '표현 작품 심미적 감상',
     achievement: {
-      code: '[4체03-05]',
+      code: '[4체03-07]',
       title: '자신과 타인의 표현 활동 감상 및 존중',
       desc: '친구들의 신체 표현 작품을 긍정적인 시각으로 감상하고 장점을 찾아 격려한다.',
     },
@@ -599,7 +599,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '민속 표현 (전통 탈춤)',
     achievement: {
-      code: '[6체03-01]',
+      code: '[6체03-04]',
       title: '민속 표현의 문화적 배경과 기본 동작',
       desc: '우리나라 전통 탈춤의 사위와 오금질을 익혀 신명나는 민속 움직임을 표현한다.',
     },
@@ -630,7 +630,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '민속 표현 (집단 원무 대형)',
     achievement: {
-      code: '[6체03-01]',
+      code: '[6체03-04]',
       title: '민속 표현의 협동 및 대형 구성',
       desc: '민속 무용의 다양한 대형 변화를 이해하고 모둠원 전체가 하나 되어 협력한다.',
     },
@@ -656,7 +656,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '세계 민속 무용 표현',
     achievement: {
-      code: '[6체03-01]',
+      code: '[6체03-04]',
       title: '세계 민속 표현의 문화적 이해',
       desc: '세계 여러 나라 민속 춤의 고유한 스텝과 손동작을 문화적 맥락과 함께 시연한다.',
     },
@@ -687,7 +687,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '현대 표현 (K-POP 방송 안무)',
     achievement: {
-      code: '[6체03-02]',
+      code: '[6체03-07]',
       title: '현대 표현의 특성 이해 및 작품 구성',
       desc: '현대 댄스의 대형 변화와 리듬 요소를 적용하여 모둠 댄스 커버를 완성한다.',
     },
@@ -718,7 +718,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '현대 표현 (뮤지컬 신체극)',
     achievement: {
-      code: '[6체03-02]',
+      code: '[6체03-07]',
       title: '주제 중심 표현 작품 구성',
       desc: '스토리의 극적 반전을 음악과 신체 동작의 앙상블로 창의적으로 연출한다.',
     },
@@ -832,7 +832,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '종합 표현 (플래시몹 군무 기획)',
     achievement: {
-      code: '[6체03-04]',
+      code: '[6체03-07]',
       title: '스토리가 있는 종합 표현 작품 창작 및 발표',
       desc: '모둠원과 협의하여 점진적으로 합류하는 깜짝 플래시몹 퍼포먼스를 기획하고 시연한다.',
     },
@@ -858,7 +858,7 @@ const EXPRESSION_SOURCE: ExpressionGameData[] = [
     domain: '표현',
     subCategory: '종합 발표 및 과정 중심 상호 평가',
     achievement: {
-      code: '[6체03-04]',
+      code: '[6체03-08]',
       title: '종합 표현 작품 발표 및 동료 평가',
       desc: '자신과 타인의 표현 작품을 발표하고 심미적 안목으로 동료 피드백을 공유한다.',
     },

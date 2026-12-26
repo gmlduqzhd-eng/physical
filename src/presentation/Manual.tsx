@@ -101,7 +101,7 @@ export const Manual = () => {
               2022 개정 체육과 3대 영역 (총 {GAMES.length}종 게임)
             </h3>
             <p className="text-sm sm:text-sm text-slate-300 leading-relaxed">
-              2022 개정 교육과정 기준에 맞추어 <strong className="text-emerald-400">운동 ({GAMES.filter(game => game.domain === '운동').length}종)</strong>, <strong className="text-blue-400">스포츠 ({GAMES.filter(game => game.domain === '스포츠').length}종)</strong>, <strong className="text-purple-400">표현 ({GAMES.filter(game => game.domain === '표현').length}종)</strong>의 3개 대영역으로 체계적으로 분류되어 있으며, 모든 활동 카드에서 학년군별 성취기준 코드와 세부 목표를 열람할 수 있습니다.
+              2022 개정 교육과정 기준에 맞추어 <strong className="text-emerald-400">운동 ({GAMES.filter(game => game.domain === '운동').length}종)</strong>, <strong className="text-blue-400">스포츠 ({GAMES.filter(game => game.domain === '스포츠').length}종)</strong>, <strong className="text-purple-400">표현 ({GAMES.filter(game => game.domain === '표현').length}종)</strong>의 3개 대영역으로 체계적으로 분류되어 있습니다. 3~6학년 활동 카드의 ‘선생님 안내’에서 추천 성취기준을 볼 수 있어요. 수업 전에 고시 원문을 확인하세요.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">

@@ -5,6 +5,7 @@ import { ArrowLeft, RotateCcw, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GameResultDetails } from '../../../../domain/gameResultDetails';
 import { StartLabel } from '../../StartLabel';
+import { STANDARD_CHECK_NOTE, standardText } from '../../../../data/curriculumStandards';
 
 export interface SafetyItem {
   id: string;
@@ -162,7 +163,7 @@ export const PhysicalActivityLayout = ({
             </ol>
           </div>
 
-          {!!achievementCode&&<details className="text-sm text-slate-400 mb-4" data-teacher-info><summary className="cursor-pointer font-bold">선생님 정보 · 성취기준</summary><p className="mt-1 font-mono">{achievementCode}</p></details>}
+          {!!achievementCode&&<details className="text-sm text-slate-400 mb-4" data-teacher-info><summary className="cursor-pointer font-bold">선생님 정보 · 성취기준</summary><p className="mt-1">{achievementCode} {standardText(achievementCode)}</p><p className="mt-1">{STANDARD_CHECK_NOTE}</p></details>}
         </div>
       )}
 

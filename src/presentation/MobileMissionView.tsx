@@ -36,15 +36,13 @@ function StudentRoomHeader() {
 
 /** 수업방을 만들 때 서버가 적는 기본 설명. 점수 확인을 끈 방에서는 바로 아래 점수 안내와 어긋나서 보여 주지 않는다. */
 const STOCK_GUIDED_DESC='게임을 끝내면 선생님에게 확인 요청이 자동으로 전달돼요.';
+/** 남의 점수를 뺏거나 화면을 가리고 잠그는 상품은 팔지 않는다. 서버에는 옛 효과가 남아 있지만 이 화면은 부르지 않는다. */
 const SHOP_ITEMS = [
   { id: 'double', name: '점수 2배 물약', cost: 200, desc: '1분간 원정대 미션 점수가 2배가 됩니다.', icon: LucideIcons.Zap, color: 'text-purple-600', bg: 'bg-purple-50 border-purple-200' },
   { id: 'cooldown', name: '쿨다운 감소 포션', cost: 150, desc: '모든 미션의 대기 시간이 50% 줄어듭니다! (영구)', icon: LucideIcons.Clock, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-200' },
   { id: 'bonus', name: '보너스 요정', cost: 150, desc: '미션을 완료할 때마다 +10점의 보너스가 추가됩니다! (영구)', icon: LucideIcons.Gift, color: 'text-pink-600', bg: 'bg-pink-50 border-pink-200' },
   { id: 'donate', name: '기부 천사', cost: 100, desc: '현재 꼴등 조에게 200점을 응원 선물로 보냅니다! (나는 100점 소모)', icon: LucideIcons.HeartHandshake, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
-  { id: 'steal', name: '도둑 고양이', cost: 150, desc: '현재 1등 조의 점수를 100점 가져옵니다!', icon: LucideIcons.Ghost, color: 'text-slate-600', bg: 'bg-slate-100 border-slate-300' },
   { id: 'time', name: '시간술사의 시계', cost: 200, desc: '학급 전체의 게임 남은 시간을 30초 늘려줍니다!', icon: LucideIcons.Clock, color: 'text-indigo-600', bg: 'bg-indigo-50 border-indigo-200' },
-  { id: 'blind', name: '먹물 공격', cost: 200, desc: '현재 1등 조의 화면을 15초간 시커멓게 가립니다!', icon: LucideIcons.EyeOff, color: 'text-stone-600', bg: 'bg-stone-100 border-stone-300' },
-  { id: 'tsunami', name: '해킹 스크립트', cost: 300, desc: '가장 점수가 높은 조의 미션 화면을 일시 잠금 상태로 만듭니다!', icon: LucideIcons.TerminalSquare, color: 'text-red-700', bg: 'bg-red-100 border-red-300' }
 ];
 
 export const MobileMissionView = () => {
@@ -459,9 +457,8 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
     if (isLocked || !isOnline || queueLength > 0 || !myGroup || !groupId) return notify('게임 진행 중이며 점수 동기화가 완료된 상태에서 구매해주세요.');
     if ((item.id === 'cooldown' && hasCooldown) || (item.id === 'bonus' && hasBonus)) return notify('이미 보유한 아이템입니다.');
     const others = scores.filter(group => group.id !== groupId);
-    if (['donate', 'steal', 'blind', 'tsunami'].includes(item.id) && others.length === 0) return notify('다른 모둠이 참여한 뒤 이용해주세요.');
+    if (item.id === 'donate' && others.length === 0) return notify('다른 모둠이 참여한 뒤 이용해주세요.');
     if (item.id === 'donate' && scores.every(group => myGroup.score <= group.score)) return notify('우리 조가 꼴등입니다. 점수는 차감되지 않았습니다.');
-    if (['steal', 'blind', 'tsunami'].includes(item.id) && scores.every(group => myGroup.score >= group.score)) return notify('우리 조가 이미 1등입니다. 점수는 차감되지 않았습니다.');
     const currentScore = myGroup.score;
     const actualCost = gameRoom?.flash_sale ? Math.floor(item.cost / 2) : item.cost;
 
@@ -486,38 +483,20 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
     if (currentScore < actualCost) return notify('점수가 부족합니다!');
     if (!await ask(`${actualCost}점을 소모하여 [${item.name}]${withParticle(item.name,'을를').slice(item.name.length)} 구매하시겠습니까?`)) return;
 
-    if (['donate','steal','time','blind'].includes(item.id)) {
-      const target=item.id==='time'?null:scores.filter(g=>g.id!==groupId).sort((a,b)=>item.id==='donate'?a.score-b.score:b.score-a.score)[0]?.id;
+    if (item.id === 'donate' || item.id === 'time') {
+      const target=item.id==='time'?null:[...others].sort((a,b)=>a.score-b.score)[0]?.id;
       const result=await supabase.rpc('classroom_effect',{room_uuid:roomId,effect:item.id,target_uuid:target,player_role:'novice'});
       if(result.error || !result.data) return notify('수업 상태·점수·참여 권한을 확인하세요.');
       await trackPurchase();sfxPop();return;
     }
-    if (item.id !== 'tsunami') {
-      enqueueAction({ id: crypto.randomUUID(), type: 'INCREMENT_SCORE', payload: { id: groupId, amount: -actualCost }, timestamp: Date.now() });
-      sfxPop();
-      await trackPurchase();
-    }
+    enqueueAction({ id: crypto.randomUUID(), type: 'INCREMENT_SCORE', payload: { id: groupId, amount: -actualCost }, timestamp: Date.now() });
+    sfxPop();
+    await trackPurchase();
 
     if (item.id === 'cooldown') {
       setHasCooldown(true); writeStorage(`has_cooldown_${roomId}_${groupId}`, 'true');
     } else if (item.id === 'bonus') {
       setHasBonus(true); writeStorage(`has_bonus_${roomId}_${groupId}`, 'true');
-    } else if (item.id === 'tsunami') {
-      const highest = scores.reduce((prev, curr) => prev.score > curr.score ? prev : curr);
-      if (highest.id === groupId) {
-        return notify('우리 조가 이미 1등입니다! 해킹 대상을 찾을 수 없습니다.');
-      }
-      const { error } = await supabase.rpc('attack_group', {
-        attacker_id: groupId,
-        target_id: highest.id,
-        cost: actualCost
-      });
-      if (error) {
-        notify('공격 실패: ' + error.message);
-      } else {
-        notify('성공! 1등 조의 화면을 해킹하여 잠금 상태로 만들었습니다!');
-        await trackPurchase();
-      }
     }
   };
 
@@ -653,17 +632,6 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
     );
   }
 
-  const isBlinded = myGroup?.is_blinded_until ? new Date(myGroup.is_blinded_until).getTime() > Date.now() : false;
-  if (isBlinded) {
-    return (
-      <div className="min-h-[100dvh] bg-stone-950 flex flex-col items-center justify-center p-6 relative overflow-hidden pointer-events-none z-[9999]">
-        <LucideIcons.EyeOff className="w-32 h-32 text-stone-800 mb-8 animate-pulse" />
-        <h1 className="text-5xl font-black text-stone-600 mb-4 text-center">먹물 공격!</h1>
-        <p className="text-stone-500 font-bold mt-4 text-lg">잠시 후 시야가 회복됩니다...</p>
-      </div>
-    );
-  }
-
   const displayScore = myGroup?.score ?? 0;
   if (guidedEntry && roomId && groupId) {
     const { mission: guidedMission, gameType: guidedGameType, order: guidedOrder } = guidedEntry;
@@ -696,6 +664,7 @@ function MissionScreen({ room }: { room: ReturnType<typeof useGameLogic> }) {
     </main>;
   }
 
+  // 선생님이 관리 화면에서 잠갔거나 옛 방에 잠긴 채 남은 모둠이 풀고 나올 수 있게 둔다.
   if (myGroup?.is_hacked) {
     return (
       <div className="min-h-[100dvh] bg-red-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
