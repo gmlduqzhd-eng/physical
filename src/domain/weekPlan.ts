@@ -1,5 +1,5 @@
 import {reactionRows,type ClassProgress} from './classProgress';
-import {STAGE_LABEL,buildTodayPlan,isShortLesson,localDayKey,mainCandidates,planGear,plannedLessonPath,stagePlanText,type TodayPlan,type TodaySettings} from './todayLesson';
+import {STAGE_LABEL,buildTodayPlan,isShortLesson,localDayKey,mainCandidates,planGear,plannedLessonPath,stagePlanText,type TodayPlan,type TodaySettings,type TodayStageKind} from './todayLesson';
 import {FIELD_SPACE} from './todayMains';
 import {LOW_PLAY_BY_ID,lowPlayNeedsGear} from './lowPlays';
 
@@ -63,23 +63,25 @@ export function lessonNote(l:WeekLesson):string{
  return again.length?`🔁 앞 차시 놀이 ${again.length}개를 한 번 더 해요`:SHORT_REASON_LABEL[l.reason];
 }
 
-/** 1~2학년 한 차시를 고를 때 견주어 보는 씨앗값의 수. */
-const SHORT_TRIES=240;
+/** 1~2학년 한 차시를 고를 때 견주어 보는 씨앗값의 수. 한 차시에 놀이가 네다섯 개라, 앞 차시와 하나도 안 겹치는 것을 찾으려면 이만큼은 보아야 한다. */
+const SHORT_TRIES=800;
 /** 짧은 놀이 차시: 정해진 씨앗값들 가운데 앞 차시와 가장 덜 겹치는 수업을 고른다. 겹침이 같으면 반응이 좋은 쪽. */
 function shortLessons(settings:TodaySettings,count:number,base:number,reason:(id:string)=>PickReason):Omit<WeekLesson,'repeats'>[]{
- const used=new Map<string,number>(),lessons:Omit<WeekLesson,'repeats'>[]=[];
- const WEIGHT={main:0,play:100,warmup:20,cooldown:10,reflect:0} as const;
+ const used=new Map<string,number>(),lessons:Omit<WeekLesson,'repeats'>[]=[],times=(kind:TodayStageKind,id:string)=>used.get(`${kind} ${id}`)??0;
+ const WEIGHT={main:0,play:100,warmup:60,cooldown:10,reflect:0} as const;
+ // 동물 놀이는 준비운동과 놀이에 함께 쓰인다. 자리를 바꿔 다시 하는 것은 같은 자리에서 되풀이하는 것보다 훨씬 가볍게 친다.
+ const OTHER_PLACE=15;
  let before=new Set<string>();
  for(let i=0;i<count;i++){
   let best:TodayPlan|undefined,low=Infinity;
   for(let k=0;k<SHORT_TRIES&&low>0;k++){
    const plan=buildTodayPlan(settings,(base+(i*SHORT_TRIES+k)*7919)%1e9);
    // 되풀이가 가장 크고, 바로 앞 차시와 겹치면 조금 더 나쁘게 친다.
-   const cost=plan.stages.reduce((sum,x)=>x.gameId?sum+WEIGHT[x.kind]*((used.get(x.gameId)??0)+(before.has(x.gameId)?.5:0))+(x.kind==='play'?RANK[reason(x.gameId)]:0):sum,0);
+   const cost=plan.stages.reduce((sum,x)=>x.gameId?sum+WEIGHT[x.kind]*(times(x.kind,x.gameId)+(before.has(x.gameId)?.5:0))+(x.kind==='play'?times('warmup',x.gameId):x.kind==='warmup'?times('play',x.gameId):0)*OTHER_PLACE+(x.kind==='play'?RANK[reason(x.gameId)]:0):sum,0);
    if(cost<low){low=cost;best=plan;}
   }
   const plan=best!,ids=plan.stages.flatMap(x=>x.gameId??[]),core=coreIds(plan),reasons=core.map(reason);
-  for(const id of ids)used.set(id,(used.get(id)??0)+1);
+  for(const x of plan.stages)if(x.gameId)used.set(`${x.kind} ${x.gameId}`,times(x.kind,x.gameId)+1);
   before=new Set(ids);
   lessons.push({no:i+1,mainId:core[0],plan,reason:(['retry','liked','again'] as const).find(r=>reasons.includes(r))??'new'});
  }

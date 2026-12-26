@@ -74,18 +74,19 @@ test('일찍 마치면 남는 시간은 본게임이 쓴다',()=>{
  assert.deepEqual(minutes(after(lesson(),6,12),at(12)),[6,25,6,3]);
 });
 
-test('1~2학년 수업: 늦으면 남은 놀이가 골고루 짧아지고, 횟수도 함께 줄고, 일러도 네 번까지만 한다',()=>{
- const run=lesson(40,'1~2학년');assert.deepEqual(plan(run),[7,7,7,7,7,5]);
- const late=after(run,12);assert.deepEqual(minutes(late,at(12)),[7,5,5,6,7,5]);
+test('1~2학년 수업: 늦으면 남은 놀이가 골고루 짧아지고, 횟수도 함께 줄고, 일러도 두 번까지만 한다',()=>{
+ const run=lesson(40,'1~2학년');assert.deepEqual(plan(run),[6,6,6,7,6,5,4]);
+ const late=after(run,12);assert.deepEqual(minutes(late,at(12)),[6,5,4,5,5,5,4]);
  assert.equal(lowLessonPace(late)!.minutes,5);assert.equal(lowLessonPace(late)!.rounds,lowStageRounds(pacedStage(late)!));assert.ok(lowLessonPace(late)!.rounds<=lowStageRounds(currentStage(late)!));
- const early=minutes(after(run,1),at(1));assert.equal(total(early.slice(1)),39);assert.deepEqual(early.slice(4),[7,5]);
- for(const [i,s] of pacedStages(after(run,1,2,3),at(3)).entries())if(s.kind==='play'){assert.ok(s.minutes<=Math.ceil((60+4*(lowPlaySeconds(LOW_PLAY_BY_ID.get(s.gameId!)!)+20))/60),`${i}: ${s.minutes}`);assert.ok(lowStageRounds(s)<=4);}
+ // 일찍 마쳐도 놀이마다 두 번 할 만큼까지만 늘리고, 정리운동과 돌아보기는 그대로 둔다.
+ const early=minutes(after(run,1),at(1));assert.deepEqual(early,[6,7,6,7,7,5,4]);assert.ok(total(early.slice(1))<=39);
+ for(const [i,s] of pacedStages(after(run,1,2,3),at(3)).entries())if(s.kind==='play'){assert.ok(s.minutes<=Math.ceil((60+2*(lowPlaySeconds(LOW_PLAY_BY_ID.get(s.gameId!)!)+20))/60),`${i}: ${s.minutes}`);assert.ok(lowStageRounds(s)<=2);}
  // 놀이를 다 할 시간이 없으면 뒤의 놀이부터 뺀다. 그래도 열면 한 번만 하게 하고 '계획 0분'이라고 적지 않는다.
  const veryLate=after(run,28),list=minutes(veryLate,at(28));assert.ok(list[1]>=3);assert.equal(list[3],0);
- const none=after(run,28,33,34);assert.equal(stageBudget(none),0);assert.deepEqual([lowLessonPace(none)!.rounds,lowLessonPace(none)!.minutes>=3],[1,true]);
+ const none=after(run,28,31,33,34);assert.equal(stageBudget(none),0);assert.deepEqual([lowLessonPace(none)!.rounds,lowLessonPace(none)!.minutes>=3],[1,true]);
  // 막대는 마지막 놀이에서만 정리하라고 한다.
- const time=stageBudget(after(run,7))+7;assert.equal(lessonPace(after(run,7),at(time+1)),'ok');
- assert.equal(lessonPace(after(run,7,14,21),at(27)),'ok');assert.equal(lessonPace(after(run,7,14,21),at(28)),'wrap');
+ const time=stageBudget(after(run,6))+6;assert.equal(lessonPace(after(run,6),at(time+1)),'ok');
+ assert.equal(lessonPace(after(run,6,13,19,25),at(30)),'ok');assert.equal(lessonPace(after(run,6,13,19,25),at(31)),'wrap');
 });
 
 test('막대: 본게임 시간을 다 쓰면 정리할 때, 끝나면 끝났다고만 하고 음수는 없다. 준비·정리운동에서는 재촉하지 않는다',()=>{
@@ -155,7 +156,7 @@ test('정리운동을 늦게 시작하면 결과 카드의 권유와 글도 줄�
 test("1~2학년 놀이: '오늘 수업' 화면과 놀이 끝 화면이 같은 규칙으로 한 번 더를 권한다",()=>{
  const src=read('src/presentation/components/low/LowPlay.tsx').match(/const more=(.+);/)![1];
  const screen=new Function('lesson','round','spent','play','lowPlaySeconds','pace',`return ${src.replaceAll('!!','')?src:''};`);
- const run=after(lesson(40,'1~2학년'),12),stage=pacedStage(run)!,play=LOW_PLAY_BY_ID.get(stage.gameId!)!,pace=lowLessonPace(run)!;
+ const run=after(lesson(40,'1~2학년'),6),stage=pacedStage(run)!,play=LOW_PLAY_BY_ID.get(stage.gameId!)!,pace=lowLessonPace(run)!;
  let yes=0;for(let round=1;round<=4;round++)for(let sec=0;sec<=600;sec+=10){const a=screen(pace,round,sec*1000,play,lowPlaySeconds,1);yes+=Number(a);assert.equal(lowAgain(stage,round,sec*1000),a,`${round}번 ${sec}초`);}
  assert.ok(yes>0);assert.match(read('src/presentation/GamePlayPage.tsx'),/lowLessonPace\(todayRun\)/);
 });

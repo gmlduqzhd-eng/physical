@@ -14,10 +14,10 @@ const BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
 const low=(rest:Partial<TodaySettings>={}):TodaySettings=>({...DEFAULT_TODAY,grade:'1~2학년',...rest});
 const SEEDS=[0,1,2,3,7,42,12345,999999];
 
-test('1~2학년 수업: 6~7분 놀이를 4~6개 잇고 시간의 합이 고른 수업 시간과 같다',()=>{
+test('1~2학년 수업: 5~7분 놀이를 4~7개 잇고 시간의 합이 고른 수업 시간과 같다',()=>{
  for(const minutes of TODAY_MINUTES){
   const m=LOW_STAGE_MINUTES[minutes],each=[m.warmup,...m.plays,m.cooldown];
-  assert.equal(each.reduce((a,b)=>a+b,m.reflect),minutes);assert(each.every(n=>n>=5&&n<=7));assert(each.length>=4&&each.length<=6);
+  assert.equal(each.reduce((a,b)=>a+b,m.reflect),minutes);assert(each.every(n=>n>=5&&n<=7));assert.equal(each.length,{30:4,40:6,45:7}[minutes]);
  }
 });
 test('모든 장소·시간에서 그곳에서 할 수 있는 놀이만 고르고, 한 수업에 같은 묶음이 겹치지 않는다',()=>{
@@ -27,7 +27,7 @@ test('모든 장소·시간에서 그곳에서 할 수 있는 놀이만 고르�
   assert.deepEqual(plan.stages.map(x=>x.kind),['warmup',...LOW_STAGE_MINUTES[minutes].plays.map(()=>'play'),'cooldown','reflect']);
   assert.equal(plan.stages.reduce((a,x)=>a+x.minutes,0),minutes);
   // 놀이 한 번은 2~3분이라, 몇 번 해야 계획한 시간이 되는지 함께 적는다.
-  assert.match(stagePlanText(plan.stages[0]),new RegExp(`^한 번 약 [23]분 · [1-4]번 · 약 ${plan.stages[0].minutes}분$`));
+  assert.match(stagePlanText(plan.stages[0]),new RegExp(`^한 번 약 [23]분 · [12]번 · 약 ${plan.stages[0].minutes}분$`));
   const ids=plan.stages.flatMap(x=>x.gameId??[]);assert.equal(new Set(ids).size,ids.length);
   for(const id of ids){const g=BY_ID.get(id)!;assert(g,id);assert(g.grades.includes('1~2학년'),id);assert(activityFit(g).spaces.includes(space),`${id} ${space}`);}
   const packs=plan.stages.filter(x=>x.kind==='play').map(x=>LOW_PLAY_BY_ID.get(x.gameId!)!.pack);assert.equal(new Set(packs).size,packs.length);
@@ -40,7 +40,7 @@ test('본게임을 직접 고르면 전처럼 본게임 하나를 길게 하고,
  const main=mainCandidates('1~2학년',TODAY_SPACES[0])[0];
  assert(!isShortLesson(low({mainId:main.id})));assert.equal(buildTodayPlan(low({mainId:main.id}),1).stages[1].gameId,main.id);
  assert(isShortLesson(low({mainId:'없는 게임'})));assert(!isShortLesson(DEFAULT_TODAY));
- for(const l of buildWeekPlan(low(),3,EMPTY_PROGRESS,'2026-12-21').lessons)assert.deepEqual(l.plan.stages.map(x=>x.kind),['warmup','play','play','play','cooldown','reflect']);
+ for(const l of buildWeekPlan(low(),3,EMPTY_PROGRESS,'2026-12-21').lessons)assert.deepEqual(l.plan.stages.map(x=>x.kind),['warmup','play','play','play','play','cooldown','reflect']);
  for(const l of buildWeekPlan(DEFAULT_TODAY,3,EMPTY_PROGRESS,'2026-12-21').lessons)assert.equal(l.plan.stages[1].kind,'main');
 });
 test('비 오는 날: 남은 놀이 가운데 그곳에서 못 하는 것만 바꾸고, 마친 단계는 그대로 둔다',()=>{

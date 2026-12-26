@@ -5,7 +5,7 @@ import {EXPEDITION_BY_ID} from '../domain/expeditionGames';
 import {SAFETY_LESSONS,isSafetyLessonId} from '../domain/safetyLessons';
 import {lessonMeta} from '../domain/activityFit';
 import {EXPRESSION_GAMES} from './components/minigames/expression/expressionGamesData';
-import {LOW_PLAY_BY_ID} from '../domain/lowPlays';
+import {LOW_PLAY_BY_ID,lowPlaySeconds} from '../domain/lowPlays';
 import {getSignatureGame} from '../domain/signatureGames';
 
 /**
@@ -23,6 +23,8 @@ export function finishLine(game:GameDef):string{
  const sig=getSignatureGame(game.type);
  if(sig)return `${sig.timing.climax?'연습 판 → 본게임 → 마지막 승부를 마치면 결과 발표로 끝나요':'연습 판을 하고 세 마당을 마치면 끝나요'}. 약 ${sig.minutes}분이에요.`;
  const low=LOW_PLAY_BY_ID.get(game.type);
+ // 섞는 놀이는 첫 동작과 멈추는 때가 판마다 달라, 정해진 차례로 적지 않는다.
+ if(low?.mix)return `동물과 “얼음!”이 섞여 나와요. ${Math.round(lowPlaySeconds(low)/60)}분쯤 하면 끝나요.`;
  if(low)return `그림을 보며 동작 ${low.steps.length}가지를 따라 하면 끝나요. 첫 동작: ${low.steps[0].cue}`;
  if(phone)return `과제 ${phone.rounds.length}개를 차례로 마치면 끝나요. 첫 과제: ${phone.rounds[0]}`;
  if(isQuestId(game.type))return '작전 3개를 차례로 마치면 끝나요.';

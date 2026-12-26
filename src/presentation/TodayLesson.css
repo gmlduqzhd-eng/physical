@@ -13,6 +13,10 @@ a.today-secondary{display:inline-flex;align-items:center;justify-content:center;
 .today-page .today-gear h2{margin:0;font-size:18px;font-weight:800}
 .today-gear ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .today-gear p{margin:0}
+/* 책상 그림은 챙길 것 칸 안에 바로 둔다(칸 안에 칸을 또 그리지 않는다). 넓은 화면에서는 글 옆에 작게 놓는다. */
+.today-gear .layout-diagram{margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.today-gear .layout-diagram svg{flex:0 1 320px;min-width:0;margin:0}
+.today-gear .layout-diagram figcaption{flex:1 1 220px;margin:0}
 .today-stages li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;border:1px solid var(--line,#d6d3d1);background:var(--surface,#fffdf8)}
 .today-stages li[data-state=now]{border:2px solid var(--ui-action,var(--forest-accent,#566d4d));background:var(--ui-tint,var(--forest-tint,#e9efe3));color:var(--ui-ink,var(--forest-ink,#303d35))}
 .today-stages li[data-state=done] .today-stage-no{background:#15803d;color:#fff}

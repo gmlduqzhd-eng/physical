@@ -4,9 +4,9 @@ import {printHref} from '../../domain/printSets';
 import './LayoutDiagram.css';
 
 const W=320,H=190;
-/** 위에서 본 배치 그림. 표식 자리, 거리, 기기 거치 자리를 한 장에 보여 준다. */
-export function LayoutDiagram({activity}:{activity:string}){
- const spec=layoutFor(activity),print=printHref(activity);
+/** 위에서 본 배치 그림. 표식 자리, 거리, 기기 거치 자리를 한 장에 보여 준다. 활동이 아니라 그림(spec)을 바로 줄 수도 있다. */
+export function LayoutDiagram({activity='',spec=layoutFor(activity)}:{activity?:string;spec?:LayoutSpec}){
+ const print=printHref(activity);
  if(!spec&&!print)return null;
  // 화면을 읽어 주는 도구에도 색 이름을 알려 준다.
  const marks=[...(spec?.labels??[]),...(spec?.pile??[])].filter(l=>colorMark(l));
@@ -28,6 +28,10 @@ function Gate({x,y,label}:{x:number;y:number;label:string}){
 }
 function Device({x=W-28,y=22}:{x?:number;y?:number}){return <g className="ld-device"><rect x={x-11} y={y-15} width={22} height={30} rx={4}/><text x={x} y={y+30} textAnchor="middle">기기</text></g>;}
 function Distance({x1,y1,x2,y2,label}:{x1:number;y1:number;x2:number;y2:number;label:string}){return <g className="ld-distance"><line x1={x1} y1={y1} x2={x2} y2={y2}/><text x={(x1+x2)/2} y={(y1+y2)/2-6} textAnchor="middle">{label}</text></g>;}
+/** 교실을 위에서 본 그림의 앞쪽 TV와 책상(의자를 넣은 것), 서 있는 어린이. */
+const RoomTv=()=><g className="ld-device"><rect x={W/2-34} y={6} width={68} height={12} rx={3}/><text x={W/2} y={32} textAnchor="middle">TV</text></g>;
+const RoomDesk=({x,y,side}:{x:number;y:number;side?:boolean})=><g className="ld-room-desk"><rect className="ld-chair" x={side?x+20:x+10} y={side?y+10:y+17} width={side?7:20} height={side?20:9} rx={3}/><rect x={x} y={y} width={side?22:40} height={side?40:20} rx={3}/></g>;
+const Child=({x,y}:{x:number;y:number})=><g className="ld-child"><circle cx={x} cy={y-8} r={5}/><path d={`M${x-7} ${y+11}v-7a7 7 0 0 1 14 0v7z`}/></g>;
 function Shapes({spec}:{spec:LayoutSpec}){
  const labels=spec.labels;
  switch(spec.kind){
@@ -45,6 +49,11 @@ function Shapes({spec}:{spec:LayoutSpec}){
   case 'desk':{const seats=labels.map((l,i)=>({l,y:95+(i-(labels.length-1)/2)*56}));return <><rect className="ld-zone" x={84} y={34} width={152} height={122} rx={8}/>{[52,268].flatMap(x=>seats.map(({l,y})=><Marker key={`${x}${l}`} x={x} y={y} label={spec.gates&&x>W/2?'짝':l}/>))}
    {spec.gates?[98,222].flatMap(x=>[72,118].map(y=><circle key={`${x}${y}`} className="ld-cup" cx={x} cy={y} r={8}/>)):<line className="ld-line" x1={W/2} y1={40} x2={W/2} y2={150}/>}{spec.gates&&<line className="ld-lane" x1={116} y1={95} x2={204} y2={95}/>}<text className="ld-note" x={W/2} y={178} textAnchor="middle">{spec.note??''}</text></>;}
   case 'rings':return <><Device/><rect className="ld-zone" x={W/2-46} y={12} width={92} height={74} rx={4}/><rect className="ld-zone" x={W/2-20} y={30} width={40} height={38} rx={3}/><line className="ld-line" x1={60} y1={156} x2={W-60} y2={156}/><text className="ld-note" x={W/2} y={180} textAnchor="middle">{spec.note??''}</text><line className="ld-lane" x1={W/2} y1={148} x2={W/2} y2={94}/><text className="ld-note" x={W/2+44} y={124} textAnchor="middle">{spec.distance??''}</text></>;
+  // 책상 그대로: 의자를 넣고, 모두 의자 오른쪽 통로에 선다.
+  case 'keep':return <><RoomTv/>{[44,92,140].flatMap(y=>[18,96,174,252].map(x=><g key={`${x} ${y}`}><RoomDesk x={x} y={y}/><Child x={x+55} y={y+22}/></g>))}</>;
+  // 책상 밀기: 책상은 양옆과 뒤쪽 벽에 붙이고, 가운데 빈 곳에 떨어져 선다.
+  case 'push':return <><RoomTv/>{[38,82,126].flatMap(y=>[<RoomDesk key={`왼${y}`} x={6} y={y} side/>,<g key={`오${y}`} transform={`translate(${W} 0) scale(-1 1)`}><RoomDesk x={6} y={y} side/></g>])}{[58,112,166,220].map(x=><g key={x} transform={`translate(0 ${H}) scale(1 -1)`}><RoomDesk x={x} y={4}/></g>)}
+   <rect className="ld-floor" x={48} y={42} width={W-96} height={112} rx={10}/>{[72,122].flatMap(y=>[88,136,184,232].map(x=><Child key={`${x} ${y}`} x={x} y={y}/>))}</>;
   case 'carry':return <><Device/><Marker x={50} y={110} label="출" square/><Marker x={W-50} y={110} label="도" square/><line className="ld-lane" x1={70} y1={110} x2={W-70} y2={110}/><text className="ld-note" x={W/2} y={96} textAnchor="middle">{labels[0]??''}</text><text className="ld-note" x={W/2} y={140} textAnchor="middle">{spec.distance??''}</text></>;
  }
 }
