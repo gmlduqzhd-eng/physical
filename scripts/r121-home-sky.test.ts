@@ -24,7 +24,7 @@ test('home title sits on the sky banner with the water-drop friends picture', ()
   for (const f of ['public/images/home-hero-900.webp', 'public/images/home-hero-1600.webp']) assert.ok(existsSync(f), f);
 });
 test('text side is lightened (and darkened in dark mode) so the title stays readable', () => {
-  // 제목·안내·소개 영상 단추가 함께 든 칸(.home-sky-text)의 폭으로 잰다.
+  // 제목과 안내 두 줄이 함께 든 칸(.home-sky-text)의 폭으로 잰다.
   const words = node('home-sky-text');
   assert.ok(home.find(n => n.tag === 'h1')!.parents.includes(words));
   for (const [dark, color] of [[false, '246,251,255'], [true, '22,26,30']] as const) for (const screen of [TV, PC]) {
@@ -32,10 +32,11 @@ test('text side is lightened (and darkened in dark mode) so the title stays read
     const stops = [...veil.matchAll(/rgba\(([\d,]+),([\d.]+)\) (\d+)%/g)].map(m => ({ color: m[1], alpha: Number(m[2]), at: Number(m[3]) }));
     assert.match(veil, /^linear-gradient\(90deg,/);
     assert.ok(stops.length >= 3 && stops.every(s => s.color === color), veil);
-    // 제목은 배너 왼쪽의 정한 폭 안에서 줄을 바꾼다. 그 끝까지 글 뒤가 반 넘게 덮여 있고, 오른쪽 그림은 덮지 않는다.
+    // 글은 배너 왼쪽의 정한 폭 안에서 줄을 바꾼다. 안내 두 줄은 글씨를 키우면 그 끝까지 가므로, 칸의 오른쪽 끝(왼쪽 여백 40px을 더한 자리)까지 거의 다 덮는다(round 180). 오른쪽 그림은 덮지 않는다.
     const reach = Number(/^(\d+)%$/.exec(styleOf(css, words, 'max-width', '', dark).at(screen) ?? '')?.[1]);
-    const next = stops.findIndex(s => s.at >= reach), a = stops[next - 1], b = stops[next];
-    assert.ok(a.alpha + (b.alpha - a.alpha) * (reach - a.at) / (b.at - a.at) >= 0.5, `${reach}%: ${veil}`);
+    const bannerWidth = Math.min(screen.width * 0.909, 1396), edge = (40 + (bannerWidth - 80) * reach / 100) / bannerWidth * 100;
+    const next = stops.findIndex(s => s.at >= edge), a = stops[next - 1], b = stops[next];
+    assert.ok(a.alpha + (b.alpha - a.alpha) * (edge - a.at) / (b.at - a.at) >= 0.88, `${edge}%: ${veil}`);
     assert.deepEqual([stops.at(-1)!.alpha, stops.at(-1)!.at <= 70], [0, true], veil);
   }
 });

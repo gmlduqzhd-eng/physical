@@ -499,8 +499,11 @@ async function scene(browser, name, viewport, run) {
         else await p.goto(base + '/', { waitUntil: 'networkidle' });
         const list = await cards(); assert.equal(list.length, 4); days.push(list[0][0]);
         for (const [id, name] of list) {
-          seen.set(id, name); await p.click(`[data-home-card="${id}"]`); await p.waitForURL(u => u.pathname === '/play/' + id);
+          // round 180: 풍선 배구만 준비물을 보이고, 한 모둠의 차례를 불러 주는 활동 화면 대신 반 전체의 규칙·시계 화면으로 연다.
+          const balloon = id === 'desk-balloon-volley', card = p.locator(`[data-home-card="${id}"]`); assert.equal(/준비물\s풍선/.test(await card.innerText()), balloon, id);
+          seen.set(id, name); await card.click(); await p.waitForURL(u => u.pathname === (balloon ? '/hub/screen/' : '/play/') + id);
           await p.locator('h1, h2').filter({ hasText: name }).first().waitFor(); assert.equal(await p.locator('.home-doors').count(), 0, id);
+          if (balloon) { assert.match(await p.locator('[data-class-how]').innerText(), /모둠마다 풍선 하나로 한꺼번에/); assert.ok(await p.getByRole('button', { name: '▶ 시작' }).isVisible()); }
           await p.goto(base + '/', { waitUntil: 'networkidle' });
         }
       }
@@ -553,7 +556,7 @@ async function scene(browser, name, viewport, run) {
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
       await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
     });
-    await scene(browser, 'home remembers the last activities of this device; favourites, the weekly theme, the intro video, the demo and the address QR are one step away', { width: 1280, height: 900 }, async p => {
+    await scene(browser, 'home remembers the last activities of this device; favourites, the weekly theme, the demo and the address QR are one step away; the old intro video is taken down', { width: 1280, height: 900 }, async p => {
       // round 178: 지난번에 한 활동은 '최근에 한 것 먼저' 정렬, 즐겨찾기는 '⭐ 즐겨찾기만'으로 본다. 둘 다 활동 찾기의 '조건' 안에 있다.
       await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]'); const starred = await p.getAttribute('[data-game-card]', 'data-game-card');
       await p.locator('.activity-fav').first().click(); await p.goto(base + '/play/sig-move-bingo', { waitUntil: 'networkidle' });
@@ -573,12 +576,13 @@ async function scene(browser, name, viewport, run) {
       await p.locator('.activity-name-link').first().click(); await p.waitForURL(/\/play\/sig-move-bingo\?returnTo=/);
       // 이번 주 테마도 '조건' 안에 있다.
       await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.click('[data-conditions] > summary'); await p.click('[data-theme-toggle]'); await p.waitForURL(/\/hub\?theme=[^&]+$/); await p.waitForSelector('[data-chosen="theme"]'); await p.waitForSelector('[data-game-card]');
-      // 소개 영상: 처음 화면의 배너와 이용 안내. 닫으면 초점이 누른 단추로 돌아온다.
-      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('.home-sky [data-intro-video="link"]'); await p.waitForSelector('#intro-video-dialog[open] video'); await p.keyboard.press('Escape'); await p.locator('#intro-video-dialog[open]').waitFor({ state: 'detached' });
-      await p.waitForFunction(() => document.activeElement?.matches('[data-intro-video="link"]'));
-      // 이용 안내의 소개 영상과 예시 수업. 주소가 먼저 바뀌므로 이용 안내의 단추가 보일 때까지 기다렸다 누른다.
-      await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/);
-      await p.click('.manual-page [data-intro-video="link"]'); await p.waitForSelector('#intro-video-dialog[open] video'); await p.click('.intro-video-close'); await p.locator('#intro-video-dialog[open]').waitFor({ state: 'detached' });
+      // round 180: 소개 영상은 다시 만들 때까지 처음 화면과 이용 안내 두 곳 모두에 없고, 영상 파일도 받지 않는다(다시 켜는 곳: IntroVideo.tsx).
+      const media = []; const hear = r => { if (/\/media\//.test(r.url())) media.push(r.url()); }; p.on('request', hear);
+      const noVideo = async where => assert.equal(await p.locator('[data-intro-video], #intro-video-dialog, video').count(), 0, `no intro video on ${where}`);
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await noVideo('home');
+      // 이용 안내의 예시 수업. 주소가 먼저 바뀌므로 이용 안내의 단추가 보일 때까지 기다렸다 누른다.
+      await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/); await p.locator('[data-manual-demo]').waitFor(); await noVideo('manual');
+      p.off('request', hear); assert.deepEqual(media, []);
       await p.click('[data-manual-demo]'); await p.waitForURL(/\/demo$/); await p.waitForSelector('h1');
       // 앱 주소 QR: 처음 화면 머리글의 단추. 닫으면 초점이 그 단추로 돌아온다.
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-qr]'); await p.waitForSelector('#access-qr-dialog[open] img');
