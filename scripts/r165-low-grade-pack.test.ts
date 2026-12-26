@@ -19,7 +19,7 @@ const low=AVAILABLE_GAMES.filter(g=>g.grades.includes(LOW_GRADE));
 test('1~2학년 놀이 61개: 동물 9 · 이야기 7 · 공 10 · 골목놀이 6 · 배우기 8 · 습관 7 · 계절·학교 8 · 마음 6',()=>{
  const count=(pack:string)=>LOW_PLAYS.filter(p=>p.pack===pack).length;
  assert.deepEqual([count('animal'),count('story'),count('ball'),count('street'),count('learn'),count('habit'),count('season'),count('calm')],[9,7,10,6,8,7,8,6]);
- assert.equal(LOW_PLAY_BY_ID.size,59);assert.equal(new Set(LOW_PLAYS.map(p=>p.name)).size,59);
+ assert.equal(LOW_PLAY_BY_ID.size,61);assert.equal(new Set(LOW_PLAYS.map(p=>p.name)).size,61);
  for(const p of LOW_PLAYS){
   const game=AVAILABLE_GAMES.find(g=>g.type===p.id),lesson=LESSON_GAME_CATALOG.find(l=>l.id===p.id);
   assert(game&&lesson,p.id);assert.deepEqual(game.grades,[LOW_GRADE]);assert.deepEqual(lesson.grades,[LOW_GRADE]);

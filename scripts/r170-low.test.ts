@@ -20,11 +20,11 @@ const page=async()=>{
 const cards=(html:string)=>[...html.matchAll(/ data-low-card="([^"]+)"/g)].map(m=>m[1]);
 const packCards=(html:string,pack:string)=>cards(html.slice(html.indexOf(`data-pack="${pack}"`)).split('</section>')[0]);
 
-test('놀이터 위에는 고르기 단추가 딱 세 개이고, 처음에는 카드 64장과 묶음 순서가 예전 그대로다',async()=>{
+test('놀이터 위에는 고르기 단추가 딱 세 개이고, 처음에는 카드 66장과 묶음 순서가 예전 그대로다',async()=>{
  const html=await page(),group=html.slice(html.indexOf('low-ground-choose')).split('</div>')[0];
  assert.equal(group.match(/<button/g)!.length,3);
  for(const label of ['준비물 없이','안 해 본 놀이 먼저','하나 뽑아 주기'])assert(textOf(group).includes(label),label);
- assert.equal(cards(html).length,64);assert.deepEqual(cards(html).slice(0,LOW_PLAYS.length),LOW_PLAYS.map(p=>p.id));
+ assert.equal(cards(html).length,66);assert.deepEqual(cards(html).slice(0,LOW_PLAYS.length),LOW_PLAYS.map(p=>p.id));
  assert.equal(html.match(/aria-pressed="false" data-low-ground/g)!.length,2);
  assert(!html.includes('data-low-done')&&!html.includes('data-low-picked'));
 });
@@ -48,7 +48,7 @@ test('우리 반이 했거나 선생님이 표시한 놀이에 해 봤어요 도
  assert.deepEqual(packCards(html,'animal').slice(0,3),[a,b,c]);
  saveLowGround({undoneFirst:true});html=await page();
  assert.equal(packCards(html,'animal')[0],c);assert.deepEqual(packCards(html,'animal').slice(-2),[a,b]);
- assert.equal(cards(html).length,64);assert.match(textOf(html),/안 해 본 놀이 62가지를 앞에 두었어요/);
+ assert.equal(cards(html).length,66);assert.match(textOf(html),/안 해 본 놀이 64가지를 앞에 두었어요/);
 });
 
 test('하나 뽑기: 안 해 본 것 가운데서 뽑고, 모두 해 봤으면 그 가운데서 뽑는다. 활동 고르기와 같은 함수를 쓴다',()=>{
