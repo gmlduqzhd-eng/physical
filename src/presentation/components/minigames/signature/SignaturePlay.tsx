@@ -450,7 +450,7 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
   {endArmed&&<p className="fun-skip-hint" data-kind="end" role="status">‘끝내기’를 한 번 더 누르면 판이 끝나요</p>}
   {resultArmed&&<p className="fun-skip-hint" data-kind="end" role="status">‘결과 발표’를 한 번 더 누르면 판이 끝나요</p>}
   {skipArmed&&<p className="fun-skip-hint" role="status">‘마지막 승부로’를 한 번 더 누르면 남은 본게임을 건너뛰어요</p>}
-  {engine.skipArmed&&<p className="fun-skip-hint" role="status">Space를 한 번 더 누르면 {lastPart?'결과 발표로':'마지막 승부로'} 넘어가요</p>}
+  {engine.skipArmed&&<p className="fun-skip-hint" role="status">한 번 더 누르면 {lastPart?'결과 발표로':'마지막 승부로'} 넘어가요</p>}
   {/* 선생님 화면: 다음·일시정지와 그 놀이에 꼭 필요한 버튼만 줄에 두고, 나머지는 '더보기'에 둔다. */}
   <TeacherControls buttons={teacher?[...steps,...needed]:[...steps,...extras,...needed,end]} more={teacher?[...extras,end]:undefined} dispatch={controlDispatch}/>
   </div>

@@ -152,7 +152,7 @@ test('신호 대장을 소개하는 글은 점수를 말하지 않고, 켤 때 �
  for(const text of [g.oneLine,...g.rules,g.reflection,g.nextChallenge,g.seatedNote,...g.demo.map(d=>d.caption),...g.safetyTips,...meta.learningKeywords,meta.noDeviceAlternative])assert.doesNotMatch(text,/점수|우승|−1|\+1/,text);
  for(const t of g.teachingTips)if(/점수/.test(t))assert.match(t,/더보기.*점수판을 켜요/);
  assert.match(g.rules.join(' '),/답은 신호 끝에[\s\S]*세 번 넘게 안 속은 사람/);assert.doesNotMatch(JSON.stringify(g),/방해꾼|벌칙|별명|탈락/);
- assert.equal(shortcutHelp(g,{},false),'Space 다음 · P 일시정지');assert.match(shortcutHelp(g,{}),/1~4 팀 \+1.*A 모든 팀 \+1.*G 황금 신호/);
+ assert.equal(shortcutHelp(g,{},false),'스페이스·발표용 리모컨 다음 · P 일시정지');assert.match(shortcutHelp(g,{}),/1~4 팀 \+1.*A 모든 팀 \+1.*G 황금 신호/);
  for(const o of OTHERS){assert.equal(o.scoreboard,'always');assert.equal(o.handsUp,undefined);assert.ok(o.scoringHint);assert.ok(signatureLessonMeta(o).learningKeywords.includes('팀 점수'));}
 });
 test('성취기준은 [4체02-03]이고, 활동 영역으로 찾는 성취기준 목록에도 들어 있다(지도안에 번호가 나온다)',()=>{

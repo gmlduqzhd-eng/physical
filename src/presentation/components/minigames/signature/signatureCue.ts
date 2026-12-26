@@ -36,7 +36,7 @@ export function roundSeed(game:Pick<SignatureGameDef,'orderKey'>,last?:number|nu
  * scores: 점수판이 있는지. 꺼져 있으면 점수에 쓰는 키(1~4·A·G)를 안내하지 않는다.
  */
 export function shortcutHelp(game:SignatureGameDef,mod:SignatureModule,scores=true):string{
- const parts=['Space 다음','P 일시정지'];
+ const parts=['스페이스·발표용 리모컨 다음','P 일시정지'];
  if(scores&&mod.scoreButtons!==false){
   parts.push(mod.teamKeysLabel??'1~4 팀 +1 (Shift −1)');
   parts.push(`A ${mod.scoreAllLabel??'모든 팀 +1'}`);
