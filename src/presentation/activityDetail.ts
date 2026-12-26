@@ -5,7 +5,7 @@ import {EXPEDITION_BY_ID} from '../domain/expeditionGames';
 import {SAFETY_LESSONS,isSafetyLessonId} from '../domain/safetyLessons';
 import {lessonMeta} from '../domain/activityFit';
 import {EXPRESSION_GAMES} from './components/minigames/expression/expressionGamesData';
-import {LOW_PLAY_BY_ID,lowPlaySeconds} from '../domain/lowPlays';
+import {INVENT_ID,LOW_PLAY_BY_ID,lowPlayMinutes,lowPlaySeconds} from '../domain/lowPlays';
 import {getSignatureGame} from '../domain/signatureGames';
 
 /**
@@ -25,6 +25,7 @@ export function finishLine(game:GameDef):string{
  const low=LOW_PLAY_BY_ID.get(game.type);
  // 섞는 놀이는 첫 동작과 멈추는 때가 판마다 달라, 정해진 차례로 적지 않는다.
  if(low?.mix)return `동물과 “얼음!”이 섞여 나와요. ${Math.round(lowPlaySeconds(low)/60)}분쯤 하면 끝나요.`;
+ if(low?.id===INVENT_ID)return `카드 세 장으로 동물을 만들고 이름을 고르면 끝나요. ${lowPlayMinutes(low)}분쯤 걸려요.`;
  if(low)return `그림을 보며 동작 ${low.steps.length}가지를 따라 하면 끝나요. 첫 동작: ${low.steps[0].cue}`;
  if(phone)return `과제 ${phone.rounds.length}개를 차례로 마치면 끝나요. 첫 과제: ${phone.rounds[0]}`;
  if(isQuestId(game.type))return '작전 3개를 차례로 마치면 끝나요.';
