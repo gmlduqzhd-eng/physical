@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {COMBO_MAX,COMBO_PER_POINT,createFunState,cueIntervalMs,isFinalCountdown,parseFunCommand,reduce,resultSummary,scheduleSurprises,secondsLeft,type FunCommand,type FunState} from '../src/domain/funLoop';
 import {createFunCommandBus,keyToFunCommand} from '../src/application/funCommandBus';
-import {READY_SIGNATURE_GAMES,READY_SIGNATURE_IDS,SIGNATURE_GAMES,getSignatureGame,pickCue,signatureFor} from '../src/domain/signatureGames';
+import {MAIN_SIGNATURE_GAMES,READY_SIGNATURE_GAMES,READY_SIGNATURE_IDS,SIGNATURE_GAMES,getSignatureGame,pickCue,signatureFor} from '../src/domain/signatureGames';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
 import {SIGNAL_CARDS,cardFor,signalCaptain} from '../src/domain/signature/sig-signal-captain';
@@ -117,7 +117,10 @@ test('result: winner, ties, concept line with the right particle and MVP cue',()
 const ctx=(over:Partial<SignatureCueContext>={},state?:FunState):SignatureCueContext=>({phase:'play',index:0,seed:42,reversed:false,frozen:false,seated:false,teams:2,state:state??createFunState({teams:2,timing:signalCaptain.timing,seed:42}),...over});
 
 test('registry: only ready signature games appear in the catalog, with complete data',()=>{
- assert.equal(SIGNATURE_GAMES.length,6);
+ assert.equal(SIGNATURE_GAMES.length,7);
+ // round 180: 본게임으로 쓰는 것은 여섯 그대로이고, 하나(깜짝 얼음)는 준비운동으로만 쓴다.
+ assert.deepEqual(MAIN_SIGNATURE_GAMES.map(g=>g.id),['sig-signal-captain','sig-boss-raid','sig-move-bingo','sig-mirror-pair','sig-memory-relay','sig-stage-show']);
+ assert.deepEqual(SIGNATURE_GAMES.filter(g=>g.warmupOnly).map(g=>g.id),['sig-surprise-freeze']);
  assert(SIGNATURE_GAMES.every(g=>g.id.startsWith('sig-')));
  assert.deepEqual(READY_SIGNATURE_IDS.slice(0,2),['sig-signal-captain','sig-boss-raid']);
  for(const g of SIGNATURE_GAMES){
@@ -127,7 +130,9 @@ test('registry: only ready signature games appear in the catalog, with complete 
  for(const g of READY_SIGNATURE_GAMES){
   assert.equal(g.rules.length,3);assert(g.demo.length>=3,g.id);assert(g.oneLine.endsWith('요.')||g.oneLine.endsWith('요!'),g.id);
   assert(!/만드는 중/.test(JSON.stringify(g)),g.id);
-  assert(g.timing.tutorial>=15&&g.timing.climax>=20,g.id);
+  // 준비운동은 연습이 10초 남짓이고 마지막 승부가 없다(끝을 세면 언제 멈출지 알게 된다).
+  if(g.warmupOnly)assert(g.timing.tutorial>=10&&g.timing.tutorial<15&&g.timing.climax===0,g.id);
+  else assert(g.timing.tutorial>=15&&g.timing.climax>=20,g.id);
  }
  assert.equal(signatureFor('red_green')?.id,'sig-signal-captain');
  // 공용 파일은 대표 게임을 레지스트리로만 연결한다.

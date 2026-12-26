@@ -123,7 +123,9 @@ export function FunRemotePage(){
  // TV가 아직 게임을 띄우지 않았으면(시작·이어 하기 화면) 끝내기·일시정지를 포함해 모두 끈다(눌러도 반영되지 않는다).
  const live=ready&&!tvIdle;
  const inPlay=snap?.phase==='play';
- const nextLabel=snap?REMOTE_NEXT_LABEL[snap.phase]:'다음';
+ const nextLabel=snap?snap.nextLabel??REMOTE_NEXT_LABEL[snap.phase]:'다음';
+ // 본게임 다음이 바로 결과인 놀이에서는 건너뛰기가 '끝내기'와 같아 두지 않는다.
+ const canSkip=inPlay&&!snap?.nextLabel;
  const ended=access==='closed'||access==='rejected'||access==='full'||access==='gone'||access==='conflict';
  useWakeLock(valid&&!ended); // TV와 이어진 동안 켜 둔다. 연결이 끝나면 휴대폰이 꺼지게 둔다
  const events=snap?.events??DEFAULT_EVENTS;
@@ -171,7 +173,7 @@ export function FunRemotePage(){
    <button type="button" className="frp-primary" onClick={()=>{setParams({});setDraft('');}}>새 코드로 다시 연결</button>
   </section>}
   {snap&&!idleNow?<section className="frp-snap" aria-label="TV 상태">
-   <p><b>{snap.gameName}</b> · {snap.phaseLabel??PHASE[snap.phase]}{paused?' · ⏸ 일시정지 중':''}{result?'':` · ⏱ ${snap.secondsLeft}초`}</p>
+   <p><b>{snap.gameName}</b> · {snap.phaseLabel??PHASE[snap.phase]}{paused?' · ⏸ 일시정지 중':''}{result?'':snap.hidesTime?inPlay&&` · 판 끝까지 약 ${Math.ceil(snap.secondsLeft/60)}분`:` · ⏱ ${snap.secondsLeft}초`}</p>
    {!result&&snap.cue&&<p className="frp-cue">{snap.cue}</p>}
    {result&&<p className="frp-cue">{board?snap.cue:teams===1?`우리 반 ${snap.scores[0]}점`:snap.scores.map((n,i)=>`${TEAM_NAMES[i]} ${n}`).join(' · ')}</p>}
   </section>:<p className="frp-note">{ready?(tvIdle?'TV에서 게임을 시작하거나 ‘이어 하기’를 눌러요.':'TV 화면을 기다려요. TV에서 대표 게임을 열어 두세요.'):''}</p>}
@@ -179,7 +181,7 @@ export function FunRemotePage(){
   <div className="frp-big" role="group" aria-label="자주 쓰는 버튼" data-play={inPlay||undefined}>
    {/* 본게임 중에는 '다음'을 누를 일이 없다: 죽은 큰 버튼 대신 지금 상태를 보여 주고 '일시정지'를 크게 위로 둔다. */}
    {/* 진행 칸은 늘 첫 자리에 둔다(본게임 중에도 자리를 지켜, 같은 곳을 다시 눌러 일시정지가 되는 일이 없게). */}
-   {inPlay||result?<div className="frp-next frp-next-wait" role="status"><span className="frp-big-icon" aria-hidden="true">{result?'🏁':'⏳'}</span><span className="frp-big-label">{result?'게임이 끝났어요':'본게임 중이에요'}</span><small>{result?'TV에서 결과를 함께 봐요':'끝나면 저절로 넘어가요'}</small></div>
+   {inPlay||result?<div className="frp-next frp-next-wait" role="status"><span className="frp-big-icon" aria-hidden="true">{result?'🏁':'⏳'}</span><span className="frp-big-label">{result?'게임이 끝났어요':`${snap?.phaseLabel??PHASE.play} 중이에요`}</span><small>{result?'TV에서 결과를 함께 봐요':'끝나면 저절로 넘어가요'}</small></div>
    :<button type="button" className="frp-next" disabled={!live||result||paused||stepLocked} aria-busy={stepLocked||undefined} onClick={()=>sendStep({type:'next'},nextLabel)}>
     <span className="frp-big-icon" aria-hidden="true">{stepLocked?'✓':'▶'}</span><span className="frp-big-label">{stepLocked?'보냈어요…':nextLabel}</span>
    </button>}
@@ -203,14 +205,14 @@ export function FunRemotePage(){
    {hasSpecial&&<button type="button" disabled={!live||!scoring||!snap?.comboFull} onClick={()=>send({type:'special'},'한 방 공격')}>💥 한 방 공격</button>}
   </div></>}
   {/* 가끔 쓰는 버튼은 접어 둔다. 잘못 누르면 판이 바뀌는 버튼은 한 번 더 묻는다. */}
-  <button type="button" className="frp-more-toggle" aria-expanded={more} aria-controls="frp-more" onClick={()=>setMore(m=>!m)}>{more?'▲ 접기':'▼ 더 보기 · 깜짝 이벤트 · 끝내기'}</button>
+  <button type="button" className="frp-more-toggle" aria-expanded={more} aria-controls="frp-more" onClick={()=>setMore(m=>!m)}>{more?'▲ 접기':`▼ 더 보기 · ${events.length?'깜짝 이벤트 · ':''}끝내기`}</button>
   {more&&<div className="frp-more" id="frp-more" role="group" aria-label="가끔 쓰는 버튼">
    {events.map(e=><button key={e} type="button" disabled={!live||!scoring} onClick={()=>send({type:'event',event:e},EVENT_LABEL[e])}>{EVENT_BUTTON[e]}</button>)}
-   {inPlay&&<button type="button" className="frp-skip" disabled={!live||result||paused||stepLocked} onClick={()=>{setConfirmEnd(false);setConfirmSkip(true);}}>⏭ 마지막 승부로</button>}
+   {canSkip&&<button type="button" className="frp-skip" disabled={!live||result||paused||stepLocked} onClick={()=>{setConfirmEnd(false);setConfirmSkip(true);}}>⏭ 마지막 승부로</button>}
    <button type="button" className="frp-danger" disabled={!live||result||stepLocked} onClick={()=>{setConfirmSkip(false);setConfirmEnd(true);}}>■ 끝내기</button>
   </div>}
   {/* 확인 창은 화면 아래에 붙는 판으로 띄운다(작은 휴대폰에서 화면 밖으로 나가지 않게). 첫 버튼은 '취소'. */}
-  {((confirmSkip&&inPlay&&live&&!paused)||(confirmEnd&&live&&!result))&&<div className="frp-sheet-backdrop" onClick={()=>{setConfirmSkip(false);setConfirmEnd(false);}}>
+  {((confirmSkip&&canSkip&&live&&!paused)||(confirmEnd&&live&&!result))&&<div className="frp-sheet-backdrop" onClick={()=>{setConfirmSkip(false);setConfirmEnd(false);}}>
    <div ref={confirmRef} className="frp-confirm" role="alertdialog" aria-modal="true" aria-labelledby="frp-confirm-text" onClick={e=>e.stopPropagation()}>
     <p id="frp-confirm-text">{confirmEnd?'게임을 지금 끝내고 결과 발표로 갈까요?':'본게임을 끝내고 마지막 승부로 넘어갈까요? 시간이 되면 저절로 넘어가요.'}</p>
     <button type="button" onClick={()=>{setConfirmSkip(false);setConfirmEnd(false);}}>취소</button>

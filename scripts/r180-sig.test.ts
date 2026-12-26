@@ -18,7 +18,7 @@ import type {SignatureCue} from '../src/domain/signatureGames';
 // 앞쪽은 규칙(엔진·신호)만, 뒤쪽은 진짜 화면(SignaturePlay·FunRemotePage)을 가짜 React와 시계로 그려 답이 새는지와 무엇이 보이는지를 본다.
 type Any=any; // 가짜 React라 모양을 정하지 않는다.
 const {READY_SIGNATURE_GAMES,defineSignatureGame,getSignatureGame,signatureLessonMeta}=signatureGames;
-const SIG='sig-signal-captain',OTHERS=READY_SIGNATURE_GAMES.filter(g=>g.id!==SIG);
+const SIG='sig-signal-captain',OTHERS=READY_SIGNATURE_GAMES.filter(g=>g.id!==SIG&&!g.warmupOnly); // 준비운동 놀이(깜짝 얼음)는 r180-sig-2.test.ts에서 본다
 const ANSWERS=/“출동!”이 없|멈추기|반대로 →|함정/,SCORES=/점수|\d점|우승|비겼|콤보|황금|모든 팀|청팀|홍팀|팀 수/;
 const base=(seed=1,extra:Partial<Parameters<typeof createFunState>[0]>={})=>createFunState({teams:2,timing:signalCaptain.timing,seed,skipDemo:true,surprises:signalCaptain.surprises,scoreboard:'off',...extra});
 const cueAt=(phase:'tutorial'|'play'|'climax',index:number,seed:number,o:{seated?:boolean;reversed?:boolean}={}):SignatureCue=>signalCaptainCue({phase,index,seed,reversed:!!o.reversed,frozen:false,seated:!!o.seated,teams:2,state:base(seed)});
@@ -253,7 +253,7 @@ function app(gameId:string,o:Setup={}){
   show:(snap:FunRemoteSnapshot)=>{flush();env.phone.onStatus('connected');env.phone.onAccess('approved');env.phone.onState(funRemote.parseSnapshot(snap));flush();}};
 }
 type App=ReturnType<typeof app>;
-const toMain=(a:App)=>{a.press(/^▶ 시작/);if(a.phase()==='demo')a.press(/연습 판 시작/);assert.equal(a.phase(),'tutorial');a.press(/본게임 시작/);assert.equal(a.phase(),'play');};
+const toMain=(a:App)=>{a.press(/^▶ 시작/);if(a.phase()==='demo')a.press(/연습 판 시작/);assert.equal(a.phase(),'tutorial');a.press(getSignatureGame(a.env.sent.at(-1)?.gameId)?.warmupOnly?/놀이 시작/:/본게임 시작/);assert.equal(a.phase(),'play');};
 const toResult=(a:App,each?:()=>void)=>{for(let i=0;i<4000&&a.phase()!=='result';i++){a.wait(250);each?.();}assert.equal(a.phase(),'result');a.wait(300);};
 
 test('화면·말·리모컨 어디에도 답이 먼저 나오지 않는다: 함정이 나온 화면은 “출동!” 말고 진짜 신호의 화면과 한 글자도 다르지 않다',()=>{
@@ -355,7 +355,7 @@ test('다른 대표 게임 다섯은 전과 같다: 점수판과 기준 줄이 �
 });
 test('다음 키가 누를 단추(data-step-next)는 시작 화면과 결과 화면의 채운 단추 하나뿐이고, 하는 동안에는 없다',()=>{
  const one=(a:App,q:RegExp)=>{const l=a.stepNext();assert.equal(l.length,1);assert.match(a.label(l[0]),q);assert.match(l[0].props.className,/fun-primary/);assert.equal(l[0].tag,'button');assert.ok(!l[0].props.disabled);};
- for(const g of READY_SIGNATURE_GAMES){const a=app(g.id,{seed:2});one(a,/^▶ 시작/);toMain(a);assert.equal(a.stepNext().length,0);a.wait(6000);const b=app(g.id,{seed:2,storage:new Map(a.store)});one(b,/이어 하기/);toResult(a,()=>{if(a.phase()!=='result')assert.equal(a.stepNext().length,0);});one(a,/한 판 더/);}
+ for(const g of READY_SIGNATURE_GAMES){const a=app(g.id,{seed:2});one(a,/^▶ 시작/);toMain(a);assert.equal(a.stepNext().length,0);a.wait(6000);const b=app(g.id,{seed:2,storage:new Map(a.store)});one(b,/이어 하기/);toResult(a,()=>{if(a.phase()!=='result')assert.equal(a.stepNext().length,0);});one(a,g.warmupOnly?/한 번 더/:/한 판 더/);}
  for(const o of [{solo:true},{pupil:true}]){const a=app(SIG,{seed:2,...o});one(a,/^▶ 시작/);toMain(a);assert.equal(a.stepNext().length,0);}
 });
 test('휴대폰 리모컨 화면: 점수판이 꺼지면 점수 단추 대신 켜는 곳을 한 줄로 알리고, 없는 놀이에서는 아무 말도 하지 않는다',()=>{

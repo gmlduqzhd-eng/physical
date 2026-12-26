@@ -328,7 +328,7 @@ test("늦어서 '한 판만' 하기로 한 본게임: 한 판을 기록하면 �
  // 한 판도 못 하고 시간이 거의 갔을 때도 여는 단추를 크게 두지 않는다.
  const late=(await app(after(lesson(),6),at(29))).show();assert.match(late.text,/본게임 시간이 거의 끝났어요\. 다음 단계로 가요\./);assert.deepEqual(late.big(),['다음 ▶']);assert.equal(late.find(/열기$/).length,1);
  // 대표 게임의 결과 화면은 같은 때에 '한 판 더 하거나'를 감춘다.
- assert.match(read('src/presentation/components/fun/fun.css'),/\.lesson-more\[data-enough\]\) \.fun-note-next\{display:none\}/);assert.match(read('src/presentation/components/fun/ResultCeremony.tsx'),/className="fun-note-next"> 한 판 더 하거나/);
+ assert.match(read('src/presentation/components/fun/fun.css'),/\.lesson-more\[data-enough\]\) \.fun-note-next\{display:none\}/);assert.match(read('src/presentation/components/fun/ResultCeremony.tsx'),/again='한 판 더'[\s\S]*className="fun-note-next"> \{again\} 하거나/);
 });
 
 test("수업 화면(공·도구 본게임): 다음 단계로 가라고 할 때는 '다음 판은 이렇게'를 함께 적지 않는다",async()=>{

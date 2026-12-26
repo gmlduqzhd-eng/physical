@@ -8,7 +8,7 @@ import {DEFAULT_SPEECH_PREFS,countdownSpeech,createAnnouncer,speechText,surprise
 import {VOICE_LINES,voiceLineId} from '../src/application/voiceLines';
 import {playFunSounds,type FunSoundCheck} from '../src/presentation/components/fun/useFunEngine';
 import {cueOf,hidesAnswer} from '../src/presentation/components/minigames/signature/signatureCue';
-import {createSpeechDirector,cueSpeechKey,resultSayOf,voiceReady,type SpeechSnapshot} from '../src/presentation/components/minigames/signature/signatureSpeech';
+import {createSpeechDirector,cueSpeechKey,ownPhaseLine,resultSayOf,voiceReady,type SpeechSnapshot} from '../src/presentation/components/minigames/signature/signatureSpeech';
 import {memoryDoSay,memoryStage,turnReversed} from '../src/domain/signature/sig-memory-relay';
 import {bossesFor} from '../src/domain/signature/sig-boss-raid';
 import {bingoTurnSay,buildMoveBoard} from '../src/domain/signature/sig-move-bingo';
@@ -116,7 +116,7 @@ function play(g:SignatureGameDef,o:{teams?:number;seed?:number;voice?:boolean;ac
  const d=createSpeechDirector({now:()=>t,ready:()=>on,busy:()=>t<busyUntil,change:()=>{claps.push({t,left:left()});},say:(text,opts={})=>{if(!on)return false;said.push({t,left:left(),phase:s.phase,text,opts});busyUntil=(opts.after?Math.max(t,busyUntil):t)+text.length*130;return true;}});
  const show=()=>{
   const cue=inCue(s)?cueOf(g,s,false):null,final=isFinalCountdown(s);
-  const snap:SpeechSnapshot={phase:s.phase,paused:s.paused,frozen:frozen(s),cue:cue&&{key:cueSpeechKey(s.phase,s.cueIndex,cue),say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule,mustHear:!!cue.mustHear},
+  const snap:SpeechSnapshot={phase:s.phase,paused:s.paused,frozen:frozen(s),line:ownPhaseLine(g,s.phase),cue:cue&&{key:cueSpeechKey(s.phase,s.cueIndex,cue),say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule,mustHear:!!cue.mustHear},
    tone:'normal',event:s.event?{seq:s.event.seq,kind:s.event.kind,line:surpriseSpeech(s.event.kind),rule:g.eventSay?.[s.event.kind]}:null,count:final?countdownSpeech(secondsLeft(s)):null,finalLeft:final?secondsLeft(s):null,
    scores:s.scores,cueLeftMs:cueIntervalMs(s,s.cueLenSec||undefined)-s.cueMs,praise:g.id!=='sig-stage-show',complete:!!g.isComplete?.(s),result:s.phase==='result'?resultSayOf(g,s):''};
   d.update(snap);d.update(snap);
@@ -130,18 +130,20 @@ const noSurprise=(s:FunState):FunState=>({...s,surprises:[]});
 test('phase names are whole recordable lines and the first cue follows without cutting them',()=>{
  for(const g of READY_SIGNATURE_GAMES){
   const {said}=play(g,{patch:noSurprise});
-  for(const [phase,line] of [['tutorial',VOICE_LINES.practice],['play',VOICE_LINES.main],['climax',VOICE_LINES.climax]] as const){
+  // round 180: 준비운동 놀이(깜짝 얼음)는 '이제 본게임!' 대신 '시작!'이고 마지막 승부가 없다.
+  for(const [phase,line] of g.warmupOnly?[['tutorial',VOICE_LINES.practice],['play',VOICE_LINES.go]] as const:[['tutorial',VOICE_LINES.practice],['play',VOICE_LINES.main],['climax',VOICE_LINES.climax]] as const){
    const mine=said.filter(x=>x.phase===phase);
    assert.equal(mine[0].text,line,`${g.id} ${phase}`);assert.ok(voiceLineId(mine[0].text));
    assert.equal(mine[1].t,mine[0].t);assert.equal(mine[1].opts.after,true,`${g.id} ${phase}: '${mine[1].text}' waits for the phase line`);
   }
-  assert.equal(said.filter(x=>/본게임!|마지막 승부!/.test(x.text)).length,2,`${g.id}: a phase name is never glued to a cue or said twice`);
+  assert.equal(said.filter(x=>/본게임!|마지막 승부!/.test(x.text)).length,g.warmupOnly?0:2,`${g.id}: a phase name is never glued to a cue or said twice`);
  }
 });
 test('the last five seconds: only the numbers are read and no new signal starts',()=>{
  for(const g of READY_SIGNATURE_GAMES){
   const {said}=play(g,{patch:noSurprise});
-  assert.deepEqual(said.filter(x=>x.left!==null&&x.opts.noEarcon).map(x=>x.text),[VOICE_LINES.ten,VOICE_LINES.five,VOICE_LINES.four,VOICE_LINES.three,VOICE_LINES.two,VOICE_LINES.one],g.id);
+  // 마지막 승부가 없는 놀이는 끝을 세지 않는다(세면 언제 멈출지 알게 된다).
+  assert.deepEqual(said.filter(x=>x.left!==null&&x.opts.noEarcon).map(x=>x.text),!g.timing.climax?[]:[VOICE_LINES.ten,VOICE_LINES.five,VOICE_LINES.four,VOICE_LINES.three,VOICE_LINES.two,VOICE_LINES.one],g.id);
   assert.deepEqual(said.filter(x=>x.left!==null&&x.left<=5&&!x.opts.noEarcon),[],g.id);
  }
  const captain=play(game('sig-signal-captain'),{patch:noSurprise});
@@ -241,7 +243,7 @@ function live(g:SignatureGameDef,o:{seed?:number;rate?:'normal'|'slow';press?:bo
   const final=isFinalCountdown(s);
   // 멈춤은 useVoiceCoach가 안내기도 함께 멈춘다.
   a.setPaused(s.paused);
-  d.update({phase:s.phase,paused:s.paused,frozen:frozen(s),cue:cue&&{key,say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule,mustHear:!!cue.mustHear},tone:'normal',
+  d.update({phase:s.phase,paused:s.paused,frozen:frozen(s),line:ownPhaseLine(g,s.phase),cue:cue&&{key,say:cue.say??cue.text,once:cue.sayKey!==undefined,listen:!!cue.listen,rule:!!cue.rule,mustHear:!!cue.mustHear},tone:'normal',
    event:s.event?{seq:s.event.seq,kind:s.event.kind,line:surpriseSpeech(s.event.kind),rule:g.eventSay?.[s.event.kind]}:null,count:final?countdownSpeech(secondsLeft(s)):null,finalLeft:final?secondsLeft(s):null,
    scores:s.scores,cueLeftMs:cueIntervalMs(s,s.cueLenSec||undefined)-s.cueMs,praise:g.id!=='sig-stage-show',complete:!!g.isComplete?.(s),result:s.phase==='result'?resultSayOf(g,s):''});
  };
@@ -277,11 +279,11 @@ function faults(r:ReturnType<typeof live>){
  }
  return bad;
 }
-test('six games with the real announcer: no surprise line is cut, no signal is lost or read too late',()=>{
+test('every game with the real announcer: no surprise line is cut, no signal is lost or read too late',()=>{
  for(const g of READY_SIGNATURE_GAMES)for(const rate of ['normal','slow'] as const){
   let events=0;
   for(const seed of [1,2,3,4,5,6,7,8]){const r=live(g,{seed,rate,memory:g.id==='sig-memory-relay'});events+=r.events.length;assert.deepEqual(faults(r),[],`${g.id} ${rate} seed ${seed}`);}
-  assert.ok(events>0,`${g.id}: surprises happened`);
+  assert.equal(events>0,g.surprises?.play.length!==0,`${g.id}: surprises happened`);
  }
 });
 test('the teacher presses surprises at any moment: the line is still said to the end',()=>{

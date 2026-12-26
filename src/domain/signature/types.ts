@@ -59,8 +59,10 @@ export interface SignatureGameDef {
  /** 선생님이 점수를 주는 기준 한 줄(진행 화면 점수판 위). 점수판이 없는 놀이는 비워 둔다. */ scoringHint:string;
  /** 점수판 이름(기본 '점수'). 보스전은 '공격'. */ scoreLabel:string;
  /** 앉아서 하는 방법 한 줄. */ seatedNote:string;
+ /** 준비운동으로만 하는 짧은 놀이. 활동 찾기에는 나오지만 본게임 후보(todayMains)에는 들어가지 않는다. */ warmupOnly?:boolean;
+ /** 언제 신호가 나올지 모르는 것이 놀이인 게임: 남은 초와 줄어드는 막대를 두지 않는다. 판이 끝날 때까지 몇 분쯤인지만 작게 알린다. */ hidesTime?:boolean;
  demo:readonly DemoFrame[];
- timing:FunTiming;
+ /** climax를 0으로 두면 마지막 승부 없이 본게임 뒤에 바로 끝난다. */ timing:FunTiming;
  teamsDefault:2|3|4;teamsMin:1|2;
  /** 합쳐진 기존 게임 id(상세 안내·보관함 링크용). */ mergedFrom:readonly string[];
  /** 신호를 만든다. 같은 (phase, index, seed)면 늘 같은 신호여야 한다(리모컨·새로고침에도 같은 화면). */

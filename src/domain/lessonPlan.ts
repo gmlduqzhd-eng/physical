@@ -3,7 +3,7 @@ import { AVAILABLE_GAMES } from './gamesData';
 import { FLAGSHIPS } from './flagship';
 import { DESK_QUEST_META, isDeskQuest } from './deskBallQuests';
 import { LESSON_GAME_CATALOG, type LessonGameMeta } from '../data/lessonGameCatalog';
-import { isSignatureId } from './signatureGames';
+import { getSignatureGame, isSignatureId } from './signatureGames';
 import { findStandards, LOW_GRADE_THEMES, CORE_COMPETENCIES, type CurriculumStandard } from '../data/curriculumStandards';
 
 // ─── 타입 ───
@@ -59,6 +59,8 @@ export interface GeneratedPlan {
 const GROUP_MODES = ['짝', '모둠', '팀 대항', '학급 전체'] as const;
 /** 대표 게임(sig-*)처럼 교사 화면 1대(TV)로만 진행하는 활동. 학생 기기 수업에는 넣지 않는다. */
 export const teacherScreenOnly = (game: Pick<LessonGameMeta, 'id'>) => isSignatureId(game.id);
+/** 지도안의 본활동으로 저절로 고를 수 있는 활동. 준비운동으로만 하는 짧은 놀이는 뺀다(선생님이 직접 고를 수는 있다). */
+export const autoLessonGames = () => LESSON_GAME_CATALOG.filter(g => !getSignatureGame(g.id)?.warmupOnly);
 const isStudentDevice = (device: DeviceOption) => device === '모둠별 1대' || device === '학생 1인 1기기';
 /** 짝·모둠·반 전체로 할 수 있는 활동인지(혼자만 하는 활동을 모둠 수업에 넣지 않게). */
 export const supportsGroups = (game: Pick<LessonGameMeta, 'activityModes'>) => game.activityModes.some(m => (GROUP_MODES as readonly string[]).includes(m));
@@ -184,7 +186,7 @@ export function generateLessonPlan(
     const sc = calcGameScore(selectedGame, grade, domain, actMode, space, device, focuses);
     recommendedGame = { game: selectedGame, reason: generateGameReason(selectedGame, effectiveDomain, gradeKey), role: generateGameRole(selectedGame, effectiveDomain), usageTime: Math.round(duration * 0.3), score: sc };
   } else if (gameMode === 'auto') {
-    const scored = LESSON_GAME_CATALOG.filter(g => !(isStudentDevice(device) && teacherScreenOnly(g))).map(g => ({ game: g, score: calcGameScore(g, grade, domain, actMode, space, device, focuses) })).sort((a, b) => b.score - a.score);
+    const scored = autoLessonGames().filter(g => !(isStudentDevice(device) && teacherScreenOnly(g))).map(g => ({ game: g, score: calcGameScore(g, grade, domain, actMode, space, device, focuses) })).sort((a, b) => b.score - a.score);
     const best = scored[0];
     if (best) {
       recommendedGame = { game: best.game, reason: generateGameReason(best.game, effectiveDomain, gradeKey), role: generateGameRole(best.game, effectiveDomain), usageTime: Math.round(duration * 0.3), score: best.score };

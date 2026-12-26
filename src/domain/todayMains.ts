@@ -1,6 +1,6 @@
 import {AVAILABLE_GAMES,type GameDef} from './gamesData';
 import {activityFit,FIT_SPACES,type FitSpace} from './activityFit';
-import {READY_SIGNATURE_GAMES} from './signatureGames';
+import {MAIN_SIGNATURE_GAMES} from './signatureGames';
 
 /**
  * '오늘 수업'의 본게임 후보. 두 갈래를 함께 둔다.
@@ -53,7 +53,8 @@ const TOOL_PICKS:readonly ToolPick[]=[
 ];
 
 const GAME_BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
-const SCREEN_MAINS:readonly TodayMain[]=READY_SIGNATURE_GAMES.map(g=>({id:g.id,name:g.name,emoji:g.emoji,kind:'screen',oneLine:g.oneLine,reflection:g.reflection,seatedNote:g.seatedNote,gear:[],kit:[],rounds:[]}));
+// 준비운동으로만 하는 대표 게임(깜짝 얼음)은 3분짜리라 여기에 없다.
+const SCREEN_MAINS:readonly TodayMain[]=MAIN_SIGNATURE_GAMES.map(g=>({id:g.id,name:g.name,emoji:g.emoji,kind:'screen',oneLine:g.oneLine,reflection:g.reflection,seatedNote:g.seatedNote,gear:[],kit:[],rounds:[]}));
 // 정리되어 목록에서 빠진 활동은 후보에서도 저절로 빠진다.
 const TOOL_MAINS:readonly TodayMain[]=TOOL_PICKS.flatMap(t=>{const g=GAME_BY_ID.get(t.id);return g?[{id:t.id,name:g.name,emoji:g.emoji,kind:'tool' as const,oneLine:g.desc,reflection:t.reflection,seatedNote:t.seated,gear:t.gear??g.equipment??[],how:t.how,...(t.rules?{rules:t.rules}:{}),...(t.scores?{scores:true}:{}),kit:t.kit,rounds:t.rounds}]:[];});
 const ONLY=new Map(TOOL_PICKS.flatMap(t=>t.only?[[t.id,t.only] as const]:[]));
@@ -67,7 +68,7 @@ export const isMainId=(id:unknown):id is string=>typeof id==='string'&&MAIN_BY_I
 
 export const FIELD_SPACE:FitSpace=FIT_SPACES[2];
 const SIG_SPACE:Record<FitSpace,readonly string[]>={[FIT_SPACES[0]]:['교실'],[FIT_SPACES[1]]:['체육관','다목적실'],[FIT_SPACES[2]]:['운동장']};
-const SIG_BY_ID=new Map<string,typeof READY_SIGNATURE_GAMES[number]>(READY_SIGNATURE_GAMES.map(g=>[g.id,g]));
+const SIG_BY_ID=new Map<string,typeof MAIN_SIGNATURE_GAMES[number]>(MAIN_SIGNATURE_GAMES.map(g=>[g.id,g]));
 /** 그 학년과 공간에서 할 수 있는 본게임인지. 공·도구 활동은 3~6학년만 한다(1~2학년은 짧은 놀이에 공 놀이가 들어 있다). */
 export function mainFits(m:TodayMain,grade:string,space:FitSpace):boolean{
  const sig=SIG_BY_ID.get(m.id);

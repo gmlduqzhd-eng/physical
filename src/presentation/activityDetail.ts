@@ -21,7 +21,7 @@ const sentences=(text:string)=>text.match(/[\s\S]*?(?:[.!?](?=\s)|$)/g)!.map(s=>
 export function finishLine(game:GameDef):string{
  const phone=PHONE_PLAY_BY_ID.get(game.type),exp=EXPEDITION_BY_ID.get(game.type),expression=EXPRESSION_BY_ID.get(game.type);
  const sig=getSignatureGame(game.type);
- if(sig)return `연습 판 → 본게임 → 마지막 승부를 마치면 결과 발표로 끝나요. 약 ${sig.minutes}분이에요.`;
+ if(sig)return `${sig.timing.climax?'연습 판 → 본게임 → 마지막 승부를 마치면 결과 발표로 끝나요':'연습 판을 하고 세 마당을 마치면 끝나요'}. 약 ${sig.minutes}분이에요.`;
  const low=LOW_PLAY_BY_ID.get(game.type);
  if(low)return `그림을 보며 동작 ${low.steps.length}가지를 따라 하면 끝나요. 첫 동작: ${low.steps[0].cue}`;
  if(phone)return `과제 ${phone.rounds.length}개를 차례로 마치면 끝나요. 첫 과제: ${phone.rounds[0]}`;

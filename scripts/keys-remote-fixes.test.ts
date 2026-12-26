@@ -152,7 +152,9 @@ test('while a confirm dialog is open the pause cover shows no resume button and 
 
 test('ending from the result button also needs a second press; skipping to the climax does not',()=>{
  const play=read('src/presentation/components/minigames/signature/SignaturePlay.tsx');
- assert.match(play,/cmd\.type==='next'&&state\.phase==='climax'\?'result'/);
+ // round 180: 마지막 승부가 없는 놀이는 본게임의 '다음'도 판을 끝내므로, 다음 단계가 결과인지를 본다.
+ assert.match(play,/const lastPart=isCuePhase\(state\.phase\)&&nextPhase\(state\)==='result';/);
+ assert.match(play,/cmd\.type==='next'&&lastPart\?'result'/);
  assert.match(play,/'▶ 한 번 더 누르면 결과 발표'/);
 });
 

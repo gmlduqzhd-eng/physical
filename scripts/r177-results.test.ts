@@ -215,7 +215,9 @@ test('혼자 하기와 수업방 학생 폰의 결과 카드는 전과 같다: �
 
 /* ── 대표 게임 ── */
 const begin=(a:App)=>{a.press('▶ 시작','fun-intro');assert.equal(a.phase(),'tutorial','시범을 거치지 않고 연습 판으로 간다');};
-const toMain=(a:App)=>{begin(a);a.press(/본게임 시작/,'fun-controls');assert.equal(a.phase(),'play');a.wait(1000);};
+/** 준비운동으로만 하는 놀이(깜짝 얼음)의 본 판은 '본게임'이라고 하지 않는다. */
+const startName=(a:App)=>getSignatureGame(a.env.path.split('?')[0].split('/').at(-1))!.warmupOnly?/놀이 시작/:/본게임 시작/;
+const toMain=(a:App)=>{begin(a);a.press(startName(a),'fun-controls');assert.equal(a.phase(),'play');a.wait(1000);};
 /** 시간이 다 되어 결과까지 간다. */
 const toResult=(a:App)=>{for(let i=0;i<600&&a.phase()!=='result';i++)a.wait(1000);assert.equal(a.phase(),'result');a.wait(100);};
 test("대표 게임 시작 화면: 규칙과 '▶ 시작' 하나. 팀 수·앉아서 하기·시범·안내는 '더보기' 안에 있고, 규칙은 한 번만 보인다",()=>{
@@ -224,7 +226,9 @@ test("대표 게임 시작 화면: 규칙과 '▶ 시작' 하나. 팀 수·앉�
   const more=a.folded('fun-intro');assert.equal(more[0],'시범 보고 시작');assert.match(a.text('fun-options'),/앉아서 하기[\s\S]*단축키[\s\S]*안전/);
   // round 180: 점수판을 고르는 놀이(신호 대장)는 점수판을 켤 때만 팀 수와 점수 기준을 보인다.
   if(getSignatureGame(g.id)!.scoreboard==='optional'){assert.match(a.text('fun-options'),/점수판 켜기/);assert(!more.some(t=>/팀 ?수|4팀/.test(t)),g.id);assert.doesNotMatch(a.text('fun-options'),/점수 기준|1~4 팀|모든 팀 \+1|황금 신호/);a.check(/^점수판 켜기/,'fun-options');}
-  assert(a.folded('fun-intro').some(t=>/4팀/.test(t)),g.id);assert.match(a.text('fun-options'),/앉아서 하기[\s\S]*점수 기준[\s\S]*단축키[\s\S]*안전/,g.id);
+  // 점수가 없는 놀이(깜짝 얼음)는 팀 수도 점수 기준도 묻지 않는다.
+  if(getSignatureGame(g.id)!.scoreboard==='none'){assert(!more.some(t=>/팀/.test(t)),g.id);assert.doesNotMatch(a.text('fun-options'),/점수|팀|황금 신호/);}
+  else{assert(a.folded('fun-intro').some(t=>/4팀/.test(t)),g.id);assert.match(a.text('fun-options'),/앉아서 하기[\s\S]*점수 기준[\s\S]*단축키[\s\S]*안전/,g.id);}
   for(const r of getSignatureGame(g.id)!.rules)assert.equal(a.text('fun-intro').split(r).length,2,`${g.id}: ${r}`);
   const demo=app(lesson(g.id),main(g.id));demo.press('시범 보고 시작');assert.equal(demo.phase(),'demo','시범은 고르면 볼 수 있다');
  }
@@ -232,8 +236,8 @@ test("대표 게임 시작 화면: 규칙과 '▶ 시작' 하나. 팀 수·앉�
 test("대표 게임을 하는 동안: 줄에는 다음·일시정지와 그 놀이의 단추만. 모든 팀 +1·깜짝 이벤트·끝내기는 '더보기' 안에 있다",()=>{
  for(const g of READY_SIGNATURE_GAMES){
   const a=app(lesson(g.id),main(g.id));toMain(a);const row=a.seen('fun-controls'),more=a.folded('fun-controls');
-  assert.match(row[0],/^⏭ 마지막 승부로/);assert.match(row[1],/^⏸ 일시정지/);assert.equal(row.at(-1),'더보기');assert(row.length<=4,`${g.id}: ${row}`);assert(!row.some(t=>/모든 팀|깜짝|끝내기/.test(t)),g.id);
-  assert(more.some(t=>/깜짝 이벤트/.test(t))&&more.at(-1)==='■ 끝내기',`${g.id}: ${more}`);assert.deepEqual(a.nexts(),['bar']);
+  assert.match(row[0],g.timing.climax?/^⏭ 마지막 승부로/:/^⏭ 결과 발표/);assert.match(row[1],/^⏸ 일시정지/);assert.equal(row.at(-1),'더보기');assert(row.length<=4,`${g.id}: ${row}`);assert(!row.some(t=>/모든 팀|깜짝|끝내기/.test(t)),g.id);
+  assert.equal(more.some(t=>/깜짝 이벤트/.test(t)),g.surprises?.play.length!==0,`${g.id}: 깜짝 이벤트가 있는 놀이에만 단추를 둔다`);assert(more.at(-1)==='■ 끝내기',`${g.id}: ${more}`);assert.deepEqual(a.nexts(),['bar']);
  }
 });
 test("끝까지 한 판: 결과가 열리면 저절로 한 번 기록하고, 묻지 않고 '한 판 더'와 '다음 ▶'만 보인다",()=>{

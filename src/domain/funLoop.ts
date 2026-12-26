@@ -45,7 +45,7 @@ export type FunCommand=
  |{type:'finish'};
 
 export interface FunTiming {
- /** 초 단위. demo는 시범 애니메이션 길이(건너뛸 수 있음). */
+ /** 초 단위. demo는 시범 애니메이션 길이(건너뛸 수 있음). climax가 0이면 마지막 승부 없이 본게임 뒤에 바로 결과다. */
  demo:number;tutorial:number;play:number;climax:number;
  /** 신호 하나가 바뀌는 간격(초). 연습 판은 1.6배 느리게, '빨리빨리!' 동안은 절반. */
  cueSeconds:number;
@@ -212,7 +212,8 @@ function enter(s:FunState,phase:FunPhase,text:string):FunState{
  return next;
 }
 const PHASE_TEXT:Record<FunPhase,string>={demo:'시범을 봐요',tutorial:'연습 판 시작',play:'본게임 시작',climax:`${FUN_PHASE_LABEL.climax}!`,result:FUN_PHASE_LABEL.result};
-const nextPhase=(p:FunPhase):FunPhase=>ORDER[Math.min(ORDER.length-1,ORDER.indexOf(p)+1)];
+/** 다음 단계. 마지막 승부가 없는 놀이(0초)는 본게임 뒤가 결과다. */
+export const nextPhase=(s:Pick<FunState,'phase'|'timing'>):FunPhase=>{const to=ORDER[Math.min(ORDER.length-1,ORDER.indexOf(s.phase)+1)];return to==='climax'&&!s.timing.climax?'result':to;};
 
 function applyScore(s:FunState,team:number,delta:number):FunState{
  if(!Number.isInteger(team)||team<0||team>=s.teams||!Number.isFinite(delta)||delta===0)return s;
@@ -297,7 +298,7 @@ export function reduce(s:FunState,cmd:FunCommand,hooks?:FunHooks):FunState{
  if(s.phase==='result')return s;
  switch(cmd.type){
   case 'next':{
-   const to=nextPhase(s.phase),next=enter(s,to,PHASE_TEXT[to]);
+   const to=nextPhase(s),next=enter(s,to,PHASE_TEXT[to]);
    return to==='result'&&tooShort(s)?{...next,...noScores(s),cut:true}:next;
   }
   case 'end':{
@@ -379,7 +380,7 @@ function tick(s:FunState,ms:number,hooks?:FunHooks,speaking=false):FunState{
  // 연습 판·본게임 끝에서도 하던 말은 마저 한다(버튼으로 막 일으킨 이벤트나 '눈 떠요!'가 호루라기에 잘리지 않게).
  const past=n.phaseMs-phaseSeconds(n)*1000;
  if(past>=0&&(unread||speaking&&(n.phase==='tutorial'||n.phase==='play')&&past<CUE_WAIT_MAX_MS))return n;
- if(past>=0){const to=nextPhase(n.phase);n=enter(n,to,PHASE_TEXT[to]);if(to==='result')n={...n,endedBy:'time'};return n;}
+ if(past>=0){const to=nextPhase(n);n=enter(n,to,PHASE_TEXT[to]);if(to==='result')n={...n,endedBy:'time'};return n;}
  if(!frozen(n)){
   const interval=cueIntervalMs(n,n.cueLenSec||undefined),over=n.cueMs-interval;
   if(over>=0){

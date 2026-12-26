@@ -36,7 +36,7 @@ export function homeCardsOn(date:Date):readonly HomeCard[]{
  return HOME_CARDS.slice(from,from+HOME_CARDS_A_DAY);
 }
 /** 활동 찾기가 처음에 보여 주는 추천 활동 수(FEATURED_GAMES.length). */
-export const RECOMMENDED_COUNT=46;
+export const RECOMMENDED_COUNT=47;
 
 /** '이런 일은 앱이 맡아요'. 이름과 그림은 눌렀을 때 열리는 도구(classTools.ts)·활동·화면과 같다. 신호 대장은 앱이 신호를 외쳐 주는 활동이다. */
 export const HOME_TOOLS:readonly {id:string;label:string;icon:string;to:string}[]=[
