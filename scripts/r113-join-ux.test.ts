@@ -52,16 +52,16 @@ test("'코드로 참여해요'를 누르면 PIN 칸으로 내려가고, QR 입�
 });
 
 test('폰 첫 화면·대표 게임 시작 화면·뒤로 단추·시범 버튼', async () => {
-  // round 176: 폰 첫 화면에는 그림을 두지 않는다(그림 높이를 140px로 묶던 까닭: 단추가 화면 아래로 밀려났다).
-  // 답 단추 두 개는 화면 높이에 맞춰 줄어들되 손가락으로 누르기 쉬운 크기를 지킨다.
+  // round 179: 폰의 그림은 낮은 띠(폭의 28%)라 첫 입구 '학생 들어가기'를 화면 밖으로 밀어내지 않는다(정말 들어오는지는 mobile-layout-smoke가 잰다). 눕힌 폰에는 그림이 없다.
+  // 입구 셋은 모두 84px 이상이라 손가락으로 누르기 쉽다.
   const home = await homeNodes(), css = cssOf('src/presentation/UnifiedHomePage.tsx'), view = visibleIn(css, home);
-  const door = (nav: string) => (n: HtmlNode) => n.classes.includes('home-door') && !!n.parents.at(-1)?.classes.includes(nav);
+  const door = (n: HtmlNode) => n.classes.includes('home-door');
   // 세운 폰 세 가지와 옆으로 눕힌 폰.
   for (const [width, height] of [[360, 640], [390, 844], [320, 568], [915, 412]]) {
     const seen = view.at({ width, height }), at = (n: HtmlNode) => styleOf(css, n, 'min-height').at({ width, height });
-    assert.ok(!seen.some(n => n.classes.includes('home-sky-art')), `${width}x${height}: 그림이 없다`);
-    assert.deepEqual(seen.filter(door('home-who')).map(at), Array(2).fill('clamp(84px,17dvh,190px)'), `${width}x${height}: 큰 단추 둘`);
-    assert.deepEqual(seen.filter(door('home-side')).map(at), Array(2).fill('56px'), `${width}x${height}: 작은 단추 둘`);
+    assert.equal(seen.some(n => n.classes.includes('home-sky-art')), height > 500, `${width}x${height}: 그림`);
+    assert.deepEqual(seen.filter(door).map(at), Array(3).fill('84px'), `${width}x${height}: 입구 셋`);
+    assert.equal(seen.filter(door)[0].attrs.href, '/lobby', `${width}x${height}: 학생이 맨 위`);
   }
   const fun = read('src/presentation/components/fun/fun.css');
   assert.match(fun, /body:not\(:has\(#fun-dock-host \.fun-dock\)\) \.fun-intro\{margin-top:10px\}/);

@@ -3,7 +3,7 @@ import { Download, Ellipsis, Share2, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FxButton, ReadAllButton, TextScaleButton, ThemeButton, TvModeButton, VoiceGuideButton } from './DisplayButtons';
 import { useDisplayPrefs } from '../../application/displayPrefs';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { HeaderPopover } from './HeaderPopover';
 import { BackgroundMusicButton } from './BackgroundMusicButton';
 import { useBackgroundMusic } from '../../application/BackgroundMusicContext';
@@ -51,12 +51,11 @@ export function HeaderSettings() {
   </div>;
 }
 
-export interface HeaderMoreItem { icon: ReactNode; label: string; onSelect: () => void }
 /**
- * '⋯ 더보기': 자주 쓰지 않는 화면 이름(moreLinks.ts), 링크 공유, 앱 설치. item은 그 화면에만 있는 항목 하나.
+ * '⋯ 더보기': 자주 쓰지 않는 화면 이름(moreLinks.ts), 링크 공유, 앱 설치.
  * 화면 이름은 학생 화면과 경기 중 화면에는 넣지 않는다(showsMoreLinks).
  */
-export function HeaderMoreMenu({ item, otherScreens = true }: { item?: HeaderMoreItem; otherScreens?: boolean }) {
+export function HeaderMoreMenu({ otherScreens = true }: { otherScreens?: boolean }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -76,12 +75,11 @@ export function HeaderMoreMenu({ item, otherScreens = true }: { item?: HeaderMor
   };
   // 창을 닫은 뒤 초점이 '더보기' 단추로 돌아오게 먼저 옮겨 둔다.
   const closeToTrigger = () => { close(); trigger.current?.focus(); };
-  const name = `더보기 (${item ? `${item.label} · ` : ''}${links ? '다른 화면 · ' : ''}링크 공유 · 앱 설치)`;
+  const name = `더보기 (${links ? '다른 화면 · ' : ''}링크 공유 · 앱 설치)`;
   return <div className="home-tools">
     <button ref={trigger} type="button" className="icon-toolbar-action more-trigger" title={name} aria-label={name} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => open ? close() : setOpen(true)}><Ellipsis aria-hidden="true"/><span>더보기</span></button>
     <HeaderPopover open={open} onClose={close} anchor={trigger} id={id} label="더보기" className="header-more-popover">
       <div className="header-more-panel">
-        {item && <button type="button" className="header-more-item" onClick={() => { closeToTrigger(); item.onSelect(); }}>{item.icon}{item.label}</button>}
         {links && <nav aria-label="다른 화면"><ul className="header-more-links">{MORE_LINKS.map(link => <li key={link.to}><AppLink to={link.to} current={link.to === here} onGo={closeToTrigger}>{link.label}</AppLink></li>)}</ul></nav>}
         {/* 공유하는 동안에도 단추를 잠그지 않는다(잠그면 초점이 화면 밖으로 빠진다). 대신 두 번 눌러도 한 번만 보낸다. */}
         <button type="button" onClick={() => { if (!share.sharing) void share.shareLink(); }} aria-disabled={share.sharing || undefined}><Share2 aria-hidden="true"/>{share.sharing ? '공유 중' : '링크 공유'}</button>

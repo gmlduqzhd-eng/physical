@@ -4,8 +4,8 @@
  */
 import { readJsonStorage, writeStorage } from './browserStorage';
 import { mergedTargetId } from '../domain/homeCatalog';
+import { RECENT_ACTIVITIES_KEY } from './savedActivityKeys';
 
-export const RECENT_ACTIVITIES_KEY = 'physical_recent_activities_v1';
 export const RECENT_ACTIVITIES_MAX = 8;
 
 /** 저장 값을 안전하게 읽는다: 문자열 번호만, 겹치지 않게, 최근 것이 앞. */

@@ -75,7 +75,7 @@ export const QuickPinClassroom: React.FC<QuickPinClassroomProps> = ({ isOpen, on
     if (error) throw new Error('팀 정보를 불러오지 못했습니다. 연결 상태를 확인해주세요.');
     const blue = data?.find(group => group.group_name === '청팀');
     const white = data?.find(group => group.group_name === '백팀');
-    if (!blue || !white) throw new Error('청백 배틀 방이 아닙니다. 수업에 들어가려면 처음 화면에서 ‘학생이에요’나 ‘학생 들어가기’를 눌러요.');
+    if (!blue || !white) throw new Error('청백 배틀 방이 아닙니다. 수업에 들어가려면 처음 화면에서 ‘학생 들어가기’를 눌러요.');
     return { id, pin, hostId: readStorage('pin_battle_host_' + id, 'session') === 'true' ? clientId : '', blueScore: blue.score, whiteScore: white.score, blueGroupId: blue.id, whiteGroupId: white.id, members: [clientId] };
   };
 

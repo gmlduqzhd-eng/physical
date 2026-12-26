@@ -46,7 +46,7 @@ export function TodayLesson(){
  // 이 화면에서 반을 바꿔 반응을 남기는 것은 다른 수업이 아니므로, 들어올 때 고른 반으로 견준다.
  const [openedFor]=useState(currentClassId);
  const planned=parsePlannedLesson(params),other=!!planned&&!!run&&run.planKey!==planKeyOf(planned,openedFor);
- // 처음 화면(학년 단추·'선생님이에요')에서 온 주소면 새 수업을 하러 온 것이다. 마친 수업의 끝 화면 대신 새 계획을 보여 주고,
+ // 처음 화면의 '수업 시작'이나 학년을 적어 둔 주소(?grade=)로 왔으면 새 수업을 하러 온 것이다. 마친 수업의 끝 화면 대신 새 계획을 보여 주고,
  // 다른 학년의 하던 수업이 남아 있으면 어느 것을 할지 묻는다(둘째 반에서 학년을 눌렀는데 앞 반 화면이 나오지 않게).
  // 새 계획을 한 번 본 수업(aside)이나 다른 반의 수업도 그렇다: 다른 화면에 다녀왔다고 앞 반의 끝 화면이 나오고 그 반응이 지금 반에 저장되지 않게.
  // 끝 화면을 건너뛰는 것은 이 화면을 열 때 이미 마쳐 있던 수업뿐이다(이 화면에서 방금 마친 수업의 끝 화면은 늘 보여 준다).
@@ -56,6 +56,9 @@ export function TodayLesson(){
  // 앞 시간에 하던 수업이 남았는지는 이 화면을 열 때와 다시 돌아왔을 때만 본다(수업을 띄워 둔 채로 있는데 물음이 끼어들지 않게).
  // 돌아올 때마다 다시 그려, 그사이 날짜가 바뀌었으면 위의 stale도 다시 보게 한다.
  const [left,setLeft]=useState(findLeftOver),[,setLookedAt]=useState(0);
+ // 처음 화면의 '수업 시작'을 눌렀는데 하던 수업이 이어서 나오면 언제 시작한 몇 학년 수업인지 맨 위에 적는다(앞 반 수업을 우리 반 수업인 줄 알고 이어 하지 않게). 물어본 뒤에 이어 하기를 골랐으면 이미 알고 있으므로 적지 않는다.
+ // '지금부터 다시 세기'를 눌러도 남아 있게 recordsSince로 견준다(줄이 사라지며 아래 단추가 손가락 밑으로 올라오지 않게).
+ const [resumed]=useState(()=>!planned&&!stale&&!left&&params.get('new')==='1'&&run&&run.finishedAt===undefined?recordsSince(run):undefined);
  useEffect(()=>{
   const again=()=>{if(document.visibilityState!=='hidden'){setLeft(findLeftOver());setLookedAt(Date.now());}};
   document.addEventListener('visibilitychange',again);window.addEventListener('focus',again);
@@ -73,22 +76,23 @@ export function TodayLesson(){
   :kind==='stale'?<StalePrompt run={run}/>
   :kind==='left'?<LeftOverPrompt run={run} reason={left??'grade'} onDone={()=>setLeft(null)}/>
   :kind==='planned'&&planned?<PlannedPrompt run={run} planned={planned}/>
-  :kind==='summary'?<TodaySummary run={run}/>:<TodayStageView run={run}/>;
+  :kind==='summary'?<TodaySummary run={run}/>:<TodayStageView run={run} resumed={resumed===recordsSince(run)}/>;
  return <FlowShell utilities className="today-page">
   {forceGuide&&<TeacherQuickGuide key={guideAgain}/>}
   {view}
  </FlowShell>;
 }
 
-/** 처음 화면에서 새 수업을 짜러 온 주소의 꼬리표: 학년 단추('grade')와 '선생님이에요'('new'). */
+/** 새 수업을 짜러 온 주소의 꼬리표: 처음 화면의 '수업 시작'('new')과 학년을 적어 둔 주소('grade', 전에 처음 화면의 학년 단추가 열던 주소라 즐겨찾기에 남아 있을 수 있다). */
 const NEW_LESSON_KEYS=['grade','new'] as const;
 const without=(keys:readonly string[])=>(p:URLSearchParams)=>{const q=new URLSearchParams(p);for(const k of keys)q.delete(k);return q;};
 /** 주소에 적힌 학년. 없는 학년이면 없는 것으로 본다(잘못 적힌 주소가 기억해 둔 학년을 바꾸지 않게). */
 const gradeInAddress=(params:URLSearchParams)=>TODAY_GRADES.find(g=>g.id===params.get('grade'))?.id;
 /** 새 수업을 짜러 온 주소인지: 계획표의 한 차시이거나 처음 화면에서 왔거나. */
 const cameToPlan=(params:URLSearchParams)=>!!parsePlannedLesson(params)||NEW_LESSON_KEYS.some(k=>params.has(k));
+const focusTitle=(titleId:string)=>{window.requestAnimationFrame(()=>document.getElementById(titleId)?.focus());};
 /** 같은 주소에서 화면만 바뀔 때: 맨 위로 올리고 새 제목으로 초점을 옮긴다(휴대폰에서 새 화면이 중간부터 보이지 않게). */
-const showFromTop=(titleId:string)=>{window.scrollTo(0,0);window.requestAnimationFrame(()=>document.getElementById(titleId)?.focus());};
+const showFromTop=(titleId:string)=>{window.scrollTo(0,0);focusTitle(titleId);};
 
 /** 하던 수업을 치우고 새로 짜러 간다. 잘못 눌렀을 때 되돌릴 수 있게 잠깐 기억해 둔다. */
 function dropRun(run:TodayRun){rememberDroppedRun(run);saveTodayRun(null);}
@@ -113,12 +117,14 @@ function findLeftOver():LeftOverReason|null{
  const run=loadTodayRun();
  return run&&leftOverReason(run,{now:Date.now(),cls:currentClassId(),lastPlayAt:lastStagePlayAt(run,readProgress().plays)});
 }
+/** 그 수업을 시작한 시각. '지금부터 다시 세기'를 눌렀어도 같은 날이면 처음 시작한 때로 적는다. */
+const startedText=(run:TodayRun)=>{const since=recordsSince(run);return new Date(sameLocalDay(since,run.startedAt)?since:run.startedAt).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});};
 /** 종이 울려 마치지 못한 앞 수업이 남아 있을 때: 새 수업을 권하고, 하던 수업이면 이어 할 수 있게 둔다. */
 function LeftOverPrompt({run,reason,onDone}:{run:TodayRun;reason:LeftOverReason|'grade';onDone:()=>void}){
  const navigate=useNavigate(),[params]=useSearchParams();
  const roster=useClassRoster(),nameOf=(id:string|undefined)=>roster.classes.length>1?roster.classes.find(c=>c.id===id)?.name:undefined;
  const name=nameOf(run.cls),now=reason==='class'?nameOf(roster.current):undefined;
- const since=recordsSince(run),from=new Date(sameLocalDay(since,run.startedAt)?since:run.startedAt).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+ const from=startedText(run);
  const resume=()=>{
   const at=Date.now();
   saveTodayRun(keepRun(run,{now:at,cls:currentClassId(),lastPlayAt:lastStagePlayAt(run,readProgress().plays)}));
@@ -218,7 +224,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
  const [day,setDay]=useState(()=>localDayKey(Date.now()));
  const [shuffle,setShuffle]=useState(()=>loadTodayShuffle(Date.now()));
  // '화면 게임 ↔ 공·도구 활동' 바꾸기로 넘긴 칸 수(준비·정리운동은 그대로 두고 본게임만 바꾼다).
- // 처음 화면에서 다른 학년을 골라 왔으면 이 화면에서 학년을 바꾼 것과 같이 처음부터 센다.
+ // 다른 학년을 적은 주소로 왔으면 이 화면에서 학년을 바꾼 것과 같이 처음부터 센다.
  const [step,setStep]=useState(()=>{const grade=gradeInAddress(params);return grade&&grade!==loadTodaySettings().grade?0:loadTodayMainStep(Date.now());});
  // 공·도구 활동으로 바꾸기 전의 칸 수. 바로 되돌리면 처음 보던 본게임이 다시 나오게 한다.
  const [gearBefore,setGearBefore]=useState<{step:number;settings:TodaySettings}>();
@@ -245,10 +251,10 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
  const change=(n:TodaySettings)=>{
   saveTodaySettings(n);setOwn(n);
   if(planned)leavePlan();
-  // 처음 화면의 학년 단추로 들어왔으면 주소의 학년도 함께 바꾼다(새로고침하거나 뒤로 와도 방금 고른 학년이게).
+  // 학년을 적은 주소로 들어왔으면 주소의 학년도 함께 바꾼다(새로고침하거나 뒤로 와도 방금 고른 학년이게).
   else if(params.has('grade')&&params.get('grade')!==n.grade)setParams(p=>{const q=new URLSearchParams(p);q.set('grade',n.grade);return q;},{replace:true});
  };
- // 처음 화면에서 고른 학년은 다음에도 기억한다.
+ // 주소에 적힌 학년은 다음에도 기억한다.
  useEffect(()=>{if(!planned&&gradeInAddress(params)){if(own.grade!==loadTodaySettings().grade)saveTodayShuffle(Date.now(),shuffle);saveTodaySettings(own);}
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 들어올 때 한 번만 저장한다. 그 뒤에 바꾸는 것은 change가 저장한다.
  },[]);
@@ -368,7 +374,8 @@ function MainGear({id}:{id:string|undefined}){
 /** 이 수업 동안 그 게임을 실제로 했는지: 기록한 판이 있거나 반응을 남긴 판이 있으면 한 것으로 본다. */
 const didInLesson=(progress:ClassProgress,run:TodayRun,until:number)=>(gameId:string)=>!!lessonPlayId(progress,gameId,recordsSince(run),until);
 
-function TodayStageView({run:stored}:{run:TodayRun}){
+/** resumed: 처음 화면의 '수업 시작'으로 와서 하던 수업이 이어서 나온 것. */
+function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
  const navigate=useNavigate(),goNext=useLessonNext(),[params]=useSearchParams();
  const progress=useClassProgress();
  const now=useNow(15000);
@@ -381,7 +388,7 @@ function TodayStageView({run:stored}:{run:TodayRun}){
  const total=run.plan.stages.length,teams=run.plan.settings.teams,path=stagePath(stage,teams);
  // 되돌리기나 '이어 하기' 뒤에는 새 수업 주소가 남아 있을 수 있다. 여기서 마칠 때 비워, 새로고침해도 끝 화면이 그대로 나오게 한다.
  const leaveAddress=()=>{if(NEW_LESSON_KEYS.some(k=>params.has(k)))navigate('/today',{replace:true});};
- const quit=()=>{recordLeftPlay(run);dropRun(run);};
+ const quit=()=>{recordLeftPlay(run);dropRun(run);focusTitle('today-title');}; // 맨 위로 올리는 것은 되돌리기 알림이 한다.
  // 종이 울리면 지금 단계에서 바로 끝 화면으로 간다. 지금 단계를 한 것으로 남길지는 '다음 ▶'과 같은 규칙이다.
  const end=()=>{recordLeftPlay(run);saveTodayRun(endRun(run,Date.now(),stepStatus(run,readProgress().plays)));leaveAddress();window.scrollTo(0,0);};
  // 이 단계에서 기록한 판 수(본게임은 다른 본게임으로 한 판도 함께 센다)와 지난 시간으로, 한 판 더 할지 넘어갈지를 알려 준다.
@@ -401,7 +408,7 @@ function TodayStageView({run:stored}:{run:TodayRun}){
  const mainPart=stage.kind==='main'||stage.kind==='play';
  const enough=stage.kind==='main'?mainEnough(run,rounds,now):mainPart&&over||rounds>0&&!lowAgain(stage,rounds,stageSpent(run,now),low?.slow?LOW_SLOW_PACE:1);
  // 수업 전에 미리 눌러 두고 기다렸으면 지금부터 다시 셀 수 있게 한다. 끝나는 시각이 바뀌므로 저절로 고치지 않고 선생님이 누른다.
- const lastPlayAt=lastLessonPlayAt(run,progress.plays),restart=restartLesson(run,{now,rounds,lastPlayAt}),restartNow=()=>{holdNext();restartTodayRun({rounds,lastPlayAt});window.requestAnimationFrame(()=>document.getElementById('today-stage-title')?.focus());};
+ const lastPlayAt=lastLessonPlayAt(run,progress.plays),restart=restartLesson(run,{now,rounds,lastPlayAt}),restartNow=()=>{holdNext();screenChanged();restartTodayRun({rounds,lastPlayAt});focusTitle('today-stage-title');};
  const nextFirst=paced?!!repeat&&!repeat.again:enough;
  // 비가 와서 바꾼 본게임처럼 아직 한 번도 하지 않은 활동에는 '한 판 더'라고 하지 않는다.
  const own=stage.kind!=='main'||progress.plays.some(x=>x.id===stage.gameId&&x.at>=run.stageStartedAt);
@@ -421,7 +428,9 @@ function TodayStageView({run:stored}:{run:TodayRun}){
  const endButton=(cls:string)=><button type="button" className={cls} onClick={end} data-end-here>수업 끝내기</button>;
  return <section className="today-card" aria-labelledby="today-stage-title">
   <p className="eyebrow">오늘 수업 · {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}</p>
-  <h1 id="today-stage-title" tabIndex={-1}><span aria-hidden="true">{stage.emoji}</span> {stage.kind==='reflect'?'돌아보기':stage.title}</h1>
+  <h1 id="today-stage-title" tabIndex={-1} aria-describedby={resumed?'today-resumed':undefined}><span aria-hidden="true">{stage.emoji}</span> {stage.kind==='reflect'?'돌아보기':stage.title}</h1>
+  {/* 제목으로 초점이 가므로 제목 다음에 둔다. 화면 낭독기가 제목과 함께 읽고, Tab을 누르면 '새로 짜기'가 먼저 나온다. */}
+  {resumed&&<p className="today-resumed" data-resumed><span id="today-resumed">{startedText(run)}에 시작한 {TODAY_GRADES.find(g=>g.id===run.plan.settings.grade)?.label} 수업을 이어서 하고 있어요.</span> <button type="button" className="today-secondary" onClick={quit}>새로 짜기</button></p>}
   {stage.kind==='reflect'
    ?<><p className="today-question">{stage.note}</p><LessonEnd run={run} now={now}/><p className="today-lead">{ended?'수업 시간이 끝났어요. 한 명만 짧게 말하고 마쳐요.':`손을 들어 두세 명이 말해 봐요. 약 ${stage.minutes}분이면 충분해요.`}</p>
      <button type="button" className="primary today-primary today-big" onClick={goNext} data-lesson-finish>수업 끝내기</button>

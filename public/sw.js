@@ -23,6 +23,8 @@ const assetDependencies = (source, parentUrl) => {
   const references = [
     // Pictures named in the scripts (the home picture, for one) are kept too, so the first screen is whole offline.
     ...[...source.matchAll(/["'`]((?:\.{1,2}\/|\/?assets\/|\/fonts\/|\/images\/)[^"'`<>]+?\.(?:js|css|woff2?|ttf|otf|webp|png|svg))["'`]/g)].map(match => match[1]),
+    // A srcset lists several sizes in one string ("/images/a-900.webp 900w, /images/a-1600.webp 1600w"): keep each, or phones show a broken picture offline.
+    ...[...source.matchAll(/(\/images\/[^"'`\s<>,]+\.(?:webp|png))\s+\d+w/g)].map(match => match[1]),
     ...[...source.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map(match => match[1].trim()),
   ];
   return references.map(reference => new URL(reference.startsWith('assets/') ? `/${reference}` : reference, parentUrl))

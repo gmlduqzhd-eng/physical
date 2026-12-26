@@ -7,7 +7,7 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import test from 'node:test';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {drawUndone} from '../src/application/doneActivities';
-import {lessonMeta} from '../src/domain/activityFit';
+import {lessonMeta,matchesFit} from '../src/domain/activityFit';
 import {MERGED_GAMES,liveActivityId} from '../src/domain/gameLifecycle';
 import {DEFAULT_WORKSHOP} from '../src/domain/expeditionWorkshop';
 import {FEATURED_GAMES} from '../src/domain/featuredGames';
@@ -152,9 +152,13 @@ test('찾는 활동이 가려져 있으면 없다고 하지 않는다: 몇 개�
 });
 
 test('보관함에 맞는 모둠 폰 활동이 있으면 없다고 하지 않고 보관함부터 권한다',async()=>{
- const {open}=picker(),page=await (await open(`/teacher/setup?situation=five&domain=${encodeURIComponent('운동')}`)).page();
+ // 추천에는 없고 보관함에만 모둠 폰 활동이 있는 조건. 활동 자료가 바뀌어 추천에도 생기면 아래 첫 줄에서 알 수 있다.
+ // round 179: 휴대폰 놀이의 시간을 재어 본 값(3분)으로 고치면서 '5분 남았어요 · 운동'에는 추천 활동이 생겨 조건을 바꿨다.
+ const {open,keep,exclude}=picker(),where='교실',who='짝',domain='운동',fits=AVAILABLE_GAMES.filter(g=>keep(g)&&!exclude(g)&&g.domain===domain&&matchesFit(g,{space:where,people:who}));
+ assert.ok(fits.length>0&&!fits.some(g=>FEATURED_GAMES.includes(g)),'보관함에만 있는 조건');
+ const page=await (await open(`/teacher/setup?${new URLSearchParams({where,who,domain})}`)).page();
  assert.equal(has(page,'data-game-card').length,0);assert.equal(has(page,'data-narrow-hidden').length,0);assert.equal(has(page,'data-any-activity').length,0);
- const more=page.find(n=>n.classes.includes('activity-archive-more'))!;assert.match(more.text,/보관함에 \d+개 더 있어요/);
+ const more=page.find(n=>n.classes.includes('activity-archive-more'))!;assert.match(more.text,new RegExp(`보관함에 ${fits.length}개 더 있어요`));
 });
 
 test('상황 단추 때문에 없고 맞는 활동이 가려져 있기까지 하면, 한 번에 둘 다 풀어 적힌 수만큼 보여 준다',async()=>{

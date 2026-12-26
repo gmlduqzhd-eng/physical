@@ -9,10 +9,11 @@ import react from '@vitejs/plugin-react'
  * 예전에는 서비스워커가 스크립트 안의 파일 이름을 끝까지 따라가 앱 전체(약 4MB)를 받았다.
  * 이제는 첫 화면 묶음과 학생 화면(입장·모둠 폰)만 미리 받고, 나머지는 쓸 때 받아 둔다.
  */
+// 처음 화면(UnifiedHomePage)도 여기 둔다. 다른 화면으로 먼저 들어왔거나 새 배포를 받은 기기에서도, 인터넷이 끊겼을 때 '처음 화면으로'가 열려야 한다.
 // 미리 받는 화면: 학생이 들어오는 곳과 선생님이 수업 중에 자주 여는 곳(오늘 수업·활동 찾기·수업 도구).
 // 교실 와이파이가 끊겨도 처음 여는 이 화면들이 바로 떠야 한다. 기록 화면(주간 계획·원정 지도·우리 반 기록)과 놀이 화면도
 // 기록이 모두 기기 안에 있으므로 함께 받아 둔다. 체육관에서 여는 종목 교실(연속 차시)과 안전 교실·수영장 가기 전도 받아 둔다.
-export const PRECACHE_ROUTES = /\/src\/presentation\/(?:Lobby|QuickJoin|MobileMissionView|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\/TodayLessonBar)\.tsx$/
+export const PRECACHE_ROUTES = /\/src\/presentation\/(?:UnifiedHomePage|Lobby|QuickJoin|MobileMissionView|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\/(?:TodayLessonBar|HomeMine))\.tsx$/
 /** 효과음 녹음(src/assets/sfx). 메뉴 음악은 크기가 커서 넣지 않는다. */
 export const SOUND_ASSET = /^assets\/sfx-[^/]+\.mp3$/
 /** public 폴더의 모든 파일(이름순). 글꼴·그림·안내 화면도 배포가 바뀐 것으로 친다. */

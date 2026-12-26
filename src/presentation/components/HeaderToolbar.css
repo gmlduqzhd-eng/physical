@@ -49,7 +49,8 @@ html[data-design=forest] body .icon-toolbar .settings-trigger:is([data-display=o
   }
   html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.icon-toolbar-action)>span {
     position:static; width:auto; max-width:100%; height:auto; margin:0; overflow:hidden; clip-path:none; text-overflow:ellipsis;
-    font-size:var(--ui-text-1,14px); font-weight:700; line-height:1.2;
+    /* TV 모드에서도 키우지 않는다. 폰 폭에서는 네 단추의 이름이 모두 잘린다. */
+    font-size:14px; font-weight:700; line-height:1.2;
   }
 }
 @media(max-width:360px) {

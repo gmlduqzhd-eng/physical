@@ -2,9 +2,10 @@ import {useCallback,useEffect,useState} from 'react';
 import {readJsonStorage,writeStorage} from './browserStorage';
 import {watchStorage} from './storageSync';
 import {isKnownGameId,mergedTargetId} from '../domain/homeCatalog';
+import {FAVORITES_KEY} from './savedActivityKeys';
 
 /** 활동 즐겨찾기. 활동 목록(/hub)과 기록·즐겨찾기(/hub/tools)가 같은 저장 값을 쓴다. 옛 활동 번호는 이어지는 활동으로 센다. */
-export const FAVORITES_KEY='physical_favorites';
+export {FAVORITES_KEY};
 const EVENT='activity-favorites-change';
 const live=(id:string)=>mergedTargetId(id)||id;
 /** 저장소나 보관 파일에서 읽은 값에서 아는 활동 번호만 남긴다. */

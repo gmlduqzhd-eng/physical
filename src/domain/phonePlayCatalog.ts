@@ -14,7 +14,7 @@ export type PhoneCategory=typeof PHONE_CATEGORIES[number];
 export type PhoneKind='signal'|'memory'|'create'|'estimate'|'count'|'team'|'decision'|'observe';
 export interface PhonePlay extends PhonePlayVisual {
  id:string;name:string;category:PhoneCategory;kind:PhoneKind;players:'혼자'|'짝'|'모둠';
- space:'제자리'|'두 걸음'|'넓은 공간';intensity:'낮음'|'보통';minutes:4|6;seconds:number;
+ space:'제자리'|'두 걸음'|'넓은 공간';intensity:'낮음'|'보통';minutes:number;seconds:number;
  goal:string;rules:string[];rounds:string[];cues:string[];check:string;easy:string;hard:string;seated:string;
  options?:string[];related?:string;
  /** 과제마다 다른 신호(있을 때만). */ roundCues?:[string[],string[],string[]];
@@ -45,11 +45,13 @@ const rows:PhonePlayRow[]=[
  [91,'움직임 뒤 몸의 날씨',7,'observe','혼자','제자리','작은 움직임 전후의 신체 느낌을 날씨 몸짓으로 표현해요.','편안한 제자리걸음 뒤 멈춰 신체 느낌을 살펴요|맑음·구름·바람 중 가까운 느낌을 팔로 표현해요|좋고 나쁨을 겨루지 않고 바뀐 느낌을 기억해요','걸음 전 신체 느낌을 표현해요|작은 걸음 뒤 느낌을 표현해요|쉬어 본 뒤 달라진 점을 표현해요','작은 걸음|편안히 멈춤|느낌을 몸짓으로','움직임 전후의 느낌을 비교했나요?','발을 옮기지 않고 손을 천천히 펴요.','느낌이 달라진 이유를 한 문장으로 말해요.','앉아서 손바닥 펴기 전후의 신체 느낌을 살펴요.','pulse-detective'],
 ];
 
+/** 한 번 하는 데 걸리는 시간(분). 규칙 보기부터 끝 화면까지 재어 보면 2분 30초~3분이다('오늘 수업'의 '한 번 약 3분'과 같다). */
+const PHONE_PLAY_MINUTES=3;
 /** 지금까지 만든 놀이 전부. 옛 기록과 옛 주소를 읽을 때 쓴다. */
 export const ALL_PHONE_PLAYS:PhonePlay[]=[...rows].sort((a,b)=>a[0]-b[0]).map(([n,name,c,kind,players,space,goal,rules,rounds,cues,check,easy,hard,seated,related,options]):Omit<PhonePlay,'rule3'>=>({
  ...PHONE_PLAY_VISUALS[`phone-play-${String(n).padStart(3,'0')}`],
  id:`phone-play-${String(n).padStart(3,'0')}`,name,category:PHONE_CATEGORIES[c],kind,players,space,
- intensity:c===7||c===1?'낮음':'보통',minutes:players==='모둠'?6:4,seconds:players==='모둠'?36:24,
+ intensity:c===7||c===1?'낮음':'보통',minutes:PHONE_PLAY_MINUTES,seconds:players==='모둠'?36:24,
  goal,rules:rules.split('|'),rounds:rounds.split('|'),cues:cues.split('|'),check,easy,hard,seated,related,options:options?.split('|'),
 })).map(p=>{const c=PHONE_PLAY_CLARITY[p.id];return c?{...p,...c}:p;}).map((p):PhonePlay=>{
  // 쉬운 이름·3줄 규칙·동작어 신호(phonePlayKid). 3줄 규칙이 없는 옛 놀이는 목표·첫 규칙으로 만든다.

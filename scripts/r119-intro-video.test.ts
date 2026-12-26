@@ -4,8 +4,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createElement } from 'react';
 import { homeNodes, linksOf, nodesOf, renderPage } from './home-for-test';
 
-test('the manual shows the intro video button in its first-time box, one tap from home', async () => {
-  // round 176: 처음 화면은 질문 하나만 남겨서, 소개 영상은 이용 안내의 '처음 쓰는 선생님' 칸으로 옮겼다.
+test('the intro video button is on the home banner and in the first-time box of the manual', async () => {
+  // round 179: 소개 영상 단추가 처음 화면의 배너로 돌아왔다. 이용 안내의 '처음 쓰는 선생님' 칸에도 그대로 있다.
   const { Manual } = await import('../src/presentation/Manual');
   const page = nodesOf(await renderPage(createElement(Manual), '/manual'));
   const button = page.find(n => 'data-intro-video' in n.attrs);
@@ -16,7 +16,9 @@ test('the manual shows the intro video button in its first-time box, one tap fro
   assert.ok(!button.parents.some(p => p.tag === 'details'), '펼치지 않아도 보인다');
   const home = await homeNodes();
   assert.ok(linksOf(home).includes('/manual'));
-  assert.ok(!home.some(n => 'data-intro-video' in n.attrs));
+  const onHome = home.filter(n => 'data-intro-video' in n.attrs);
+  assert.deepEqual(onHome.map(n => [n.tag, n.text]), [['button', '▶ 처음이라면? 소개 영상 (4분)']]);
+  assert.ok(onHome[0].parents.some(p => p.classes.includes('home-sky')), '배너 안');
 });
 test('intro video loads only when opened, and stops when closed', () => {
   const src = readFileSync('src/presentation/components/IntroVideo.tsx', 'utf8');
