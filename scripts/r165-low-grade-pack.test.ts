@@ -66,7 +66,7 @@ test('활동 목록: 1~2학년을 고르면 보관함까지, 1~2학년만 하는
  assert.equal(hubPool({...view,grade:LOW_GRADE}).length,AVAILABLE_GAMES.length);
  assert(hubPool({...view,grade:'3~4학년군'}).length<AVAILABLE_GAMES.length);
  const sorted=lowOnlyFirst(low),only=low.filter(isLowOnly).length;
- assert.equal(only,64);assert(sorted.slice(0,only).every(isLowOnly));assert(!isLowOnly(sorted[only]));
+ assert.equal(only,66);assert(sorted.slice(0,only).every(isLowOnly));assert(!isLowOnly(sorted[only]));
  assert(matchesActivitySearch(GAMES.find(g=>g.type==='low-animal-parade')!,'펭귄'));
 });
 test('상세 자료·수업 단계: 동물 걸음은 준비운동, 아기 동물 잠자기는 정리운동',()=>{
