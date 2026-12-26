@@ -13,19 +13,21 @@ import {readProgress,useClassProgress} from '../application/classProgressStore';
 import {useNow} from '../application/useNow';
 import {screenChanged} from '../application/doublePress';
 import {LOW_SLOW_PACE} from '../domain/lowPlays';
+import {DESK_LAYOUTS} from '../domain/layoutDiagrams';
 import {sportForToday} from '../domain/todaySport';
 import {lessonPlayId,type ClassProgress} from '../domain/classProgress';
 import {lessonMapLine} from '../domain/lessonMapMoment';
 import {loadTodayMainStep,loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,autoGear,parseTodaySettings,stepStatus,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageEmoji,stageMinute,endClockText,lessonOver,lessonPace,lessonPath,lastLessonPlayAt,lowAgain,mainEnough,oneMainOnly,restartLesson,restartText,stageSpent,paceNote,pacedStage,pacedStages,shiftLessonEnd,stageUsed,END_SHIFT_STEP,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
+ addExtraMain,autoGear,parseTodaySettings,stepStatus,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageEmoji,stageMinute,endClockText,lessonOver,lessonPace,lessonPath,lastLessonPlayAt,lowAgain,mainEnough,oneMainOnly,restartLesson,restartText,stageSpent,paceNote,pacedStage,pacedStages,shiftLessonEnd,stageUsed,END_SHIFT_STEP,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planDesks,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
  type LeftOverReason,type MainKind,type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,type TodayStage,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
 import {OfflineReady} from './components/OfflineReady';
 import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
 import {FollowUpQr} from './components/FollowUpQr';
+import {LayoutDiagram} from './components/LayoutDiagram';
 import {LowStampBoard} from './components/low/LowStampBoard';
 import './TodayLesson.css';
 
@@ -342,7 +344,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
     {main.how&&<p><b>반 전체로 하기</b> · {main.how}</p>}
     <SportLink settings={settings} day={day} history={history}/>
    </section>}
-   {low&&<p className="today-lead" data-low-lesson>🐣 놀이 한 번은 2~3분이에요. 한 놀이를 2~3번씩, 두 번째부터는 조금 어렵게 해요. 마칠 때마다 우리 반 도장판이 채워져요.</p>}
+   {low&&<p className="today-lead" data-low-lesson>🐣 놀이 한 번은 2~3분이에요. 한 놀이는 두 번까지 하고, 두 번째는 조금 어렵게 해요. 마칠 때마다 우리 반 도장판이 채워져요.</p>}
    <nav className="today-shortcuts" aria-label="함께 쓰는 화면" data-today-shortcuts>
     {settings.grade==='1~2학년'&&<Link to="/hub/low" data-low-ground-link><span aria-hidden="true">🐣</span> 저학년 놀이터에서 고르기</Link>}
     <Link to="/week" data-week-link><span aria-hidden="true">📅</span> 여러 차시 한 번에 짜기</Link>
@@ -356,12 +358,13 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
  </section>;
 }
 
-/** 1~2학년 수업에서 오늘 챙길 것을 한자리에 모아 보여 준다. 준비물 없이 짜는 단추는 '바꾸기'에 있다. */
+/** 1~2학년 수업에서 오늘 챙길 것과, 교실이면 책상을 어떻게 둘지 그림 한 장을 한자리에 모아 보여 준다. 시작한 뒤에는 나오지 않는다. 준비물 없이 짜는 단추는 '바꾸기'에 있다. */
 function LowGear({plan}:{plan:TodayPlan}){
- const list=planGear(plan);
+ const list=planGear(plan),desks=planDesks(plan);
  return <section className="today-gear" aria-labelledby="today-gear-title" data-low-gear>
   <h2 id="today-gear-title"><span aria-hidden="true">🎒</span> 오늘 챙길 것</h2>
   {list.length?<ul>{list.map(g=><li key={g.title}><b><span aria-hidden="true">{g.emoji}</span> {g.title}</b> {g.items.join(' · ')}</li>)}</ul>:<p>따로 챙길 것이 없어요. TV만 켜면 돼요.</p>}
+  {desks&&<LayoutDiagram spec={DESK_LAYOUTS[desks]}/>}
  </section>;
 }
 
@@ -412,7 +415,9 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
  const nextFirst=paced?!!repeat&&!repeat.again:enough;
  // 비가 와서 바꾼 본게임처럼 아직 한 번도 하지 않은 활동에는 '한 판 더'라고 하지 않는다.
  const own=stage.kind!=='main'||progress.plays.some(x=>x.id===stage.gameId&&x.at>=run.stageStartedAt);
- const openButton=(cls:string)=>path&&<button type="button" className={cls} onClick={()=>navigate(path)}>{rounds>0&&own?`🔁 ${again} · ${stage.title}`:`▶ ${stage.title} 열기`}</button>;
+ // 다음 키(스페이스·리모컨)는 채운 단추를 누른다. 수업을 끝내거나 시간을 다시 세는 것은 두 번 눌러야 한다.
+ const stepNext=(cls:string,value='')=>cls.startsWith('primary')?value:undefined;
+ const openButton=(cls:string)=>path&&<button type="button" className={cls} onClick={()=>navigate(path)} data-step-next={stepNext(cls)}>{rounds>0&&own?`🔁 ${again} · ${stage.title}`:`▶ ${stage.title} 열기`}</button>;
  const lead=ended?restart?'시작을 누르고 계획한 시간이 지났어요. 수업을 이제 시작하면 지금부터 다시 세어요.':'수업 시간이 끝났어요. 여기서 마쳐도 지금까지 한 것은 그대로 남아요.'
   :stage.minutes<=0?`${STAGE_LABEL[stage.kind]} 할 시간이 없어요. 다음 단계로 넘어가요.`
   :mainPart&&over?`계획한 시간을 다 썼어요. ${lessonPace(run,now)==='wrap'?'이제 정리할 시간이에요':'다음 단계로 넘어가요'}.`
@@ -424,8 +429,8 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
   :`${stage.note} ${stage.kind==='main'?oneMainOnly(stage.minutes)?`남은 시간에 맞춰 약 ${stage.minutes}분 동안 한 판만 해요.`:tool?`시간을 3분이나 5분에 맞추고 한 판씩, 약 ${stage.minutes}분 동안 여러 판을 해요.`:`게임 한 판은 3~4분쯤이에요. 설명하고 점수를 나누는 시간까지 더해 약 ${stage.minutes}분 동안 여러 판을 해요.`
    :isLowStage(stage)?`${lowRoundText(stage)} · 모두 약 ${stage.minutes}분이에요.${lowStageRounds(stage)>1?' 끝나면 한 번 더 할지 물어봐요.':''}`
    :over?'한 번은 약 3분이에요. 시간이 많이 지났으니 한 번만 해요.':times>1?`한 번은 약 3분이에요. 약 ${stage.minutes}분 동안 ${times}번 해요.`:'한 번은 약 3분이에요. 한 번이면 충분해요.'}`;
- const nextButton=(cls:string)=><button type="button" className={cls} onClick={goNext} data-lesson-next="today">다음 ▶</button>;
- const endButton=(cls:string)=><button type="button" className={cls} onClick={end} data-end-here>수업 끝내기</button>;
+ const nextButton=(cls:string)=><button type="button" className={cls} onClick={goNext} data-lesson-next="today" data-step-next={stepNext(cls)}>다음 ▶</button>;
+ const endButton=(cls:string)=><button type="button" className={cls} onClick={end} data-end-here data-step-next={stepNext(cls,'confirm')}>수업 끝내기</button>;
  return <section className="today-card" aria-labelledby="today-stage-title">
   <p className="eyebrow">오늘 수업 · {run.index+1}/{total} · {STAGE_LABEL[stage.kind]}</p>
   <h1 id="today-stage-title" tabIndex={-1} aria-describedby={resumed?'today-resumed':undefined}><span aria-hidden="true">{stage.emoji}</span> {stage.kind==='reflect'?'돌아보기':stage.title}</h1>
@@ -433,7 +438,7 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
   {resumed&&<p className="today-resumed" data-resumed><span id="today-resumed">{startedText(run)}에 시작한 {TODAY_GRADES.find(g=>g.id===run.plan.settings.grade)?.label} 수업을 이어서 하고 있어요.</span> <button type="button" className="today-secondary" onClick={quit}>새로 짜기</button></p>}
   {stage.kind==='reflect'
    ?<><p className="today-question">{stage.note}</p><LessonEnd run={run} now={now}/><p className="today-lead">{ended?'수업 시간이 끝났어요. 한 명만 짧게 말하고 마쳐요.':`손을 들어 두세 명이 말해 봐요. 약 ${stage.minutes}분이면 충분해요.`}</p>
-     <button type="button" className="primary today-primary today-big" onClick={goNext} data-lesson-finish>수업 끝내기</button>
+     <button type="button" className="primary today-primary today-big" onClick={goNext} data-step-next="confirm" data-lesson-finish>수업 끝내기</button>
      {/* 도장판은 커서 단추 아래에 둔다(끝내기 단추가 첫 화면 밖으로 밀리지 않게). */}
      {isShortRun(run)&&<LowStampBoard since={recordsSince(run)}/>}</>
    :<><div className="today-times"><p className="today-clock" role="status">⏱ {stage.minutes>0?<>지금 {minute}분째 · 계획 {stage.minutes}분{note&&` (${note})`}</>:`지금 ${minute}분째`}{rounds>0?` · ${rounds}${unit} 했어요`:''}</p><LessonEnd run={run} now={now}/></div>
@@ -441,7 +446,7 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
      {restart&&!ended&&<div className="today-restart"><button type="button" className="today-secondary" onClick={restartNow} data-restart>{restartText(restart)}</button><p>수업 전에 시작을 미리 눌러 두었나요? 지금부터 다시 세고, 끝나는 시각도 바뀌어요.</p></div>}
      {stage.kind==='main'&&rounds===0&&!enough&&!ended&&<MainGear id={stage.gameId}/>}
      {ended
-      ?<>{restart?<button type="button" className="primary today-primary today-big" onClick={restartNow} data-restart>{restartText(restart)}</button>:endButton('primary today-primary today-big')}
+      ?<>{restart?<button type="button" className="primary today-primary today-big" onClick={restartNow} data-restart data-step-next="confirm">{restartText(restart)}</button>:endButton('primary today-primary today-big')}
         <div className="today-row">{nextButton('today-secondary')}{openButton('today-secondary')}{restart&&endButton('today-ghost')}</div></>
       :<>{nextFirst?nextButton('primary today-primary today-big'):openButton('primary today-primary today-big')}
         <div className="today-row">{nextFirst?openButton('today-secondary'):nextButton('today-secondary')}{endButton('today-ghost')}</div></>}</>}

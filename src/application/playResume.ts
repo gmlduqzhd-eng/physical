@@ -79,9 +79,10 @@ export function parseExpressionResume({step,data:d}:PlayResume,steps:number):Exp
  if(step>steps||!Array.isArray(d.seconds)||d.seconds.length>steps||!isCount(d.total,36000)||!isCount(d.group,99,1)||!isPace(d.pace)||(step===0&&d.group===1))return null;
  return {step,seconds:Array.from({length:steps},(_,i)=>isCount((d.seconds as unknown[])[i],36000)?(d.seconds as number[])[i]:0),total:d.total,group:d.group,small:d.small===true,pace:d.pace,video:d.video===true};
 }
-/** 1~2학년 놀이: 몇 번째 동작이었는지, 해 본 동작, 끝까지 마친 횟수. */
-export type LowResume={step:number;done:number[];round:number;hard:boolean;seated:boolean;slow:boolean;movedMs:number};
-export function parseLowResume({step,data:d}:PlayResume,steps:number):LowResume|null{
- if(step>=steps||!Array.isArray(d.done)||!isCount(d.round,99)||(step===0&&d.round===0)||!isCount(d.movedMs,7200000))return null;
- return {step,done:[...new Set(d.done.filter((n):n is number=>isCount(n,steps-1)))],round:d.round,hard:d.hard===true,seated:d.seated===true,slow:d.slow===true,movedMs:d.movedMs};
+/** 1~2학년 놀이: 몇 번째 동작이었는지, 해 본 동작, 끝까지 마친 횟수. seed는 차례와 시간을 섞는 놀이에서 하던 판을 그대로 다시 만드는 씨앗(예전에 남긴 값에는 없다). */
+export type LowResume={step:number;done:number[];round:number;hard:boolean;seated:boolean;slow:boolean;movedMs:number;seed?:number};
+/** steps: 자료에 적힌 동작 수(해 본 동작의 번호). run: 한 판에 하는 동작 수(섞는 놀이는 같은 동작이 두 번 나와 더 많다). */
+export function parseLowResume({step,data:d}:PlayResume,steps:number,run=steps):LowResume|null{
+ if(step>=run||!Array.isArray(d.done)||!isCount(d.round,99)||(step===0&&d.round===0)||!isCount(d.movedMs,7200000))return null;
+ return {step,done:[...new Set(d.done.filter((n):n is number=>isCount(n,steps-1)))],round:d.round,hard:d.hard===true,seated:d.seated===true,slow:d.slow===true,movedMs:d.movedMs,...(isCount(d.seed,2**32-1)?{seed:d.seed}:{})};
 }

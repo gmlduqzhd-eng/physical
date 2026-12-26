@@ -1,6 +1,7 @@
 import {MARK_COLOR} from './printSets.js';
+import type {Desks} from './lowDesks.js';
 // 위에서 본 배치 그림의 틀과 활동별 설정. 준비물 목록만으로는 알기 어려운 자리·거리를 그림으로 보여 준다.
-export type LayoutKind='row'|'grid'|'cross'|'star'|'targets'|'wall'|'lanes'|'pair'|'zones'|'carry'|'desk'|'rings';
+export type LayoutKind='row'|'grid'|'cross'|'star'|'targets'|'wall'|'lanes'|'pair'|'zones'|'carry'|'desk'|'rings'|'keep'|'push';
 export interface LayoutSpec {kind:LayoutKind;labels:string[];caption:string;distance?:string;note?:string;cols?:number;
  /** 표적을 같은 거리에 나란히 그린다(없으면 뒤로 갈수록 먼 자리). */ level?:boolean;
  /** 이름표마다 표식 두 개로 문을 그린다. 책상 그림에서는 양쪽 끝에 컵 문을 그린다. */ gates?:boolean;
@@ -61,5 +62,10 @@ export const LAYOUTS:Record<string,LayoutSpec>={
  'desk-balloon-relay':L('star',NUM(5),'4~6명이 둥글게 앉고, 치는 차례를 정해요',{note:'풍선'}),
  'desk-paper-ball-gate':L('desk',['나'],'책상 양쪽 끝에 컵을 두 개씩 세워 문을 만들어요',{gates:true,note:'종이공은 책상 위로만'}),
  squat:L('row',['바닥','의자','벽'],'높이가 다른 자리 3곳',{distance:'가까이'}),
+};
+/** 1~2학년 교실 수업에서 책상을 두는 두 가지. 활동 하나의 그림이 아니라 그날 수업에 한 장만 쓴다. */
+export const DESK_LAYOUTS:Record<Desks,LayoutSpec>={
+ keep:L('keep',[],'책상은 그대로 둬요. 의자를 넣고 의자 옆에 서요.'),
+ push:L('push',[],'책상을 벽 쪽으로 밀고 가운데를 비워요.'),
 };
 export const layoutFor=(activity:string)=>LAYOUTS[activity];

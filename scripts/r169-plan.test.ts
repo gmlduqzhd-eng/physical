@@ -78,7 +78,7 @@ test("'아직 안 해 본 활동'은 그 게임이 처음 나온 차시에만 �
 });
 test('1~2학년 내보내기 표에는 놀이마다 횟수·시간과 준비물이 모두 있다',()=>{
  const plan=buildWeekPlan(low({space:'체육관·강당'}),8,EMPTY_PROGRESS,WEEK),rows=weekRows(plan),head=weekHeaders(plan);
- assert(rows.every(r=>r.length===head.length));assert.equal(rows.length,8*6);
+ assert(rows.every(r=>r.length===head.length));assert.equal(rows.length,8*7);
  let gear=0;
  for(const l of plan.lessons){
   const mine=rows.filter(r=>r[0]===`${l.no}차시`);
