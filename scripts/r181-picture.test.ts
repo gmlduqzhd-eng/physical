@@ -23,7 +23,9 @@ import {activityDetail} from '../src/presentation/activityDetail';
 const read=(p:string)=>readFileSync(resolve(import.meta.dirname,'..',p),'utf8');
 /** 지난 판정이 규칙과 화면이 어긋난다고 한 세 활동. */
 const FLAGGED=['phone-play-010','phone-play-031','phone-play-036'];
-const TARGETS=[...new Set([...READY_SIGNATURE_IDS,...HOME_CARDS.map(c=>c.id),...WARMUP_IDS,...COOLDOWN_IDS,...FLAGGED])];
+/** 자리 그림이 곧 안전 안내인 새 놀이(round 182): 모둠 책상 둘레를 한 방향으로 도는 자는 곰. */
+const ROUND_DESK=['low-animal-bear'];
+const TARGETS=[...new Set([...READY_SIGNATURE_IDS,...HOME_CARDS.map(c=>c.id),...WARMUP_IDS,...COOLDOWN_IDS,...FLAGGED,...ROUND_DESK])];
 const phone=(id:string)=>PHONE_PLAY_BY_ID.get(id)!;
 /** 반 전체 화면이 세 과제 동안 실제로 내는 것(서서 할 때). */
 const rounds=(id:string)=>[0,1,2].map(round=>classRoundView(phone(id),round,'기본 방법',false,3));
@@ -42,8 +44,8 @@ test('대상 활동은 모두 실제로 있고, 자리 그림이 정해져 있�
  for(const id of Object.keys(START_PICTURE_ELSEWHERE))assert.ok(layoutFor(id),`${id}: 배치 그림이 없다`);
 });
 
-test('그림 틀은 여섯 가지 안이고, 한 줄 글은 짧은 해요체다',()=>{
- assert.ok(START_FRAMES.length<=6,START_FRAMES.join());
+test('그림 틀은 일곱 가지 안이고, 한 줄 글은 짧은 해요체다',()=>{
+ assert.ok(START_FRAMES.length<=7,START_FRAMES.join());
  for(const [id,p] of Object.entries(START_PICTURES)){
   assert.ok(START_FRAMES.includes(p.frame),`${id}: ${p.frame}`);
   assert.ok(p.line.length<=START_LINE_MAX,`${id}: ${p.line.length}자 · ${p.line}`);

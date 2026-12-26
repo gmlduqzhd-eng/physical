@@ -7,6 +7,8 @@ export type Desks='keep'|'push';
 const KEEP=[
  // 동물: '제자리에서', '벽이나 의자 가까이에서'라고 적힌 것
  'low-animal-fastslow','low-animal-jump','low-animal-balance',
+ // 자는 곰: 책상을 밀지 않고 제자리나 모둠 책상 둘레를 한 방향으로 걷는다
+ 'low-animal-bear',
  // 배우기·습관·학교생활: 서서 팔과 발만 움직이거나 '제자리에서 해요'라고 적힌 것
  'low-learn-shape','low-learn-count','low-learn-split','low-learn-side','low-learn-clock','low-learn-pattern',
  'low-habit-hands','low-habit-teeth','low-habit-stairs','low-season-school','low-season-cheer',

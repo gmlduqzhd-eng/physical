@@ -109,7 +109,7 @@ test('얼음이 든 다른 놀이도 다음 그림을 가리고, 얼음이 없�
    const dots=w.nodes().filter(n=>n.type==='li'&&'data-state' in n.props).map(n=>n.props['data-state']),label=String(w.nodes().find(n=>n.props.className==='low-dots')!.props['aria-label']);
    if(ice){assert.ok(!dots.includes('next'),p.id);assert.doesNotMatch(label,/가지 가운데/,p.id);}
    else{assert.equal(dots.length,p.steps.length,p.id);assert.equal(label,`${p.steps.length}가지 가운데 ${i+1}번째`);}
-   if(lowWatchSeconds(p.steps[i]))w.click('data-low-next');if(!p.mix)assert.match(w.text(),/\d+초/,`${p.id}: 섞지 않는 놀이의 남은 시간은 그대로`);
+   if(lowWatchSeconds(p.steps[i]))w.click('data-low-next');if(!p.mix&&!p.bear)assert.match(w.text(),/\d+초/,`${p.id}: 섞지 않는 놀이의 남은 시간은 그대로`);
    if(i<p.steps.length-1)w.click('data-low-next');
   }
  }
