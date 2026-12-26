@@ -25,7 +25,10 @@ test('every curriculum code shown exists, and grades 1-2 have no PE code',()=>{
 
 test('lesson plan standards follow the recommended activity',()=>{
  const strategy=LESSON_GAME_CATALOG.find(g=>g.id==='space-occupier')!;
- assert(pickStandards(findStandards('5~6학년군','스포츠'),strategy).every(s=>s.subArea.includes('전략형')));
+ // r181: 견주어 본 활동은 정한 번호만 쓴다. 서로 다른 섬에 서기는 5~6학년군에 맞는 번호가 없고, 빈 곳으로 셔틀 보내기는 전략형 번호 하나다.
+ assert.deepEqual(pickStandards(findStandards('5~6학년군','스포츠'),strategy),[]);
+ const net=pickStandards(findStandards('5~6학년군','스포츠'),LESSON_GAME_CATALOG.find(g=>g.id==='badminton-drop-clear')!);
+ assert.equal(net.length,1);assert(net.every(s=>s.subArea.includes('전략형')));
  const loop=LESSON_GAME_CATALOG.find(g=>g.id==='expedition-loop')!;
  assert(pickStandards(findStandards('5~6학년군','표현'),loop).every(s=>s.subArea.includes('현대')));
 });

@@ -6,6 +6,7 @@ import { desksStay } from './lowDesks';
 import { LESSON_GAME_CATALOG, type LessonGameMeta } from '../data/lessonGameCatalog';
 import { getSignatureGame, isSignatureId } from './signatureGames';
 import { findStandards, LOW_GRADE_THEMES, CORE_COMPETENCIES, type CurriculumStandard } from '../data/curriculumStandards';
+import { reviewedCodes } from './reviewedStandards';
 
 // ─── 타입 ───
 export type GradeGroup = '1~2학년 · 즐거운 생활 연계' | '3~4학년군' | '5~6학년군';
@@ -152,8 +153,11 @@ export function standardScore(standard: CurriculumStandard, game: LessonGameMeta
 }
 /** 몸으로 하는 활동에는 '…의 의미와 유형을 파악한다' 같은 알기 기준보다 해 보는 기준을 먼저 붙인다. */
 const isKnowing = (standard: CurriculumStandard) => Number(standard.subArea.includes('의미'));
-/** 활동과 가장 잘 맞는 성취기준(두 개까지). 활동에 적힌 성취기준 → 스포츠 유형 → 활동 설명에 나오는 낱말 순서로 고르고, 맞는 것이 없으면 기본 기준을 쓴다. */
+/** 활동에 붙일 성취기준(두 개까지). 사람이 견주어 정한 번호가 먼저다. 아직 견주어 보지 않은 활동만 스포츠 유형 → 활동 설명에 나오는 낱말 순서로 고르고, 맞는 것이 없으면 기본 기준을 쓴다. */
 export function pickStandards(pool: CurriculumStandard[], game?: LessonGameMeta | null): CurriculumStandard[] {
+  // 사람이 견주어 번호를 정한 활동은 그 번호만 쓴다. 이 학년군·영역에 맞는 번호가 없으면 비워 둔다(비슷한 번호로 채우지 않는다).
+  const reviewed = game ? reviewedCodes(game.id, game.achievementCode) : undefined;
+  if (reviewed) return pool.filter(standard => reviewed.includes(standard.code));
   const matched = game ? pool.map((standard, index) => ({ standard, index, value: standardScore(standard, game) })).filter(item => item.value > 0) : [];
   if (matched.length) return matched.sort((a, b) => b.value - a.value || isKnowing(a.standard) - isKnowing(b.standard) || a.index - b.index).slice(0, 2).map(item => item.standard);
   return pool.length ? DEFAULT_CODES[pool[0].domain][pool[0].gradeGroup].map(code => pool.find(s => s.code === code)!) : [];
@@ -258,7 +262,7 @@ export function generateLessonPlan(
   const std0 = standards[0];
   return {
     overview: { gradeGroup: grade, duration, unit: unit || `${effectiveDomain} 활동`, topic: unit || `${effectiveDomain} 영역 신체활동`, domain: isLowGrade ? '즐거운 생활 연계' : effectiveDomain, activityMode: resolvedMode, studentCount, space: lessonPlaceLabel(space, recommendedGame?.game) },
-    curriculum: { domain: isLowGrade ? '통합교과(즐거운 생활) 연계 신체활동' : effectiveDomain, standards, competencies, knowledge: isLowGrade ? '신체활동의 즐거움과 기본 움직임' : std0.knowledge, process: isLowGrade ? '다양한 놀이를 통한 신체 탐색' : std0.process, attitude: isLowGrade ? '친구와 함께하는 즐거움' : std0.attitude, isLowGrade, lowGradeTheme },
+    curriculum: { domain: isLowGrade ? '통합교과(즐거운 생활) 연계 신체활동' : effectiveDomain, standards, competencies, knowledge: isLowGrade ? '신체활동의 즐거움과 기본 움직임' : std0?.knowledge ?? '', process: isLowGrade ? '다양한 놀이를 통한 신체 탐색' : std0?.process ?? '', attitude: isLowGrade ? '친구와 함께하는 즐거움' : std0?.attitude ?? '', isLowGrade, lowGradeTheme },
     learningGoals: { goals, successCriteria },
     recommendedGame,
     lessonFlow,

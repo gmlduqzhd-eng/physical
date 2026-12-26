@@ -164,7 +164,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 3,
     domain: '운동',
     subCategory: '건강 체력 (근력·근지구력)',
-    achievement: { code: '[6체01-02]', title: '체력 측정 및 운동 수행', desc: '바른 자세로 앉았다 일어서기를 내 힘에 맞게 되풀이한다.' },
+    achievement: { code: '[4체01-02]', title: '체력 측정 및 운동 수행', desc: '바른 자세로 앉았다 일어서기를 내 힘에 맞게 되풀이한다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -196,7 +196,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 3,
     domain: '운동',
     subCategory: '건강 체력 (코어 근력)',
-    achievement: { code: '[6체01-05]', title: '체력 운동의 끈기 있는 수행', desc: '몸을 곧게 하고 정한 시간 동안 버틴다.' },
+    achievement: { code: '[4체01-02]', title: '체력 운동의 끈기 있는 수행', desc: '몸을 곧게 하고 정한 시간 동안 버틴다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -232,7 +232,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '운동 체력 (평형성)',
-    achievement: { code: '[6체01-02]', title: '운동 체력(평형성) 측정', desc: '한 발로 서서 정한 시간 동안 균형을 잡는다.' },
+    achievement: { code: '[4체01-02]', title: '운동 체력(평형성) 측정', desc: '한 발로 서서 정한 시간 동안 균형을 잡는다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -296,7 +296,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '체력 운동 실천 (종합)',
-    achievement: { code: '[4체01-06]', title: '건강 생활 습관 실천', desc: '뽑은 운동을 하나씩 해 본다.' },
+    achievement: { code: '[4체01-02]', title: '건강 생활 습관 실천', desc: '뽑은 운동을 하나씩 해 본다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '협동'
@@ -480,7 +480,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '기록형 활동 (시간 계측)',
-    achievement: { code: '[6체02-02]', title: '기록형 스포츠 기능 수행', desc: '시계를 보지 않고 목표 시간에 가깝게 멈춘다.' },
+    achievement: { code: '연계 확인 필요', title: '기록형 스포츠 기능 수행', desc: '시계를 보지 않고 목표 시간에 가깝게 멈춘다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -635,7 +635,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '패턴 전략 인지 게임',
-    achievement: { code: '[6체02-06]', title: '전략형 게임 전략 적용', desc: '반짝인 색의 차례를 기억해 다시 누른다.' },
+    achievement: { code: '연계 확인 필요', title: '전략형 게임 전략 적용', desc: '반짝인 색의 차례를 기억해 다시 누른다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -688,7 +688,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '민속놀이 (정지와 이동 신체조절)',
-    achievement: { code: '[4체02-07]', title: '생태형 민속놀이 움직임', desc: '초록불에는 가고 빨간불에는 멈춘다.' },
+    achievement: { code: '[4체02-03]', title: '생태형 민속놀이 움직임', desc: '초록불에는 가고 빨간불에는 멈춘다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '협동'
@@ -844,7 +844,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '건강 체력 (심폐지구력·신체변화)',
-    achievement: { code: '[6체01-01]', title: '운동 전후 신체 변화 탐색', desc: '쉴 때와 움직인 뒤의 몸 느낌을 견주어 본다.' },
+    achievement: { code: '연계 확인 필요', title: '운동 전후 신체 변화 탐색', desc: '쉴 때와 움직인 뒤의 몸 느낌을 견주어 본다.' },
     grades: ['5~6학년군'],
     activityType: '개인',
     durationMinutes: 4,
@@ -1100,7 +1100,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '공중·활강 모험 (기류 호버링)',
-    achievement: { code: '[6체02-09]', title: '자연 에너지 활용과 공간 지각', desc: '기류와 고도 변화를 지각하고 신체 균형 감각을 기른다.' },
+    achievement: { code: '연계 확인 필요', title: '자연 에너지 활용과 공간 지각', desc: '기류와 고도 변화를 지각하고 신체 균형 감각을 기른다.' },
     grades: ['1~2학년', '3~4학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
