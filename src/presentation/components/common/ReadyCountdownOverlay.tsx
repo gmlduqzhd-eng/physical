@@ -75,6 +75,7 @@ export const ReadyCountdownOverlay: React.FC<ReadyCountdownOverlayProps> = ({
 
       <div className="flex items-center gap-3">
         <button
+          data-step-next
           onClick={() => {
             // '출발!' 신호가 이미 났거나 끝난 뒤에 눌러도 호루라기가 두 번 나지 않게.
             if (!completedRef.current && count > 0) sfxGo();

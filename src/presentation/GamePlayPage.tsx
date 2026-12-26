@@ -600,7 +600,7 @@ const GamePlaySession = () => {
               </button>
             </div>
           )}
-          <button type="button" className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button><p className="game-prepare-note">몸을 움직이기 전 주변 공간과 기기를 확인해 주세요.</p>
+          <button type="button" data-step-next className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button><p className="game-prepare-note">몸을 움직이기 전 주변 공간과 기기를 확인해 주세요.</p>
         </div></div>
       )}
 
@@ -690,7 +690,7 @@ const GamePlaySession = () => {
 
             {/* 다음 행동(다시 하기·나가기)은 점수·반응 바로 아래에 둔다. 전에는 힘든 정도·쿨다운·과제별 기록 아래(390px 휴대폰에서 약 600px 아래)에 있어 찾기 어려웠다. */}
             {!lessonStage&&!fromCourse&&<div className="game-result-actions w-full flex gap-3 mb-4">
-              <button onClick={handleReplay} className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">
+              <button onClick={handleReplay} data-step-next className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">
                 {teacherView?'🔁 한 번 더':<><RotateCcw className="w-5 h-5" /> 다시 하기</>}
               </button>
               <button onClick={handleReturnToCatalog} className="result-return flex-1 py-4 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">
@@ -757,7 +757,7 @@ const GamePlaySession = () => {
             {teacherView&&!lessonStage&&<><ResultMapLink/>{codeChip}</>}
             </ResultFold>
             {fromCourse?<div className="w-full flex flex-col gap-3">
-              <button onClick={handleReturnToCatalog} className="game-stage-primary w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
+              <button onClick={handleReturnToCatalog} data-step-next className="game-stage-primary w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
               <button onClick={handleReplay} className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더 하기</button>
             </div>:null}
           </div>

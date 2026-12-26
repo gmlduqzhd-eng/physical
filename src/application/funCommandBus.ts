@@ -1,3 +1,4 @@
+import {isTextEntry,usesKeyItself} from './keyTargets';
 import {parseFunCommand,type FunCommand,type FunPhase,type SurpriseKind} from '../domain/funLoop';
 
 /**
@@ -50,22 +51,6 @@ export function createFunCommandBus():FunCommandBus{
  };
 }
 
-// 글자를 써 넣는 입력칸만 단축키를 막는다(라디오·체크박스·슬라이더에 초점이 있어도 단축키는 그대로 동작).
-const NON_TEXT_INPUT=/^(radio|checkbox|range|button|submit|reset|color|file|image)$/i;
-function isTextEntry(el:{tagName?:string;isContentEditable?:boolean;type?:string}|null):boolean{
- if(!el)return false;
- if(el.isContentEditable)return true;
- const tag=el.tagName??'';
- if(tag==='TEXTAREA'||tag==='SELECT')return true;
- return tag==='INPUT'&&!NON_TEXT_INPUT.test(el.type??'text');
-}
-
-/** 라디오·체크박스·슬라이더·고르기 칸: Space·Enter·화살표는 그 칸의 원래 동작(고르기)에 쓴다. */
-const NATIVE_KEY_INPUT=/^(radio|checkbox|range)$/i;
-const NATIVE_KEYS=new Set([' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
-function usesKeyItself(el:{tagName?:string;type?:string}|null,key:string):boolean{
- return !!el&&el.tagName==='INPUT'&&NATIVE_KEY_INPUT.test(el.type??'')&&NATIVE_KEYS.has(key);
-}
 /** 확인 창(모달)이 떠 있는지. 떠 있는 동안에는 게임 단축키를 받지 않는다(창 뒤의 게임이 움직이지 않게). */
 export function modalDialogOpen():boolean{
  if(typeof document==='undefined')return false;
@@ -77,7 +62,7 @@ export function keyToFunCommand(e:{key:string;shiftKey?:boolean;target?:unknown}
  const el=e.target as {tagName?:string;isContentEditable?:boolean;type?:string}|null;
  if(isTextEntry(el)||usesKeyItself(el,e.key)||modalDialogOpen())return null;
  const k=e.key;
- if(k===' '||k==='Enter')return {type:'next'};
+ if(k===' '||k==='Enter'||k==='PageDown')return {type:'next'}; // PageDown: 발표용 리모컨의 다음 단추
  if(k==='p'||k==='P')return {type:'pause'};
  if(k==='a'||k==='A')return {type:'scoreAll',delta:1};
  if(k==='s'||k==='S')return {type:'special'};

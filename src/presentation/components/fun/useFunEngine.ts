@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useReducer,useRef,useState} from 'react';
 import {createFunState,cueIntervalMs,frozen,isFinalCountdown,reduceGated,secondsLeft,comboFull,type FunCommand,type FunCommandGate,type FunHooks,type FunState,type FunTiming,type SurpriseAllowance} from '../../../domain/funLoop';
 import {createFunCommandBus,keyToFunCommand,type ExternalFunCommand,type FunCommandBus} from '../../../application/funCommandBus';
+import {holdStepKeys} from '../../../application/stepKeys';
 import {isLessonConfirming} from '../todayLessonActivity';
 import {isRemotePanelOpen} from './remotePanelState';
 import {shouldIgnoreRemoteNext} from './remoteNextGuard';
@@ -29,7 +30,7 @@ export interface FunEngineOptions {
  /** 얼음·말 기다리는 동안 단계 시계도 멈추는 놀이인지. */ wholeTurns?:boolean;
  /** 지금 신호에 맞지 않는 깜짝 이벤트는 미룬다. */ allowsEvent?:FunHooks['allowsEvent'];
 }
-/** Space를 한 번 누른 뒤 이 시간 안에 한 번 더 눌러야 본게임·마지막 승부를 넘긴다. */
+/** Space나 발표용 리모컨(PageDown)을 한 번 누른 뒤 이 시간 안에 한 번 더 눌러야 본게임·마지막 승부를 넘긴다. */
 export const SKIP_CONFIRM_MS=3000;
 const isSkipPhase=(p:FunState['phase'])=>p==='play'||p==='climax';
 /** 이 안의 버튼은 Space가 버튼 자체를 누른다. 그 밖(무대의 선생님 버튼 등)에서는 Space가 늘 '다음'이다. */
@@ -116,7 +117,7 @@ export function useFunEngine(opts:FunEngineOptions){
  const disarm=useCallback(()=>{window.clearTimeout(armTimer.current);armed.current=false;setSkipArmed(false);},[]);
  const arm=useCallback(()=>{window.clearTimeout(armTimer.current);armed.current=true;setSkipArmed(true);armTimer.current=window.setTimeout(()=>{armed.current=false;setSkipArmed(false);},SKIP_CONFIRM_MS);},[]);
 
- // 키보드: Space 다음(Enter는 버튼이 아닐 때만), P 일시정지, 1~4 팀 +1(Shift −1), A 모든 팀 +1, G 황금 신호, S 필살기
+ // 키보드: Space·PageDown(발표용 리모컨) 다음(Enter는 버튼이 아닐 때만), P 일시정지, 1~4 팀 +1(Shift −1), A 모든 팀 +1, G 황금 신호, S 필살기
  useEffect(()=>{
   if(!opts.keyboard)return;
   const onKey=(e:KeyboardEvent)=>{
@@ -133,6 +134,10 @@ export function useFunEngine(opts:FunEngineOptions){
    // 휴대폰 리모컨 창이 큰 신호를 가리는 동안에는 일시정지(P)만 받는다(창을 닫고 진행한다).
    if(isRemotePanelOpen()&&cmd.type!=='pause')return;
    e.preventDefault();
+   // 일시정지 덮개가 떠 있는 동안에는 덮개 뒤에서 단계가 넘어가지 않게 '다음'을 세지 않는다.
+   if(cmd.type==='next'&&stateRef.current.paused)return;
+   // 리모컨은 한 번 눌러도 두 번 튀는 일이 잦다: 바로 뒤의 누름은 StepKeys가 세지 않는다(한 번 눌러 본게임까지 넘어가지 않게).
+   if(e.key==='PageDown')holdStepKeys();
    // 본게임·마지막 승부에서 '다음'은 판을 일찍 끝내는 키다: 한 번 누르면 알리고, 3초 안에 한 번 더 눌러야 넘어간다(리모컨의 '넘어갈까요?'와 같은 뜻).
    if(cmd.type==='next'&&isSkipPhase(stateRef.current.phase)){
     if(!armed.current){arm();return;}

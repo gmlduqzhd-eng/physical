@@ -264,7 +264,7 @@ export const ExpressionActivityLayout = ({
       {phase === 'countdown' && resume && (
         <div className="expression-countdown bg-slate-900/90 border border-purple-500/40 rounded-3xl p-8 shadow-2xl flex flex-col items-center justify-center text-center space-y-4">
           <h2 ref={title} tabIndex={-1} data-play-title className="text-2xl font-black text-white"><span aria-hidden="true">{game.emoji}</span> {game.name}</h2>
-          <PlayResumeCard label={resume.step===game.steps.length?'돌아보기':`${resume.group>1?`${resume.group}번째 모둠 `:''}${resume.step+1}번째 단계`} onResume={resumeRun} onRestart={()=>{unlockAudio();clearPlayResume(game.id);setResume(null);}}/>
+          <PlayResumeCard label={resume.step===game.steps.length?'돌아보기':`${resume.group>1?`${resume.group}번째 모둠 `:''}${resume.step+1}번째 단계`} stepNext onResume={resumeRun} onRestart={()=>{unlockAudio();clearPlayResume(game.id);setResume(null);}}/>
           {!(teacher&&prepared)&&rules}
         </div>
       )}
@@ -278,8 +278,8 @@ export const ExpressionActivityLayout = ({
           </div>
           <p className="text-base text-slate-200 font-bold">{currentStepIdx?'이어 할 동작':'첫 동작'}: {currentStep.title}</p>
           {isTimerRunning
-            ?<button type="button" className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm" onClick={()=>{unlockAudio();setCountdown(0);}} data-expression-skip>준비 완료 (건너뛰기)</button>
-            :<><p role="status">안내가 멈췄어요. 주변을 확인한 뒤 ‘계속 진행’을 눌러요.</p><button onClick={()=>setIsTimerRunning(true)}>계속 진행</button></>}
+            ?<button type="button" className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm" onClick={()=>{unlockAudio();setCountdown(0);}} data-expression-skip data-step-next>준비 완료 (건너뛰기)</button>
+            :<><p role="status">안내가 멈췄어요. 주변을 확인한 뒤 ‘계속 진행’을 눌러요.</p><button data-step-next onClick={()=>setIsTimerRunning(true)}>계속 진행</button></>}
         </div>
       )}
 
@@ -291,7 +291,7 @@ export const ExpressionActivityLayout = ({
               <span className="expression-selected px-3 py-1 rounded-xl font-black text-sm">{game.repeatPerGroup?`${groupRound}번째 모둠 · `:''}단계 {currentStep.stepNum} / {game.steps.length}</span>
               <h3 ref={title} tabIndex={-1} data-play-title className="font-black text-lg sm:text-xl text-white">{currentStep.title}</h3>
               <span className="expression-now-timer" aria-label={`남은 시간 ${timeLeft}초`}>⏱️ {timeLeft}초</span>
-              <button type="button" onClick={() => setIsTimerRunning(p => !p)} className="expression-now-pause">{isTimerRunning ? '일시정지' : '계속 진행'}</button>
+              <button type="button" onClick={() => setIsTimerRunning(p => !p)} className="expression-now-pause" data-step-next={isTimerRunning?undefined:''}>{isTimerRunning ? '일시정지' : '계속 진행'}</button>
             </div>
             <span className="expression-time-bar" aria-hidden="true"><i style={{width:`${Math.max(0,Math.min(100,timeLeft/stepTotal*100))}%`}}/></span>
             <div className={showPoses||game.joinChart?'expression-now-body has-visual':'expression-now-body'}>
@@ -323,6 +323,7 @@ export const ExpressionActivityLayout = ({
               <button
                 type="button"
                 onClick={handleNextStep}
+                data-step-next="confirm"
                 className="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-black shadow-md flex items-center gap-1 active:scale-95 transition-all"
               >
                 <span>{lastStep ? (game.repeatPerGroup?'모든 모둠 끝 · 돌아보기':autoRecord?'마치기':'활동 마치고 돌아보기') : '다음 단계'}</span>
@@ -467,6 +468,7 @@ export const ExpressionActivityLayout = ({
             <button
               type="button"
               onClick={handleFinishRubric}
+              data-step-next
               disabled={!ratingsReady}
               className="game-stage-primary px-8 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm shadow-lg active:scale-95 transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >

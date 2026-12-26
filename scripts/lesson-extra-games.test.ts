@@ -83,7 +83,7 @@ test("막대: 다른 대표 게임도 지금 단계로 보고, 넘어가는 단�
  assert.match(bar,/isStageGame\(run,playId\)/,'한 판 더로 연 게임도 지금 단계');
  // round 177: '했어요'와 '건너뛰기'를 고르게 하지 않는다. 무엇으로 남길지는 stepStatus가 정한다.
  assert.doesNotMatch(bar.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,''),/건너뛰기|했어요 ·/);
- assert.match(bar,/\{!mine\?\.ownsNext&&<button ref=\{nextRef\} type="button" className="today-bar-next" onClick=\{next\} data-lesson-next="bar">다음 ▶<\/button>\}/,'끝 화면이 스스로 다음 ▶을 보여 주면 막대는 숨긴다');
+ assert.match(bar,/\{!mine\?\.ownsNext&&<button ref=\{nextRef\} type="button" className="today-bar-next" onClick=\{next\} data-step-next=\{quiet\?STEP_CONFIRM:''\} data-lesson-next="bar">다음 ▶<\/button>\}/,'끝 화면이 스스로 다음 ▶을 보여 주면 막대는 숨긴다');
  const lesson=read('src/presentation/TodayLesson.tsx');
  assert.match(lesson,/saveTodayRun\(addExtraMain\(run,g\.id\)\);navigate\(mainPath\(g\.id,teams\)\)/,'링크를 누를 때 수업에 적어 둔다');
  assert.match(lesson,/run\.extraMains\?\?\[\]\)\.flatMap\(\(gameId,k\)=>did\(gameId\)\?\[\{[\s\S]{0,200}playId:bound\.extraPlays\?\.\[k\]/,'끝 화면에서 그 게임도 반응을 받는다');
