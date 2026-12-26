@@ -94,7 +94,7 @@ test('한 판 더: 첫 보스가 앞 판과 다르다(그래서 순서도, 연�
  let calls=0;roundSeed(bossRaid,null,()=>{calls++;return .5;});assert.equal(calls,1);
 });
 
-test('신호: 연습 판은 그 판 본게임의 첫 동작, 본게임은 그 보스가 고른 두 약점을 번갈아, 세 번째마다 쉬기',()=>{
+test('신호: 연습 판은 그 판 본게임의 첫 동작, 본게임은 그 보스가 고른 두 약점을 그 보스의 숨은 차례대로(왔다 갔다·두 번씩), 세 번째마다 쉬기',()=>{
  for(const seed of ALL_SEEDS)for(const seated of [false,true]){
   const plan=raidPlan(seed),s=playing(seed),name=(w:{move:string;seated:string})=>seated?w.seated:w.move;
   // 연습 판(허수아비)과 본게임 0번 신호는 같은 동작·같은 그림·같은 말이다.
@@ -103,7 +103,8 @@ test('신호: 연습 판은 그 판 본게임의 첫 동작, 본게임은 그 �
   assert.equal(practice.move,first.move);assert.equal(practice.pose,first.pose);assert.equal(practice.say,first.say);
   assert.equal(practice.seconds,first.seconds,'연습 판의 신호 길이는 본게임 첫 신호와 같다(초 동작은 그 시간을 채운다)');
   assert.equal(bossRaid.cue(ctxOf({...s,phase:'tutorial'},{phase:'tutorial',index:1,seated})).scorable,false);
-  // 보스마다: 그 보스와 싸우는 동안 공격 신호는 첫째 → 둘째 → 쉬기 → 첫째 → 둘째 → 쉬기.
+  // 보스마다: 그 보스와 싸우는 동안 공격 신호는 왔다 갔다면 첫째 → 둘째 → 쉬기 → 첫째 → 둘째 → 쉬기, 두 번씩이면 첫째 → 첫째 → 쉬기 → 둘째 → 둘째 → 쉬기(round 182).
+  assert.equal(plan[0].turn,'swing','첫 보스는 늘 왔다 갔다');
   const hp=bossesFor(2,timing,seed);
   for(let b=0;b<plan.length;b++)for(const phase of ['play','climax'] as const){
    // 본게임은 첫 보스로, 마지막 승부는 세 보스 모두로 본다(앞 보스들은 본게임에서 물리친 것으로 둔다: 이 단계의 모든 신호가 b번째 보스의 것).
@@ -113,17 +114,20 @@ test('신호: 연습 판은 그 판 본게임의 첫 동작, 본게임은 그 �
    const cues=Array.from({length:12},(_,i)=>at(i));
    cues.forEach((c,i)=>{
     if(i%3===2){assert.equal(c.scorable,false,`${seed} ${phase}:${i} 쉬는 신호`);assert.equal(c.tone,'rest');assert.equal(c.seconds,undefined);return;}
-    const w=plan[b].weaks[(i-Math.floor(i/3))%2];
+    const pair=plan[b].turn==='pair',w=plan[b].weaks[(pair?Math.floor(i/3):i-Math.floor(i/3))%2];
     assert.equal(c.text,`${name(w)}!`,`${seed} ${phase}:${i}`);assert.equal(c.move,name(w));assert.equal(c.pose,w.pose);assert.equal(c.say,seated?w.saySeated:w.say);
-    assert.match(c.sub??'',new RegExp(`${plan[b].name}[이가] 싫어하는 동작이에요`));assert.equal(c.icon,plan[b].emoji);
+    assert.match(c.sub??'',new RegExp(`${plan[b].name}[이가] 싫어하는 동작이에요`));
+    // round 182: 두 번씩의 둘째 신호는 아이콘 자리에 '한 번 더!' 줄이 온다(둘 다 두면 낮은 화면에서 넘친다). 그 밖의 공격 신호는 보스 아이콘.
+    if(pair&&i%3===1){assert.equal(c.icon,undefined);assert.equal(c.kicker,'한 번 더!');}else{assert.equal(c.icon,plan[b].emoji);assert.equal(c.kicker,undefined);}
     // 신호 길이: 'N초' 동작은 N+2초, 나머지는 기본 간격(HP 계산과 같은 길이). 앉아서 해도 같다.
     const sec=secondsIn(w.move);
     assert.equal(c.seconds,sec?sec+2:undefined,`${w.move}`);assert.equal(c.seconds??timing.cueSeconds,weakCueSeconds(w,timing));
     assert.equal(weakAt(plan[b],i),w);
    });
-   // 한 보스와 싸우는 동안 같은 동작이 잇달아 나오지 않는다.
+   // 왔다 갔다: 한 보스와 싸우는 동안 같은 동작이 잇달아 나오지 않는다. 두 번씩: 쉬는 신호 사이의 둘은 같고, 쉬고 나면 바뀐다.
    const attacks=cues.filter(c=>c.scorable!==false).map(c=>c.move);
-   for(let i=1;i<attacks.length;i++)assert.notEqual(attacks[i],attacks[i-1]);
+   assert.ok(plan[b].turn==='swing'||plan[b].turn==='pair');
+   for(let i=1;i<attacks.length;i++){if(plan[b].turn==='pair'&&i%2===1)assert.equal(attacks[i],attacks[i-1]);else assert.notEqual(attacks[i],attacks[i-1]);}
    assert.equal(new Set(attacks).size,2);
   }
  }
@@ -187,7 +191,12 @@ test('화면 글: 약점이 판마다 다르다는 것을 알리고, 고정된 �
  assert.doesNotMatch(`${fixed} ${bossRaid.seatedNote} ${bossRaid.safetyTips.join(' ')}`,/사고가 준다|운동량|체력이 는다|심의|성취기준 완전|연구가 증명/);
 });
 
-/** 자리마다의 신호 길이가 같은 판끼리 묶는다(HP 합과 난이도는 이것으로만 정해진다). */
+/**
+ * HP가 같아야 하는 판의 이름: 자리마다의 신호 길이. 두 약점의 길이가 다른 보스가 '두 번씩'이면 '='를 붙인다
+ * (round 182: 긴 신호가 놓이는 자리가 차례에 따라 달라져 피해 속도가 다르다. 길이가 같은 보스는 차례가 달라도 같은 이름).
+ */
+const patternOf=(bosses:readonly Pick<Boss,'weaks'|'turn'>[])=>bosses.map(b=>{const l=b.weaks.map(w=>weakCueSeconds(w,timing));return `${l.join()}${b.turn==='pair'&&new Set(l).size>1?'=':''}`;}).join('/');
+/** 자리마다의 신호 길이가 같은 판끼리 묶는다(HP 합과 난이도는 이것과 숨은 차례로만 정해진다). */
 const CLASSES=new Map<string,number[]>();
 for(const seeds of COMBOS.values())for(const seed of seeds.slice(0,2)){const k=lengthsOf(seed);CLASSES.set(k,[...(CLASSES.get(k)??[]),seed]);}
 
@@ -202,8 +211,8 @@ test('HP: 어떤 순서·약점이 나와도 자리대로 10:14:18(첫 보스가
    assert.ok(hp[0].hp<hp[1].hp&&hp[1].hp<hp[2].hp,`seed ${seed}, ${teams}팀: ${hp.map(b=>b.hp).join('/')}`);
    hp.forEach((b,i)=>assert.ok(Math.abs(b.hp-total*HP_RATIO[i]/BOSS_TOTAL_HP)<=1,`seed ${seed}, ${teams}팀: ${hp.map(x=>x.hp).join('/')} ≈ 10:14:18`));
    assert.deepEqual(bossesFor(teams,timing,seed),hp,'같은 seed면 같은 HP');
-   // 자리마다의 신호 길이가 같으면 어느 보스가 그 자리에 오든 HP가 같다.
-   const pattern=`${teams}|${hp.map(b=>b.weaks.map(w=>weakCueSeconds(w,timing)).join()).join('/')}`,hps=hp.map(b=>b.hp).join('/');
+   // 자리마다의 신호 길이(와 길이가 다른 보스의 차례)가 같으면 어느 보스가 그 자리에 오든 HP가 같다.
+   const pattern=`${teams}|${patternOf(hp)}`,hps=hp.map(b=>b.hp).join('/');
    assert.equal(perPattern.get(pattern)??hps,hps);perPattern.set(pattern,hps);
   }
   assert.ok(totals[0]<totals[1]&&totals[1]<totals[2]&&totals[2]<totals[3],`seed ${seed}: ${totals.join(' < ')}`);
@@ -211,7 +220,7 @@ test('HP: 어떤 순서·약점이 나와도 자리대로 10:14:18(첫 보스가
  // 확률을 그대로 센 값(깜짝 이벤트 없음): 이길 확률은 기준(WIN_TARGET) 이상이고 그보다 HP가 1 크면 기준 아래다. 마지막 승부까지 갈 확률은 97% 이상.
  assert.equal(WIN_TARGET,0.74);
  for(const [pattern,hps] of perPattern){
-  const teams=Number(pattern.split('|')[0]),seed=ALL_SEEDS.find(s=>bossesFor(teams,timing,s).map(b=>b.weaks.map(w=>weakCueSeconds(w,timing)).join()).join('/')===pattern.split('|')[1])!;
+  const teams=Number(pattern.split('|')[0]),seed=ALL_SEEDS.find(s=>patternOf(bossesFor(teams,timing,s))===pattern.split('|')[1])!;
   const hp=bossesFor(teams,timing,seed),odds=raidOdds(teams,timing,hp);
   assert.ok(odds.win>=WIN_TARGET&&odds.win<=WIN_TARGET+0.1,`${pattern} HP ${hps}: 이길 확률 ${odds.win.toFixed(3)}`);
   assert.ok(odds.climax>=0.97,`${pattern} HP ${hps}: 마지막 승부까지 갈 확률 ${odds.climax.toFixed(3)}`);
@@ -221,7 +230,9 @@ test('HP: 어떤 순서·약점이 나와도 자리대로 10:14:18(첫 보스가
   assert.deepEqual(split(total),hp);
   assert.ok(raidOdds(teams,timing,split(total+1)).win<WIN_TARGET,`${pattern}: HP 합이 1 크면 기준 아래`);
  }
- assert.equal(perPattern.size,37*4);
+ // 신호 길이 묶음은 37가지 그대로다. 숨은 차례까지 나누면 77가지: 둘째·셋째 자리 가운데 길이가 다른 보스가 없으면 1, 하나면 2(두 번씩인지), 둘이면 3(적어도 하나는 두 번씩)가지.
+ assert.equal(new Set([...perPattern.keys()].map(k=>k.replace(/=/g,''))).size,37*4);
+ assert.equal(perPattern.size,77*4);
 });
 
 test('확률 계산(raidOdds)은 엔진과 같은 규칙을 센다: 깜짝 이벤트 없이 돌린 판의 비율과 맞는다',()=>{

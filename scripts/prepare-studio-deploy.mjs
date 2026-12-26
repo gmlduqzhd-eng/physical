@@ -54,7 +54,7 @@ const files = [
   'src/domain/funLoop.ts', 'src/domain/koreanParticle.ts', 'src/domain/peQuizBingo.ts',
   'src/domain/phonePlayClarity.ts', 'src/domain/phonePlayClassics.ts', 'src/domain/phonePlayClassicsMode.ts',
   'src/domain/phonePlayKid.ts', 'src/domain/questClarity.ts', 'src/domain/signature/define.ts',
-  'src/domain/signature/sig-boss-raid.ts', 'src/domain/signature/sig-memory-relay.ts', 'src/domain/signature/sig-mirror-pair.ts',
+  'src/domain/signature/sig-boss-raid.ts', 'src/domain/signature/sig-boss-hidden.ts', 'src/domain/signature/sig-memory-relay.ts', 'src/domain/signature/sig-mirror-pair.ts',
   'src/domain/signature/sig-move-bingo.ts', 'src/domain/signature/sig-signal-captain.ts', 'src/domain/signature/sig-stage-show.ts',
   'src/domain/signature/sig-surprise-freeze.ts',
   'src/domain/signature/types.ts', 'src/domain/signatureGames.ts', 'src/presentation/components/DisplayButtons.tsx',
