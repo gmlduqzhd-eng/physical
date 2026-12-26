@@ -34,6 +34,8 @@ export const START_PICTURES:Readonly<Record<string,StartPicture>>={
  'sig-memory-relay':P('teams','모둠끼리 모여 TV를 봐요. 차례인 모둠이 해요.'),
  // 준비할 때는 모둠끼리 모이고, 발표는 TV 앞에서 한다.
  'sig-stage-show':P('teams','모둠끼리 모여요. TV 앞이 무대예요.'),
+ // 탐정 모둠만 TV를 등지고, 나머지는 TV를 본다.
+ 'sig-secret-law':P('teams','탐정 모둠은 TV를 등지고 서요. 나머지는 TV를 봐요.'),
  'sig-mirror-pair':P('pairs','짝과 마주 봐요. 팔을 뻗어도 안 닿게 서요.'),
  // 반 전체 신호 놀이(준비·정리운동 후보와 처음 화면 카드)
  'phone-play-010':P('spread',`${WATCH} 옆 친구가 보이게 서요.`),

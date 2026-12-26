@@ -13,8 +13,8 @@ const SIG='sig-signal-captain',MIN=60_000;
 /** 화면에 쓰면 안 되는 말(효과를 장담하는 말)과 놀이에서 친구를 빼거나 막는 말, 눈을 감고 움직이게 하는 말. */
 const BANNED=/사고가 준다|더 많이 움직|운동량|체력이 는|심의|성취기준|연구가 증명|탈락|아웃|빠져요|빼요|막아|방해|눈을 감|눈 감/;
 
-test('판 규칙: 본게임 여섯 놀이마다 3~5개, 짧은 해요체 한 줄이고 쓰면 안 되는 말이 없다',()=>{
- assert.equal(MAIN_SIGNATURE_GAMES.length,6);
+test('판 규칙: 본게임 일곱 놀이마다 3~5개, 짧은 해요체 한 줄이고 쓰면 안 되는 말이 없다',()=>{
+ assert.equal(MAIN_SIGNATURE_GAMES.length,7);
  for(const g of MAIN_SIGNATURE_GAMES){const n=twistsOf(g.id).length;assert(n>=3&&n<=5,`${g.id}: ${n}개`);}
  for(const [id,list] of Object.entries(TWISTS)){
   assert(getSignatureGame(id),`${id}: 없는 놀이`);assert(list.length>=3,id);

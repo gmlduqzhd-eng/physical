@@ -13,7 +13,7 @@ export const OTHER_GRADE_STANDARD:Readonly<Record<string,string>>={
  'desk-balloon-relay':'[6체02-11]',
 };
 /** 견주어 보았지만 어느 학년군에도 맞는 번호가 없던 활동. 추천 번호도 붙이지 않는다. */
-export const NO_STANDARD_ACTIVITIES:ReadonlySet<string>=new Set(['stopwatch','memory','pulse-detective']);
+export const NO_STANDARD_ACTIVITIES:ReadonlySet<string>=new Set(['stopwatch','memory','pulse-detective','sig-secret-law']);
 /** 맞는 번호가 없을 때 지도안과 선생님 안내에 적는 말. */
 export const NO_STANDARD_NOTE='이 활동에 꼭 맞는 성취기준 번호를 찾지 못했어요. 수업에서 다룬 내용에 맞는 번호를 골라 적어 주세요.';
 

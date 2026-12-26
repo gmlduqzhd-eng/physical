@@ -134,13 +134,13 @@ const noSurprise=(s:FunState):FunState=>({...s,surprises:[]});
 test('phase names are whole recordable lines and the first cue follows without cutting them',()=>{
  for(const g of READY_SIGNATURE_GAMES){
   const {said}=play(g,{patch:noSurprise});
-  // round 180: 준비운동 놀이(깜짝 얼음)는 '이제 본게임!' 대신 '시작!'이고 마지막 승부가 없다.
-  for(const [phase,line] of g.warmupOnly?[['tutorial',VOICE_LINES.practice],['play',VOICE_LINES.go]] as const:[['tutorial',VOICE_LINES.practice],['play',VOICE_LINES.main],['climax',VOICE_LINES.climax]] as const){
+  // round 180: 준비운동 놀이(깜짝 얼음)는 '이제 본게임!' 대신 '시작!'이고 마지막 승부가 없다. round 182: 판을 선생님이 넘기는 놀이(비밀 법칙 탐정)도 마지막 승부가 없다.
+  for(const [phase,line] of [['tutorial',VOICE_LINES.practice],['play',g.warmupOnly?VOICE_LINES.go:VOICE_LINES.main],...(g.timing.climax?[['climax',VOICE_LINES.climax]] as const:[])] as const){
    const mine=said.filter(x=>x.phase===phase);
    assert.equal(mine[0].text,line,`${g.id} ${phase}`);assert.ok(voiceLineId(mine[0].text));
    assert.equal(mine[1].t,mine[0].t);assert.equal(mine[1].opts.after,true,`${g.id} ${phase}: '${mine[1].text}' waits for the phase line`);
   }
-  assert.equal(said.filter(x=>/본게임!|마지막 승부!/.test(x.text)).length,g.warmupOnly?0:2,`${g.id}: a phase name is never glued to a cue or said twice`);
+  assert.equal(said.filter(x=>/본게임!|마지막 승부!/.test(x.text)).length,(g.warmupOnly?0:1)+(g.timing.climax?1:0),`${g.id}: a phase name is never glued to a cue or said twice`);
  }
 });
 test('the last five seconds: only the numbers are read and no new signal starts',()=>{

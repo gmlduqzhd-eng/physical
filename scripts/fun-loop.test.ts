@@ -117,9 +117,9 @@ test('result: winner, ties, concept line with the right particle and MVP cue',()
 const ctx=(over:Partial<SignatureCueContext>={},state?:FunState):SignatureCueContext=>({phase:'play',index:0,seed:42,reversed:false,frozen:false,seated:false,teams:2,state:state??createFunState({teams:2,timing:signalCaptain.timing,seed:42}),...over});
 
 test('registry: only ready signature games appear in the catalog, with complete data',()=>{
- assert.equal(SIGNATURE_GAMES.length,7);
- // round 180: 본게임으로 쓰는 것은 여섯 그대로이고, 하나(깜짝 얼음)는 준비운동으로만 쓴다.
- assert.deepEqual(MAIN_SIGNATURE_GAMES.map(g=>g.id),['sig-signal-captain','sig-boss-raid','sig-move-bingo','sig-mirror-pair','sig-memory-relay','sig-stage-show']);
+ assert.equal(SIGNATURE_GAMES.length,8);
+ // round 182: 본게임으로 쓰는 것은 일곱(비밀 법칙 탐정이 늘었다)이고, 하나(깜짝 얼음)는 준비운동으로만 쓴다.
+ assert.deepEqual(MAIN_SIGNATURE_GAMES.map(g=>g.id),['sig-signal-captain','sig-boss-raid','sig-move-bingo','sig-mirror-pair','sig-memory-relay','sig-stage-show','sig-secret-law']);
  assert.deepEqual(SIGNATURE_GAMES.filter(g=>g.warmupOnly).map(g=>g.id),['sig-surprise-freeze']);
  assert(SIGNATURE_GAMES.every(g=>g.id.startsWith('sig-')));
  assert.deepEqual(READY_SIGNATURE_IDS.slice(0,2),['sig-signal-captain','sig-boss-raid']);
@@ -132,6 +132,8 @@ test('registry: only ready signature games appear in the catalog, with complete 
   assert(!/만드는 중/.test(JSON.stringify(g)),g.id);
   // 준비운동은 연습이 10초 남짓이고 마지막 승부가 없다(끝을 세면 언제 멈출지 알게 된다).
   if(g.warmupOnly)assert(g.timing.tutorial>=10&&g.timing.tutorial<15&&g.timing.climax===0,g.id);
+  // 판을 선생님이 단추로 넘기는 놀이(비밀 법칙 탐정)는 시간으로 몰아가는 마지막 승부가 없고, 남은 초도 보이지 않는다.
+  else if(g.id==='sig-secret-law')assert(g.timing.tutorial>=15&&g.timing.climax===0&&g.hidesTime===true,g.id);
   else assert(g.timing.tutorial>=15&&g.timing.climax>=20,g.id);
  }
  assert.equal(signatureFor('red_green')?.id,'sig-signal-captain');
