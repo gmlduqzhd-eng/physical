@@ -50,7 +50,7 @@ export async function app(path='/today',{run=null,now=T0,cls='a',saved=bag()}:{r
   /** 그려진 것만 찾아지고, 초점은 받을 수 있는 것만 받는다. */ getElementById:(id:string)=>{const n=walk(tree).find(x=>x.props.id===id);return n?{focus(){if('tabIndex' in n.props||n.tag==='button'||n.tag==='a')env.focused=id;}}:null;}};
  const progress=()=>({version:2,plays:env.plays,votes:env.votes,reasons:env.reasons});
  const window={async scrollTo(){env.scrolled++;},requestAnimationFrame:(fn:Fn)=>frames.push(fn),setTimeout:()=>0,clearTimeout(){},...listen,localStorage:saved,sessionStorage};
- const real=/\/(TodayLesson|LayoutDiagram|WeekPlanPage|TodayLessonBar|TeacherQuickGuide|LessonTimeFix|ClassFeedbackSlot|SaveFailed|lessonNext|pressGuard|UndoNotice|todayLessonStore|todayLessonUndo|todayLessonRestart|todayLessonPrefs|browserStorage)$/;
+ const real=/\/(TodayLesson|LowExtraPlay|LayoutDiagram|WeekPlanPage|TodayLessonBar|TeacherQuickGuide|LessonTimeFix|ClassFeedbackSlot|SaveFailed|lessonNext|pressGuard|UndoNotice|todayLessonStore|todayLessonUndo|todayLessonRestart|todayLessonPrefs|browserStorage)$/;
  const load=(file:string):Record<string,unknown>=>{
   if(modules.has(file))return modules.get(file)!;
   const exports:Record<string,unknown>={};modules.set(file,exports);

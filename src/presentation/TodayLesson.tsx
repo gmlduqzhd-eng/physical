@@ -29,6 +29,7 @@ import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
 import {FollowUpQr} from './components/FollowUpQr';
 import {LayoutDiagram} from './components/LayoutDiagram';
 import {LowStampBoard} from './components/low/LowStampBoard';
+import {LowExtraPlay} from './components/low/LowExtraPlay';
 import './TodayLesson.css';
 
 /**
@@ -440,7 +441,7 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
    ?<><p className="today-question">{stage.note}</p><LessonEnd run={run} now={now}/><p className="today-lead">{ended?'수업 시간이 끝났어요. 한 명만 짧게 말하고 마쳐요.':`손을 들어 두세 명이 말해 봐요. 약 ${stage.minutes}분이면 충분해요.`}</p>
      <button type="button" className="primary today-primary today-big" onClick={goNext} data-step-next="confirm" data-lesson-finish>수업 끝내기</button>
      {/* 도장판은 커서 단추 아래에 둔다(끝내기 단추가 첫 화면 밖으로 밀리지 않게). */}
-     {isShortRun(run)&&<LowStampBoard since={recordsSince(run)}/>}</>
+     {isShortRun(run)&&<><LowExtraPlay run={run}/><LowStampBoard since={recordsSince(run)}/></>}</>
    :<><div className="today-times"><p className="today-clock" role="status">⏱ {stage.minutes>0?<>지금 {minute}분째 · 계획 {stage.minutes}분{note&&` (${note})`}</>:`지금 ${minute}분째`}{rounds>0?` · ${rounds}${unit} 했어요`:''}</p><LessonEnd run={run} now={now}/></div>
      <p className="today-lead" data-today-lead>{lead}</p>
      {restart&&!ended&&<div className="today-restart"><button type="button" className="today-secondary" onClick={restartNow} data-restart>{restartText(restart)}</button><p>수업 전에 시작을 미리 눌러 두었나요? 지금부터 다시 세고, 끝나는 시각도 바뀌어요.</p></div>}
