@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFunState, type FunState } from '../src/domain/funLoop';
-import { bossRaid, bossRaidCue, BOSSES, bossesFor } from '../src/domain/signature/sig-boss-raid';
+import { bossRaid, bossRaidCue, bossesFor } from '../src/domain/signature/sig-boss-raid';
 import { DEFAULT_TODAY, buildTodayPlan, localDayKey, parseTodaySettings, todaySeed } from '../src/domain/todayLesson';
 import { REMOTE_NEXT_LABEL } from '../src/application/remoteLabels';
 
@@ -52,14 +52,14 @@ test('오늘 수업: 같은 날·같은 설정이면 같은 계획, 다른 활�
 
 test('보스전: 신호 도중 보스가 바뀌면 안내 줄과 아이콘은 지금 보스로, 동작은 그대로', () => {
   const s0 = createFunState({ teams: 1, timing: bossRaid.timing, seed: 3, skipDemo: true });
-  const hp = bossesFor(1, bossRaid.timing);
+  const hp = bossesFor(1, bossRaid.timing, 3); // round 181: 보스 순서는 seed로 정한다. 이 판(seed 3)의 첫째·둘째 보스로 본다.
   const before = bossRaidCue(ctxOf({ ...s0, phase: 'play', cueIndex: 0, cueHits: {} }, 'play', 0));
   const after = bossRaidCue(ctxOf({ ...s0, phase: 'play', cueIndex: 0, cueHits: { 'play:0': hp[0].hp } }, 'play', 0));
   assert.equal(after.text, before.text, '동작은 그대로');
-  assert.match(before.sub ?? '', new RegExp(`${BOSSES[0].name}.*싫어하는 동작`));
+  assert.match(before.sub ?? '', new RegExp(`${hp[0].name}.*싫어하는 동작`));
   assert.doesNotMatch(after.sub ?? '', /싫어하는 동작이에요/);
-  assert.match(after.sub ?? '', new RegExp(`${BOSSES[1].name} 등장`));
-  assert.equal(after.icon, BOSSES[1].emoji);
+  assert.match(after.sub ?? '', new RegExp(`${hp[0].name} 물리침! .*${hp[1].name} 등장`));
+  assert.equal(after.icon, hp[1].emoji);
   const all = bossRaidCue(ctxOf({ ...s0, phase: 'play', cueIndex: 0, cueHits: { 'play:0': hp[0].hp + hp[1].hp + hp[2].hp } }, 'play', 0));
   assert.match(all.sub ?? '', /모두 물리쳤어요/);
 });

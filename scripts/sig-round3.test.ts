@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFunState,cueIntervalMs,reduce,reduceGated,restoreFunState,stateBeforeCue,type FunCommand,type FunState} from '../src/domain/funLoop';
-import {bossRaid,bossRaidCue,BOSSES} from '../src/domain/signature/sig-boss-raid';
+import {bossRaid,bossRaidCue,BOSSES,raidPlan,weakAt} from '../src/domain/signature/sig-boss-raid';
 import {signalCaptain,signalCaptainCue,playCards,NUMBER_CUE_SECONDS,CARD_EVERY} from '../src/domain/signature/sig-signal-captain';
 import {memoryRelay,memoryRelayGate,memoryResultLine,relayTeam,sequenceLength,turnTooShort,START_LENGTH} from '../src/domain/signature/sig-memory-relay';
 import {mirrorPair,mirrorStep,STEPS_PER_ROUND,CLOSE_SECONDS} from '../src/domain/signature/sig-mirror-pair';
@@ -19,14 +19,17 @@ const ctxOf=(game:SignatureGameDef,state:FunState,phase:SignatureCueContext['pha
 const tick=(s:FunState,ms:number,hooks?:Parameters<typeof reduce>[2])=>{let n=s;for(let t=0;t<ms;t+=250)n=reduce(n,{type:'tick',ms:250},hooks);return n;};
 
 test('per-cue seconds: the boss "10초" cue lasts 12s and number cards 8s; the engine honors the hook',()=>{
- const s=createFunState({teams:2,timing:bossRaid.timing,seed:3,skipDemo:true});
- // 신호 내용은 그 신호가 시작될 때의 보스로 정한다: 앞 신호(0번)에서 보스를 다 쓰러뜨렸으면 1번 신호는 드래곤.
- const dragon=bossRaidCue(ctxOf(bossRaid,{...s,phase:'play',cueIndex:1,cueHits:{'play:0':999}},'play',1));
- assert.match(dragon.text,/10초/);
- assert.equal(dragon.seconds,12);
- const slime=bossRaidCue(ctxOf(bossRaid,{...s,phase:'play'},'play',0));
- assert.equal(slime.seconds,undefined,'"5번" moves keep the normal interval');
- assert.ok(BOSSES.some(b=>/10초/.test(b.weak)));
+ // round 181: 보스 순서와 약점은 seed로 고른다. 마지막 보스의 1번 신호가 '10초' 동작이고 첫 보스의 0번 신호가 'N번' 동작인 판으로 본다.
+ const seed=Array.from({length:500},(_,i)=>i+1).find(x=>{const p=raidPlan(x);return /10초/.test(weakAt(p[2],1).move)&&!/초/.test(weakAt(p[0],0).move);})!;
+ assert.ok(seed,'such a round exists');
+ const s=createFunState({teams:2,timing:bossRaid.timing,seed,skipDemo:true});
+ // 신호 내용은 그 신호가 시작될 때의 보스로 정한다: 앞 신호(0번)에서 보스를 다 쓰러뜨렸으면 1번 신호는 마지막 보스의 약점.
+ const long=bossRaidCue(ctxOf(bossRaid,{...s,phase:'play',cueIndex:1,cueHits:{'play:0':999}},'play',1));
+ assert.match(long.text,/10초/);
+ assert.equal(long.seconds,12);
+ const short=bossRaidCue(ctxOf(bossRaid,{...s,phase:'play'},'play',0));
+ assert.equal(short.seconds,undefined,'"5번" moves keep the normal interval');
+ assert.ok(BOSSES.some(b=>b.weaks.some(w=>/10초/.test(w.move))));
  // 숫자 카드 신호는 8초
  const sc=createFunState({teams:2,timing:signalCaptain.timing,seed:1,skipDemo:true});
  const numberIndex=playCards(sc.seed).findIndex(c=>c.id==='number')*CARD_EVERY+1;// 숫자 카드의 첫 동작 신호(round 180: 카드 차례는 seed로 섞는다)

@@ -10,7 +10,7 @@ import {playFunSounds,type FunSoundCheck} from '../src/presentation/components/f
 import {cueOf,hidesAnswer} from '../src/presentation/components/minigames/signature/signatureCue';
 import {createSpeechDirector,cueSpeechKey,ownPhaseLine,resultSayOf,voiceReady,type SpeechSnapshot} from '../src/presentation/components/minigames/signature/signatureSpeech';
 import {memoryDoSay,memoryStage,turnReversed} from '../src/domain/signature/sig-memory-relay';
-import {bossesFor} from '../src/domain/signature/sig-boss-raid';
+import {BOSSES,bossesFor,raidPlan} from '../src/domain/signature/sig-boss-raid';
 import {bingoTurnSay,buildMoveBoard} from '../src/domain/signature/sig-move-bingo';
 
 const read=(p:string)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
@@ -93,7 +93,11 @@ test('meaning reaches the ear: number card, boss counts, trap signals and seated
  const captain=said('sig-signal-captain');
  for(const line of ['두 명씩 모여요!','세 명씩 모여요!','네 명씩 모여요!','출동! 팔 위로!','팔 위로!','새!','초록!','위!'])assert.ok(captain.has(line),line);
  assert.ok(said('sig-signal-captain',true).has('손가락 네 개!'));
- assert.ok(said('sig-boss-raid').has('팔 벌려 높이 뛰기, 다섯 번!'));
+ // round 181: 보스 순서·약점은 seed로 고른다. cuesOf가 도는 판(seed 1~5)마다 첫 보스의 두 약점을 부르는 말이 들리고, 횟수는 우리말로 읽는다.
+ const bossSaid=said('sig-boss-raid'),bossSeated=said('sig-boss-raid',true);
+ for(const seed of [1,2,3,4,5])for(const w of raidPlan(seed)[0].weaks){assert.ok(bossSaid.has(w.say),w.say);assert.ok(bossSeated.has(w.saySeated),w.saySeated);}
+ assert.equal(BOSSES[0].weaks[0].say,'팔 벌려 높이 뛰기, 다섯 번!');
+ for(const b of BOSSES)for(const w of b.weaks)for(const line of [w.say,w.saySeated])assert.match(line,/, ((다섯|열) 번|\d+초)!$/,line);
  assert.ok(![...said('sig-boss-raid',true)].some(l=>/높이 뛰기|굽혔다|달려요/.test(l!)),'seated lines never ask for jumping');
  // 함정(출동 없음)은 말로도 '출동'이 없어야 하고, 진짜 신호는 꼭 있어야 한다.
  for(const {cue} of cuesOf(game('sig-signal-captain'),false))if(cue.move==='함정에서 멈추기')assert.doesNotMatch(cue.say!,/출동/);else if(/출동!/.test(cue.text))assert.match(cue.say!,/^출동! /);
@@ -206,7 +210,7 @@ test('the result is VOICE_LINES.result, then one natural sentence with the same 
  assert.equal(ended('sig-signal-captain',{scoreboard:'on',scores:[5,3],log:[]}),'오늘은 연습까지 했어요. 본게임은 다음에 해 봐요.','practice never asks for hands');
  assert.equal(ended('sig-stage-show',{scores:[2,7]}),'응원을 제일 많이 받은 팀은… 홍팀! 큰 박수!');
  assert.equal(ended('sig-stage-show',{scores:[0,0]}),'모두 함께 끝까지 했어요!');
- const hp=bossesFor(2,game('sig-boss-raid').timing)[0].hp;
+ const hp=bossesFor(2,game('sig-boss-raid').timing,7)[0].hp;// ended()의 판은 seed 7
  const boss=ended('sig-boss-raid',{scores:[hp,0],cueHits:{'play:0':hp}});
  assert.match(boss,/^보스 (한 마리를|두 마리나) 물리쳤어요! .+[은는] 다음에 잡아요\.$/);assert.doesNotMatch(boss,/힘 \d|남음/);
  assert.doesNotMatch(ended('sig-boss-raid',{}),/마리나|대단/,'nothing scored: respectful, no false praise');
