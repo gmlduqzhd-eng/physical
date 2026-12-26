@@ -23,8 +23,8 @@ export type PlayModeFilter = '전체' | '개인' | '협동';
 
 export interface AchievementStandard {
   code: string; // e.g. '[4체01-02]'
-  title: string; // e.g. '기본 체력운동 시도'
-  desc: string; // e.g. '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.'
+  title: string; // 앱이 붙인 제목. 고시 말이 아니다.
+  desc: string; // 이 활동에서 하는 일을 앱이 쓴 말. 고시 문장은 적지 않고 번호로 찾는다(curriculumStandards.standardText).
 }
 
 export interface GameDef {
@@ -75,7 +75,7 @@ const BASE_GAMES: GameDef[] = [
     achievement: {
       code: '[4체02-06]',
       title: '전략형 스포츠 기본 움직임',
-      desc: '전략형 스포츠에 적합한 기본 움직임을 수행한다 (빈 공간 침투 및 분산 점령).',
+      desc: '빈 공간을 먼저 찾아 서로 다른 콘으로 나누어 들어간다.',
     },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰', '태블릿 PC'],
@@ -99,7 +99,7 @@ const BASE_GAMES: GameDef[] = [
     achievement: {
       code: '[4체01-02]',
       title: '기본 체력운동 시도',
-      desc: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다 (모둠 릴레이 체력 도전).',
+      desc: '모둠이 이어달리며 반환점에서 체력 미션을 하고 돌아온다.',
     },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰', '태블릿 PC'],
@@ -123,7 +123,7 @@ const BASE_GAMES: GameDef[] = [
     achievement: {
       code: '[4체03-02]',
       title: '움직임 요소 표현 탐색',
-      desc: '움직임 요소(신체·공간·노력·관계)에 따른 표현 방법을 탐색하고 시도하며 상호 감상한다.',
+      desc: '신체·공간·노력·관계를 바꾸며 네 마디 움직임을 만들고 서로 감상한다.',
     },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰', '태블릿 PC'],
@@ -148,7 +148,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '건강 체력 (순발력)',
-    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.' },
+    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '제자리에서 내 힘에 맞게 이어서 뛴다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -164,7 +164,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 3,
     domain: '운동',
     subCategory: '건강 체력 (근력·근지구력)',
-    achievement: { code: '[6체01-02]', title: '체력 측정 및 운동 수행', desc: '체력을 측정하고 자신의 수준에 맞는 운동을 수행한다.' },
+    achievement: { code: '[6체01-02]', title: '체력 측정 및 운동 수행', desc: '바른 자세로 앉았다 일어서기를 내 힘에 맞게 되풀이한다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -180,7 +180,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '건강 체력 (심폐지구력)',
-    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.' },
+    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '제자리에서 내 빠르기로 달린다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -196,7 +196,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 3,
     domain: '운동',
     subCategory: '건강 체력 (코어 근력)',
-    achievement: { code: '[6체01-05]', title: '체력 운동의 끈기 있는 수행', desc: '체력 운동을 끈기 있게 규칙적으로 수행한다.' },
+    achievement: { code: '[6체01-05]', title: '체력 운동의 끈기 있는 수행', desc: '몸을 곧게 하고 정한 시간 동안 버틴다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -212,7 +212,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '건강·생활 습관 (유연성)',
-    achievement: { code: '[4체01-04]', title: '건강 생활 습관 실천', desc: '건강한 생활 습관을 이해하고 규칙적으로 실천한다.' },
+    achievement: { code: '[4체01-04]', title: '건강 생활 습관 실천', desc: '팔·옆구리·다리·발목을 그림을 보며 천천히 늘인다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인',
@@ -232,7 +232,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '운동 체력 (평형성)',
-    achievement: { code: '[6체01-02]', title: '운동 체력(평형성) 측정', desc: '체력을 측정하고 자신의 수준에 맞는 운동을 수행한다.' },
+    achievement: { code: '[6체01-02]', title: '운동 체력(평형성) 측정', desc: '한 발로 서서 정한 시간 동안 균형을 잡는다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -248,7 +248,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '운동 체력 (평형성·조절)',
-    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.' },
+    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기기를 조금씩 기울여 구슬을 가운데에 둔다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -264,7 +264,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '운동 체력 (양손 협응성)',
-    achievement: { code: '[6체01-02]', title: '운동 체력(협응성) 발달', desc: '체력을 측정하고 자신의 수준에 맞는 운동을 수행한다.' },
+    achievement: { code: '[6체01-02]', title: '운동 체력(협응성) 발달', desc: '양손을 번갈아 써서 화면 양쪽을 누른다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -280,7 +280,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '기본 체력운동 (가동성·순발력)',
-    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.' },
+    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '팔을 뻗어 어깨로 큰 원을 그린다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -296,7 +296,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '체력 운동 실천 (종합)',
-    achievement: { code: '[4체01-06]', title: '건강 생활 습관 실천', desc: '운동과 건강한 생활 습관 형성에 관심을 갖고 실천한다.' },
+    achievement: { code: '[4체01-06]', title: '건강 생활 습관 실천', desc: '뽑은 운동을 하나씩 해 본다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '협동'
@@ -312,7 +312,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '건강 체력 (순발력)',
-    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.' },
+    achievement: { code: '[4체01-02]', title: '기본 체력운동 시도', desc: '기기를 흔들어 게이지를 채운다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -328,7 +328,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '운동 체력 (순발력·스피드)',
-    achievement: { code: '[6체01-01]', title: '운동 체력 요소 탐색', desc: '건강 체력과 운동 체력의 의미·요소를 알고 운동 방법을 탐색한다.' },
+    achievement: { code: '[6체01-01]', title: '운동 체력 요소 탐색', desc: '정한 시간 동안 빠르게 눌러 게이지를 채운다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -344,7 +344,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '운동 체력 (민첩성·반응시간)',
-    achievement: { code: '[6체01-02]', title: '민첩성 체력 측정·수행', desc: '체력을 측정하고 자신의 수준에 맞는 운동을 수행한다.' },
+    achievement: { code: '[6체01-02]', title: '민첩성 체력 측정·수행', desc: '화면 색이 바뀌면 곧바로 누른다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -360,7 +360,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '건강 생활 습관 (정서 관리)',
-    achievement: { code: '[4체01-04]', title: '정서 관리 습관 실천', desc: '건강한 생활 습관을 이해하고 규칙적으로 실천한다.' },
+    achievement: { code: '[4체01-04]', title: '정서 관리 습관 실천', desc: '소리를 크게 내며 기분을 푼다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -376,7 +376,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '기본 움직임 (뻗기·버티기)',
-    achievement: { code: '[4체01-05]', title: '안전한 기본 움직임', desc: '자신의 신체적 특징을 긍정적으로 인식하고 안전하게 운동한다.' },
+    achievement: { code: '[4체01-05]', title: '안전한 기본 움직임', desc: '팔을 머리 위로 올렸다 내리기를 되풀이한다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -392,7 +392,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '건강·운동 습관 (맨손체조)',
-    achievement: { code: '[4체01-04]', title: '맨손체조 생활 실천', desc: '건강한 생활 습관을 이해하고 규칙적으로 실천한다.' },
+    achievement: { code: '[4체01-04]', title: '맨손체조 생활 실천', desc: '윗몸과 팔을 좌우로 흔들며 몸을 푼다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '협동'
@@ -408,7 +408,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '뇌건강 인지 운동',
-    achievement: { code: '[4체01-01]', title: '신체·두뇌 건강 이해', desc: '운동과 체력의 의미 및 관계를 이해한다.' },
+    achievement: { code: '[4체01-01]', title: '신체·두뇌 건강 이해', desc: '정한 시간 동안 계산 문제를 푼다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -424,7 +424,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 3,
     domain: '운동',
     subCategory: '신경 협응 인지 운동',
-    achievement: { code: '[6체01-01]', title: '신체 협응 요소 탐색', desc: '건강 체력과 운동 체력의 의미·요소를 알고 운동 방법을 탐색한다.' },
+    achievement: { code: '[6체01-01]', title: '신체 협응 요소 탐색', desc: '글자의 뜻이 아니라 글자의 색을 보고 고른다.' },
     grades: ['5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -446,7 +446,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '표적 활동 (조작 움직임)',
-    achievement: { code: '[4체02-05]', title: '기술형 표적 활동 움직임', desc: '기술형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-05]', title: '기술형 표적 활동 움직임', desc: '조준원이 가장 작아졌을 때 누른다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -463,7 +463,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '표적·조작 활동',
-    achievement: { code: '[6체02-02]', title: '기술형 스포츠 기본 기능', desc: '기술형 스포츠의 기본 기능을 파악하고 수행한다.' },
+    achievement: { code: '[6체02-02]', title: '기술형 스포츠 기본 기능', desc: '깜빡이는 표적을 보고 빠르게 누른다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -480,7 +480,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '기록형 활동 (시간 계측)',
-    achievement: { code: '[6체02-02]', title: '기록형 스포츠 기능 수행', desc: '기술형 스포츠의 기본 기능을 파악하고 수행한다.' },
+    achievement: { code: '[6체02-02]', title: '기록형 스포츠 기능 수행', desc: '시계를 보지 않고 목표 시간에 가깝게 멈춘다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -497,7 +497,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '비이동 반사 움직임',
-    achievement: { code: '[4체02-03]', title: '기본 움직임 기술 수행', desc: '움직임 요소에 따라 기본 움직임 기술을 수행한다.' },
+    achievement: { code: '[4체02-03]', title: '기본 움직임 기술 수행', desc: '표적이 나타난 쪽으로 빠르게 반응한다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -514,7 +514,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '조작 움직임 (방향 전환)',
-    achievement: { code: '[4체02-03]', title: '기본 움직임 기술 수행', desc: '움직임 요소에 따라 기본 움직임 기술을 수행한다.' },
+    achievement: { code: '[4체02-03]', title: '기본 움직임 기술 수행', desc: '화살표 방향대로 화면을 민다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -531,7 +531,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '이동 움직임 (방향 전환 달리기)',
-    achievement: { code: '[4체02-03]', title: '이동 움직임 기술 수행', desc: '움직임 요소에 따라 기본 움직임 기술을 수행한다.' },
+    achievement: { code: '[4체02-03]', title: '이동 움직임 기술 수행', desc: '구역 표적을 차례로 짚으며 오간다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -548,7 +548,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '복합 이동 움직임',
-    achievement: { code: '[4체02-04]', title: '복합 움직임 기술 수행', desc: '기본 움직임을 연결한 복합 움직임 기술을 수행한다.' },
+    achievement: { code: '[4체02-04]', title: '복합 움직임 기술 수행', desc: '좌우로 번갈아 나타나는 지점을 차례로 짚는다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -565,7 +565,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '투기형 활동 (타격 기술)',
-    achievement: { code: '[6체02-02]', title: '투기형 스포츠 기본 기능', desc: '기술형 스포츠의 기본 기능을 파악하고 수행한다.' },
+    achievement: { code: '[6체02-02]', title: '투기형 스포츠 기본 기능', desc: '허공을 향해 팔을 곧게 뻗는다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -582,7 +582,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '표적 제어 (조작 움직임)',
-    achievement: { code: '[4체02-05]', title: '기술형 스포츠 조작 수행', desc: '기술형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-05]', title: '기술형 스포츠 조작 수행', desc: '기기를 기울여 별 표적을 모은다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -599,7 +599,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '대결·투기형 (당기기 힘 겨루기)',
-    achievement: { code: '[4체02-05]', title: '기술형 스포츠 움직임', desc: '기술형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-05]', title: '기술형 스포츠 움직임', desc: '상대편과 힘을 겨루며 줄을 당긴다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '협동'
@@ -618,7 +618,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '공간 탐색 전략 게임',
-    achievement: { code: '[4체02-06]', title: '전략형 스포츠 기본 움직임', desc: '전략형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-06]', title: '전략형 스포츠 기본 움직임', desc: '1부터 9까지 차례로 찾아 누른다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -635,7 +635,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '패턴 전략 인지 게임',
-    achievement: { code: '[6체02-06]', title: '전략형 게임 전략 적용', desc: '전략형 스포츠의 활동 방법과 기본 전략을 게임에 적용한다.' },
+    achievement: { code: '[6체02-06]', title: '전략형 게임 전략 적용', desc: '반짝인 색의 차례를 기억해 다시 누른다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -652,7 +652,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '시각 공간 전략 게임',
-    achievement: { code: '[4체02-06]', title: '전략형 스포츠 참여', desc: '전략형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-06]', title: '전략형 스포츠 참여', desc: '카드 자리를 기억해 같은 짝을 찾는다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -669,7 +669,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '위험 판단 심리 전략',
-    achievement: { code: '[6체02-06]', title: '전략형 게임 전략 적용', desc: '전략형 스포츠의 활동 방법과 기본 전략을 게임에 적용한다.' },
+    achievement: { code: '[6체02-06]', title: '전략형 게임 전략 적용', desc: '풍선이 터지기 전에 멈출 때를 고른다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -688,7 +688,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '민속놀이 (정지와 이동 신체조절)',
-    achievement: { code: '[4체02-07]', title: '생태형 민속놀이 움직임', desc: '생태형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-07]', title: '생태형 민속놀이 움직임', desc: '초록불에는 가고 빨간불에는 멈춘다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '협동'
@@ -705,7 +705,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '민속 신체놀이 (규칙 준수)',
-    achievement: { code: '[6체02-08]', title: '생태형 민속놀이 기능 수행', desc: '생태형 스포츠의 기본 기능을 파악하고 수행한다.' },
+    achievement: { code: '[6체02-08]', title: '생태형 민속놀이 기능 수행', desc: '움직이다가 멈춤 신호에 바로 선다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '협동'
@@ -722,7 +722,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '전통 놀이 (규칙 준수)',
-    achievement: { code: '[4체02-09]', title: '게임 최선 및 규칙 준수', desc: '게임에 최선을 다하고 규칙을 지킨다.' },
+    achievement: { code: '[4체02-09]', title: '게임 최선 및 규칙 준수', desc: '앞면과 뒷면을 미리 말하고 놀이 약속을 지킨다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -739,7 +739,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '생활 여가 놀이 (상대 인정)',
-    achievement: { code: '[6체02-10]', title: '목표 노력 및 상대 인정', desc: '목표 달성을 위해 노력하고 상대의 기술을 인정한다.' },
+    achievement: { code: '[6체02-10]', title: '목표 노력 및 상대 인정', desc: '카드를 뽑고 나온 결과를 서로 받아들인다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -759,7 +759,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '표현',
     subCategory: '현대 표현 (라인댄스·동작)',
-    achievement: { code: '[6체03-06]', title: '현대 표현 기본 동작', desc: '현대 표현의 기본 동작을 파악하고 표현한다.' },
+    achievement: { code: '[6체03-06]', title: '현대 표현 기본 동작', desc: '화면을 보고 나만의 춤 자세를 만든다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '협동'
@@ -775,7 +775,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '표현',
     subCategory: '사물·자연 모방 표현',
-    achievement: { code: '[4체03-03]', title: '사물·자연 모방 표현', desc: '사물이나 자연을 움직임으로 모방하여 표현한다.' },
+    achievement: { code: '[4체03-03]', title: '사물·자연 모방 표현', desc: '토끼·곰 같은 동물의 움직임을 흉내 낸다.' },
     grades: ['1~2학년', '3~4학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '협동'
@@ -791,7 +791,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '표현',
     subCategory: '움직임 요소 표현 (공간·궤적)',
-    achievement: { code: '[4체03-02]', title: '움직임 요소 표현 탐색', desc: '움직임 요소에 따른 표현 방법을 탐색하고 시도한다.' },
+    achievement: { code: '[4체03-02]', title: '움직임 요소 표현 탐색', desc: '팔을 뻗어 허공에 큰 원을 그린다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC'],
     playMode: '개인'
@@ -807,7 +807,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '표현',
     subCategory: '도구 및 형태 표현',
-    achievement: { code: '[4체03-06]', title: '도구 활용 움직임 표현', desc: '도구를 활용하여 움직임을 표현한다.' },
+    achievement: { code: '[4체03-06]', title: '도구 활용 움직임 표현', desc: '별·하트·세모의 모양을 따라 그린다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -823,7 +823,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '표현',
     subCategory: '기초 신체 표현 (회전·비틀기)',
-    achievement: { code: '[4체03-05]', title: '기본 움직임 리듬 표현', desc: '기본 움직임을 리듬에 맞춰 표현한다.' },
+    achievement: { code: '[4체03-05]', title: '기본 움직임 리듬 표현', desc: '몸을 좌우로 비틀며 박자를 탄다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -844,7 +844,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '운동',
     subCategory: '건강 체력 (심폐지구력·신체변화)',
-    achievement: { code: '[6체01-01]', title: '운동 전후 신체 변화 탐색', desc: '건강 체력과 운동 체력의 의미·요소를 알고 운동 방법을 탐색한다.' },
+    achievement: { code: '[6체01-01]', title: '운동 전후 신체 변화 탐색', desc: '쉴 때와 움직인 뒤의 몸 느낌을 견주어 본다.' },
     grades: ['5~6학년군'],
     activityType: '개인',
     durationMinutes: 4,
@@ -863,7 +863,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '운동',
     subCategory: '건강·안전 생활 습관 (바른 자세)',
-    achievement: { code: '[4체01-04]', title: '건강한 생활 습관 실천', desc: '건강한 생활 습관을 이해하고 규칙적으로 실천한다.' },
+    achievement: { code: '[4체01-04]', title: '건강한 생활 습관 실천', desc: '앉기와 물건 들기를 바른 자세로 해 본다.' },
     grades: ['3~4학년군', '5~6학년군'],
     activityType: '개인',
     durationMinutes: 4,
@@ -886,7 +886,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '기술형',
     subCategory: '표적 활동 (힘 조절 조작)',
-    achievement: { code: '[4체02-05]', title: '기술형 표적 활동 기본 움직임', desc: '기술형 스포츠에 적합한 기본 움직임을 수행한다.' },
+    achievement: { code: '[4체02-05]', title: '기술형 표적 활동 기본 움직임', desc: '공을 바닥 표적으로 굴리며 힘을 조절한다.' },
     grades: ['3~4학년군', '5~6학년군'],
     activityType: '개인',
     durationMinutes: 5,
@@ -907,7 +907,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '협력 패스 전략 (모둠)',
-    achievement: { code: '[4체02-06]', title: '전략형 스포츠 기본 움직임과 배려', desc: '전략형 스포츠에 적합한 기본 움직임을 수행하고 팀원과 협력한다.' },
+    achievement: { code: '[4체02-06]', title: '전략형 스포츠 기본 움직임과 배려', desc: '콘 문 사이로 모둠원 모두가 공을 이어 보낸다.' },
     grades: ['3~4학년군', '5~6학년군'],
     activityType: '모둠',
     durationMinutes: 5,
@@ -928,7 +928,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '조작 움직임 (리듬 드리블)',
-    achievement: { code: '[4체02-03]', title: '기본 움직임 기술 수행', desc: '움직임 요소에 따라 기본 움직임 기술을 수행한다.' },
+    achievement: { code: '[4체02-03]', title: '기본 움직임 기술 수행', desc: '박자에 맞춰 공을 튀긴다.' },
     grades: ['3~4학년군', '5~6학년군'],
     activityType: '개인',
     durationMinutes: 4,
@@ -949,7 +949,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '전략형',
     subCategory: '공간 침투 전술 (영역형/네트형)',
-    achievement: { code: '[6체02-05]', title: '전략형 스포츠 기본 기능 및 전략 적용', desc: '전략형 스포츠의 기본 기능을 파악하고 기본 전략을 게임에 적용한다.' },
+    achievement: { code: '[6체02-05]', title: '전략형 스포츠 기본 기능 및 전략 적용', desc: '빈 공간으로 가는 길을 함께 정하고 움직여 본다.' },
     grades: ['5~6학년군'],
     activityType: '모둠',
     durationMinutes: 5,
@@ -971,7 +971,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 1,
     domain: '표현',
     subCategory: '신체 감정 표현 및 감상',
-    achievement: { code: '[4체03-04]', title: '느낌과 생각의 움직임 표현', desc: '느낌과 생각을 움직임으로 표현하고 서로의 움직임을 감상한다.' },
+    achievement: { code: '[4체03-04]', title: '느낌과 생각의 움직임 표현', desc: '고른 감정과 세기를 온몸으로 나타내고 짝과 느낌을 나눈다.' },
     grades: ['3~4학년군', '5~6학년군'],
     activityType: '짝',
     durationMinutes: 4,
@@ -990,7 +990,7 @@ const BASE_GAMES: GameDef[] = [
     difficulty: 2,
     domain: '표현',
     subCategory: '신체 부위별 창의 표현 (짝)',
-    achievement: { code: '[4체03-02]', title: '움직임 요소에 따른 표현 탐색', desc: '움직임 요소에 따른 표현 방법을 탐색하고 시도한다.' },
+    achievement: { code: '[4체03-02]', title: '움직임 요소에 따른 표현 탐색', desc: '동작 블록을 이어 짜고, 짝이 로봇이 되어 그대로 움직인다.' },
     grades: ['3~4학년군', '5~6학년군'],
     activityType: '짝',
     durationMinutes: 4,
@@ -1015,7 +1015,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '자연 탐험 (오리엔티어링 방위각)',
-    achievement: { code: '[4체02-08]', title: '생태형 스포츠의 기본 기능 탐색', desc: '자연환경과 지형지물을 활용하는 생태형 스포츠의 기본 기능과 안전을 익힌다.' },
+    achievement: { code: '[4체02-07]', title: '생태형 스포츠의 기본 기능 탐색', desc: '나침반 바늘을 돌려 목표 방향을 맞춘다.' },
     grades: ['1~2학년', '3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -1049,7 +1049,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '바람 환경 적응 (에어로 밸런스)',
-    achievement: { code: '[6체02-09]', title: '생태형 스포츠 도전과 적응', desc: '바람, 파도 등 자연 요소의 변화에 신체를 적응시키며 지속적으로 도전한다.' },
+    achievement: { code: '[6체02-09]', title: '생태형 스포츠 도전과 적응', desc: '바람이 바뀔 때마다 기울기를 조절해 균형을 잡는다.' },
     grades: ['3~4학년군', '5~6학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -1066,7 +1066,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '캠핑·야외 활동 (팩 고정 임팩트)',
-    achievement: { code: '[4체02-08]', title: '야외 생태 활동 도구 활용', desc: '야외 환경에서 안전하게 도구를 조작하고 캠핑 기본 지침을 익힌다.' },
+    achievement: { code: '[4체02-07]', title: '야외 생태 활동 도구 활용', desc: '야외 환경에서 안전하게 도구를 조작하고 캠핑 기본 지침을 익힌다.' },
     grades: ['1~2학년', '3~4학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'
@@ -1117,7 +1117,7 @@ const BASE_GAMES: GameDef[] = [
     domain: '스포츠',
     sportType: '생태형',
     subCategory: '생태 여가 휴식 (심호흡 이완)',
-    achievement: { code: '[4체02-10]', title: '자연 속 휴식과 건강 회복', desc: '자연 환경 속에서 신체와 정서를 이완하고 바른 호흡 습관을 형성한다.' },
+    achievement: { code: '[4체02-10]', title: '자연 속 휴식과 건강 회복', desc: '편한 숨에 맞춰 천천히 쉰다.' },
     grades: ['1~2학년', '3~4학년군'],
     devices: ['스마트폰','태블릿 PC','데스크톱 PC'],
     playMode: '개인'

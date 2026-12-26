@@ -1,4 +1,5 @@
-import {achievementLabel,PENDING_CURRICULUM_CODE} from '../../../../domain/curriculumCode';
+import {achievementLabel} from '../../../../domain/curriculumCode';
+import {STANDARD_CHECK_NOTE,standardText} from '../../../../data/curriculumStandards';
 import {withParticle} from '../../../../domain/koreanParticle';
 import {ActivityCueControls} from './ActivityCueControls';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
@@ -57,6 +58,7 @@ export const ExpressionActivityLayout = ({
   const [timeLeft, setTimeLeft] = useState<number>(game.steps[0]?.durationSeconds || 30);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(true);
   const [showAchievementModal, setShowAchievementModal] = useState<boolean>(false);
+  const official = standardText(game.achievement.code);
   const achievementDialog = useModalDialog(showAchievementModal, () => setShowAchievementModal(false));
 
   // 평가 점수 상태 (각 평가 기준별 1~5점)
@@ -244,12 +246,14 @@ export const ExpressionActivityLayout = ({
               <span className="px-3 py-1 bg-purple-500/20 text-purple-300 font-mono font-black text-sm rounded-lg border border-purple-500/30">
                 {achievementLabel(game.achievement.code)}
               </span>
-              {game.achievement.code!==PENDING_CURRICULUM_CODE&&<span className="text-sm font-bold text-slate-400">2022 개정 초등 체육과 표현 영역</span>}
+              {official&&<span className="text-sm font-bold text-slate-400">2022 개정 초등 체육과 표현 영역</span>}
             </div>
+            {/* 고시 문장과 앱이 쓴 설명을 섞지 않는다: 번호 옆에는 고시 문장만, 앱 설명은 '이 활동에서는' 아래에. */}
+            {official&&<><p data-official-standard className="text-sm text-slate-300 bg-slate-800/80 p-4 rounded-2xl border border-slate-700 leading-relaxed">&ldquo;{official}&rdquo;</p>
+            <p className="mt-2 mb-4 text-sm text-slate-400">{STANDARD_CHECK_NOTE}</p>
+            <p className="text-sm font-bold text-slate-400">이 활동에서는</p></>}
             <h3 className="text-xl font-black text-white mb-2">{game.achievement.title}</h3>
-            <p className="text-sm text-slate-300 bg-slate-800/80 p-4 rounded-2xl border border-slate-700 leading-relaxed">
-              &ldquo;{game.achievement.desc}&rdquo;
-            </p>
+            <p className="text-sm text-slate-300 leading-relaxed">{game.achievement.desc}</p>
             <button
               onClick={() => setShowAchievementModal(false)}
               className="mt-5 w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl font-bold text-sm text-white shadow-lg active:scale-95 transition-all"

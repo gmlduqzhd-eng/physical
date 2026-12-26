@@ -2,7 +2,7 @@ import {LOW_PLAY_BY_ID} from './lowPlays';
 import {ALL_STANDARDS,LOW_GRADE_THEMES,findStandards,type CurriculumStandard} from '../data/curriculumStandards';
 import {LESSON_GAME_CATALOG} from '../data/lessonGameCatalog';
 import type {GameDef} from './gamesData';
-import {pickStandards,standardScore} from './lessonPlan';
+import {pickStandards} from './lessonPlan';
 import {PHONE_PLAY_BY_ID} from './phonePlayCatalog';
 import {PENDING_CURRICULUM_CODE} from './curriculumCode';
 import {getSignatureGame} from './signatureGames';
@@ -19,12 +19,6 @@ const QUESTIONS:Record<GameDef['domain'],string[]>={
  운동:['어떤 방법으로 하니 몸에 무리가 덜 갔나요?','처음과 마지막에 신체 느낌이 어떻게 달랐나요?'],
  스포츠:['우리 모둠이 다음에 바꿔 볼 작전은 무엇인가요?','규칙을 지키려고 어떤 약속이 필요했나요?'],
  표현:['친구의 움직임에서 어떤 느낌을 받았나요?','움직임의 크기나 빠르기를 바꾸니 느낌이 어떻게 달라졌나요?'],
-};
-/** 활동 설명에 맞는 낱말이 없을 때 쓰는 영역별 기본 성취기준(체력 측정처럼 활동과 먼 기준이 붙지 않게). */
-const DEFAULT_CODES:Record<GameDef['domain'],Record<'3~4학년군'|'5~6학년군',string[]>>={
- 운동:{'3~4학년군':['[4체01-02]','[4체01-06]'],'5~6학년군':['[6체01-05]','[6체01-01]']},
- 스포츠:{'3~4학년군':['[4체02-04]','[4체02-09]'],'5~6학년군':['[6체02-10]','[6체02-06]']},
- 표현:{'3~4학년군':['[4체03-01]','[4체03-04]'],'5~6학년군':['[6체03-05]','[6체03-06]']},
 };
 /** 활동마다 따로 둔 발문(일반 발문보다 먼저 쓴다). */
 const OWN_QUESTIONS:Record<string,string[]>={
@@ -51,9 +45,7 @@ function buildGuide(game:GameDef):TeacherGuide{
  const standards:GuideStandards[]=(['3~4학년군','5~6학년군'] as const).filter(g=>game.grades.includes(g)).map(grade=>{
   const own=ALL_STANDARDS.find(s=>s.code===code&&s.gradeGroup===grade);
   if(own&&code!==PENDING_CURRICULUM_CODE)return {grade,source:'data',standards:[own]};
-  const pool=findStandards(grade,game.domain);
-  const matched=lesson?pool.filter(st=>standardScore(st,lesson)>0):[];
-  return {grade,source:'suggested',standards:matched.length?pickStandards(pool,lesson):DEFAULT_CODES[game.domain][grade].map(c=>pool.find(st=>st.code===c)!).filter(Boolean)};
+  return {grade,source:'suggested',standards:pickStandards(findStandards(grade,game.domain),lesson)};
  });
  const phone=PHONE_PLAY_BY_ID.get(game.type);
  const sig=getSignatureGame(game.type);
