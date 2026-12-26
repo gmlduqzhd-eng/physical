@@ -15,7 +15,7 @@ export function LessonAgainCard({run,onAgain,onNext}:{run:TodayRun;onAgain:()=>v
  // 한 번의 시간을 재는 단계(준비·정리운동)가 아니면 본게임 규칙을 따르고, 그 밖에는 다음으로 간다.
  const again=repeat?repeat.again:stage.kind==='main'&&!mainEnough(run,stageRounds(run,plays),now);
  // 큰 단추와 작은 단추가 자리를 바꿀 때 key가 달라 새로 그려진다: 누르는 사이에 바뀌어도 다른 단추가 눌리지 않는다.
- const button=(kind:'again'|'next',big:boolean)=><button key={`${kind}-${big}`} type="button" onClick={kind==='again'?onAgain:onNext} data-lesson-again={kind==='again'||undefined} data-lesson-next={kind==='next'?'card':undefined}
+ const button=(kind:'again'|'next',big:boolean)=><button key={`${kind}-${big}`} type="button" onClick={kind==='again'?onAgain:onNext} data-lesson-again={kind==='again'||undefined} data-lesson-next={kind==='next'?'card':undefined} data-step-next={big?'':undefined}
   className={`${kind==='next'?'lesson-next ':''}${big?'game-stage-primary lesson-again-big':'lesson-again-small'}`}>{kind==='again'?'🔁 한 번 더':'다음 ▶'}</button>;
  return <div className="lesson-again" data-recommend={again?'again':'next'}>
   {repeat&&<p className="lesson-again-line" role="status">{stageRepeatText(stage,repeat)}</p>}

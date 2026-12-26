@@ -8,6 +8,7 @@ import {getLessonActivity,setLessonConfirming,useLessonActivity} from './todayLe
 import {JUST_MOVED_MS,holdNext,justMoved,useLessonNext} from './lessonNext';
 import {useModalDialog} from '../../application/useModalDialog';
 import {useNow} from '../../application/useNow';
+import {STEP_CONFIRM,stepConfirmed} from '../../application/stepKeys';
 import '../TodayLesson.css';
 import './TodayLessonBar.css';
 
@@ -85,6 +86,8 @@ export function TodayLessonBar(){
  const next=()=>{
   // 방금 넘어왔거나 시간 단추를 막 눌렀으면 두 번 누름으로 본다(활동 중이면 묻는 창도 뜨지 않게).
   if(justMoved())return;
+  // 스페이스나 리모컨으로 '한 번 더 누르면 넘어가요'까지 보고 누른 것이면 창으로 또 묻지 않는다. 한 데까지 기록할 수 없을 때만 묻는다.
+  if(stepConfirmed()&&mine?.record){goNext();return;}
   if(!playing&&!unsaved){goNext();return;}
   held.current=!!mine?.hold?.();
   setAsking(`${playId}:${phase}`);
@@ -101,11 +104,11 @@ export function TodayLessonBar(){
   {ask?<div ref={dialogRef} tabIndex={-1} className="today-bar-ask" role="alertdialog" aria-modal="true" aria-label="다음으로 넘어갈까요?" aria-describedby="today-bar-ask-text">
    <span id="today-bar-ask-text" className="today-bar-ask-text">{askText}</span>
    {finish&&<button type="button" className="today-bar-next" onClick={()=>{held.current=false;setAsking(null);finish();}}>결과 보기</button>}
-   <button type="button" className={finish?'today-bar-skip':'today-bar-next'} onClick={()=>{held.current=false;setAsking(null);goNext();}} data-lesson-next="sure">다음 ▶</button>
+   <button type="button" className={finish?'today-bar-skip':'today-bar-next'} onClick={()=>{held.current=false;setAsking(null);goNext();}} data-step-next data-lesson-next="sure">다음 ▶</button>
    <button ref={cancelRef} type="button" className="today-bar-skip" onClick={cancel}>취소</button>
   </div>:<>
    <LessonTimeFix run={run} playing={playing} result={phase==='result'} holdMs={JUST_MOVED_MS} onFix={holdNext}/>
-   {!mine?.ownsNext&&<button ref={nextRef} type="button" className="today-bar-next" onClick={next} data-lesson-next="bar">다음 ▶</button>}
+   {!mine?.ownsNext&&<button ref={nextRef} type="button" className="today-bar-next" onClick={next} data-step-next={quiet?STEP_CONFIRM:''} data-lesson-next="bar">다음 ▶</button>}
   </>}
  </div>;
  return portal(bar);
