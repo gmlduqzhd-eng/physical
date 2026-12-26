@@ -25,8 +25,11 @@ export const LOW_MOVES=[
 ] as const;
 export type LowMove=typeof LOW_MOVES[number];
 
+/** '자는 곰'의 곰이 지금 어떤지: 잠(어두운 화면) · 뒤척임(조금 밝음) · 깸(환함). */
+export type BearState='sleep'|'stir'|'awake';
 export interface LowStep {/** 큰 그림 글자(동물·장면·공). */emoji:string;/** 화면에 크게 나오는 말. */cue:string;/** 소리로 읽어 주는 한 문장. */say:string;move:LowMove;seconds:number;
- /** 세어서 하는 동작: [동작, 횟수]를 차례로 딱 그만큼만 보여 주고 잠깐 쉰다. */ count?:readonly (readonly [LowMove,number])[]}
+ /** 세어서 하는 동작: [동작, 횟수]를 차례로 딱 그만큼만 보여 주고 잠깐 쉰다. */ count?:readonly (readonly [LowMove,number])[];
+ /** 자는 곰 놀이의 동작이면 곰의 모습. */ bear?:BearState;/** 그림을 먼저 보여 주지 않고 바로 한다(곰이 뒤척일 때처럼 때를 미리 알리지 않는 동작). */ now?:boolean}
 export interface LowPlayDef {
  id:string;pack:LowPackId;name:string;emoji:string;goal:string;
  rules:readonly [string,string,string];
@@ -38,6 +41,7 @@ export interface LowPlayDef {
  /** 화면 없이 할 때의 안내. 없으면 동작 세 가지를 차례로 말하는 안내를 쓴다. */ noDevice?:string;
  /** 언제 멈출지 모르게 차례와 시간을 판마다 섞는 놀이(lowRun). steps는 [움직이기·얼음] 짝으로 적고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. */ mix?:boolean;
  /** 물방울이 일부러 한 곳을 틀리는 놀이(lowWrong·LowWrongPlay). steps는 바른 동작만 앞 절반은 손 씻기, 뒤 절반은 이 닦기로 적고, 여기 적힌 시간은 네 판의 길이를 재는 데만 쓴다. */ wrong?:boolean;
+ /** 자는 곰 놀이(lowBear): steps는 [잠·뒤척임·깸] 셋이고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. 언제 깰지는 판마다 다르다. */ bear?:boolean;
 }
 export interface LowPack {id:LowPackId;label:string;emoji:string;note:string}
 export const LOW_PACKS:readonly LowPack[]=[
@@ -93,6 +97,15 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
   seated:'앉아서 팔로 흉내 내고, “얼음!”에 팔을 멈춰요.',easy:'조금 움직여도 괜찮아요. 다시 멈춰요.',hard:'얼음 때 한 발로 서 봐요.',
   safety:[STEP_SAFE,WALK_SAFE],question:'딱 멈출 때 몸에 어떤 힘을 줬나요?',skills:['걷기','멈추기','듣고 움직이기']},
+ {id:'low-animal-bear',pack:'animal',name:'자는 곰',emoji:'🐻',bear:true,goal:'자는 곰 곁을 살금살금 걷다가, 곰이 깨면 딱 멈춰요.',
+  rules:['곰이 자면 살금살금 걸어요.','곰이 깨면 그대로 얼음!','움직였으면 숨 쉬고 다시 해요.'],
+  steps:[
+   {emoji:'💤',cue:'살금살금',say:'곰이 자요. 살금살금 걸어요.',move:'sneak',seconds:72,bear:'sleep'},
+   {emoji:'💭',cue:'쉿, 조심조심',say:'곰이 뒤척여요. 소리 없이 걸어요.',move:'slowWalk',seconds:24,bear:'stir',now:true},
+   {emoji:'👀',cue:'얼음!',say:'곰이 깼어요. 그대로 멈춰요.',move:'freeze',seconds:35,bear:'awake'}],
+  equipment:NO_GEAR,people:'개인',spaces:['교실','체육관'],subCategory:'이동 움직임',
+  seated:'앉아서 두 발을 소리 없이 살금살금 움직여요.',easy:'제자리에서 까치발로 걸어요.',hard:'곰이 뒤척이다가 다시 잘 때도 있어요. 깰 때만 멈춰요.',
+  safety:['모둠마다 한 방향으로 돌아요. 달리지 않아요.','자리가 좁으면 제자리에서 걸어요.','눈을 뜨고 앞을 보며 걸어요.','책상 모서리에서 한 걸음 떨어져요.','깼을 때 움직였으면 제자리에서 숨을 한 번 쉬어요.'],question:'곰이 깰 것 같을 때 몸이 어땠나요?',skills:['걷기','멈추기','보고 움직이기']},
  {id:'low-animal-bigsmall',pack:'animal',name:'큰 동물 작은 동물',emoji:'🐭',goal:'몸을 크게도 해 보고 작게도 해 봐요.',
   rules:['큰 동물은 몸을 크게!','작은 동물은 몸을 작게!','번갈아 해요.'],
   steps:steps(
@@ -869,8 +882,10 @@ export const lowPlayNeedsGear=(p:LowPlayDef)=>p.equipment!==NO_GEAR;
 export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
 /** “얼음!”처럼 듣자마자 멈춰야 하는 동작인지. 그림을 먼저 보여 주면 놀이가 되지 않아 바로 시작한다. */
 export const isFreezeStep=(s:LowStep)=>s.cue.includes('얼음!');
+/** 그림을 먼저 보지 않고 바로 하는 동작인지. */
+export const startsNow=(s:LowStep)=>isFreezeStep(s)||!!s.now;
 /** 그 동작의 그림을 먼저 보는 시간(초). 읽어 줄 말이 길면 다 듣고 시작하게 1초 더 본다. 앉아서 하면 실제로 읽는 말(spoken)을 넘긴다. */
-export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
+export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>startsNow(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
 // 여러 차시 계획은 수업을 수천 번 짜 보며 고른다. 글자 수를 세는 일이 무거워 놀이마다 한 번만 잰다.
 const SECONDS=new WeakMap<LowPlayDef,number>();
 /** 움직이는 시간과 그림을 먼저 보는 시간(초). */
@@ -911,5 +926,5 @@ export const lowLessonMeta=():LessonGameMeta[]=>LOW_PLAYS.map(p=>({
  movementSkills:[...p.skills],learningKeywords:[LOW_PACKS.find(x=>x.id===p.pack)!.label,'그림 보고 따라 하기','듣고 움직이기'],
  safetyNotes:[...p.safety],
  teachingTips:p.wrong?['아이들이 “안 돼!” 하면 단추를 눌러요. 스페이스나 발표용 리모컨으로도 돼요.','먼저 외쳐도 괜찮아요. 물방울이 “나 맞았는데?” 하고 이어 가요.','옆 반이 걱정되면 말없이 팔로 가위표만 하기로 정해요.']:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
- noDeviceAlternative:p.noDevice??(p.wrong?'선생님이 손 씻기를 보여 주다가 한 곳을 일부러 틀려요. 아이들이 찾아서 바르게 보여 줘요.':p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`),
+ noDeviceAlternative:p.noDevice??(p.bear?'선생님이 곰이 돼요. 엎드려 자는 척하다가 아무 때나 고개를 들어요. 그때 모두 멈춰요.':p.wrong?'선생님이 손 씻기를 보여 주다가 한 곳을 일부러 틀려요. 아이들이 찾아서 바르게 보여 줘요.':p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`),
 }));

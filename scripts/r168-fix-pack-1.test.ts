@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {LOW_PLAYS,LOW_PLAY_BY_ID,LOW_WATCH_SECONDS,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds} from '../src/domain/lowPlays';
+import {LOW_PLAYS,LOW_PLAY_BY_ID,LOW_WATCH_SECONDS,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds,startsNow} from '../src/domain/lowPlays';
 import {SEATED_KEYS,SEATED_MOVES,seatedText,spokenStep} from '../src/domain/lowWords';
 import {KID_MOVES,kidFrames,seatedMove} from '../src/presentation/components/low/kidPoses';
 import {DEFAULT_TODAY,LOW_SETUP_SECONDS,LOW_TURN_SECONDS,TODAY_MINUTES,TODAY_SPACES,buildTodayPlan,lowStageRounds,parseRun,planGear,stagePlanText,startRun,swapLowToSpace,type TodaySettings} from '../src/domain/todayLesson';
@@ -49,7 +49,7 @@ test('읽어 주는 말: 큰 글씨가 빠지지 않고, 같은 말을 두 번 �
   const said=letters(spokenStep(s.cue,s.say));
   for(const w of s.cue.split(/\s+/).map(letters).filter(Boolean))assert(said.includes(w.replace(/(요|다)$/u,'').slice(0,2)),`${p.id}: ${s.cue} / ${spokenStep(s.cue,s.say)}`);
   assert.doesNotMatch(spokenStep(s.cue,s.say),/(\S{2,}[!.]) \1/u,p.id);
-  assert.equal(lowWatchSeconds(s)===0,isFreezeStep(s));if(!isFreezeStep(s))assert(lowWatchSeconds(s)>=LOW_WATCH_SECONDS);
+  assert.equal(lowWatchSeconds(s)===0,startsNow(s));assert.ok(!isFreezeStep(s)||startsNow(s));if(!startsNow(s))assert(lowWatchSeconds(s)>=LOW_WATCH_SECONDS);
  }
  assert(steps.filter(({s})=>isFreezeStep(s)).length>=7);
 });
