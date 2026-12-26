@@ -204,7 +204,9 @@ test('controls keep their places: 다음 bottom-right, leave top-left, one prima
  assert.match(play,/const startClass=saved\?'fun-secondary fun-big':'fun-primary fun-big';/);assert.equal((play.match(/className=\{startClass\}/g)??[]).length,2,'선생님 화면과 학생 화면의 시작 단추');
  const result=read('src/presentation/components/fun/ResultCeremony.tsx');
  // round 177: 선생님 화면은 '한 판 더'나 '다음 ▶' 가운데 하나만 채운다(그려서 세는 검사는 r177-results).
- assert.match(result,/className=\{teacher\?goNext\?'fun-secondary':'fun-primary':summary\.practiceOnly\?'fun-primary':'fun-secondary'\} onClick=\{onReplay\}/);
+ // round 181: 같은 본게임을 두 판 한 뒤 권하는 '다른 놀이로'(other)가 있으면 그것 하나만 채운다.
+ assert.match(result,/className=\{teacher\?goNext\|\|other\?'fun-secondary':'fun-primary':summary\.practiceOnly\?'fun-primary':'fun-secondary'\} onClick=\{onReplay\}/);
+ assert.match(result,/other=goNext\|\|summary\.practiceOnly\?undefined:teacher\?\.other;/);assert.match(result,/\{other&&<button type="button" className="fun-primary" onClick=\{other\.go\}/);
  assert.match(result,/className=\{goNext\?'fun-primary':'fun-secondary'\} onClick=\{teacher\.next\}/);
  assert.match(result,/className=\{recorded&&!summary\.practiceOnly&&!teacher\?'fun-primary':'fun-secondary'\} onClick=\{onExit\}/);
  assert.match(read('src/presentation/components/fun/FunParts.tsx'),/className="fun-secondary fun-demo-skip"/,'the demo button is not a second primary');

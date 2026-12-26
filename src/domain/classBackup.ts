@@ -2,6 +2,7 @@ import {parseProgress,totalPlays,type ClassProgress} from './classProgress';
 import {parseJourney,type JourneyStamp} from './classJourney';
 import {DEFAULT_CLASS_ID,parseRoster,type ClassRoster} from './classRoster';
 import {parseSeriesProgress,type SeriesProgress} from './sportSeries';
+import {parseClassTwist,type ClassTwistPick} from './classTwistPick';
 
 /**
  * 기록 보관 파일: 반 목록과 반마다의 반응 기록·원정 지도 도장·종목 연속 차시 진행. 학생 정보는 없다.
@@ -14,13 +15,13 @@ import {parseSeriesProgress,type SeriesProgress} from './sportSeries';
 export const BACKUP_KIND='physical-class-backup';
 export const BACKUP_VERSION=1;
 export const MAX_BACKUP_BYTES=5*1024*1024;
-/** series: 종목 연속 차시에서 마친 차시. 하나도 없으면 적지 않는다(예전 보관 파일과 같은 모양). */
-export interface ClassBackupEntry {id:string;name:string;progress:ClassProgress;journey:JourneyStamp[];series?:SeriesProgress}
-export interface ClassBackupData {progress:ClassProgress;journey:JourneyStamp[];series:SeriesProgress}
+/** series: 종목 연속 차시에서 마친 차시. 하나도 없으면 적지 않는다(예전 보관 파일과 같은 모양). twist: 수업 끝에 고른 판 규칙. 고른 반에만 있다. */
+export interface ClassBackupEntry {id:string;name:string;progress:ClassProgress;journey:JourneyStamp[];series?:SeriesProgress;twist?:ClassTwistPick}
+export interface ClassBackupData {progress:ClassProgress;journey:JourneyStamp[];series:SeriesProgress;twist?:ClassTwistPick}
 export interface ClassBackup {kind:typeof BACKUP_KIND;version:number;savedAt:string;current:string;classes:ClassBackupEntry[]}
 
-export function buildBackup(roster:ClassRoster,read:(classId:string)=>{progress:unknown;journey:unknown;series?:unknown},savedAt:string):ClassBackup{
- return {kind:BACKUP_KIND,version:BACKUP_VERSION,savedAt,current:roster.current,classes:roster.classes.map(c=>{const data=read(c.id);const series=parseSeriesProgress(data.series);return {id:c.id,name:c.name,progress:parseProgress(data.progress),journey:parseJourney(data.journey),...(Object.keys(series).length?{series}:{})};})};
+export function buildBackup(roster:ClassRoster,read:(classId:string)=>{progress:unknown;journey:unknown;series?:unknown;twist?:unknown},savedAt:string):ClassBackup{
+ return {kind:BACKUP_KIND,version:BACKUP_VERSION,savedAt,current:roster.current,classes:roster.classes.map(c=>{const data=read(c.id);const series=parseSeriesProgress(data.series),twist=parseClassTwist(data.twist);return {id:c.id,name:c.name,progress:parseProgress(data.progress),journey:parseJourney(data.journey),...(Object.keys(series).length?{series}:{}),...(twist?{twist}:{})};})};
 }
 
 /** 파일 내용을 믿지 않고 걸러 낸다. 우리 파일이 아니면 null. */
@@ -31,7 +32,8 @@ export function parseBackup(raw:unknown):{roster:ClassRoster;data:Map<string,Cla
  const roster=parseRoster({classes:input.classes,current:input.current}),data=new Map<string,ClassBackupData>();
  for(const c of roster.classes){
   const entry=input.classes.find(e=>e&&typeof e==='object'&&String((e as ClassBackupEntry).id)===c.id) as ClassBackupEntry|undefined;
-  data.set(c.id,{progress:parseProgress(entry?.progress),journey:parseJourney(entry?.journey),series:parseSeriesProgress(entry?.series)});
+  const twist=parseClassTwist(entry?.twist);
+  data.set(c.id,{progress:parseProgress(entry?.progress),journey:parseJourney(entry?.journey),series:parseSeriesProgress(entry?.series),...(twist?{twist}:{})});
  }
  if(!data.has(DEFAULT_CLASS_ID))return null;
  return {roster,data};

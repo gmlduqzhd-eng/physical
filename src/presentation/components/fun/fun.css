@@ -599,3 +599,10 @@ html[data-tv-mode="on"] body:not(:has(#fun-dock-host .fun-dock)) .fun-intro[data
  .fun-arena[data-phase=result] .fun-result[data-hands] .fun-takeaways li{display:block;text-align:center}.fun-result[data-hands] .fun-takeaways li b{margin-right:.8em}
  .fun-arena[data-phase=result] .fun-result[data-hands] .fun-result-side{width:min(820px,100%);margin:0 auto;padding-top:0}
 }
+/* 판 규칙('한 판 더'의 둘째 판부터): 판을 시작하기 전에는 한 줄로 크게, 본게임부터는 이름만 작게 둔다(큰 신호를 가리지 않게 시간 막대 아래 한 줄). */
+.fun-twist{flex:0 0 auto;margin:0;text-align:center;font-weight:750;font-size:clamp(14px,1.6vw,20px);color:var(--fun-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fun-twist b{margin-right:.4em;padding:2px 10px;border-radius:999px;border:2px solid var(--fun-line);color:var(--fun-ink);font-weight:850}
+.fun-twist[data-big]{padding:clamp(6px,1.2vh,14px) 12px;border-radius:16px;background:var(--fun-panel);border:2px solid var(--fun-hi);color:var(--fun-ink);font-size:clamp(20px,3.2vw,40px);font-weight:900;line-height:1.3;white-space:normal}
+.fun-twist[data-big] b{display:block;width:fit-content;margin:0 auto 4px;font-size:.55em;border-color:var(--fun-hi)}
+/* 결과의 '다른 놀이로'는 한 줄을 다 쓴다(단추가 셋이어도 큰 단추가 어느 것인지 한눈에 보이게). */
+.fun-result-actions>[data-lesson-other]{grid-column:1/-1}
