@@ -3,6 +3,7 @@ export interface CurriculumGameMeta {
   name: string;
   emoji: string;
   domain: '운동' | '스포츠' | '표현' | '안전';
+  /** 고시에 있는 번호만 적는다. 초등 체육과에는 '안전' 영역 번호가 없어 '연계 확인 필요'로 둔다. */
   code: string;
   target: string;
   duration: number;
@@ -42,7 +43,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '관절 가동성 스무스 서클',
     emoji: '🧘',
     domain: '운동',
-    code: '[4체01-03]',
+    code: '[4체01-02]',
     target: '발목·손목 관절 가동성',
     duration: 20,
   },
@@ -199,7 +200,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '골든타임 CPR 100~120 BPM 압박',
     emoji: '🚨',
     domain: '안전',
-    code: '[6체05-02]',
+    code: '연계 확인 필요',
     target: '심폐소생술 표준 템포 압박',
     duration: 25,
   },
@@ -208,7 +209,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '자동심장충격기 AED 패드 부착',
     emoji: '⚡',
     domain: '안전',
-    code: '[6체05-02]',
+    code: '연계 확인 필요',
     target: 'AED 사용 순서 및 감전 안전',
     duration: 20,
   },
@@ -217,7 +218,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '물놀이 안전 익수자 구명환 투척',
     emoji: '🛟',
     domain: '안전',
-    code: '[4체05-03]',
+    code: '연계 확인 필요',
     target: '유속 계산 구명 도구 투척',
     duration: 20,
   },
@@ -226,7 +227,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '폭염·미세먼지 체육 안전 디시전',
     emoji: '☀️',
     domain: '안전',
-    code: '[4체05-01]',
+    code: '연계 확인 필요',
     target: '기상 경보별 안전 수칙 선택',
     duration: 20,
   },
@@ -235,7 +236,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '발목 염좌 RICE 4단계 응급처치',
     emoji: '🩹',
     domain: '안전',
-    code: '[6체05-01]',
+    code: '연계 확인 필요',
     target: '염좌 RICE 응급처치 순서',
     duration: 20,
   },
@@ -253,7 +254,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '신체 실루엣 섀도우 조형 매칭',
     emoji: '👥',
     domain: '표현',
-    code: '[6체03-02]',
+    code: '[6체03-06]',
     target: '신체 조형성 및 정지선 표현',
     duration: 20,
   },
@@ -280,7 +281,7 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     name: '거울 짝 듀엣 무용 타이밍 매칭',
     emoji: '🪞',
     domain: '표현',
-    code: '[6체03-05]',
+    code: '[6체03-07]',
     target: '파트너 관계 중심 협력 무용',
     duration: 20,
   },

@@ -100,7 +100,7 @@ function ScreenSide({id,board,perRound,children}:{id:string;board:boolean;/** �
     <h2 className="sports-sr">시계</h2>
     <strong ref={face} tabIndex={-1} className="class-screen-clock" role="timer" aria-live="off" aria-label={`남은 시간 ${clock(left)}`} data-done={over?'yes':'no'} data-last={running&&left<=5?'yes':'no'}>{clock(left)}</strong>
     <p ref={said} tabIndex={-1} className={over?'class-screen-over':'sports-sr'} role="status">{STATUS[state]}</p>
-    <div className="class-screen-run">{over?<button key="again" type="button" className="primary" onClick={start}>▶ 다시 시작</button>:running?<button type="button" onClick={()=>turn(pause)}>멈춤</button>:<button type="button" className="primary" onClick={()=>turn(start)}>{fresh?'▶ 시작':'▶ 이어서'}</button>}
+    <div className="class-screen-run">{over?<button key="again" type="button" className="primary" onClick={start} data-step-next>▶ 다시 시작</button>:running?<button type="button" onClick={()=>turn(pause)}>멈춤</button>:<button type="button" className="primary" onClick={()=>turn(start)} data-step-next>{fresh?'▶ 시작':'▶ 이어서'}</button>}
      {state==='paused'&&<button type="button" className="class-screen-finish" onClick={()=>turn(()=>finish(Date.now()))} data-round-end>한 판 끝</button>}</div></>}
   </section>
   {shown&&<section className="class-screen-box class-screen-scores" aria-label="점수" data-class-screen-scores><h2 className="sports-sr">점수</h2><div className="class-screen-teams">{TEAMS.map((team,i)=><article key={team.name} className="class-screen-team" style={{borderColor:team.color}}>

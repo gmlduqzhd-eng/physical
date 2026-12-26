@@ -97,8 +97,8 @@ export interface TeacherButton {label:string;command:ExternalFunCommand;disabled
  */
 export function TeacherControls({buttons,more,dispatch}:{buttons:TeacherButton[];more?:TeacherButton[];dispatch:(c:ExternalFunCommand)=>void}){
  const menu=useRef<HTMLDetailsElement>(null);
- // 깜짝 이벤트와 모든 팀 +1은 한 번 누르면 끝이라 접어서, 신호와 점수판이 다시 넓게 보이게 한다.
- const press=(b:TeacherButton)=>{dispatch(b.command);if((b.command.type==='event'||b.command.type==='scoreAll')&&menu.current?.open){menu.current.open=false;menu.current.querySelector('summary')?.focus({preventScroll:true});}};
+ // 깜짝 이벤트·모든 팀 +1·점수판 켜고 끄기는 한 번 누르면 끝이라 접어서, 신호와 점수판이 다시 넓게 보이게 한다.
+ const press=(b:TeacherButton)=>{dispatch(b.command);if((b.command.type==='event'||b.command.type==='scoreAll'||b.command.type==='scoreboard')&&menu.current?.open){menu.current.open=false;menu.current.querySelector('summary')?.focus({preventScroll:true});}};
  const button=(b:TeacherButton)=><button key={b.command.type+b.label} type="button" data-tone={b.tone} data-command={b.command.type} disabled={b.disabled} onClick={()=>press(b)}>
    {b.label}{b.hint&&<kbd>{b.hint}</kbd>}
   </button>;

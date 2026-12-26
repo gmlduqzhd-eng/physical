@@ -130,10 +130,10 @@ const GAME_TITLES: Record<string, GameMeta> = {
   'emotion-thermometer': { name: '감정 온도계', emoji: '🌡️', domain: '표현', code: '[4체03-04]', target: '감정 신체 표현' },
   'partner-robot-lab': { name: '파트너 로봇 연구소', emoji: '🤖', domain: '표현', code: '[4체03-02]', target: '몸으로 하는 코딩 · 차례대로·되풀이·골라서' },
   // 신규 21종 차별화 미니게임 메타 등록
-  'compass-azimuth': { name: '나침반 방위각 마스터', emoji: '🧭', domain: '스포츠', code: '[4체02-08]', target: '생태형 오리엔티어링' },
+  'compass-azimuth': { name: '나침반 방위각 마스터', emoji: '🧭', domain: '스포츠', code: '[4체02-07]', target: '생태형 오리엔티어링' },
   'kayak-paddle': { name: '급류 탈출 카약', emoji: '🛶', domain: '스포츠', code: '[4체02-07]', target: '생태형 수상 모험' },
   'wind-surf-balance': { name: '바람을 타는 윈드서핑', emoji: '🏄', domain: '스포츠', code: '[6체02-09]', target: '생태형 바람 밸런스' },
-  'tent-peg-hammer': { name: '텐트 팩 해머링', emoji: '⛺', domain: '스포츠', code: '[4체02-08]', target: '생태형 캠핑 야외' },
+  'tent-peg-hammer': { name: '텐트 팩 해머링', emoji: '⛺', domain: '스포츠', code: '[4체02-07]', target: '생태형 캠핑 야외' },
   'trail-maze-run': { name: '모험 트레일 러닝', emoji: '🏃‍♂️', domain: '스포츠', code: '[4체02-07]', target: '생태형 코스 탈출' },
   'alpine-glider': { name: '알프스 활강 글라이더', emoji: '🪂', domain: '스포츠', code: '[6체02-09]', target: '생태형 체공 활강' },
   'campfire-breath': { name: QUEST_META['campfire-breath'].name, emoji: '🔥', domain: '스포츠', code: '[4체02-10]', target: '생태형 여가 이완' },
@@ -145,12 +145,12 @@ const GAME_TITLES: Record<string, GameMeta> = {
   'tactical-grid-slide': { name: '수비 포메이션 슬라이더', emoji: '🛡️', domain: '스포츠', code: '[6체02-05]', target: '전략형 수비 차단' },
   'sound-goalball': { name: QUEST_META['sound-goalball'].name, emoji: '🔔', domain: '스포츠', code: '[4체02-06]', target: '전략형 청각 스포츠' },
   'juggling-bounce-paddle': { name: '저글링 바운스 컨트롤러', emoji: '🎾', domain: '스포츠', code: '[4체02-03]', target: '전략형 다구 조작' },
-  'head-shoulders-knees': { name: '머리 어깨 무릎 발 바디 비트', emoji: '🧢', domain: '운동', code: '[2체01-01]', target: '기본 움직임 신체 지각' },
-  'animal-hop-step': { name: '동물 발자국 깡충 스텝', emoji: '🐾', domain: '운동', code: '[2체01-02]', target: '이동 움직임 징검다리' },
-  'bicycle-pedal-crank': { name: '자전거 크랭크 페달', emoji: '🚲', domain: '운동', code: '[2체01-03]', target: '체력 가동성 페달링' },
+  'head-shoulders-knees': { name: '머리 어깨 무릎 발 바디 비트', emoji: '🧢', domain: '운동', code: '연계 확인 필요', target: '기본 움직임 신체 지각' },
+  'animal-hop-step': { name: '동물 발자국 깡충 스텝', emoji: '🐾', domain: '운동', code: '연계 확인 필요', target: '이동 움직임 징검다리' },
+  'bicycle-pedal-crank': { name: '자전거 크랭크 페달', emoji: '🚲', domain: '운동', code: '연계 확인 필요', target: '체력 가동성 페달링' },
   'double-under-rope': { name: '이단 줄넘기 더블 탭', emoji: '🪢', domain: '운동', code: '[4체01-02]', target: '체력 도약 2단 쌩쌩이' },
-  'mirror-motion-invert': { name: '거울 모드 동작 반전', emoji: '🪞', domain: '운동', code: '[2체01-04]', target: '신경 협응 거울 공간' },
-  'seesaw-balance-tap': { name: '균형 시소 버티기', emoji: '⚖️', domain: '운동', code: '[2체01-02]', target: '비이동 평형성 시소' },
+  'mirror-motion-invert': { name: '거울 모드 동작 반전', emoji: '🪞', domain: '운동', code: '연계 확인 필요', target: '신경 협응 거울 공간' },
+  'seesaw-balance-tap': { name: '균형 시소 버티기', emoji: '⚖️', domain: '운동', code: '연계 확인 필요', target: '비이동 평형성 시소' },
   'space-occupier': { name: QUEST_META['space-occupier'].name, emoji: '🗺️', domain: '스포츠', code: '[4체02-06]', target: '전략형 스포츠 공간 분산 침투' },
   'relay-mission-runner': { name: QUEST_META['relay-mission-runner'].name, emoji: '🏃', domain: '운동', code: '[4체01-02]', target: '순발력 및 심폐지구력 릴레이' },
   'body-rhythm-orchestrator': { name: '바디 모션 심포니', emoji: '🎶', domain: '표현', code: '[4체03-02]', target: '움직임 4요소와 리듬 표현' },
@@ -188,6 +188,8 @@ LOW_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:lowPla
 
 SAFETY_LESSON_IDS.forEach(id=>{GAME_TITLES[id]={...GAME_TITLES[id],name:SAFETY_LESSONS[id].name,emoji:SAFETY_LESSONS[id].emoji,target:'안전 상황 판단과 교실 역할 표현',code:'연계 확인 필요'};});
 READY_SIGNATURE_GAMES.forEach(g=>{GAME_TITLES[g.id]={name:g.name,emoji:g.emoji,domain:g.domain,code:g.achievement.code,target:g.oneLine};});
+// 성취기준 번호는 활동 자료(GAMES) 한 곳만 따른다. 위 표의 번호가 달라도 화면끼리 어긋나지 않는다.
+GAMES.forEach(g=>{if(GAME_TITLES[g.type])GAME_TITLES[g.type].code=g.achievement.code;});
 
 /** 활동 화면을 받아 오는 동안에는 놀이 음악을 틀지 않는다(잠깐 울렸다가 3-2-1에서 끊기지 않게). */
 const QuietLoading = () => { useBgmHold(true); return <ActivityLoading/>; };
@@ -562,7 +564,7 @@ const GamePlaySession = () => {
               <span className="text-yellow-400 font-black">{bestScore}점</span>
             </div>;
   const codeChip=<div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 mb-4">
-              {gameInfo.code!=='연계 확인 필요'&&<><span>{gameInfo.code}</span><span className="text-slate-500">|</span></>}<span className="text-slate-300">{gameInfo.target}</span>
+              {gameInfo.code!=='연계 확인 필요'&&<><span className="whitespace-nowrap">성취기준 {gameInfo.code}</span><span className="text-slate-500">|</span></>}<span className="text-slate-300">활동: {gameInfo.target}</span>
             </div>;
 
   const renderGame=()=>variantsFor(gameType).length?<ConsolidatedActivity targetId={gameType} selected={variantId} solo={soloMode} groupId={dummyGroupId} enqueueAction={localEnqueueAction}>{renderBaseGame()}</ConsolidatedActivity>:renderBaseGame();
@@ -600,7 +602,7 @@ const GamePlaySession = () => {
               </button>
             </div>
           )}
-          <button type="button" className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button><p className="game-prepare-note">몸을 움직이기 전 주변 공간과 기기를 확인해 주세요.</p>
+          <button type="button" data-step-next className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button><p className="game-prepare-note">몸을 움직이기 전 주변 공간과 기기를 확인해 주세요.</p>
         </div></div>
       )}
 
@@ -690,7 +692,7 @@ const GamePlaySession = () => {
 
             {/* 다음 행동(다시 하기·나가기)은 점수·반응 바로 아래에 둔다. 전에는 힘든 정도·쿨다운·과제별 기록 아래(390px 휴대폰에서 약 600px 아래)에 있어 찾기 어려웠다. */}
             {!lessonStage&&!fromCourse&&<div className="game-result-actions w-full flex gap-3 mb-4">
-              <button onClick={handleReplay} className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">
+              <button onClick={handleReplay} data-step-next className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">
                 {teacherView?'🔁 한 번 더':<><RotateCcw className="w-5 h-5" /> 다시 하기</>}
               </button>
               <button onClick={handleReturnToCatalog} className="result-return flex-1 py-4 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">
@@ -757,7 +759,7 @@ const GamePlaySession = () => {
             {teacherView&&!lessonStage&&<><ResultMapLink/>{codeChip}</>}
             </ResultFold>
             {fromCourse?<div className="w-full flex flex-col gap-3">
-              <button onClick={handleReturnToCatalog} className="game-stage-primary w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
+              <button onClick={handleReturnToCatalog} data-step-next className="game-stage-primary w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
               <button onClick={handleReplay} className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더 하기</button>
             </div>:null}
           </div>

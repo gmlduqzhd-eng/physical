@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {createElement} from 'react';
 import {HOME_CARDS,HOME_CARDS_A_DAY,HOME_DAYS,HOME_TOOLS,RECOMMENDED_COUNT,homeCardsOn} from '../src/domain/homeCards';
-import {FEATURED_GAMES} from '../src/domain/featuredGames';
+import {FEATURED_GAMES,isLowOnly} from '../src/domain/featuredGames';
+import {LOW_PLAYS} from '../src/domain/lowPlays';
+import {mainOf} from '../src/domain/todayMains';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {activityFit} from '../src/domain/activityFit';
 import {NOT_FOR_LOW} from '../src/domain/lowGradeReview';
@@ -25,22 +27,26 @@ const has=(nodes:readonly HtmlNode[],attr:string)=>nodes.filter(n=>attr in n.att
 /** 카드에 적을 학년. 1~6학년 모두 할 수 있으면 적지 않는다. */
 const gradeOf=(grades:readonly string[])=>{const low=grades.includes('1~2학년'),mid=grades.includes('3~4학년군'),high=grades.includes('5~6학년군');return low&&mid&&high?undefined:!low&&mid&&high?'3학년부터':low&&!mid&&!high?'1~2학년':!low&&mid&&!high?'3~4학년':`확인 필요: ${grades.join()}`;};
 
-test('그림 카드의 이름·그림·시간·학년은 활동 자료와 같고, 모두 지금 할 수 있는 추천 활동이다',()=>{
+test('그림 카드의 이름·그림·시간·학년·준비물은 활동 자료와 같고, 모두 지금 할 수 있는 추천 활동이거나 저학년 놀이터의 놀이다',()=>{
  assert.equal(new Set(HOME_CARDS.map(c=>c.id)).size,HOME_CARDS.length);
  for(const card of HOME_CARDS){
   const game=AVAILABLE_GAMES.find(g=>g.type===card.id);assert.ok(game,`${card.id}: 지금 할 수 있는 활동이 아니다`);
-  assert.ok(FEATURED_GAMES.includes(game),`${card.name}: 추천 활동이 아니다`);
+  // 1~2학년만 하는 놀이는 추천 활동(전 학년 목록)에 넣지 않으므로 저학년 놀이터에 있는지 본다.
+  assert.ok(FEATURED_GAMES.includes(game)||isLowOnly(game)&&LOW_PLAYS.some(p=>p.id===card.id),`${card.name}: 추천 활동도 저학년 놀이터의 놀이도 아니다`);
   const fit=activityFit(game);
   assert.deepEqual([card.name,card.emoji,card.minutes],[game.name,game.emoji,fit.minutes],card.id);
   // 모든 학년에 맞지 않으면 카드에 적는다. 저학년에게 어렵다고 살펴본 활동은 반드시 '3학년부터'이거나 저학년이 빠져 있다.
   assert.equal(card.grade,gradeOf(game.grades),`${card.name}: 학년`);if(Object.hasOwn(NOT_FOR_LOW,card.id))assert.ok(card.grade&&card.grade!=='1~2학년',card.name);
   // 휴대폰 놀이는 재어 본 시간과도 같다('오늘 수업'은 같은 놀이를 '한 번 약 3분'이라고 적는다).
   if(card.id.startsWith('phone-play-'))assert.equal(card.minutes,Math.round(PACED_ONCE_SECONDS/60),card.name);
-  // 카드마다 '반 전체'라고 적고, 바로 눌러 시작하므로 준비물이 없고 교실에서도 되는 것만 고른다.
-  assert.ok(fit.wholeClass,`${card.name}: 반 전체`);
-  for(const day of ['classroom','noprep'] as const)assert.ok(fitsSituation(game,day),`${card.name}: ${day}`);
-  // 한 줄에 읽히는 짧은 말. 이름을 되풀이하지 않는다.
-  assert.ok(card.line.length<=20&&/[.!]$/.test(card.line)&&!card.line.includes(card.name),card.line);
+  // 카드마다 '반 전체'라고 적는다. 모둠 활동은 여러 모둠이 한꺼번에 하는 방법이 적힌 규칙·시계 화면으로 열 때만 된다(round 180).
+  assert.ok(card.to?card.to===`/hub/screen/${card.id}`&&/한꺼번에/.test(mainOf(card.id)?.how??''):fit.wholeClass,`${card.name}: 반 전체`);
+  assert.ok(fitsSituation(game,'classroom'),`${card.name}: 교실`);
+  // 준비물이 드는 활동에만, 그리고 빠짐없이 무엇이 드는지 적는다.
+  assert.equal(!card.prep,fitsSituation(game,'noprep'),`${card.name}: 준비물`);if(card.prep)assert.ok(mainOf(card.id)!.gear.some(x=>x.includes(card.prep!)),`${card.name}: ${card.prep}`);
+  // 한 줄에 읽히는 짧은 말. 두 문장이면 두 줄로 나뉘어도 읽히게 한 문장이 12자를 넘지 않는다. 이름을 되풀이하지 않는다.
+  const says=card.line.match(/[^.!?]+(?:[.?]|!(?!”))|.+$/g)??[];
+  assert.ok((card.line.length<=20||says.length===2&&says.every(x=>x.trim().length<=12))&&/[.!]$/.test(card.line)&&!card.line.includes(card.name),card.line);
  }
 });
 
@@ -76,14 +82,14 @@ test('어느 날에 열어도 처음 화면의 모양과 단추 수가 같고, �
    const want=homeCardsOn(new Date()),home=await homeNodes();
    for(const v of HOME_VARIANTS){
     const shown=shownIn(home,v),cards=has(shown,'data-home-card');counts.add(shown.filter(isControl).length);
-    assert.deepEqual(cards.map(n=>n.attrs.href),want.map(c=>`/play/${c.id}`));
-    for(const [i,card] of cards.entries())assert.equal(card.text,`${want[i].emoji} ${want[i].name} ${want[i].line} ${want[i].grade?`${want[i].grade} · `:''}반 전체 · ${want[i].minutes}분`);
+    assert.deepEqual(cards.map(n=>n.attrs.href),want.map(c=>c.to??`/play/${c.id}`));
+    for(const [i,card] of cards.entries())assert.equal(card.text,`${want[i].emoji} ${want[i].name} ${want[i].line} ${want[i].grade?`${want[i].grade} · `:''}반 전체 · ${want[i].minutes}분${want[i].prep?` · 준비물 ${want[i].prep}`:''}`);
     // 그림은 화면 낭독기가 읽지 않는다.
     assert.ok(shown.filter(n=>n.classes.includes('home-picture-art')).every(n=>n.attrs['aria-hidden']==='true'));
    }
   }finally{mock.timers.reset();}
  }
- assert.deepEqual([...counts],[28]);
+ assert.deepEqual([...counts],[27]); // round 180: 소개 영상 단추를 내려 28개에서 하나 줄었다
 });
 
 test('앱이 맡는 일의 이름과 그림은 눌렀을 때 열리는 도구·활동·화면과 같다',async()=>{

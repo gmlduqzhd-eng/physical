@@ -35,6 +35,7 @@ export interface LowPlayDef {
  spaces:readonly ('교실'|'체육관'|'운동장')[];
  subCategory:string;seated:string;easy:string;hard:string;safety:readonly string[];question:string;
  skills:readonly string[];calm?:boolean;/** 그림 어린이가 드는 물건(물건을 쓰는 놀이만). */prop?:'balloon'|'ball'|'bag';
+ /** 언제 멈출지 모르게 차례와 시간을 판마다 섞는 놀이(lowRun). steps는 [움직이기·얼음] 짝으로 적고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. */ mix?:boolean;
 }
 export interface LowPack {id:LowPackId;label:string;emoji:string;note:string}
 export const LOW_PACKS:readonly LowPack[]=[
@@ -74,8 +75,8 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
   seated:'의자에 앉아 팔과 발로 동물 흉내를 내요.',easy:'제자리에서 해요.',hard:'한 줄로 서서 함께 행진해요.',
   safety:[STEP_SAFE,WALK_SAFE],question:'어떤 동물 걸음이 제일 재미있었나요?',skills:['걷기','뛰기','흉내 내기']},
- {id:'low-animal-freeze',pack:'animal',name:'동물 얼음 놀이',emoji:'🧊',goal:'동물처럼 움직이다가 “얼음!”에 딱 멈춰요.',
-  rules:['동물처럼 움직여요.','“얼음!” 하면 멈춰요.','움직여도 괜찮아요. 다시 해요.'],
+ {id:'low-animal-freeze',pack:'animal',name:'동물 얼음 놀이',emoji:'🧊',mix:true,goal:'동물처럼 움직이다가 “얼음!”에 딱 멈춰요.',
+  rules:['동물처럼 움직여요.','“얼음!” 하면 딱 멈춰요.','언제 멈출지 몰라요. 잘 들어요.'],
   steps:steps(
    ['🐻','곰 걸음','곰처럼 쿵쿵 걸어요.','bigStep',15],
    ['🧊','얼음!','얼음! 그대로 멈춰요.','freeze',5],
@@ -88,7 +89,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🦀','게 걸음','게처럼 옆으로 걸어요.','crab',15],
    ['🧊','큰 얼음!','얼음! 몸을 크게 하고 멈춰요.','star',5]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
-  seated:'앉아서 팔로 흉내 내고, “얼음!”에 팔을 멈춰요.',easy:'얼음 시간을 짧게 해요.',hard:'얼음 때 한 발로 서 봐요.',
+  seated:'앉아서 팔로 흉내 내고, “얼음!”에 팔을 멈춰요.',easy:'조금 움직여도 괜찮아요. 다시 멈춰요.',hard:'얼음 때 한 발로 서 봐요.',
   safety:[STEP_SAFE,WALK_SAFE],question:'딱 멈출 때 몸에 어떤 힘을 줬나요?',skills:['걷기','멈추기','듣고 움직이기']},
  {id:'low-animal-bigsmall',pack:'animal',name:'큰 동물 작은 동물',emoji:'🐭',goal:'몸을 크게도 해 보고 작게도 해 봐요.',
   rules:['큰 동물은 몸을 크게!','작은 동물은 몸을 작게!','번갈아 해요.'],
@@ -123,9 +124,9 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🐰','토끼','토끼처럼 작게 콩콩 뛰어요.','hop',10],
    ['🌬️','쉬어요','천천히 숨을 쉬어요.','breathe',12],
    ['🦗','메뚜기','옆으로 작게 폴짝 뛰어요.','sideHop',10],
-   ['🐻','곰','쉬면서 곰처럼 걸어요.','bigStep',15],
+   ['🐻','곰','쉬면서 제자리에서 곰처럼 걸어요.','bigStep',15],
    ['🦘','캥거루','한 번 폴짝! 그리고 멈춰요.','hop',10,[['hop',1]]],
-   ['🐱','고양이','발소리 없이 살금살금 걸어요.','sneak',12]),
+   ['🐱','고양이','제자리에서 살금살금 걸어요.','sneak',12]),
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
   seated:'앉아서 두 발을 콩콩 굴러요.',easy:'뛰지 않고 무릎만 굽혔다 펴요.',hard:'한 번 뛰고 셋까지 세며 멈춰요.',
   safety:['미끄럽지 않은 바닥에서 신발을 신고 해요.','무릎이 아프면 바로 쉬어요.',STEP_SAFE],question:'발소리가 안 나게 내려오려면 어떻게 하나요?',skills:['뛰기','살짝 내려오기']},
@@ -399,7 +400,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['🔄','또 바꿔요','또 다른 친구가 대문을 해요.','arch',12],
    ['🐭','살금살금','소리 없이 지나가요.','sneak',30],
    ['👋','인사해요','대문 친구에게 인사해요.','wave',8]),
-  equipment:NO_GEAR,people:'짝',spaces:INDOOR,subCategory:'이동 움직임',
+  equipment:NO_GEAR,people:'짝',/* 책상 사이에서는 줄지어 걷거나 둥글게 설 자리가 없어 교실에서는 하지 않는다. */spaces:WIDE,subCategory:'이동 움직임',
   seated:'앉은 친구끼리 손을 맞대 대문을 만들어요.',easy:'대문을 넓고 높게 만들어요.',hard:'대문을 두 개, 세 개로 늘려요.',
   safety:['팔을 갑자기 내리지 않아요.','앞 친구를 밀지 않아요.','한 줄로 한 사람씩 지나가요.'],question:'대문이 낮아졌을 때 몸을 어떻게 했나요?',skills:['걷기','몸 낮추기','차례 지키기']},
  {id:'low-street-hopscotch',pack:'street',name:'콩콩 사방치기',emoji:'🔢',goal:'한 발, 두 발로 바닥 칸을 콩콩 뛰어요.',
@@ -449,7 +450,7 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
    ['👈','반대로 걸어요','반대쪽으로 천천히 걸어요.','ringWalk',25],
    ['🙌','다 함께 만세','손을 잡고 높이 올려요.','stretchTall',10],
    ['👏','손뼉을 쳐요','서로에게 손뼉을 쳐요.','clap',10]),
-  equipment:NO_GEAR,people:'짝',spaces:INDOOR,subCategory:'이동 움직임',
+  equipment:NO_GEAR,people:'짝',/* 책상 사이에서는 줄지어 걷거나 둥글게 설 자리가 없어 교실에서는 하지 않는다. */spaces:WIDE,subCategory:'이동 움직임',
   seated:'의자를 둥글게 놓고 손을 올리고 내려요.',easy:'네 명씩 작은 원으로 해요.',hard:'눈으로만 신호를 주고 방향을 바꿔요.',
   safety:['손을 잡기 싫으면 끈이나 조끼를 함께 잡아요.','앞사람과 부딪치지 않게 천천히 걸어요.','뒤로 걸을 때는 뒤를 먼저 봐요.'],question:'둥근 모양을 지키려면 무엇이 필요했나요?',skills:['함께 걷기','방향 바꾸기']},
 
@@ -834,8 +835,10 @@ export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
 export const isFreezeStep=(s:LowStep)=>s.cue.includes('얼음!');
 /** 그 동작의 그림을 먼저 보는 시간(초). 읽어 줄 말이 길면 다 듣고 시작하게 1초 더 본다. 앉아서 하면 실제로 읽는 말(spoken)을 넘긴다. */
 export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
+// 여러 차시 계획은 수업을 수천 번 짜 보며 고른다. 글자 수를 세는 일이 무거워 놀이마다 한 번만 잰다.
+const SECONDS=new WeakMap<LowPlayDef,number>();
 /** 움직이는 시간과 그림을 먼저 보는 시간(초). */
-export const lowPlaySeconds=(p:LowPlayDef)=>p.steps.reduce((n,s)=>n+s.seconds+lowWatchSeconds(s),0);
+export const lowPlaySeconds=(p:LowPlayDef)=>{let n=SECONDS.get(p);if(n===undefined)SECONDS.set(p,n=p.steps.reduce((n,s)=>n+s.seconds+lowWatchSeconds(s),0));return n;};
 /** '천천히 하기'로 하면 모든 동작이 이만큼(배) 길어진다. */
 export const LOW_SLOW_PACE=1.5;
 /** 시작 설명 1분을 더한 분. 마음 가라앉히기는 설명 없이 바로 시작해 2분이면 끝난다. */
@@ -872,5 +875,5 @@ export const lowLessonMeta=():LessonGameMeta[]=>LOW_PLAYS.map(p=>({
  movementSkills:[...p.skills],learningKeywords:[LOW_PACKS.find(x=>x.id===p.pack)!.label,'그림 보고 따라 하기','듣고 움직이기'],
  safetyNotes:[...p.safety],
  teachingTips:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
- noDeviceAlternative:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`,
+ noDeviceAlternative:p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`,
 }));

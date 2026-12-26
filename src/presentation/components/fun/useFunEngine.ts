@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useReducer,useRef,useState} from 'react';
 import {createFunState,cueIntervalMs,frozen,isFinalCountdown,reduceGated,secondsLeft,comboFull,type FunCommand,type FunCommandGate,type FunHooks,type FunState,type FunTiming,type SurpriseAllowance} from '../../../domain/funLoop';
 import {createFunCommandBus,keyToFunCommand,type ExternalFunCommand,type FunCommandBus} from '../../../application/funCommandBus';
+import {STEP_HOLD_MS,holdStepKeys} from '../../../application/stepKeys';
 import {isLessonConfirming} from '../todayLessonActivity';
 import {isRemotePanelOpen} from './remotePanelState';
 import {shouldIgnoreRemoteNext} from './remoteNextGuard';
@@ -21,6 +22,8 @@ export interface FunEngineOptions {
  gate?:FunCommandGate;
  /** 이 게임에서 쓰는 깜짝 이벤트. */ surprises?:SurpriseAllowance;
  /** 본게임을 이만큼도 하지 않고 끝내면 연습만 한 판으로 본다(createFunState). */ minMainMs?:number;
+ /** 점수판을 고를 수 있거나 없는 놀이만 정한다(createFunState). */ scoreboard?:FunState['scoreboard'];
+ /** 답을 늦게 보여 주는 신호인지. */ lateAnswer?:FunHooks['lateAnswer'];
  /** 새로고침 이어 하기: 저장해 둔 상태에서 시작한다(restoreFunState로 검사한 값). */ initialState?:FunState;
  /** 지금 신호만 다른 길이로 보여 줄 때(초). 없으면 게임 기본 간격. */ cueSeconds?:FunHooks['cueSeconds'];
  /** 안내하는 말이 나오는 중인지. 그동안 다음 신호와 예약된 깜짝 이벤트가 잠깐 기다린다(말이 잘리거나 지난 신호를 뒤늦게 읽지 않게). */ speaking?:()=>boolean;
@@ -29,7 +32,7 @@ export interface FunEngineOptions {
  /** 얼음·말 기다리는 동안 단계 시계도 멈추는 놀이인지. */ wholeTurns?:boolean;
  /** 지금 신호에 맞지 않는 깜짝 이벤트는 미룬다. */ allowsEvent?:FunHooks['allowsEvent'];
 }
-/** Space를 한 번 누른 뒤 이 시간 안에 한 번 더 눌러야 본게임·마지막 승부를 넘긴다. */
+/** Space나 발표용 리모컨(PageDown)을 한 번 누른 뒤 이 시간 안에 한 번 더 눌러야 본게임·마지막 승부를 넘긴다. */
 export const SKIP_CONFIRM_MS=3000;
 const isSkipPhase=(p:FunState['phase'])=>p==='play'||p==='climax';
 /** 이 안의 버튼은 Space가 버튼 자체를 누른다. 그 밖(무대의 선생님 버튼 등)에서는 Space가 늘 '다음'이다. */
@@ -64,9 +67,9 @@ export const prefersReducedMotion=()=>typeof window!=='undefined'&&!!window.matc
  */
 export function useFunEngine(opts:FunEngineOptions){
  const restored=useRef(opts.initialState);
- const initial=useMemo(()=>restored.current??createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed,holdDemo:prefersReducedMotion(),surprises:opts.surprises,minMainMs:opts.minMainMs}),[opts.teams,opts.timing,opts.seed,opts.surprises,opts.minMainMs]);
+ const initial=useMemo(()=>restored.current??createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed,holdDemo:prefersReducedMotion(),surprises:opts.surprises,minMainMs:opts.minMainMs,scoreboard:opts.scoreboard}),[opts.teams,opts.timing,opts.seed,opts.surprises,opts.minMainMs,opts.scoreboard]);
  const gateRef=useRef(opts.gate);gateRef.current=opts.gate;
- const hooksRef=useRef<FunHooks>({});hooksRef.current={cueSeconds:opts.cueSeconds,allowsEvent:opts.allowsEvent,mustShow:opts.mustShow,roomSeconds:opts.roomSeconds,wholeTurns:opts.wholeTurns};
+ const hooksRef=useRef<FunHooks>({});hooksRef.current={lateAnswer:opts.lateAnswer,cueSeconds:opts.cueSeconds,allowsEvent:opts.allowsEvent,mustShow:opts.mustShow,roomSeconds:opts.roomSeconds,wholeTurns:opts.wholeTurns};
  // 문지기는 reducer 안에서 지난다: 같은 순간에 들어온 명령도 늘 최신 상태로 판정한다.
  const reducer=useCallback((s:FunState,a:Action)=>a.kind==='reset'?a.state:reduceGated(s,a.cmd,gateRef.current,hooksRef.current),[]);
  const [state,send]=useReducer(reducer,initial);
@@ -79,7 +82,7 @@ export function useFunEngine(opts:FunEngineOptions){
   if(cmd.type==='pause'&&s.paused){send({kind:'cmd',cmd:{type:'resume'}});return;}
   send({kind:'cmd',cmd});
  },[]);
- const reset=useCallback(()=>send({kind:'reset',state:createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed+1})}),[opts.teams,opts.timing,opts.seed]);
+ const reset=useCallback(()=>send({kind:'reset',state:createFunState({teams:opts.teams,timing:opts.timing,seed:opts.seed+1,scoreboard:opts.scoreboard})}),[opts.teams,opts.timing,opts.seed,opts.scoreboard]);
 
  // 명령 버스: TV 버튼·키보드·리모컨이 모두 여기로 들어온다.
  // '다음 활동으로 갈까요?' 확인 창이 떠 있는 동안에는 리모컨 명령을 받지 않는다(창 뒤에서 게임이 다시 움직이지 않게).
@@ -112,11 +115,11 @@ export function useFunEngine(opts:FunEngineOptions){
 
  // 본게임·마지막 승부에서 Space(다음)를 한 번 누른 상태. 화면이 '한 번 더 누르면 넘어가요'를 보여 준다.
  const [skipArmed,setSkipArmed]=useState(false);
- const armed=useRef(false),armTimer=useRef<number|undefined>(undefined);
+ const armed=useRef(false),armedAt=useRef(0),armTimer=useRef<number|undefined>(undefined);
  const disarm=useCallback(()=>{window.clearTimeout(armTimer.current);armed.current=false;setSkipArmed(false);},[]);
- const arm=useCallback(()=>{window.clearTimeout(armTimer.current);armed.current=true;setSkipArmed(true);armTimer.current=window.setTimeout(()=>{armed.current=false;setSkipArmed(false);},SKIP_CONFIRM_MS);},[]);
+ const arm=useCallback(()=>{window.clearTimeout(armTimer.current);armed.current=true;armedAt.current=performance.now();setSkipArmed(true);armTimer.current=window.setTimeout(()=>{armed.current=false;setSkipArmed(false);},SKIP_CONFIRM_MS);},[]);
 
- // 키보드: Space 다음(Enter는 버튼이 아닐 때만), P 일시정지, 1~4 팀 +1(Shift −1), A 모든 팀 +1, G 황금 신호, S 필살기
+ // 키보드: Space·PageDown(발표용 리모컨) 다음(Enter는 버튼이 아닐 때만), P 일시정지, 1~4 팀 +1(Shift −1), A 모든 팀 +1, G 황금 신호, S 필살기
  useEffect(()=>{
   if(!opts.keyboard)return;
   const onKey=(e:KeyboardEvent)=>{
@@ -132,7 +135,11 @@ export function useFunEngine(opts:FunEngineOptions){
    if(!cmd)return;
    // 휴대폰 리모컨 창이 큰 신호를 가리는 동안에는 일시정지(P)만 받는다(창을 닫고 진행한다).
    if(isRemotePanelOpen()&&cmd.type!=='pause')return;
+   // 일시정지 덮개가 떠 있는 동안에는 덮개 뒤에서 단계가 넘어가지 않게 '다음'을 세지 않는다. 쓰지 않은 키로 남겨, StepKeys가 덮개의 '다시 시작'을 누른다.
+   if(cmd.type==='next'&&stateRef.current.paused)return;
    e.preventDefault();
+   // 리모컨은 한 번 눌러도 두 번 튀는 일이 잦다: 바로 뒤의 누름은 StepKeys가 세지 않는다(한 번 눌러 본게임까지 넘어가지 않게).
+   if(e.key==='PageDown')holdStepKeys();
    // 본게임·마지막 승부에서 '다음'은 판을 일찍 끝내는 키다: 한 번 누르면 알리고, 3초 안에 한 번 더 눌러야 넘어간다(리모컨의 '넘어갈까요?'와 같은 뜻).
    if(cmd.type==='next'&&isSkipPhase(stateRef.current.phase)){
     if(!armed.current){arm();return;}
@@ -142,8 +149,12 @@ export function useFunEngine(opts:FunEngineOptions){
   };
   window.addEventListener('keydown',onKey);return ()=>window.removeEventListener('keydown',onKey);
  },[opts.keyboard,bus,arm,disarm]);
- // 단계가 바뀌면 '한 번 더' 대기를 푼다.
- useEffect(()=>disarm,[state.phase,disarm]);
+ // 단계가 바뀌면 '한 번 더' 대기를 푼다. 한 번 더 누르려던 사이에 판이 스스로 끝났으면, 그 누름이 결과 화면의 단추를 누르지 않게 남은 3초 동안(적어도 화면이 바뀐 뒤 잠깐은) 세지 않는다.
+ useEffect(()=>{
+  if(armed.current&&state.phase==='result'){const now=performance.now();holdStepKeys(now,Math.max(STEP_HOLD_MS,armedAt.current+SKIP_CONFIRM_MS-now));}
+  disarm();
+ },[state.phase,disarm]);
+ useEffect(()=>disarm,[disarm]);
 
  // 목표 달성(보스 처치 등): 2.5초 승리 연출 뒤 결과로.
  const completeNow=!!opts.isComplete&&(state.phase==='play'||state.phase==='climax')&&opts.isComplete(state);

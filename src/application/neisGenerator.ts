@@ -1,6 +1,7 @@
 // 학교생활기록부에 옮겨 적기 전에 고쳐 쓰는 문장 초안.
 // 모둠 기록만 알고 학생 한 명 한 명은 모른다. 그래서 기록에 없는 일은 쓰지 않고, 성취수준은 선생님이 고른 때에만 넣는다.
 import type { MissionButton, RoomGroup } from '../domain/types';
+import { standardText } from '../data/curriculumStandards';
 
 export type GradeGroupKey = '1~2학년' | '3~4학년군' | '5~6학년군';
 export type DomainKey = 'all' | 'exercise' | 'sports' | 'expression';
@@ -26,6 +27,7 @@ export interface NeisCommentResult {
   level: AchievementLevel | null;
   /** 고른 수준의 문장이 가리키는 성취기준. 수준을 고르기 전이나 선생님이 글을 고친 뒤에는 비어 있다. */
   standardCodes: string[];
+  /** 그 번호의 고시 문장. 1~2학년은 번호가 없어 앱이 쓴 연계 주제를 적는다. */
   standardTitle: string;
   /** 문장. 쓸 것이 없으면 빈 글자(화면과 파일에는 빈칸 표시가 나간다). */
   comment: string;
@@ -60,25 +62,25 @@ export function calculateKoreanByte(text: string): number {
   return bytes;
 }
 
-interface Standard { codes: string[]; title: string; /** '…하다'로 끝나는 할 일. 뒤에 수준 말이 붙는다. */ task: string; trait: '능력이' | '태도가' }
+interface Standard { codes: string[]; /** 번호가 없는 1~2학년의 연계 주제. 3~6학년은 번호로 고시 문장을 찾는다. */ theme?: string; /** '…하다'로 끝나는 할 일. 고시 문장과 뜻이 맞게 앱이 쓴 말이고, 뒤에 수준 말이 붙는다. */ task: string; trait: '능력이' | '태도가' }
 const STANDARDS: Record<GradeGroupKey, Record<DomainKey, Standard>> = {
   '1~2학년': {
-    all: { codes: [], title: '', task: '활동 방법과 약속을 알고 알맞게 참여', trait: '태도가' },
-    exercise: { codes: ['[즐거운 생활-신체활동]'], title: '기본 움직임', task: '기본 움직임을 상황에 맞게 조절', trait: '능력이' },
-    sports: { codes: ['[즐거운 생활-신체활동]'], title: '함께하는 신체놀이', task: '놀이 규칙과 안전 약속을 지키며 참여', trait: '태도가' },
-    expression: { codes: ['[즐거운 생활-신체활동]'], title: '몸으로 표현하기', task: '느낌과 생각을 몸으로 표현', trait: '능력이' },
+    all: { codes: [], task: '활동 방법과 약속을 알고 알맞게 참여', trait: '태도가' },
+    exercise: { codes: [], theme: '즐거운 생활 연계 · 기본 움직임', task: '기본 움직임을 상황에 맞게 조절', trait: '능력이' },
+    sports: { codes: [], theme: '즐거운 생활 연계 · 함께하는 신체놀이', task: '놀이 규칙과 안전 약속을 지키며 참여', trait: '태도가' },
+    expression: { codes: [], theme: '즐거운 생활 연계 · 몸으로 표현하기', task: '느낌과 생각을 몸으로 표현', trait: '능력이' },
   },
   '3~4학년군': {
-    all: { codes: [], title: '', task: '활동 방법과 규칙을 알고 알맞게 참여', trait: '태도가' },
-    exercise: { codes: ['[4체01-02]'], title: '기본 체력운동', task: '기본 체력 운동을 방법에 맞게 수행', trait: '능력이' },
-    sports: { codes: ['[4체02-06]', '[4체02-09]'], title: '전략형 스포츠와 게임 규칙', task: '게임 규칙을 지키며 모둠 활동에 참여', trait: '태도가' },
-    expression: { codes: ['[4체03-02]', '[4체03-04]'], title: '움직임 요소와 신체 표현', task: '움직임 요소를 살려 몸으로 표현', trait: '능력이' },
+    all: { codes: [], task: '활동 방법과 규칙을 알고 알맞게 참여', trait: '태도가' },
+    exercise: { codes: ['[4체01-02]'], task: '기본 체력 운동을 방법에 맞게 수행', trait: '능력이' },
+    sports: { codes: ['[4체02-09]'], task: '게임 규칙을 지키며 모둠 활동에 참여', trait: '태도가' },
+    expression: { codes: ['[4체03-02]'], task: '움직임 요소를 살려 몸으로 표현', trait: '능력이' },
   },
   '5~6학년군': {
-    all: { codes: [], title: '', task: '활동 방법과 규칙을 알고 알맞게 참여', trait: '태도가' },
-    exercise: { codes: ['[6체01-05]'], title: '체력에 맞는 운동 실천', task: '자신의 체력에 맞는 운동을 실천', trait: '능력이' },
-    sports: { codes: ['[6체02-05]', '[6체02-10]'], title: '전략형 스포츠와 스포츠맨십', task: '게임 전략을 알고 상황에 맞게 활용', trait: '능력이' },
-    expression: { codes: ['[6체03-04]', '[6체03-05]'], title: '신체 표현 만들기', task: '주제에 맞는 동작을 만들어 표현', trait: '능력이' },
+    all: { codes: [], task: '활동 방법과 규칙을 알고 알맞게 참여', trait: '태도가' },
+    exercise: { codes: ['[6체01-02]'], task: '자신의 체력에 맞는 운동을 실천', trait: '능력이' },
+    sports: { codes: ['[6체02-06]'], task: '게임 전략을 알고 상황에 맞게 활용', trait: '능력이' },
+    expression: { codes: ['[6체03-07]'], task: '주제에 맞는 동작을 만들어 표현', trait: '능력이' },
   },
 };
 
@@ -141,7 +143,7 @@ export function generateNeisGroupComments(
       hasRecord: hasGroupRecord(group),
       level,
       standardCodes: usesStandard ? standard.codes : [],
-      standardTitle: usesStandard ? standard.title : '',
+      standardTitle: usesStandard ? standard.theme ?? standard.codes.map(standardText).join(' ') : '',
       comment,
       charCount: comment.length,
       byteCount: calculateKoreanByte(comment),

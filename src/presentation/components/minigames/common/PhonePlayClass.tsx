@@ -339,14 +339,14 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   </>}</div>}
   {(phase==='look'||phase==='compare')&&<div className="pp-signal pc-signal" data-secret="">{secretStage}</div>}
   {phase!=='record'&&phase!=='done'&&<div className="pc-controls" data-three={(relay&&phase==='active')||undefined}>
-   {teacher&&phase==='rules'?<button className={choosing?'pc-go':'pp-primary pc-go'} onClick={()=>{unlockAudio();stopVoice();setElapsed(0);setPhase('countdown');}}><StartLabel/></button>:waiting?<button className="pp-primary" onClick={()=>{unlockAudio();setElapsed(0);setPaused(false);setPhase('countdown');}}>준비됐어요 · 시작</button>:<button className={paused?'pp-primary':'pc-pause'} aria-pressed={paused} onClick={()=>{if(paused)unlockAudio();setPaused(!paused);stopVoice();}}>{teacher&&!paused&&<span aria-hidden="true">⏸ </span>}{paused?'이어서 하기':'잠깐 멈추기'}</button>}
+   {teacher&&phase==='rules'?<button data-step-next className={choosing?'pc-go':'pp-primary pc-go'} onClick={()=>{unlockAudio();stopVoice();setElapsed(0);setPhase('countdown');}}><StartLabel/></button>:waiting?<button data-step-next className="pp-primary" onClick={()=>{unlockAudio();setElapsed(0);setPaused(false);setPhase('countdown');}}>준비됐어요 · 시작</button>:<button className={paused?'pp-primary':'pc-pause'} aria-pressed={paused} data-step-next={paused?'':undefined} onClick={()=>{if(paused)unlockAudio();setPaused(!paused);stopVoice();}}>{teacher&&!paused&&<span aria-hidden="true">⏸ </span>}{paused?'이어서 하기':'잠깐 멈추기'}</button>}
    {relay&&phase==='active'&&<button type="button" className="pc-pause" aria-expanded={peek&&!stopped} onClick={()=>setPeek(!peek)} disabled={stopped}>{peek&&!stopped?'정답 가리기':'정답 보기'}</button>}
    {/* 순서를 보여 주는 두 단계는 막 바뀌었을 때 잠깐 눌리지 않게 한다(두 번 눌러 순서를 건너뛰지 않게). */}
-   {phase!=='countdown'&&!waiting&&!quickBrief&&<button className={paused||teacher?'pc-pause':'pp-primary'} onClick={()=>{setElapsed(duration);}} disabled={stopped||((phase==='look'||phase==='compare')&&elapsed<800)}>{nextLabel}</button>}
+   {phase!=='countdown'&&!waiting&&!quickBrief&&<button className={paused||teacher?'pc-pause':'pp-primary'} onClick={()=>{setElapsed(duration);}} data-step-next={phase==='active'?'confirm':''} disabled={stopped||((phase==='look'||phase==='compare')&&elapsed<800)}>{nextLabel}</button>}
   </div>}
   {atFirst&&<details className="pc-more" onToggle={e=>{if(e.currentTarget.open)e.currentTarget.scrollIntoView({block:'start'});}}><summary>더보기</summary><div className="pc-more-body">{first.more}</div></details>}
   {phase==='record'&&<div className="pp-panel pc-record"><h2 ref={title} tabIndex={-1} data-play-title>우리 반은 어떻게 참여했나요?</h2><p>한 번만 고르면 기록돼요. 기기가 동작이나 체력을 판정하지 않아요.</p>
-   <button className="pp-primary" onClick={()=>record('all')}>모두 함께 했어요</button>
+   <button data-step-next className="pp-primary" onClick={()=>record('all')}>모두 함께 했어요</button>
    <button onClick={()=>record('some')}>일부만 했어요</button>
    <button onClick={()=>record('rest')}>쉬거나 지켜봤어요</button>
   </div>}

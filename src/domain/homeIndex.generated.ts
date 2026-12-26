@@ -8,6 +8,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["sig-mirror-pair", "거울 짝꿍", "🪞", 1],
   ["sig-memory-relay", "기억 릴레이", "🧠", 1],
   ["sig-stage-show", "표현 무대", "🎭", 1],
+  ["sig-surprise-freeze", "깜짝 얼음", "🧊", 1],
   ["expedition-map", "움직이는 비밀지도", "🗺️", 1],
   ["expedition-ship", "모둠 중력 우주선", "🛸", 0],
   ["expedition-loop", "바디루프 발전소", "🥁", 1],
@@ -408,7 +409,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["desk-balloon-relay", "풍선 이어 치기", "🎈", 1],
   ["desk-paper-ball-gate", "종이공 컵 문 지키기", "🥤", 1],
 ];
-export const HOME_COUNTS = { total: 226, phone: 65, domains: { "운동": 106, "스포츠": 40, "표현": 80 } } as const;
+export const HOME_COUNTS = { total: 227, phone: 65, domains: { "운동": 105, "스포츠": 42, "표현": 80 } } as const;
 /** 합쳐진 활동 → 이어지는 활동. */
 export const HOME_MERGED: Readonly<Record<string, string>> = {
   "exp-phone-01": "zigzag",

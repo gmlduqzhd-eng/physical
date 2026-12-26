@@ -228,7 +228,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {p.id==='phone-play-033'&&<label>네 번째 빈 박자에 넣을 동작<select value={fill} onChange={e=>setFill(e.target.value)}><option value="">{phoneFillOptions(round)[0]} (기본)</option>{phoneFillOptions(round).map(c=><option key={c}>{c}</option>)}</select></label>}{p.id==='phone-play-061'&&<fieldset><legend>자리별 스스로 고른 목표 (0~99묶음 · 운동 처방 아님)</legend>{Array.from({length:players},(_,i)=><label key={i}>{i+1}번 목표<input type="number" min="0" max="99" value={goals[i]??''} onChange={e=>setGoals(old=>Array.from({length:players},(_,j)=>j===i?e.target.value:old[j]??''))}/></label>)}</fieldset>}{p.id==='phone-play-009'&&<p>앞 묶음에서 남은 동작: {carry}회. 두 동작이 모여야 한 묶음이에요.</p>}{p.kind==='observe'&&<label>{observation.label} · 활동 전 (고르지 않아도 돼요)<select value={before} onChange={e=>setBefore(e.target.value)}><option value="">고르지 않음</option><option value="응답 생략 · 관찰 방법 익히기">느낌 응답 없이 관찰 방법만 익혀요</option>{observation.options.map(v=><option key={v}>{v}</option>)}</select></label>}
   </>;
  // 준비와 설정. 학생 폰과 혼자 하기는 첫 화면의 '준비·설정 더 보기'에, 선생님 화면은 규칙 화면의 '더보기'에 같은 것을 넣는다.
- const resumeCard=resume&&<PlayResumeCard label={resume.mode==='class'?resume.round>2?'기록 화면':`${resume.round+1}번째 과제`:`${resume.records.length+1}번째 과제`} note={resume.mode==='class'?'반 전체 진행':`과제 ${resume.records.length}개는 기록했어요`} onResume={resumeRun} onRestart={()=>{clearPlayResume(play.id);setResume(null);}}/>;
+ const resumeCard=resume&&<PlayResumeCard label={resume.mode==='class'?resume.round>2?'기록 화면':`${resume.round+1}번째 과제`:`${resume.records.length+1}번째 과제`} note={resume.mode==='class'?'반 전체 진행':`과제 ${resume.records.length}개는 기록했어요`} stepNext onResume={resumeRun} onRestart={()=>{clearPlayResume(play.id);setResume(null);}}/>;
  const badges=<div className="pp-badges"><span>약 {solo?p.minutes:classRunMinutes(taskSeconds)}분</span><span>{p.intensity} 강도</span><span>{p.players} · {range.min===range.max?range.min:`${range.min}~${range.max}`}명</span><span>{p.space}</span></div>;
  const spaceNote=!solo&&p.space!=='제자리'&&<p className="pc-space-note" role="note">{p.space==='두 걸음'?'교실이라면 책상을 밀어 저마다 두 걸음 통로를 만든 뒤 시작해요. 어렵다면 “앉아서 참여하기”를 켜요.':'강당이나 넓은 교실에서 해요. 교실이 좁으면 “앉아서 참여하기”를 켜요.'}</p>;
  const timePick=!solo&&<label>반 전체 · 과제마다 움직이는 시간<select aria-label="과제마다 움직이는 시간" value={taskSeconds} onChange={e=>setTaskSeconds(Number(e.target.value))}>{CLASS_TASK_SECONDS.map(n=><option key={n} value={n}>{n}초 · 모두 {Math.round(classMovementSeconds(n)/6)/10}분 움직임</option>)}</select></label>;
@@ -259,8 +259,8 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    <div className="pp-start">
     {/* 역할을 정해야 하는 놀이는 시작 버튼 바로 위에서 먼저 정하게 한다. 그러면 시작 버튼 한 번으로 바로 진행된다. */}
     {!solo&&classSetup&&<p className="pp-setup-first" role="note"><strong>시작하기 전에 정해요</strong> {classSetup}</p>}
-    {!solo&&<button className={resume?undefined:'pp-primary'} onClick={()=>{unlockAudio();setClassRun(true);}}>{classSetup?<StartLabel sub="역할 정했어요 · 반 전체"/>:<StartLabel sub="반 전체"/>}</button>}
-    <button className={solo&&!resume?'pp-primary':''} onClick={()=>setPhase('plan')}>{solo?'놀이 방법 익히기':'짝·모둠이 기기 1대로 하기'}</button>
+    {!solo&&<button data-step-next className={resume?undefined:'pp-primary'} onClick={()=>{unlockAudio();setClassRun(true);}}>{classSetup?<StartLabel sub="역할 정했어요 · 반 전체"/>:<StartLabel sub="반 전체"/>}</button>}
+    <button data-step-next={solo?'':undefined} className={solo&&!resume?'pp-primary':''} onClick={()=>setPhase('plan')}>{solo?'놀이 방법 익히기':'짝·모둠이 기기 1대로 하기'}</button>
     {!solo&&<p className="pp-start-note">반 전체: 이 화면을 TV에 띄우면 학생은 기기 없이 참여해요 · 기기 1대: 과제마다 직접 기록해요</p>}
    </div>
    {badges}
@@ -289,7 +289,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {!solo&&planChoices}
    {!solo&&<p>기기는 활동 구역 밖에 놓고 시작해요.{!rehearsed&&' 처음이면 8초 연습(점수 없음)을 먼저 해도 돼요.'}</p>}
    {blockReason&&<p className="pp-notice" role="note">시작하려면 · {blockReason}</p>}
-   <button className="pp-primary" disabled={!decisionReady} onClick={()=>start(false)}>폰 내려놓고 활동 시작</button>
+   <button data-step-next className="pp-primary" disabled={!decisionReady} onClick={()=>start(false)}>폰 내려놓고 활동 시작</button>
    {!rehearsed&&<button disabled={!decisionReady} onClick={()=>start(true)}>짧게 연습하기</button>}
    {/* 혼자일 때: 시작 버튼을 먼저 두고, 이어가기 안내와 고를 것(기본값이 이미 골라져 있다)은 그 아래에 둔다. */}
    {solo&&nextHint&&<p className="pp-notice">앞 과제에서 이어가기 · {nextHint}</p>}
@@ -309,11 +309,11 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {phase==='active'&&!paused&&secret&&!peek&&secret.table.length>0&&<MoveOrder moves={secret.table} label="암호 표" table/>}
    </div>{phase==='active'&&p.id==='phone-play-105'&&!seated&&<MovementBingoBoard row={round} done={bingo} onToggle={i=>setBingo(b=>b.map((v,j)=>j===i?!v:v))}/>}{phase==='active'&&p.id==='phone-play-104'&&!seated&&<EvolutionLadder top={ladderTop(round,level==='쉬운 방법')} now={CLASSIC_LADDER.findIndex(step=>bigCue.startsWith(step.name+':'))} nowText="지금 자세"/>}{!compact&&<p>{sitting?p.seated:p.goal}</p>}
    {phase==='active'&&players>1&&<p data-phone-leader={leader}>{secret?secret.turn:`지금 이끄는 사람: ${leader}번 · 다른 친구도 자기 공간에서 함께 움직여요.`}</p>}
-   {phase==='active'&&p.kind==='estimate'&&!practice&&<button className="pp-primary" disabled={paused||elapsed<1000} onClick={()=>{setPhase('record');stopVoice();}}>멈췄어요 · 시간 확인</button>}
+   {phase==='active'&&p.kind==='estimate'&&!practice&&<button data-step-next className="pp-primary" disabled={paused||elapsed<1000} onClick={()=>{setPhase('record');stopVoice();}}>멈췄어요 · 시간 확인</button>}
    {phase==='active'&&secret&&<button type="button" aria-expanded={peek&&!paused} disabled={paused} onClick={()=>setPeek(!peek)}>{peek&&!paused?'정답 가리기':'정답 보기'}</button>}
-   <button onClick={()=>{if(paused)unlockAudio();setPaused(v=>!v);stopVoice();}}>{paused?'이어서 하기':'잠깐 쉬기'}</button>
+   <button data-step-next={paused?'':undefined} onClick={()=>{if(paused)unlockAudio();setPaused(v=>!v);stopVoice();}}>{paused?'이어서 하기':'잠깐 쉬기'}</button>
   </>}
-  {phase==='record'&&(practice?<section className="pp-panel"><h2 ref={title} tabIndex={-1} data-play-title>연습을 마쳤어요</h2><p>동작과 공간을 확인했나요? 연습은 기록과 점수에 포함되지 않아요.</p><button className="pp-primary" onClick={()=>{setRehearsed(true);setPractice(false);setElapsed(0);setPhase('plan');}}>연습 마치고 현재 과제로</button></section>:<>
+  {phase==='record'&&(practice?<section className="pp-panel"><h2 ref={title} tabIndex={-1} data-play-title>연습을 마쳤어요</h2><p>동작과 공간을 확인했나요? 연습은 기록과 점수에 포함되지 않아요.</p><button data-step-next className="pp-primary" onClick={()=>{setRehearsed(true);setPractice(false);setElapsed(0);setPhase('plan');}}>연습 마치고 현재 과제로</button></section>:<>
    <div ref={title} tabIndex={-1} data-play-title>{soloRecord?<h2>이번 과제, 어땠어요?</h2>:<><h2>몸으로 해 본 뒤 확인해요</h2><p>{roundCheck}</p></>}</div>
    {!soloRecord&&<><label className="pp-notice"><input type="checkbox" checked={quick} onChange={e=>{setQuick(e.target.checked);setMoved(e.target.checked);setChecked(e.target.checked);setParticipants(e.target.checked?Array.from({length:players},(_,i)=>i+1):[]);}}/>{players===1?'실제 동작과 이번 목표를 직접 확인했어요.':`참여한 ${players}명 모두의 동작·역할과 이번 목표를 함께 확인했어요.`}</label><p>일부만 참여했으면 아래 세부 기록을 골라요.</p><details><summary>일부 참여·세부 기록 직접 확인</summary>
    <label><input type="checkbox" checked={moved} onChange={e=>{setQuick(false);setMoved(e.target.checked);}}/>실제로 몸을 움직였어요</label>
@@ -330,11 +330,11 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
    {round===2&&!soloRecord&&<label>오늘의 느낌 (선택)<select value={feeling} onChange={e=>setFeeling(e.target.value)}><option value="">선택하지 않음</option><option>새로운 방법을 해 봤어요</option><option>친구와 맞추는 게 즐거웠어요</option><option>다음에는 더 천천히 해 보고 싶어요</option></select></label>}
    {soloRecord?<div className="pp-solo-choices" role="group" aria-label="이번 과제 어땠어요?">
     {/* 혼자일 때는 세 가지만: 해냈어요(목표가 안 맞으면 '도전했어요'로 기록) · 한 번 더 · 쉬기. */}
-    <button className="pp-primary" data-solo-record="done" disabled={!completeReady&&(!validCount||!countsReady)} onClick={()=>save(completeReady?'complete':'partial')}>{completeReady?'✅ 해냈어요':'✅ 도전했어요'}</button>
+    <button data-step-next className="pp-primary" data-solo-record="done" disabled={!completeReady&&(!validCount||!countsReady)} onClick={()=>save(completeReady?'complete':'partial')}>{completeReady?'✅ 해냈어요':'✅ 도전했어요'}</button>
     <button data-solo-record="again" onClick={()=>{setElapsed(0);resetRecord();if(p.id==='phone-play-105')setBingo(b=>b.map((v,i)=>Math.floor(i/3)===round?false:v));setPhase('plan');}}>🔁 한 번 더</button>
     <button data-solo-record="rest" onClick={()=>save('rest')}>😮‍💨 이번엔 쉴래요</button>
    </div>:<>
-   <button className="pp-primary" disabled={!completeReady} onClick={()=>save('complete')}>{round===2?'목표 확인 · 놀이 마치기':'목표 확인 · 다음 과제로'}</button>
+   <button data-step-next className="pp-primary" disabled={!completeReady} onClick={()=>save('complete')}>{round===2?'목표 확인 · 놀이 마치기':'목표 확인 · 다음 과제로'}</button>
    <button disabled={!moved||!participants.length||!validCount||!countsReady} onClick={()=>save('partial')}>{round===2?'도전한 만큼 기록 · 마치기':'도전한 만큼 기록 · 다음 과제로'}</button>
    <button onClick={()=>{setElapsed(0);resetRecord();if(p.id==='phone-play-105')setBingo(b=>b.map((v,i)=>Math.floor(i/3)===round?false:v));setPhase('plan');}}>같은 과제 다시 해보기</button><p>목표 확인 100점, 도전 기록 50점 · 기기가 판정하지 않는 참여 기록이에요.</p></>}
   </>)}

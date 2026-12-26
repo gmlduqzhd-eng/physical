@@ -20,15 +20,15 @@ import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const NAME:Record<HomeVariant,string>={wide:'넓은 화면(PC·TV)',narrow:'좁은 화면(폰·세로 태블릿)'};
-/** 누를 수 있는 것의 최대 개수(건너뛰기 링크는 빼고 센다). 늘리지 않는다. */
-const LIMIT:Record<HomeVariant,number>={wide:28,narrow:28};
+/** 누를 수 있는 것의 최대 개수(건너뛰기 링크는 빼고 센다). 늘리지 않는다. 소개 영상 단추를 내려 28개에서 27개가 되었다(round 180). 그 단추를 다시 켤 때만 28로 되돌린다. */
+const LIMIT:Record<HomeVariant,number>={wide:27,narrow:27};
 const home=await homeNodes();
 const shown={wide:shownIn(home,'wide'),narrow:shownIn(home,'narrow')};
 const has=(nodes:readonly HtmlNode[],attr:string)=>nodes.filter(n=>attr in n.attrs);
 
 // ── 다시 늘어나지 않기 ──────────────────────────────────
 
-test('처음 화면에서 누를 수 있는 것은 28개를 넘지 않는다(머리글 5·소개 영상 1·입구 3·그림 카드 5·도구 7·이런 날엔 4·맨 아래 3)',()=>{
+test('처음 화면에서 누를 수 있는 것은 27개를 넘지 않는다(머리글 5·입구 3·그림 카드 5·도구 7·이런 날엔 4·맨 아래 3)',()=>{
  for(const v of HOME_VARIANTS){
   const found=shown[v].filter(isControl);
   assert.ok(found.length<=LIMIT[v],`처음 화면이 커졌어요. ${NAME[v]}에서 누를 수 있는 것이 ${found.length}개예요(최대 ${LIMIT[v]}개).
@@ -301,19 +301,19 @@ test('이번 주 테마와 준비물 없는 놀이는 조건 안의 단추이고
  assert.ok(list.some(n=>n.tag==='h2'&&n.text===`조건에 맞는 활동 ${count}개`),`${count}개`);
 });
 
-test('소개 영상과 예시 둘러보기는 이용 안내의 처음 쓰는 선생님 칸에도 있다',async()=>{
+test('예시 둘러보기는 이용 안내의 처음 쓰는 선생님 칸에 있고, 소개 영상 단추는 다시 만들 때까지 없다',async()=>{
  const box=(await open('/manual')).find(n=>n.tag==='aside'&&/처음 쓰는 선생님/.test(n.attrs['aria-label']??''));
  assert.ok(box);
  const inside=(await open('/manual')).filter(n=>n.parents.includes(box));
- assert.deepEqual(has(inside,'data-intro-video').map(n=>[n.tag,n.text]),[['button','▶ 소개 영상 보기 (4분)']]);
- assert.equal(inside.filter(n=>n.tag==='dialog'&&n.attrs.id==='intro-video-dialog').length,1);
+ assert.equal(inside.filter(n=>'data-intro-video' in n.attrs||n.tag==='dialog'||n.tag==='video').length,0);
+ assert.deepEqual(inside.filter(isControl).map(n=>n.text),['처음 쓰는 선생님 1분 안내 다시 보기','👋 예시 수업 둘러보기','앱 소개']);
  assert.deepEqual(linksOf(inside),['/guide','/demo','/about']); // round 178: 앱 소개도 여기에 한 번만 둔다
 });
 
 test('이 앱을 쓰기 좋은 세 순간은 1분 안내에 있다',async()=>{
  const guide=await open('/guide'),moments=has(guide,'data-moment');
  assert.deepEqual(moments.map(n=>n.attrs['data-moment']),['start','swap','end']);
- assert.deepEqual(moments.map(m=>linksOf(guide.filter(n=>n.parents.includes(m)))),[['/play/sig-signal-captain'],['/tools?tool=role-swap'],['/class-progress?tab=term&sample=1']]);
+ assert.deepEqual(moments.map(m=>linksOf(guide.filter(n=>n.parents.includes(m)))),[['/play/sig-surprise-freeze'],['/tools?tool=role-swap'],['/class-progress?tab=term&sample=1']]);
 });
 
 test('곤란한 날 단추(비·준비물 없음·5분)는 활동 찾기의 상황 단추이고, 처음 화면에서 누르면 그 단추가 눌린 채로 열린다',async()=>{
@@ -348,7 +348,7 @@ test("'더보기' 단추의 이름은 어느 화면에서나 같다",async()=>{
 // ── 없어진 단추를 가리키는 안내가 없게 ─────────────────────
 
 /** 처음 화면의 단추는 이것뿐이다(날마다 바뀌는 그림 카드는 빼고). 다른 화면의 안내는 이 이름만 부를 수 있다. */
-const HOME_BUTTONS=['수업 시작','학생 들어가기','활동 찾기','수업 도구','처음이라면? 소개 영상 (4분)','추천 활동 46개 모두 보기','신호 대장','타이머','역할 교대','모둠 나누기','우리 반 기록','번호 뽑기','비 오는 날','준비물 없이','5분 남았어요','저학년 놀이터'];
+const HOME_BUTTONS=['수업 시작','학생 들어가기','활동 찾기','수업 도구','추천 활동 47개 모두 보기','신호 대장','타이머','역할 교대','모둠 나누기','우리 반 기록','번호 뽑기','비 오는 날','준비물 없이','5분 남았어요','저학년 놀이터'];
 /** 예전 처음 화면의 단추. 따옴표 없이 불러도 찾는다. */
 const GONE=['학생이에요','선생님이에요','학년 단추','수업 시작하기','학생 참여하기','찾아보기','활동·도구 찾기','참여 QR'];
 const bare=(name:string)=>name.replace(/^[^\dA-Za-z가-힣]+/,'').trim();

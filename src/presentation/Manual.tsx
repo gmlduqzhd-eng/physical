@@ -60,7 +60,7 @@ export const Manual = () => {
     <FlowShell utilities className="manual-page">
       <div className="manual-content space-y-6 relative">
         <section className="manual-intro"><h1>{SCREEN.manual}</h1><p className="muted">수업 준비부터 학생 참여까지, 필요한 내용을 차근차근 살펴보세요.</p><Link className="manual-print-link" to="/print">🖨 {SCREEN.print} · 표식, 카드, 기록 종이</Link></section>
-        <aside className="manual-ai-link" aria-label="처음 쓰는 선생님 안내"><div><strong>처음 쓰는 선생님</strong><p>TV에 띄우기 → 수업 시작 → 맨 위 막대로 다음 활동, 1분이면 돼요.</p><p>소개 영상 속 처음 화면은 지금과 조금 달라요. 처음 화면의 ‘수업 시작’을 누르고, 학년을 고른 뒤 ‘▶ 수업 시작’을 눌러요.</p></div><div className="manual-first-links"><Link className="primary" to="/guide">처음 쓰는 선생님 1분 안내 다시 보기</Link><IntroVideo/><Link to="/demo" data-manual-demo>👋 예시 수업 둘러보기</Link><Link to="/about">앱 소개</Link></div></aside>
+        <aside className="manual-ai-link" aria-label="처음 쓰는 선생님 안내"><div><strong>처음 쓰는 선생님</strong><p>TV에 띄우기 → 수업 시작 → 맨 위 막대로 다음 활동, 1분이면 돼요.</p><p>처음 화면의 ‘수업 시작’을 누르고, 학년을 고른 뒤 ‘▶ 수업 시작’을 눌러요.</p></div><div className="manual-first-links"><Link className="primary" to="/guide">처음 쓰는 선생님 1분 안내 다시 보기</Link><IntroVideo/><Link to="/demo" data-manual-demo>👋 예시 수업 둘러보기</Link><Link to="/about">앱 소개</Link></div></aside>
         <aside className="manual-ai-link" aria-label="AI 수업 준비 안내"><div><strong>AI로 수업을 준비하고 싶다면</strong><p>기존 지도안 생성기는 조건과 문구를 조합하는 일반 도구입니다. 생성형 AI는 별도의 수업 준비실에서 사용합니다.</p></div><button className="primary" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 열기</button></aside>
         <nav className="manual-tabs" aria-label="안내 화면 선택"><button aria-pressed={activeTab === 'manual'} onClick={() => setActiveTab('manual')}><Sparkles aria-hidden="true"/>{SCREEN.manual}</button><button aria-pressed={activeTab === 'lesson'} onClick={() => setActiveTab('lesson')}><FileText aria-hidden="true"/>수업 지도안 생성기</button></nav>
         {/* 이용 안내 탭 */}
@@ -101,7 +101,7 @@ export const Manual = () => {
               2022 개정 체육과 3대 영역 (총 {GAMES.length}종 게임)
             </h3>
             <p className="text-sm sm:text-sm text-slate-300 leading-relaxed">
-              2022 개정 교육과정 기준에 맞추어 <strong className="text-emerald-400">운동 ({GAMES.filter(game => game.domain === '운동').length}종)</strong>, <strong className="text-blue-400">스포츠 ({GAMES.filter(game => game.domain === '스포츠').length}종)</strong>, <strong className="text-purple-400">표현 ({GAMES.filter(game => game.domain === '표현').length}종)</strong>의 3개 대영역으로 체계적으로 분류되어 있으며, 모든 활동 카드에서 학년군별 성취기준 코드와 세부 목표를 열람할 수 있습니다.
+              2022 개정 교육과정 기준에 맞추어 <strong className="text-emerald-400">운동 ({GAMES.filter(game => game.domain === '운동').length}종)</strong>, <strong className="text-blue-400">스포츠 ({GAMES.filter(game => game.domain === '스포츠').length}종)</strong>, <strong className="text-purple-400">표현 ({GAMES.filter(game => game.domain === '표현').length}종)</strong>의 3개 대영역으로 체계적으로 분류되어 있습니다. 3~6학년 활동 카드의 ‘선생님 안내’에서 추천 성취기준을 볼 수 있어요. 수업 전에 고시 원문을 확인하세요.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
@@ -218,7 +218,7 @@ export const Manual = () => {
                   <Monitor className="w-4 h-4" /> 센서 없이도 같은 활동
                 </div>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  지금 활동은 기기 센서로 움직임을 재지 않아요. 화면 안내를 보고 몸으로 움직인 뒤, 완료는 학생이나 선생님이 버튼으로 확인해요. 그래서 스마트폰·태블릿·PC 어디서나 같은 방법으로 쓸 수 있어요.
+                  지금 활동은 기기 센서로 움직임을 재지 않아요. 화면 안내를 보고 몸으로 움직인 뒤, 완료는 학생이나 선생님이 버튼으로 확인해요. 그래서 스마트폰·태블릿·PC 어디서나 같은 방법으로 쓸 수 있어요. 활동 화면에서는 스페이스나 발표용 리모컨의 다음 단추로 넘어가요.
                 </p>
               </div>
             </div>

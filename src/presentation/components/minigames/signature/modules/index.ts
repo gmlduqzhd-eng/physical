@@ -6,7 +6,7 @@ import mirrorPair from './sig-mirror-pair';
 import memoryRelay from './sig-memory-relay';
 import stageShow from './sig-stage-show';
 
-/** 대표 게임 id → 화면 부품. 여섯 게임 모두 미리 연결해 두었으니, 각 모듈 파일만 고치면 된다. */
+/** 대표 게임 id → 화면 부품. 부품이 없는 놀이(깜짝 얼음)는 적지 않는다. 나머지는 미리 연결해 두었으니, 각 모듈 파일만 고치면 된다. */
 export const SIGNATURE_MODULES:Readonly<Record<string,SignatureModule>>={
  'sig-signal-captain':signalCaptain,
  'sig-boss-raid':bossRaid,

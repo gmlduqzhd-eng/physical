@@ -33,7 +33,7 @@ export function LessonRound({gameId,onAgain}:{gameId:string;onAgain:()=>void}){
  return <div className="class-screen-end" data-lesson-round="recorded">
   <h2 ref={title} tabIndex={-1}>🎉 {rounds}판째 끝! <span>모두 멈춰요</span></h2>
   {idea&&<p className="lesson-round-idea" data-round-idea>🔄 <strong>다음 판은 이렇게</strong> · {idea}</p>}
-  <div className="class-screen-run"><button type="button" className={enough?undefined:'primary'} onClick={onAgain} data-lesson-again>🔁 한 판 더</button><button type="button" className={enough?'primary':undefined} onClick={next} data-lesson-next="round">다음 ▶</button></div>
+  <div className="class-screen-run"><button type="button" className={enough?undefined:'primary'} onClick={onAgain} data-lesson-again data-step-next={enough?undefined:''}>🔁 한 판 더</button><button type="button" className={enough?'primary':undefined} onClick={next} data-lesson-next="round" data-step-next={enough?'':undefined}>다음 ▶</button></div>
  </div>;
 }
 

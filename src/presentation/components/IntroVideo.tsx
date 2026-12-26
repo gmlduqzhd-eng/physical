@@ -5,12 +5,23 @@ import './IntroVideo.css';
 
 /** 소개 영상 파일(public/media). 영상 안에 자막이 이미 들어 있다. */
 const INTRO_VIDEO = { src: '/media/intro.mp4', poster: '/media/intro-poster.jpg' } as const;
+/**
+ * 지금은 단추가 어디에도 보이지 않는다(round 180). 영상의 앞부분이 이제 없는 처음 화면을 가르치기 때문이다.
+ * 지금 화면으로 영상을 다시 만들면 이 값만 true로 바꾼다. 처음 화면의 배너와 이용 안내 두 곳에 함께 돌아온다(단추 글의 '4분'도 새 길이로 고친다).
+ * 배너에 두 줄이 생겨, TV 모드에 '더 크게'까지 켠 낮은 화면에서는 단추만큼 입구가 밀린다. 켠 뒤 mobile-layout-smoke로 입구가 첫 화면에 들어오는지 본다.
+ */
+const INTRO_VIDEO_READY: boolean = false;
+
+/** 소개 영상 단추의 자리. 처음 화면의 배너와 이용 안내의 '처음 쓰는 선생님' 칸에 있다. */
+export function IntroVideo({ label }: { label?: string }) {
+  return INTRO_VIDEO_READY ? <IntroVideoButton label={label}/> : null;
+}
 
 /**
- * 소개 영상 버튼. 처음 화면의 배너와 이용 안내의 '처음 쓰는 선생님' 칸에 있다(label은 단추에 보일 글자).
+ * 소개 영상 버튼(label은 단추에 보일 글자).
  * 누르면 큰 창에서 재생하고, 닫으면 멈춘다. 영상은 누르기 전에는 받지 않는다(preload="none").
  */
-export function IntroVideo({ label = '소개 영상 보기 (4분)' }: { label?: string }) {
+export function IntroVideoButton({ label = '소개 영상 보기 (4분)' }: { label?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const open = () => {

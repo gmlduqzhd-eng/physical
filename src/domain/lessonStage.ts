@@ -7,6 +7,7 @@ import {activityFit} from './activityFit';
 import {activityGroup} from './activityGroups';
 import {isMovementActivity} from './activityShelves';
 import {needsNoSetup} from './quickPicks';
+import {getSignatureGame} from './signatureGames';
 import {COOLDOWN_IDS,WARMUP_IDS} from './todayLesson';
 
 export const LESSON_STAGES=[
@@ -30,6 +31,7 @@ export function splitStageQuery(query:string):{stage:LessonStage|null;rest:strin
 const WARM_GROUPS=new Set(['reaction','moving','fitness','rhythm','balance']);
 
 export function lessonStages(game:GameDef):LessonStage[]{
+ if(getSignatureGame(game.type)?.warmupOnly)return ['warmup'];
  const group=activityGroup(game).id;
  const calm=group==='calm'||(COOLDOWN_IDS as readonly string[]).includes(game.type);
  if(calm)return ['cooldown'];

@@ -13,8 +13,8 @@ export function TeacherGuidePanel({game}:{game:GameDef}){
   <h4>교육과정 연결</h4>
   <ul>
    {guide.lowGradeTheme&&<li><strong>1~2학년군</strong> · 즐거운 생활 연계 주제: {guide.lowGradeTheme} <small>(1~2학년군은 체육 교과가 따로 없어요)</small></li>}
-   {fromData.map(s=><li key={s.grade}><strong>{s.grade}</strong> · {s.standards.map(x=>`${x.code} ${x.subArea}`).join(', ')} <small>(활동 자료)</small></li>)}
+   {fromData.map(s=><li key={s.grade}><strong>{s.grade}</strong> · {s.standards.map(x=>`${x.code} ${x.text}`).join(' ')} <small>{suggested.length?'(활동 자료)':'(활동 자료 · 수업 전 원문 확인)'}</small></li>)}
   </ul>
-  {suggested.length>0&&<details className="teacher-guide-suggested"><summary>추천 성취기준 보기 · 수업 전 원문 확인</summary><ul>{suggested.map(s=><li key={s.grade}><strong>{s.grade}</strong> · {s.standards.map(x=>`${x.code} ${x.subArea}`).join(', ')}</li>)}</ul></details>}
+  {suggested.length>0&&<details className="teacher-guide-suggested"><summary>추천 성취기준 보기 · 수업 전 원문 확인</summary><ul>{suggested.map(s=><li key={s.grade}><strong>{s.grade}</strong> · {s.standards.map(x=>`${x.code} ${x.text}`).join(' ')}</li>)}</ul></details>}
  </section>;
 }

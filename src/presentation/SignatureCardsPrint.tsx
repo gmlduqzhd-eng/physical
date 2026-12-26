@@ -31,7 +31,7 @@ export function SignatureCardsPrint(){
    <article className="sig-poster sig-poster-light" aria-label="처음 쓰는 선생님 1분 안내"><p className="sig-poster-eyebrow">처음 쓰는 선생님 · 1분 안내</p><TeacherQuickGuideBody compact kind="game"/></article>
   </section>
   {READY_SIGNATURE_GAMES.map(g=><article key={g.id} className="sig-card" aria-label={`${g.name} 규칙 카드`}>
-   <p className="sig-card-eyebrow">대표 게임 · 약 {g.minutes}분</p>
+   <p className="sig-card-eyebrow">{g.warmupOnly?'준비운동':'대표 게임'} · 약 {g.minutes}분</p>
    <h2><span aria-hidden="true">{g.emoji}</span> {g.name}</h2>
    <p className="sig-card-one">{g.oneLine}</p>
    <dl>{g.rules.slice(0,3).map((r,i)=><div key={i}><dt>{['무엇을','어떻게','언제 끝나요'][i]??`${i+1}`}</dt><dd>{r}</dd></div>)}</dl>

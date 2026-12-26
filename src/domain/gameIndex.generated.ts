@@ -7,6 +7,7 @@ export const GAME_INDEX: readonly (readonly [type: string, name: string])[] = [
   ["sig-mirror-pair", "거울 짝꿍"],
   ["sig-memory-relay", "기억 릴레이"],
   ["sig-stage-show", "표현 무대"],
+  ["sig-surprise-freeze", "깜짝 얼음"],
   ["expedition-map", "움직이는 비밀지도"],
   ["expedition-ship", "모둠 중력 우주선"],
   ["expedition-loop", "바디루프 발전소"],

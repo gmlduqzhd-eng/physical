@@ -159,7 +159,7 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
   <p className="sr-only" role="status">{announce}</p>
   {phase==='ready'&&<>
    <header className="stretch-head"><div><h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭 타이머</h1><p>{STRETCH_POSES.length}가지 동작이 저절로 이어져요. 약 {minutes(seconds)}분이에요.</p></div>{!quiet&&<TvVoiceToggle voice={voice}/>}</header>
-   <button type="button" className="mq-primary stretch-start" onClick={start}>▶ 스트레칭 시작</button>
+   <button type="button" className="mq-primary stretch-start" onClick={start} data-step-next>▶ 스트레칭 시작</button>
    <p className="stretch-safe">🌿 반동을 주지 않고 천천히 해요. 편한 만큼만 하고, 아프면 바로 멈춰요.</p>
    <div className="stretch-options">
     <fieldset><legend>자세</legend>{([[false,'서서'],[true,'앉아서']] as const).map(([v,label])=><button key={label} type="button" aria-pressed={seated===v} onClick={()=>setSeated(v)}>{label}</button>)}</fieldset>
@@ -177,8 +177,8 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
     <p className="stretch-side">{stopped?'멈췄어요. 준비되면 이어서 해요.':phase==='lead'?(pose.half?'그림을 보고 따라 할 준비를 해요.':'그림을 보고 준비해요.'):flipped?`🔄 ${pose.half}`:pose.id==='breath'?`🌬 ${breathStep(left,seconds)}`:pose.half?(pose.id==='shoulder_roll'?'한 방향으로 돌려요. 곧 방향을 바꿔요.':'한쪽 먼저 해요. 곧 반대쪽도 해요.'):'천천히 숨 쉬며 그대로 있어요.'}</p>
     <strong className="stretch-left" role="timer" aria-live="off">{phase==='lead'?left:`${left}초`}</strong>
     <div className="stretch-actions">
-     {paused?<button type="button" className="mq-primary" onClick={resume}>▶ 이어서 하기</button>:<button type="button" className="mq-primary" onClick={pause}>⏸ 잠깐 쉬기</button>}
-     <button type="button" className="mq-secondary" onClick={()=>{voice.stop();nextPose(false);}}>{last?'이 동작 건너뛰고 마치기':'이 동작 건너뛰기'}</button>
+     {paused?<button type="button" className="mq-primary" onClick={resume} data-step-next>▶ 이어서 하기</button>:<button type="button" className="mq-primary" onClick={pause}>⏸ 잠깐 쉬기</button>}
+     <button type="button" className="mq-secondary" onClick={()=>{voice.stop();nextPose(false);}} data-step-next="confirm">{last?'이 동작 건너뛰고 마치기':'이 동작 건너뛰기'}</button>
      {paused&&!last&&<button type="button" className="mq-secondary" onClick={()=>{const list=[...held,...Array.from({length:STRETCH_POSES.length-held.length},()=>false)];setHeld(list);setPaused(false);if(teacher)finish(true,list);else setPhase('confirm');}}>여기까지 하고 마치기</button>}
     </div>
     <p className="stretch-safe">천천히 해요. 아프면 바로 멈춰요.</p>
@@ -189,8 +189,8 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
    <h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭을 함께 했나요?</h1>
    <p>{doneCount===STRETCH_POSES.length?`${doneCount}가지 동작을 모두 안내했어요.`:doneCount?`${STRETCH_POSES.length}가지 중 ${doneCount}가지를 끝까지 안내했어요. 건너뛴 동작은 한 것으로 적지 않아요.`:'끝까지 안내한 동작이 없어요.'} 한 번만 고르면 기록돼요.</p>
    <div className="stretch-actions">
-    {doneCount>0&&<button type="button" className="mq-primary" disabled={phase==='done'} onClick={()=>finish(true)}>✅ 편한 만큼 했어요</button>}
-    <button type="button" className={doneCount>0?'mq-secondary':'mq-primary'} disabled={phase==='done'} onClick={()=>finish(false)}>쉬었어요 · 마치기</button>
+    {doneCount>0&&<button type="button" className="mq-primary" disabled={phase==='done'} onClick={()=>finish(true)} data-step-next>✅ 편한 만큼 했어요</button>}
+    <button type="button" className={doneCount>0?'mq-secondary':'mq-primary'} disabled={phase==='done'} onClick={()=>finish(false)} data-step-next={doneCount>0?undefined:''}>쉬었어요 · 마치기</button>
    </div>
   </div>}
  </section>;

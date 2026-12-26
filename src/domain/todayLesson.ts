@@ -1,6 +1,7 @@
 import {AVAILABLE_GAMES,type GameDef} from './gamesData';
 import {activityFit,FIT_SPACES,type FitSpace} from './activityFit';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,lowPlayNeedsGear,lowPlaySeconds,type LowPackId,type LowPlayDef} from './lowPlays';
+import {atSeat,desksFor,type Desks} from './lowDesks';
 import {hashText,isMainId,mainCandidates,mainFits,mainOf,mainOrder,type TodayMain} from './todayMains';
 
 import {TODAY_GRADES,type TodayGrade} from './todayGrades';
@@ -37,17 +38,24 @@ export const STAGE_MINUTES:Record<TodayMinutes,Record<Exclude<TodayStageKind,'pl
 };
 
 /**
- * 1~2학년 수업의 단계별 시간(분): 집중이 끊기지 않게 활동 하나를 6~7분으로 짧게 잇는다. 총합은 고른 시간과 같다.
- * 놀이 한 번은 2~3분이라 이 시간을 채우려면 여러 번 해야 한다(lowStageRounds).
+ * 1~2학년 수업의 단계별 시간(분): 집중이 끊기지 않게 활동 하나를 5~7분으로 짧게 잇는다. 총합은 고른 시간과 같다.
+ * 놀이마다 재어 보면 설명까지 두 번 하는 데 5~7분 반이 걸린다(lowStageRounds). 같은 놀이를 세 번 하지 않아도 시간이 차게 놀이 수를 정했고,
+ * 7분 자리는 그날 가장 긴 놀이가 쓴다.
  */
 export const LOW_STAGE_MINUTES:Record<TodayMinutes,{warmup:number;plays:readonly number[];cooldown:number;reflect:number}>={
  30:{warmup:6,plays:[7,7],cooldown:6,reflect:4},
- 40:{warmup:7,plays:[7,7,7],cooldown:7,reflect:5},
- 45:{warmup:6,plays:[7,7,7,7],cooldown:6,reflect:5},
+ 40:{warmup:6,plays:[7,6,6,6],cooldown:5,reflect:4},
+ 45:{warmup:6,plays:[7,6,6,6,6],cooldown:5,reflect:3},
 };
 
+/** 3~6학년의 첫 준비운동. 설명 없이 바로 알고 반 전체가 한꺼번에 움직인다. */
+export const FIRST_WARMUP='sig-surprise-freeze';
 /** 준비운동 후보: 반 전체가 TV 한 대로 바로 할 수 있는 짧은 신체 놀이. */
-export const WARMUP_IDS=['phone-play-010','phone-play-031','phone-play-066','phone-play-104','phone-play-102','weather_dance','seed_sprout'] as const;
+export const WARMUP_IDS=[FIRST_WARMUP,'phone-play-010','phone-play-031','phone-play-066','phone-play-104','phone-play-102','phone-play-056','phone-play-020','weather_dance','seed_sprout'] as const;
+/** 앞사람이 할 때까지 차례를 기다리는 준비운동. 책상이 있는 교실에서는 줄 세우고 기다리다 끝나므로 넓은 곳에서만 권한다. */
+const WAITING_WARMUPS:readonly string[]=['phone-play-010','phone-play-031','phone-play-066'];
+/** 그 대신 교실에서 하는 것: 제자리에서 반 전체가 한꺼번에 같은 신호를 따라 한다. */
+const ROOM_WARMUPS:readonly string[]=['phone-play-056','phone-play-020'];
 /** 정리운동 후보: 숨을 고르고 몸을 천천히 푸는 활동. */
 export const COOLDOWN_IDS=['phone-play-093','phone-play-094','phone-play-097','phone-play-099','stretch'] as const;
 
@@ -56,7 +64,7 @@ const fitsGrade=(g:GameDef,grade:TodayGrade)=>!g.grades?.length||g.grades.includ
 const fitsSpace=(g:GameDef,space:FitSpace)=>activityFit(g).spaces.includes(space);
 /** 준비·정리운동 후보 가운데 학년과 공간이 맞는 활동. */
 export function stageCandidates(kind:'warmup'|'cooldown',grade:TodayGrade,space:FitSpace):GameDef[]{
- const ids=kind==='warmup'?WARMUP_IDS:COOLDOWN_IDS;
+ const ids:readonly string[]=kind==='cooldown'?COOLDOWN_IDS:WARMUP_IDS.filter(id=>!(space===CLASSROOM_SPACE?WAITING_WARMUPS:ROOM_WARMUPS).includes(id));
  return ids.map(id=>BY_ID.get(id)).filter((g):g is GameDef=>!!g&&fitsGrade(g,grade)&&fitsSpace(g,space));
 }
 
@@ -90,45 +98,63 @@ export const isShortLesson=(settings:TodaySettings)=>settings.grade==='1~2학년
 /** 진행 중인 수업이 짧은 놀이를 잇는 수업인지. */
 export const isShortRun=(run:TodayRun)=>run.plan.stages.some(s=>s.kind==='play');
 const lowFits=(p:LowPlayDef,space:FitSpace)=>{const g=BY_ID.get(p.id);return !!g&&fitsSpace(g,space);};
-/** 짧은 놀이를 뽑는 묶음. 동물 걸음은 준비운동에서 쓴다. */
-const PLAY_PACKS:readonly LowPackId[]=['street','story','ball','learn'];
-/** 준비물 없는 놀이로만 짤 때: 공 놀이는 모두 준비물이 있어 계절 놀이로 바꾼다. */
-const NO_GEAR_PACKS:readonly LowPackId[]=['street','story','season','learn'];
-const playPacks=(noGear?:boolean)=>noGear?NO_GEAR_PACKS:PLAY_PACKS;
+/** 짧은 놀이를 뽑는 묶음. */
+const PLAY_PACKS:readonly LowPackId[]=['street','story','ball','learn','season'];
+/** 준비물 없는 놀이로만 짤 때: 공 놀이는 모두 준비물이 있어 준비운동에서 안 쓴 동물 놀이로 바꾼다. */
+const NO_GEAR_PACKS:readonly LowPackId[]=['street','story','season','learn','animal'];
 export const lowPlayCandidates=(pack:LowPackId,space:FitSpace,noGear=false):LowPlayDef[]=>LOW_PLAYS.filter(p=>p.pack===pack&&!p.calm&&lowFits(p,space)&&!(noGear&&lowPlayNeedsGear(p)));
+/** 본게임 자리에서 그 묶음으로 할 놀이. 교실의 동물 놀이는 책상 옆에서 바로 할 수 있는 것(폴짝 뛰기 등)과 동물 얼음 놀이만 쓴다. */
+const packPlays=(pack:LowPackId,space:FitSpace,noGear=false)=>lowPlayCandidates(pack,space,noGear).filter(p=>pack!=='animal'||space!==CLASSROOM_SPACE||atSeat(p.id)||p.id==='low-animal-freeze');
+/** 그 장소에서 돌려 쓸 묶음. 할 놀이가 없는 묶음(교실의 준비물 없는 골목놀이)은 차례를 건너뛴다. 교실에는 골목놀이가 적어 동물 놀이도 함께 돌린다. */
+const playPacks=(space:FitSpace,noGear?:boolean)=>[...(noGear?NO_GEAR_PACKS:PLAY_PACKS),...(!noGear&&space===CLASSROOM_SPACE?['animal' as const]:[])].filter(p=>packPlays(p,space,noGear).length);
 const lowStage=(kind:TodayStageKind,minutes:number,p:LowPlayDef,note:string):TodayStage=>({kind,minutes,title:p.name,gameId:p.id,emoji:p.emoji,note:lowPlayNeedsGear(p)?`${note} 준비물: ${p.equipment.join(' · ')}`:note});
 
 /** history: 오늘보다 앞서 한 활동(최근 것부터). 최근에 한 놀이는 되도록 다시 뽑지 않는다. */
 function buildLowPlan(settings:TodaySettings,seed:number,history:readonly string[]=[]):TodayPlan{
- const {space,minutes,noGear}=settings,m=LOW_STAGE_MINUTES[minutes],packs=playPacks(noGear);
+ const {space,minutes,noGear}=settings,m=LOW_STAGE_MINUTES[minutes],packs=playPacks(space,noGear);
  const recent=history.filter(id=>LOW_PLAY_BY_ID.has(id)||(COOLDOWN_IDS as readonly string[]).includes(id)),fresh=(list:readonly LowPlayDef[])=>freshest(list,p=>p.id,recent);
  const warm=pick(fresh(lowPlayCandidates('animal',space,noGear)),seed,1)!;
- // 묶음을 돌려 가며 뽑아, 한 수업에 같은 묶음의 놀이가 겹치지 않게 한다.
- const shift=seed%packs.length;
- const plays=m.plays.map((_,i)=>pick(fresh(lowPlayCandidates(packs[(shift+i)%packs.length],space,noGear)),seed,i+4)!);
+ // 묶음을 돌려 가며 뽑아, 한 수업에 같은 묶음의 놀이가 되도록 겹치지 않게 한다. 이미 뽑은 놀이(준비운동까지)는 다시 뽑지 않는다.
+ const shift=seed%packs.length,plays:LowPlayDef[]=[];
+ m.plays.forEach((_,i)=>plays.push(pick(fresh(packPlays(packs[(shift+i)%packs.length],space,noGear).filter(p=>p!==warm&&!plays.includes(p))),seed,i+4)!));
+ // 긴 자리는 오래 걸리는 놀이가 쓴다.
+ const slots=[...m.plays].sort((a,b)=>b-a),long=[...plays].sort((a,b)=>lowPlaySeconds(b)-lowPlaySeconds(a));
  const calm=[...LOW_PLAYS.filter(p=>p.calm&&lowFits(p,space)).map(p=>BY_ID.get(p.id)!),...stageCandidates('cooldown',settings.grade,space)];
  const cool=pick(freshest(calm,g=>g.type,recent),seed,3)??BY_ID.get('stretch')!;
  const reflection=plays[plays.length-1].question;
  return {settings,seed,reflection,stages:[
   lowStage('warmup',m.warmup,warm,'화면의 어린이를 따라 몸을 깨워요.'),
-  ...plays.map((p,i)=>lowStage('play',m.plays[i],p,p.goal)),
+  ...plays.map(p=>lowStage('play',slots[long.indexOf(p)],p,p.goal)),
   {kind:'cooldown',minutes:m.cooldown,title:cool.name,gameId:cool.type,emoji:cool.emoji||'🌙',note:'숨을 고르고 몸을 천천히 풀어요.'},
   {kind:'reflect',minutes:m.reflect,title:'도장판 보고 돌아보기',emoji:'🎨',note:reflection},
  ]};
 }
 
+/**
+ * 그날의 준비운동. past(지난 기록)가 없으면 씨앗만으로 고른다: 여러 차시 계획표와 그 차시를 연 수업이 똑같아야 한다.
+ * 깜짝 얼음을 아직 해 본 적이 없으면 그것부터 하고('다른 활동으로'를 눌렀으면 다른 것으로), 그 뒤로는 최근에 한 것을 피한다.
+ * 최근에 한 준비운동부터 빼되 둘은 남긴다(freshest는 본게임까지 함께 세어, 교실처럼 후보가 셋이면 바로 전에 한 것이 또 나올 수 있다).
+ */
+function warmupOf(grade:TodayGrade,space:FitSpace,seed:number,past?:{history:readonly string[];shuffle:number}):GameDef|undefined{
+ const list=stageCandidates('warmup',grade,space),first=list.find(g=>g.type===FIRST_WARMUP);
+ if(!past||!first)return pick(list,seed,1); // 1~2학년은 예전처럼 씨앗으로만
+ if(!past.history.includes(FIRST_WARMUP))return past.shuffle?pick(list.filter(g=>g!==first),seed,1)??first:first;
+ const recent=new Set(past.history.filter(id=>list.some(g=>g.type===id)).slice(0,Math.max(1,list.length-2))),fresh=list.filter(g=>!recent.has(g.type));
+ return pick(fresh.length?fresh:list,seed,1);
+}
 /** 본게임 단계. 공·도구 활동은 한 반이 함께 하는 방법을 안내에 적는다. */
 const mainStage=(main:TodayMain,minutes:number,note=main.how??`${main.oneLine} 시간이 남으면 '한 판 더'로 이어 해요.`):TodayStage=>({kind:'main',minutes,title:main.name,gameId:main.id,emoji:main.emoji,note});
-export function buildTodayPlan(settings:TodaySettings,seed:number):TodayPlan{
+/** past: 오늘보다 앞서 한 활동과 '다른 활동으로'를 누른 횟수. 준비운동을 고를 때만 쓴다. */
+export function buildTodayPlan(settings:TodaySettings,seed:number,past?:{history:readonly string[];shuffle:number}):TodayPlan{
  if(isShortLesson(settings))return buildLowPlan(settings,seed);
  const {grade,space,minutes}=settings;
  const m=STAGE_MINUTES[minutes];
- const warm=pick(stageCandidates('warmup',grade,space),seed,1)??BY_ID.get('stretch');
+ const warm=warmupOf(grade,space,seed,past)??BY_ID.get('stretch');
  const cool=pick(stageCandidates('cooldown',grade,space),seed,3)??BY_ID.get('stretch');
  const main=chosenMain(settings)??mainOrder(grade,space,!!settings.noGear,seed)[0];
  const reflection=main?.reflection||DEFAULT_REFLECTION;
  const stages:TodayStage[]=[];
- if(warm)stages.push({kind:'warmup',minutes:m.warmup,title:warm.name,gameId:warm.type,emoji:warm.emoji||'🔥',note:'몸을 깨워요. 넓게 흩어져 천천히 시작해요.'});
+ if(warm)stages.push({kind:'warmup',minutes:m.warmup,title:warm.name,gameId:warm.type,emoji:warm.emoji||'🔥',note:space===CLASSROOM_SPACE?'몸을 깨워요. 의자 옆에 서서 천천히 시작해요.':'몸을 깨워요. 넓게 흩어져 천천히 시작해요.'});
  if(main)stages.push(mainStage(main,m.main));
  if(cool)stages.push({kind:'cooldown',minutes:m.cooldown,title:cool.name,gameId:cool.type,emoji:cool.emoji||'🌙',note:'숨을 고르고 몸을 천천히 풀어요.'});
  stages.push({kind:'reflect',minutes:m.reflect,title:'오늘 수업 돌아보기',emoji:'💬',note:reflection});
@@ -154,8 +180,8 @@ export function todaySeed(day:string,settings:TodaySettings,shuffle=0):number{
 export function todayPlan(day:string,settings:TodaySettings,shuffle:number,step:number,history:readonly string[]):TodayPlan{
  const seed=todaySeed(day,settings,shuffle);
  if(isShortLesson(settings))return buildLowPlan(settings,seed,history);
- const order=chosenMain(settings)?[]:dayOrder(day,settings,history),main=order[(shuffle+step)%order.length];
- return main?{...buildTodayPlan({...settings,mainId:main.id},seed),settings}:buildTodayPlan(settings,seed);
+ const order=chosenMain(settings)?[]:dayOrder(day,settings,history),main=order[(shuffle+step)%order.length],past={history,shuffle};
+ return main?{...buildTodayPlan({...settings,mainId:main.id},seed,past),settings}:buildTodayPlan(settings,seed,past);
 }
 /** 오늘의 본게임 순서. 시간·팀 수를 바꿔도 본게임(과 바꿔 둔 갈래)이 그대로이게 학년·장소로만 정한다. */
 const dayOrder=(day:string,{grade,space,noGear}:TodaySettings,history:readonly string[])=>mainOrder(grade,space,!!noGear,hashText(`${day}|${grade}|${space}`),history);
@@ -374,9 +400,9 @@ export function parseRun(raw:unknown):TodayRun|null{
 export const isLowStage=(stage:TodayStage)=>stage.kind==='play'||(!!stage.gameId&&LOW_PLAY_BY_ID.has(stage.gameId));
 /** 처음 설명하고 자리를 잡는 시간, 한 번 하고 다시 시작하기까지 걸리는 시간(초). */
 export const LOW_SETUP_SECONDS=60,LOW_TURN_SECONDS=20;
-/** 같은 그림 놀이를 되풀이하는 횟수의 상한. */
-const LOW_MAX_ROUNDS=4;
-/** 계획한 시간을 채우려면 그 놀이를 몇 번 하면 되는지(1~4번). 그림 놀이가 아니면 1. */
+/** 같은 그림 놀이를 되풀이하는 횟수의 상한. 두 번째는 조금 어렵게 하고, 세 번째부터는 아이들이 지루해한다. */
+export const LOW_MAX_ROUNDS=2;
+/** 계획한 시간을 채우려면 그 놀이를 몇 번 하면 되는지(1~2번). 그림 놀이가 아니면 1. */
 export function lowStageRounds(stage:Pick<TodayStage,'gameId'|'minutes'>):number{
  const p=stage.gameId?LOW_PLAY_BY_ID.get(stage.gameId):undefined;
  return p?Math.max(1,Math.min(LOW_MAX_ROUNDS,Math.round((stage.minutes*60-LOW_SETUP_SECONDS)/(lowPlaySeconds(p)+LOW_TURN_SECONDS)))):1;
@@ -388,8 +414,10 @@ export function lowAgain(stage:Pick<TodayStage,'gameId'|'minutes'>,rounds:number
 }
 /** 그 놀이 한 번에 걸리는 시간(분, 반올림). */
 const lowOnceMinutes=(id:string)=>Math.max(1,Math.round(lowPlaySeconds(LOW_PLAY_BY_ID.get(id)!)/60));
-/** '한 번 약 2분 · 3번'. 그림 놀이가 아니면 빈 글. */
+/** '한 번 약 2분 · 2번'. 그림 놀이가 아니면 빈 글. */
 export const lowRoundText=(stage:TodayStage):string=>stage.gameId&&LOW_PLAY_BY_ID.has(stage.gameId)?`한 번 약 ${lowOnceMinutes(stage.gameId)}분 · ${lowStageRounds(stage)}번`:'';
+/** 교실에서 하는 1~2학년 짧은 놀이 수업이면 책상을 어떻게 둘지. 다른 수업이면 없다. */
+export const planDesks=(plan:TodayPlan):Desks|undefined=>plan.settings.space===CLASSROOM_SPACE&&plan.stages.some(s=>s.kind==='play')?desksFor(plan.stages.flatMap(s=>s.gameId??[])):undefined;
 export interface PlanGear {title:string;emoji:string;items:readonly string[]}
 /** 오늘 챙길 것: 준비물이 있는 1~2학년 놀이와 공·도구 본게임의 준비물(수업 순서대로). 다른 활동은 TV 한 대면 된다. */
 export const planGear=(plan:TodayPlan):PlanGear[]=>plan.stages.flatMap(s=>{const main=s.kind==='main'?mainOf(s.gameId):undefined;if(main?.gear.length)return [{title:main.name,emoji:main.emoji,items:main.gear}];const p=s.gameId?LOW_PLAY_BY_ID.get(s.gameId):undefined;return p&&lowPlayNeedsGear(p)?[{title:p.name,emoji:p.emoji,items:p.equipment}]:[];});
@@ -518,7 +546,7 @@ function leastMinutes(s:TodayStage):number{
  const p=s.gameId?LOW_PLAY_BY_ID.get(s.gameId):undefined;
  return Math.min(s.minutes,p?Math.ceil((LOW_SETUP_SECONDS+lowPlaySeconds(p))/60):s.kind==='main'?MAIN_ONCE_MINUTES:s.kind==='reflect'?1:3);
 }
-/** 시간이 남을 때 늘릴 수 있는 만큼(분): 짧은 놀이는 네 번까지만 되풀이한다. */
+/** 시간이 남을 때 늘릴 수 있는 만큼(분): 짧은 놀이는 두 번까지만 되풀이한다. */
 function mostMinutes(s:TodayStage):number{
  const p=s.gameId?LOW_PLAY_BY_ID.get(s.gameId):undefined;
  return p?Math.max(s.minutes,Math.ceil((LOW_SETUP_SECONDS+LOW_MAX_ROUNDS*(lowPlaySeconds(p)+LOW_TURN_SECONDS))/60)):Infinity;
@@ -631,7 +659,7 @@ export function lowRainTargets(run:TodayRun):FitSpace[]{
  const {space}=run.plan.settings;
  return space===FIT_SPACES[2]?[GYM_SPACE,CLASSROOM_SPACE]:space===GYM_SPACE?[CLASSROOM_SPACE]:[];
 }
-/** did: 지금 단계의 놀이를 이미 했는지(했으면 그 단계는 그대로 둔다). 짧은 놀이 수업을 실내로: 아직 안 한 놀이 가운데 그 공간에서 못 하는 것만, 되도록 같은 묶음의 다른 놀이로 바꾼다. */
+/** did: 지금 단계의 놀이를 이미 했는지(했으면 그 단계는 그대로 둔다). 짧은 놀이 수업을 실내로: 아직 안 한 놀이 가운데 그 공간에서 못 하는 것만, 되도록 같은 묶음의 다른 놀이로, 없으면 동물 놀이로 바꾼다(교실이면 자리에서 바로 하는 것). */
 export function swapLowToSpace(run:TodayRun,space:FitSpace,did=false):TodayRun{
  if(!lowRainTargets(run).includes(space))return run;
  const used=new Set(run.plan.stages.map(s=>s.gameId));
@@ -641,7 +669,7 @@ export function swapLowToSpace(run:TodayRun,space:FitSpace,did=false):TodayRun{
   if(s.kind==='cooldown'){const alt=stageCandidates('cooldown',run.plan.settings.grade,space)[0];return alt?{...s,title:alt.name,gameId:alt.type,emoji:alt.emoji||s.emoji}:s;}
   const pack=LOW_PLAY_BY_ID.get(g.type)?.pack;
   const {noGear}=run.plan.settings;
-  const next=[...(pack?[pack]:[]),...playPacks(noGear)].flatMap(p=>lowPlayCandidates(p,space,noGear)).find(p=>!used.has(p.id));
+  const next=[...(pack?[pack]:[]),'animal' as const,...playPacks(space,noGear)].flatMap(p=>packPlays(p,space,noGear)).find(p=>!used.has(p.id));
   if(!next)return s;
   used.add(next.id);
   return lowStage(s.kind,s.minutes,next,next.goal);
@@ -659,7 +687,7 @@ export function rainCandidates(run:TodayRun,space:FitSpace=CLASSROOM_SPACE,limit
  return [...[...list.slice(shift),...list.slice(0,shift)].slice(0,limit-keep.length),...keep];
 }
 /**
- * 남은 단계를 그 공간용으로 바꾼다: 본게임은 고른 게임으로, 아직 안 한 준비·정리운동은 그 공간에 맞지 않으면 맞는 것으로.
+ * 남은 단계를 그 공간용으로 바꾼다: 본게임은 고른 게임으로, 아직 시작하지 않은 준비·정리운동은 그 공간의 후보가 아니면 후보 가운데 하나로.
  * 이미 마친 단계와 '한 판 더'로 한 게임 기록은 그대로 둔다.
  */
 export function swapToSpace(run:TodayRun,gameId:string,space:FitSpace):TodayRun{
@@ -669,10 +697,10 @@ export function swapToSpace(run:TodayRun,gameId:string,space:FitSpace):TodayRun{
  const stages=run.plan.stages.map((s,i)=>{
   if(i<run.index)return s;
   if(i===at){const line=main.how??main.oneLine;return mainStage(main,s.minutes,space===CLASSROOM_SPACE?`${line} 교실이 좁으면: ${main.seatedNote}`:line);}
-  if((s.kind==='warmup'||s.kind==='cooldown')&&s.gameId&&i!==run.index){
-   const g=BY_ID.get(s.gameId);
-   if(g&&fitsSpace(g,space))return s;
-   const alt=stageCandidates(s.kind,grade,space)[0];
+  if((s.kind==='warmup'||s.kind==='cooldown')&&s.gameId&&(i!==run.index||!stageBegun(run))){
+   const list=stageCandidates(s.kind,grade,space);
+   if(list.some(g=>g.type===s.gameId))return s;
+   const alt=pick(list,run.plan.seed,i);
    return alt?{...s,title:alt.name,gameId:alt.type,emoji:alt.emoji||s.emoji}:s;
   }
   // 돌아보기 질문도 바뀐 본게임의 것으로 맞춘다(그대로 하면 질문도 그대로).

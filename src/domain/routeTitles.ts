@@ -4,7 +4,7 @@ import {SCREEN} from './glossary';
 /** 주소마다 브라우저 탭·기록에 보일 이름. 놀이 화면(/play/…)은 놀이 이름을 따로 받아 넣는다. */
 export const SITE_NAME='땀방울 원정대';
 const TITLES:readonly (readonly [RegExp,string])[]=[
- [/^\/(start)?$/,''],
+ [/^\/(start)?$/,'초등 체육 수업'],
  [/^\/hub\/(tools|extras)/,'기록 · 즐겨찾기 · 도구'],
  [/^\/hub\/screen\//,'수업 화면'],
  [/^\/hub\/low\/home/,'집에서 한 가지 카드'],

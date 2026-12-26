@@ -150,7 +150,7 @@ export const bossRaid=defineSignatureGame({
   :bossDamage(s)>0?'보스의 힘을 많이 줄였어요! 다음엔 꼭 물리쳐 봐요.':'함께 움직였어요! 보스는 다음에 다시 만나요.';},
  milestone:s=>bossStatus(s).defeated,
  domain:'운동',subCategory:'체력 대표 게임',
- achievement:{code:'[4체01-02]',title:'기본 체력운동 시도',desc:'기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.'},
+ achievement:{code:'[4체01-02]',title:'내 힘에 맞는 체력 운동',desc:'화면의 체력 운동을 내 힘에 맞게 하며 반 전체가 힘을 모은다.'},
  spaces:['교실','체육관','다목적실','운동장'],minutes:6,players:{min:4,max:30},intensity:'높음',
  safetyTips:['뛰는 동작 전에 앞뒤 친구와 간격을 넓혀요.','숨이 너무 차면 쉬는 신호처럼 방패 자세로 쉬어도 돼요.'],
  teachingTips:['쉬는 신호 때는 공격 버튼을 누르지 말고 숨 고르기를 함께 해 주세요.','팀이 하나면 반 전체가 한 팀으로 보스와 겨뤄요.'],

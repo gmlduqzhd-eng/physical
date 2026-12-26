@@ -1,5 +1,5 @@
 import type {FunPhase,FunState,SurpriseKind} from '../../../../domain/funLoop';
-import {TEAM_NAMES,resultSummary} from '../../../../domain/funLoop';
+import {TEAM_NAMES,hasScores,resultSummary} from '../../../../domain/funLoop';
 import type {SignatureCue,SignatureGameDef} from '../../../../domain/signatureGames';
 import type {SayOptions,SpeechPrefs,SpeechStatus,SpeechTone} from '../../../../application/speechAnnouncer';
 import {VOICE_LINES} from '../../../../application/voiceLines';
@@ -27,6 +27,7 @@ export const cueSpeechKey=(phase:FunPhase,index:number,cue:Pick<SignatureCue,'te
 
 export interface SpeechSnapshot {
  phase:FunPhase;paused:boolean;
+ /** 단계가 시작될 때 할 말을 놀이가 따로 정할 때(준비운동은 '이제 본게임!' 대신 '시작!'). */ line?:string;
  /** 지금 신호(시범·결과에서는 null). */ cue:{key:string;say:string;once:boolean;listen:boolean;rule:boolean;mustHear?:boolean}|null;
  frozen:boolean;tone:SpeechTone;
  event:{seq:number;kind:SurpriseKind;line:string;/** 이름 뒤에 이어 말할 규칙. */ rule?:string}|null;
@@ -43,6 +44,8 @@ export interface SpeechPorts {
  /** 말 대신 내는 손뼉 소리. */ change:()=>void;now?:()=>number;
 }
 const PHASE_LINE:Partial<Record<FunPhase,string>>={tutorial:VOICE_LINES.practice,play:VOICE_LINES.main,climax:VOICE_LINES.climax};
+/** 준비운동으로만 하는 놀이는 본 판을 시작할 때 '이제 본게임!'이라고 하지 않는다: 바로 뒤에 할 수업의 본게임으로 들린다. */
+export const ownPhaseLine=(game:Pick<SignatureGameDef,'warmupOnly'>,phase:FunPhase)=>game.warmupOnly&&phase==='play'?VOICE_LINES.go:undefined;
 
 export interface SpeechDirector {
  update:(s:SpeechSnapshot)=>void;
@@ -109,7 +112,7 @@ export function createSpeechDirector(io:SpeechPorts):SpeechDirector{
   }
   complete=false;
   const counting=s.finalLeft!==null&&s.finalLeft<=COUNT_ONLY_SECONDS;
-  const line=phaseStart?PHASE_LINE[s.phase]:undefined;
+  const line=phaseStart?s.line??PHASE_LINE[s.phase]:undefined;
   if(line)speak(line,{priority:true,tone:s.tone});
   if(s.count&&s.count!==count){
    if(counting){if(!urgent){later=[];speak(s.count,{priority:true,tone:'excited',noEarcon:true});}}
@@ -172,12 +175,15 @@ export function createSpeechDirector(io:SpeechPorts):SpeechDirector{
  }};
 }
 
-/** 결과를 말로 알리는 문장. 화면 큰 제목과 뜻이 같다. 점수가 없거나 연습만 했으면 함께 한 것을 말한다. */
-export function resultSayOf(game:SignatureGameDef,state:FunState):string{
+/** 결과를 말로 알리는 문장. 화면 큰 제목과 뜻이 같다. 점수가 없거나 연습만 했으면 함께 한 것을 말한다. 손들기가 있는 놀이는 그것을 한 번 묻는다. */
+export function resultSayOf(game:SignatureGameDef,state:FunState,solo=false):string{
  const summary=resultSummary(state,game);
- if(summary.practiceOnly)return '오늘은 연습까지 했어요. 본게임은 다음에 해 봐요.';
- const own=game.resultSay?.(state);
- if(own)return own;
+ if(summary.practiceOnly)return `오늘은 연습까지 했어요.${game.warmupOnly?'':' 본게임은 다음에 해 봐요.'}`;
+ const ask=game.handsUp;
+ if(ask){const line=(solo&&ask.solo?ask.solo:ask.say).replace(/^🙋\s*/u,'');return hasScores(state)?`${scoreSay(state,summary)} ${line}`:line;}
+ return game.resultSay?.(state)??scoreSay(state,summary);
+}
+function scoreSay(state:FunState,summary:ReturnType<typeof resultSummary>):string{
  if(!state.scores.some(v=>v>0))return state.endedBy==='teacher'?'여기까지 함께 했어요!':'모두 함께 끝까지 했어요!';
  if(state.teams===1)return `우리 반이 ${state.scores[0]}점을 모았어요!`;
  const names=summary.winners.map(i=>TEAM_NAMES[i]).join(', ');

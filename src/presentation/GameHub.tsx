@@ -1,7 +1,6 @@
 import {FAVORITES_KEY,useActivityFavorites} from '../application/useActivityFavorites';
 import {SaveFailed} from './components/SaveFailed';
 import {FEATURED_GAMES} from '../domain/featuredGames';
-import {achievementLabel,PENDING_CURRICULUM_CODE} from '../domain/curriculumCode';
 import {RecentGameRecords} from './components/RecentGameRecords';
 import { AccessQrDialog, type AccessQrDialogHandle } from "./components/AccessQrDialog";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
@@ -32,7 +31,7 @@ import './GameHub.css';
 import { ThemeZone, type ThemeModeId } from './components/ThemeZone';
 
 import { AVAILABLE_GAMES as GAMES } from '../domain/gamesData';
-import type { AchievementStandard, GameDef } from '../domain/gamesData';
+import type { GameDef } from '../domain/gamesData';
 import { CooldownTimerModal } from './components/CooldownTimerModal';
 
 const HUB_TABS = [{ id: 'games', label: '⭐ 즐겨찾기·뽑기' }, { id: 'activities', label: '⚡ 특별 활동' }, { id: 'teacher', label: '🧑‍🏫 선생님 도구' }, { id: 'records', label: '🏆 내 기록' }] as const;
@@ -47,13 +46,11 @@ export const GameHub = () => {
   const { profile, createProfile, updateNickname, hasProfile } = usePlayerProfile();
   const [editingNickname, setEditingNickname] = useState(false);
   const [nicknameInput, setNicknameInput] = useState('');
-  const [activeAchievement, setActiveAchievement] = useState<AchievementStandard | null>(null);
   const { isFavorite, toggleFavorite, favoriteTypes } = useActivityFavorites();
   const spinInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (spinInterval.current) clearInterval(spinInterval.current); }, []);
   const [randomPick, setRandomPick] = useState<GameDef | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
-  const achievementDialogRef = useModalDialog(!!activeAchievement, () => setActiveAchievement(null));
   const randomDialogRef = useModalDialog(!!randomPick && !isSpinning, () => setRandomPick(null));
   const [showWarmupRoulette, setShowWarmupRoulette] = useState(false);
 
@@ -144,37 +141,6 @@ export const GameHub = () => {
 
   return (
     <main className="hub-page min-h-[100dvh] bg-slate-950 text-white font-sans overflow-y-auto">
-      {/* 성취기준 상세 모달 */}
-      {activeAchievement && (
-        <div
-          className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setActiveAchievement(null)}
-        >
-          <div
-            ref={achievementDialogRef} role="dialog" aria-modal="true" aria-label="성취기준 상세" tabIndex={-1}
-            className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl relative"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-2 mb-3">
-              <span className="px-3 py-1 bg-cyan-500/20 text-cyan-400 font-mono font-black text-sm rounded-lg border border-cyan-500/30">
-                {achievementLabel(activeAchievement.code)}
-              </span>
-              {activeAchievement.code!==PENDING_CURRICULUM_CODE&&<span className="text-xs font-bold text-slate-400">2022 개정 초등 체육과 교육과정</span>}
-            </div>
-            <h3 className="text-xl font-black text-white mb-2">{activeAchievement.title}</h3>
-            <p className="text-sm text-slate-300 bg-slate-800/80 p-4 rounded-2xl border border-slate-700 leading-relaxed">
-              &ldquo;{activeAchievement.desc}&rdquo;
-            </p>
-            <button
-              onClick={() => setActiveAchievement(null)}
-              className="mt-5 w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-xl font-bold text-sm text-white shadow-lg"
-            >
-              확인
-            </button>
-          </div>
-        </div>
-      )}
-
       <AccessQrDialog dialogRef={accessQrDialog} />
       <header className="hub-header">
         <div className="hub-header-row">

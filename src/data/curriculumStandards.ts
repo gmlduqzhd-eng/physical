@@ -1,5 +1,8 @@
-// 2022 개정 초등학교 체육과 교육과정 성취기준 데이터
-// 출처: 교육부 고시 제2022-33호 (초등학교 체육과)
+// 2022 개정 초등학교 체육과 성취기준 49개(3~4학년군 23개, 5~6학년군 26개)
+// 출처: 교육부 고시 제2022-33호 [별책 11] 체육과 교육과정 '나. 성취기준'(10·12·14·17·19·23쪽). 2026-12-26에 고시 PDF와 하나씩 견주어 확인했다.
+// - text: 고시 문장 그대로다. 띄어쓰기도 고치지 않는다(예: [4체01-02]는 '체력운동', [6체01-05]는 '체력 운동').
+// - knowledge·process·attitude: 같은 고시 '가. 내용 체계' 표(7~9쪽)의 내용 요소를 옮긴 말이다(가운뎃점만 '·'로 적는다). 어느 번호에 붙일지는 앱이 골랐다.
+// - subArea: 활동과 맞는 번호를 찾으려고 앱이 붙인 이름이다. 고시 말이 아니므로 화면에 내놓지 않는다.
 
 export interface CurriculumStandard {
   code: string;
@@ -7,9 +10,9 @@ export interface CurriculumStandard {
   domain: '운동' | '스포츠' | '표현';
   subArea: string;
   text: string;
-  knowledge?: string;
-  process?: string;
-  attitude?: string;
+  knowledge: string;
+  process: string;
+  attitude: string;
 }
 
 export interface LowGradeTheme {
@@ -33,62 +36,73 @@ export const LOW_GRADE_THEMES: LowGradeTheme[] = [
 // ─── 3~4학년군 성취기준 ───
 export const STANDARDS_3_4: CurriculumStandard[] = [
   // 운동 영역
-  { code: '[4체01-01]', gradeGroup: '3~4학년군', domain: '운동', subArea: '체력의 의미', text: '운동과 체력의 의미 및 관계를 이해한다.', knowledge: '체력의 의미와 종류', process: '체력 요소 파악', attitude: '운동에 대한 관심' },
-  { code: '[4체01-02]', gradeGroup: '3~4학년군', domain: '운동', subArea: '기본 체력운동', text: '기본 체력운동의 방법과 절차를 익혀 자신의 수준에 맞게 시도한다.', knowledge: '체력운동 방법', process: '수준별 운동 수행', attitude: '도전 의지' },
-  { code: '[4체01-03]', gradeGroup: '3~4학년군', domain: '운동', subArea: '성장과 발달', text: '성장과 발달에 영향을 미치는 요인을 알고 건강한 생활 습관을 탐색한다.', knowledge: '성장 발달 요인', process: '건강 습관 탐색', attitude: '건강 관심' },
-  { code: '[4체01-04]', gradeGroup: '3~4학년군', domain: '운동', subArea: '건강 생활 습관', text: '건강한 생활 습관을 이해하고 규칙적으로 실천한다.', knowledge: '건강 습관 지식', process: '규칙적 실천', attitude: '자기 관리' },
-  { code: '[4체01-05]', gradeGroup: '3~4학년군', domain: '운동', subArea: '안전한 운동', text: '자신의 신체적 특징을 긍정적으로 인식하고 안전하게 운동한다.', knowledge: '신체 특징 이해', process: '안전한 운동 수행', attitude: '긍정적 신체 인식' },
-  { code: '[4체01-06]', gradeGroup: '3~4학년군', domain: '운동', subArea: '운동 실천', text: '운동과 건강한 생활 습관 형성에 관심을 갖고 실천한다.', knowledge: '생활 습관', process: '운동 실천', attitude: '자발적 참여' },
+  { code: '[4체01-01]', gradeGroup: '3~4학년군', domain: '운동', subArea: '운동과 체력의 관계', text: '운동과 체력의 의미를 이해하고 관계를 파악한다.', knowledge: '운동과 체력', process: '운동과 체력의 관계 파악하기', attitude: '운동 및 건강에 관한 관심' },
+  { code: '[4체01-02]', gradeGroup: '3~4학년군', domain: '운동', subArea: '기본 체력운동', text: '기본 체력운동의 방법과 절차를 익히며 자신의 수준에 맞는 운동을 시도한다.', knowledge: '기본 체력운동 방법', process: '기본 체력 운동 시도하기', attitude: '운동 및 건강에 관한 관심' },
+  { code: '[4체01-03]', gradeGroup: '3~4학년군', domain: '운동', subArea: '운동과 건강의 관계', text: '운동과 건강의 의미를 이해하고 관계를 파악한다.', knowledge: '운동과 건강', process: '운동과 건강의 관계 파악하기', attitude: '운동 및 건강에 관한 관심' },
+  { code: '[4체01-04]', gradeGroup: '3~4학년군', domain: '운동', subArea: '바른 생활 습관', text: '건강을 위한 바른 생활 습관을 이해하고 생활 속에서 규칙적으로 실천한다.', knowledge: '건강한 생활 습관', process: '건강한 생활 습관 시도하기', attitude: '운동 및 건강 습관 실천 의지' },
+  { code: '[4체01-05]', gradeGroup: '3~4학년군', domain: '운동', subArea: '신체특징과 운동계획', text: '자신의 신체적 특징을 긍정적으로 인식하고 운동 계획을 세워 안전하게 활동한다.', knowledge: '기본 체력운동 방법', process: '안전하게 활동하기', attitude: '긍정적 신체 인식' },
+  { code: '[4체01-06]', gradeGroup: '3~4학년군', domain: '운동', subArea: '운동 습관 실천', text: '운동과 건강한 생활 습관 형성에 관심을 갖고 적극적으로 실천한다.', knowledge: '건강한 생활 습관', process: '건강한 생활 습관 시도하기', attitude: '운동 및 건강 습관 실천 의지' },
   // 스포츠 영역
-  { code: '[4체02-01]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '움직임 요소', text: '움직임의 요소(힘, 시간, 공간, 흐름)를 이해한다.', knowledge: '움직임 요소', process: '움직임 탐색', attitude: '탐구심' },
-  { code: '[4체02-02]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '움직임 유형', text: '이동, 비이동, 조작 움직임의 유형을 파악한다.', knowledge: '움직임 유형', process: '유형별 수행', attitude: '다양한 시도' },
-  { code: '[4체02-03]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '기본 움직임 기술', text: '움직임 요소에 따라 기본 움직임 기술을 수행한다.', knowledge: '기본 기술', process: '기술 수행', attitude: '꾸준한 연습' },
-  { code: '[4체02-04]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '복합 움직임', text: '기본 움직임을 연결한 복합 움직임 기술을 수행한다.', knowledge: '복합 기술', process: '연결 수행', attitude: '도전 정신' },
-  { code: '[4체02-05]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '기술형 스포츠', text: '기술형 스포츠에 적합한 기본 움직임을 수행한다.', knowledge: '기술형 원리', process: '기본 움직임 수행', attitude: '규칙 준수' },
-  { code: '[4체02-06]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '전략형 스포츠', text: '전략형 스포츠에 적합한 기본 움직임을 수행한다.', knowledge: '전략형 원리', process: '전략적 움직임', attitude: '팀 배려' },
-  { code: '[4체02-07]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '생태형 스포츠', text: '생태형 스포츠에 적합한 기본 움직임을 수행한다.', knowledge: '생태형 원리', process: '자연 속 움직임', attitude: '환경 존중' },
-  { code: '[4체02-08]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '생태형 기능', text: '자연환경과 지형지물을 활용하는 생태형 스포츠의 기본 기능과 안전을 익힌다.', knowledge: '생태 스포츠 기능', process: '안전한 수행', attitude: '자연 친화' },
-  { code: '[4체02-09]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '게임 규칙', text: '게임에 최선을 다하고 규칙을 지킨다.', knowledge: '규칙 이해', process: '최선 다하기', attitude: '정정당당' },
-  { code: '[4체02-10]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '생태 여가', text: '자연 환경 속에서 신체와 정서를 이완하고 바른 호흡 습관을 형성한다.', knowledge: '이완 방법', process: '호흡 연습', attitude: '평화로움' },
+  { code: '[4체02-01]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '스포츠의 의미와 유형', text: '스포츠의 의미와 유형을 파악한다.', knowledge: '스포츠와 움직임 기술', process: '스포츠의 의미와 유형 이해하기', attitude: '스포츠 활동 참여의 적극성' },
+  { code: '[4체02-02]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '기본 움직임의 의미와 종류', text: '기본 움직임 기술의 의미와 종류를 이해하고 스포츠와의 관계를 파악한다.', knowledge: '스포츠와 움직임 기술', process: '기본 움직임 기술과 스포츠의 관계 파악하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-03]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '움직임 요소와 기본 기술', text: '움직임 요소에 따른 기본 움직임 기술의 수행 방법을 파악하고 시도한다.', knowledge: '기본 움직임 기술의 종류와 수행 방법', process: '기본 움직임 기술의 종류 파악하고 시도하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-04]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '복합 움직임', text: '기본 움직임 기술을 연결한 복합적인 움직임 기술을 파악하고 시도한다.', knowledge: '기본 움직임 기술의 종류와 수행 방법', process: '기본 움직임 기술의 종류 파악하고 시도하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-05]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '기술형 기본 움직임', text: '기술형 스포츠에 적합한 기본 움직임 기술을 파악하고 시도한다.', knowledge: '스포츠에서의 기본 움직임 기술 수행 방법', process: '스포츠 유형별 움직임 기술 시도하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-06]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '전략형 기본 움직임', text: '전략형 스포츠에 적합한 기본 움직임 기술을 파악하고 시도한다.', knowledge: '스포츠에서의 기본 움직임 기술 수행 방법', process: '스포츠 유형별 움직임 기술 시도하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-07]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '생태형 기본 움직임', text: '생태형 스포츠에 적합한 기본 움직임 기술을 파악하고 시도한다.', knowledge: '스포츠에서의 기본 움직임 기술 수행 방법', process: '스포츠 유형별 움직임 기술 시도하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-08]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '자신감과 적극성', text: '움직임 기술 수행에 자신감을 갖고 적극적으로 시도한다.', knowledge: '기본 움직임 기술의 종류와 수행 방법', process: '스포츠 유형별 움직임 기술 시도하기', attitude: '움직임 수행의 자신감과 적극성' },
+  { code: '[4체02-09]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '게임 규칙과 최선', text: '게임 활동에 최선을 다하고 규칙을 지킨다.', knowledge: '스포츠에서의 기본 움직임 기술 수행 방법', process: '스포츠 유형별 움직임 기술 시도하기', attitude: '게임 규칙 준수' },
+  { code: '[4체02-10]', gradeGroup: '3~4학년군', domain: '스포츠', subArea: '열린 태도와 안전', text: '다양한 스포츠 환경에 개방적인 태도를 갖고 적극적이고 안전하게 스포츠 활동에 참여한다.', knowledge: '스포츠와 움직임 기술', process: '안전하게 움직이기', attitude: '스포츠 환경에 대한 개방성' },
   // 표현 영역
-  { code: '[4체03-01]', gradeGroup: '3~4학년군', domain: '표현', subArea: '움직임 언어', text: '움직임 언어의 의미와 종류를 이해한다.', knowledge: '움직임 언어', process: '언어 탐색', attitude: '표현 관심' },
-  { code: '[4체03-02]', gradeGroup: '3~4학년군', domain: '표현', subArea: '움직임 요소 표현', text: '움직임 요소에 따른 표현 방법을 탐색하고 시도한다.', knowledge: '표현 방법', process: '탐색과 시도', attitude: '창의성' },
-  { code: '[4체03-03]', gradeGroup: '3~4학년군', domain: '표현', subArea: '모방 표현', text: '사물이나 자연을 움직임으로 모방하여 표현한다.', knowledge: '모방 기법', process: '모방 표현', attitude: '관찰력' },
-  { code: '[4체03-04]', gradeGroup: '3~4학년군', domain: '표현', subArea: '느낌과 생각 표현', text: '느낌과 생각을 움직임으로 표현하고 서로의 움직임을 감상한다.', knowledge: '감정 표현', process: '표현과 감상', attitude: '존중' },
-  { code: '[4체03-05]', gradeGroup: '3~4학년군', domain: '표현', subArea: '리듬 표현', text: '기본 움직임을 리듬에 맞춰 표현한다.', knowledge: '리듬 이해', process: '리듬 맞춤 표현', attitude: '즐거움' },
-  { code: '[4체03-06]', gradeGroup: '3~4학년군', domain: '표현', subArea: '도구 활용 표현', text: '도구를 활용하여 움직임을 표현한다.', knowledge: '도구 활용법', process: '도구 표현', attitude: '안전한 사용' },
+  { code: '[4체03-01]', gradeGroup: '3~4학년군', domain: '표현', subArea: '표현 활동의 의미', text: '표현 활동의 의미와 기본 움직임 기술과의 관계를 파악한다.', knowledge: '표현 활동과 움직임 기술', process: '표현 활동의 움직임 기술 파악하고 시도하기', attitude: '움직임 표현에 대한 호기심' },
+  { code: '[4체03-02]', gradeGroup: '3~4학년군', domain: '표현', subArea: '움직임 요소 표현', text: '움직임 요소에 따른 기본 움직임 기술의 표현 방법을 파악하고 시도한다.', knowledge: '기본 움직임 기술의 표현 방법', process: '표현 활동의 움직임 기술 파악하고 시도하기', attitude: '움직임 표현에 대한 호기심' },
+  { code: '[4체03-03]', gradeGroup: '3~4학년군', domain: '표현', subArea: '모방 표현', text: '기본 움직임 기술을 활용하여 사물이나 자연을 모방하여 표현한다.', knowledge: '기본 움직임 기술의 표현 방법', process: '다양한 방법으로 움직임 기술 표현하기', attitude: '움직임 표현에 대한 호기심' },
+  { code: '[4체03-04]', gradeGroup: '3~4학년군', domain: '표현', subArea: '느낌과 생각 표현', text: '기본 움직임 기술을 활용하여 느낌이나 생각을 표현한다.', knowledge: '기본 움직임 기술의 표현 방법', process: '다양한 방법으로 움직임 기술 표현하기', attitude: '움직임 표현에 대한 감수성' },
+  { code: '[4체03-05]', gradeGroup: '3~4학년군', domain: '표현', subArea: '리듬 표현', text: '기본 움직임 기술을 리듬에 맞춰 표현한다.', knowledge: '기본 움직임 기술의 표현 방법', process: '다양한 방법으로 움직임 기술 표현하기', attitude: '움직임 표현에 대한 호기심' },
+  { code: '[4체03-06]', gradeGroup: '3~4학년군', domain: '표현', subArea: '도구 활용 표현', text: '기본 움직임 기술을 도구를 활용하여 표현한다.', knowledge: '기본 움직임 기술의 표현 방법', process: '다양한 방법으로 움직임 기술 표현하기', attitude: '움직임 표현에 대한 호기심' },
+  { code: '[4체03-07]', gradeGroup: '3~4학년군', domain: '표현', subArea: '감상과 감수성', text: '움직임의 심미적 표현에 대한 호기심과 감수성을 나타낸다.', knowledge: '표현 활동과 움직임 기술', process: '다양한 방법으로 움직임 기술 표현하기', attitude: '움직임 표현에 대한 감수성' },
 ];
 
 // ─── 5~6학년군 성취기준 ───
 export const STANDARDS_5_6: CurriculumStandard[] = [
   // 운동 영역
-  { code: '[6체01-01]', gradeGroup: '5~6학년군', domain: '운동', subArea: '체력 요소 탐색', text: '건강 체력과 운동 체력의 의미·요소를 알고 운동 방법을 탐색한다.', knowledge: '건강/운동 체력 구분', process: '운동 방법 탐색', attitude: '자기주도적 학습' },
-  { code: '[6체01-02]', gradeGroup: '5~6학년군', domain: '운동', subArea: '체력 측정과 수행', text: '체력을 측정하고 자신의 수준에 맞는 운동을 수행한다.', knowledge: '측정 방법', process: '수준별 수행', attitude: '성실함' },
-  { code: '[6체01-03]', gradeGroup: '5~6학년군', domain: '운동', subArea: '건강한 생활', text: '영양, 휴식, 운동이 건강에 미치는 영향을 이해하고 실천한다.', knowledge: '영양/휴식 지식', process: '건강 관리 실천', attitude: '자기 관리' },
-  { code: '[6체01-04]', gradeGroup: '5~6학년군', domain: '운동', subArea: '질병 예방', text: '비만, 약물 등의 건강 문제를 이해하고 예방한다.', knowledge: '건강 문제 이해', process: '예방 실천', attitude: '건강 의식' },
-  { code: '[6체01-05]', gradeGroup: '5~6학년군', domain: '운동', subArea: '체력 운동 실천', text: '체력 운동을 끈기 있게 규칙적으로 수행한다.', knowledge: '운동 계획', process: '규칙적 수행', attitude: '끈기와 인내' },
+  { code: '[6체01-01]', gradeGroup: '5~6학년군', domain: '운동', subArea: '체력 요소 탐색', text: '건강 체력과 운동 체력의 의미와 요소를 파악하고 다양한 운동 방법을 탐색한다.', knowledge: '건강 체력과 운동 체력', process: '건강 체력과 운동 체력의 의미와 요소 파악하기', attitude: '체력 운동 참여의 근면성' },
+  { code: '[6체01-02]', gradeGroup: '5~6학년군', domain: '운동', subArea: '측정과 수준별 운동', text: '건강 체력과 운동 체력을 측정하고 자신의 체력 수준에 맞는 운동을 시도한다.', knowledge: '체력 종류별 운동 방법', process: '체력을 측정하고 다양한 운동 시도하기', attitude: '체력 증진을 위한 끈기' },
+  { code: '[6체01-03]', gradeGroup: '5~6학년군', domain: '운동', subArea: '성장 발달', text: '성장 발달의 의미와 특성을 이해하고 운동과의 관계를 파악한다.', knowledge: '운동과 성장 발달', process: '운동과 성장 발달의 관계 파악하기', attitude: '성장 발달의 차이 공감' },
+  { code: '[6체01-04]', gradeGroup: '5~6학년군', domain: '운동', subArea: '건강하고 안전한 생활', text: '운동 및 생활 속 위험 상황, 성장 발달을 저해하는 생활 방식의 문제점을 파악하고 예방 및 대처 방법을 익혀 안전하게 활동한다.', knowledge: '안전한 생활 습관', process: '운동과 생활 속 안전사고 예방 방법 탐색하며 대처하기', attitude: '안전사고에서의 침착성' },
+  { code: '[6체01-05]', gradeGroup: '5~6학년군', domain: '운동', subArea: '체력 운동 실천', text: '체력 운동을 끈기 있게 규칙적으로 수행한다.', knowledge: '체력 종류별 운동 방법', process: '체력을 측정하고 다양한 운동 시도하기', attitude: '체력 증진을 위한 끈기' },
+  { code: '[6체01-06]', gradeGroup: '5~6학년군', domain: '운동', subArea: '성장 차이 공감과 침착한 대처', text: '성장과 발달 과정에서 나타나는 신체적, 정서적, 사회적 특성과 차이를 공감하고 위험 상황에 침착하게 대처한다.', knowledge: '운동과 성장 발달', process: '운동과 생활 속 안전사고 예방 방법 탐색하며 대처하기', attitude: '성장 발달의 차이 공감' },
   // 스포츠 영역
-  { code: '[6체02-01]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '기술형 스포츠 이해', text: '기술형 스포츠의 의미와 유형을 이해한다.', knowledge: '기술형 유형', process: '유형 분류', attitude: '관심' },
-  { code: '[6체02-02]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '기술형 기본 기능', text: '기술형 스포츠의 기본 기능을 파악하고 수행한다.', knowledge: '기본 기능', process: '기능 수행', attitude: '도전' },
-  { code: '[6체02-03]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '기술형 기록 향상', text: '자신의 기록을 향상하기 위해 끈기 있게 노력한다.', knowledge: '기록 관리', process: '기록 향상', attitude: '끈기' },
-  { code: '[6체02-04]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '전략형 이해', text: '전략형 스포츠의 의미와 유형을 이해한다.', knowledge: '전략형 유형', process: '유형 분석', attitude: '분석력' },
-  { code: '[6체02-05]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '전략형 기본 기능', text: '전략형 스포츠의 기본 기능을 파악하고 기본 전략을 게임에 적용한다.', knowledge: '기본 전략', process: '전략 적용', attitude: '협력' },
-  { code: '[6체02-06]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '전략형 게임 적용', text: '전략형 스포츠의 활동 방법과 기본 전략을 게임에 적용한다.', knowledge: '게임 전략', process: '게임 적용', attitude: '페어플레이' },
-  { code: '[6체02-07]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '생태형 이해', text: '생태형 스포츠의 의미와 유형을 이해한다.', knowledge: '생태형 유형', process: '유형 탐색', attitude: '자연 존중' },
-  { code: '[6체02-08]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '생태형 기본 기능', text: '생태형 스포츠의 기본 기능을 파악하고 수행한다.', knowledge: '기본 기능', process: '자연 속 수행', attitude: '안전 의식' },
-  { code: '[6체02-09]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '생태형 도전', text: '바람, 파도 등 자연 요소의 변화에 신체를 적응시키며 지속적으로 도전한다.', knowledge: '자연 환경 이해', process: '적응과 도전', attitude: '도전 정신' },
-  { code: '[6체02-10]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '스포츠 정신', text: '목표 달성을 위해 노력하고 상대의 기술을 인정한다.', knowledge: '스포츠맨십', process: '목표 노력', attitude: '상대 인정' },
+  { code: '[6체02-01]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '기술형 의미와 유형', text: '기술형 스포츠의 의미와 유형을 파악한다.', knowledge: '기술형·전략형·생태형 스포츠의 유형', process: '기술형·전략형·생태형 스포츠의 유형 파악하기', attitude: '목표 달성 의지' },
+  { code: '[6체02-02]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '기술형 기본 기능', text: '기술형 스포츠 유형별로 기본 움직임 기술을 응용한 기본 기능을 파악하고 수행한다.', knowledge: '기술형·전략형·생태형 스포츠의 유형별 움직임 기술 응용 방법', process: '기술형·전략형·생태형 스포츠의 유형별 움직임 기술 응용 방법 활용하기', attitude: '목표 달성 의지' },
+  { code: '[6체02-03]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '기술형 활동 방법', text: '기술형 스포츠 유형별 활동 방법을 파악하고 기본 전략을 게임 활동에서 수행한다.', knowledge: '기술형·전략형·생태형 스포츠의 활동 방법과 기본 전략', process: '기술형·전략형·생태형 스포츠의 기본 전략 적용하기', attitude: '목표 달성 의지' },
+  { code: '[6체02-04]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '전략형 의미와 유형', text: '전략형 스포츠의 의미와 유형을 파악한다.', knowledge: '기술형·전략형·생태형 스포츠의 유형', process: '기술형·전략형·생태형 스포츠의 유형 파악하기', attitude: '팀원과의 협력' },
+  { code: '[6체02-05]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '전략형 기본 기능', text: '전략형 스포츠 유형별로 기본 움직임 기술을 응용한 기본 기능을 파악하고 수행한다.', knowledge: '기술형·전략형·생태형 스포츠의 유형별 움직임 기술 응용 방법', process: '기술형·전략형·생태형 스포츠의 유형별 움직임 기술 응용 방법 활용하기', attitude: '팀원과의 협력' },
+  { code: '[6체02-06]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '전략형 활동 방법', text: '전략형 스포츠 유형별 활동 방법을 파악하고 기본 전략을 게임 활동에서 수행한다.', knowledge: '기술형·전략형·생태형 스포츠의 활동 방법과 기본 전략', process: '기술형·전략형·생태형 스포츠의 기본 전략 적용하기', attitude: '팀원과의 협력' },
+  { code: '[6체02-07]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '생태형 의미와 유형', text: '생태형 스포츠의 의미와 유형을 파악한다.', knowledge: '기술형·전략형·생태형 스포츠의 유형', process: '기술형·전략형·생태형 스포츠의 유형 파악하기', attitude: '스포츠 환경을 아끼는 태도' },
+  { code: '[6체02-08]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '생태형 기본 기능', text: '생태형 스포츠 유형별로 기본 움직임 기술을 응용한 기본 기능을 파악하고 수행한다.', knowledge: '기술형·전략형·생태형 스포츠의 유형별 움직임 기술 응용 방법', process: '기술형·전략형·생태형 스포츠의 유형별 움직임 기술 응용 방법 활용하기', attitude: '스포츠 환경을 아끼는 태도' },
+  { code: '[6체02-09]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '생태형 활동 방법', text: '생태형 스포츠 유형별 활동 방법을 파악하고 기본 전략을 게임 활동에서 수행한다.', knowledge: '기술형·전략형·생태형 스포츠의 활동 방법과 기본 전략', process: '기술형·전략형·생태형 스포츠의 기본 전략 적용하기', attitude: '스포츠 환경을 아끼는 태도' },
+  { code: '[6체02-10]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '의지와 인정', text: '스포츠 활동에 참여하며 목표를 달성하기 위한 의지를 실천하고 상대의 기술을 인정한다.', knowledge: '기술형·전략형·생태형 스포츠의 활동 방법과 기본 전략', process: '기술형·전략형·생태형 스포츠의 기본 전략 적용하기', attitude: '목표 달성 의지' },
+  { code: '[6체02-11]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '협력과 배려', text: '스포츠 활동에 참여하며 팀원과 협력하고 구성원을 배려한다.', knowledge: '기술형·전략형·생태형 스포츠의 활동 방법과 기본 전략', process: '기술형·전략형·생태형 스포츠의 기본 전략 적용하기', attitude: '팀원과의 협력' },
+  { code: '[6체02-12]', gradeGroup: '5~6학년군', domain: '스포츠', subArea: '환경을 아끼는 태도', text: '스포츠 활동에 참여하며 환경을 아끼고 감사하는 태도를 실천한다.', knowledge: '기술형·전략형·생태형 스포츠의 활동 방법과 기본 전략', process: '안전하게 활동하기', attitude: '스포츠 환경을 아끼는 태도' },
   // 표현 영역
-  { code: '[6체03-01]', gradeGroup: '5~6학년군', domain: '표현', subArea: '전통 표현', text: '전통 표현의 기본 동작을 파악하고 표현한다.', knowledge: '전통 동작', process: '전통 표현', attitude: '문화 존중' },
-  { code: '[6체03-02]', gradeGroup: '5~6학년군', domain: '표현', subArea: '전통 창작', text: '전통 표현의 기본 동작을 변형하여 표현한다.', knowledge: '변형 기법', process: '창작 표현', attitude: '창의성' },
-  { code: '[6체03-03]', gradeGroup: '5~6학년군', domain: '표현', subArea: '현대 표현 이해', text: '현대 표현의 의미와 유형을 이해한다.', knowledge: '현대 표현 유형', process: '유형 탐색', attitude: '개방성' },
-  { code: '[6체03-04]', gradeGroup: '5~6학년군', domain: '표현', subArea: '스포츠 표현', text: '스포츠 표현의 기본 동작을 파악하고 표현한다.', knowledge: '스포츠 표현', process: '기본 동작 표현', attitude: '신체 자신감' },
-  { code: '[6체03-05]', gradeGroup: '5~6학년군', domain: '표현', subArea: '창작 표현', text: '주제에 맞는 동작을 창작하고 발표한다.', knowledge: '창작 방법', process: '창작과 발표', attitude: '자기 표현' },
-  { code: '[6체03-06]', gradeGroup: '5~6학년군', domain: '표현', subArea: '현대 표현 기본', text: '현대 표현의 기본 동작을 파악하고 표현한다.', knowledge: '현대 동작', process: '기본 동작 표현', attitude: '감상 태도' },
+  { code: '[6체03-01]', gradeGroup: '5~6학년군', domain: '표현', subArea: '표현 활동의 의미와 유형', text: '표현 활동의 의미와 유형을 파악한다.', knowledge: '표현 활동의 유형', process: '표현 활동의 유형 파악하기', attitude: '다양한 표현 활동 유형에 대한 수용적 태도' },
+  { code: '[6체03-02]', gradeGroup: '5~6학년군', domain: '표현', subArea: '스포츠 표현 기본 동작', text: '스포츠 표현에서 움직임 기술을 응용한 기본 동작을 파악하고 표현한다.', knowledge: '표현 활동의 유형별 움직임 기술 응용 방법', process: '표현 활동의 유형별 움직임 기술 응용 방법 활용하기', attitude: '움직임 표현의 심미성 추구' },
+  { code: '[6체03-03]', gradeGroup: '5~6학년군', domain: '표현', subArea: '스포츠 표현 작품 구성', text: '스포츠 표현의 기본 동작을 다양하게 구성하여 발표하고 감상한다.', knowledge: '표현 활동의 유형별 움직임 기술 구성', process: '표현 활동의 유형별 움직임 기술 구성하고 발표하기', attitude: '움직임 표현의 심미성 추구' },
+  { code: '[6체03-04]', gradeGroup: '5~6학년군', domain: '표현', subArea: '전통 표현 기본 동작', text: '전통 표현에서 움직임 기술을 응용한 기본 동작을 파악하고 표현한다.', knowledge: '표현 활동의 유형별 움직임 기술 응용 방법', process: '표현 활동의 유형별 움직임 기술 응용 방법 활용하기', attitude: '다양한 표현 활동 유형에 대한 수용적 태도' },
+  { code: '[6체03-05]', gradeGroup: '5~6학년군', domain: '표현', subArea: '전통 표현 작품 구성', text: '전통 표현의 기본 동작을 다양하게 구성하여 발표하고 감상한다.', knowledge: '표현 활동의 유형별 움직임 기술 구성', process: '표현 활동의 유형별 움직임 기술 구성하고 발표하기', attitude: '다양한 표현 활동 유형에 대한 수용적 태도' },
+  { code: '[6체03-06]', gradeGroup: '5~6학년군', domain: '표현', subArea: '현대 표현 기본 동작', text: '현대 표현에서 움직임 기술을 응용한 기본 동작을 파악하고 표현한다.', knowledge: '표현 활동의 유형별 움직임 기술 응용 방법', process: '표현 활동의 유형별 움직임 기술 응용 방법 활용하기', attitude: '움직임 표현의 심미성 추구' },
+  { code: '[6체03-07]', gradeGroup: '5~6학년군', domain: '표현', subArea: '현대 표현 창작 작품 구성', text: '현대 표현의 기본 동작을 다양하게 구성하여 발표하고 감상한다.', knowledge: '표현 활동의 유형별 움직임 기술 구성', process: '표현 활동의 유형별 움직임 기술 구성하고 발표하기', attitude: '움직임 표현의 심미성 추구' },
+  { code: '[6체03-08]', gradeGroup: '5~6학년군', domain: '표현', subArea: '표현의 아름다움', text: '다양한 표현 활동 유형을 수용하고, 움직임 표현의 아름다움을 추구한다.', knowledge: '표현 활동의 유형', process: '표현 활동의 유형별 움직임 기술 응용 방법 활용하기', attitude: '다양한 표현 활동 유형에 대한 수용적 태도' },
 ];
 
 // ─── 전체 성취기준 목록 ───
 export const ALL_STANDARDS = [...STANDARDS_3_4, ...STANDARDS_5_6];
+const TEXT_BY_CODE = new Map(ALL_STANDARDS.map(s => [s.code, s.text]));
+/** 번호의 고시 문장. 번호가 아직 없는 활동이면 빈 글자. */
+export const standardText = (code: string) => TEXT_BY_CODE.get(code) ?? '';
+/** 추천한 번호 옆에 한 번 적는 말. 문장은 고시 그대로지만 활동에 맞는 번호인지는 선생님이 정한다. */
+export const STANDARD_CHECK_NOTE = '번호는 앱이 추천한 것이에요. 수업 전에 고시 원문을 확인하세요.';
 
 // ─── 핵심 역량 ───
 export const CORE_COMPETENCIES = [
