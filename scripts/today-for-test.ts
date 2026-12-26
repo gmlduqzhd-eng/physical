@@ -28,7 +28,8 @@ export const walk=(list:(Drawn|string)[]):Drawn[]=>list.flatMap(n=>typeof n==='s
 export const tap=(pointerType='mouse',detail=1)=>({detail,nativeEvent:{pointerType}});
 /** 화면 파일과 저장소는 새로 읽어 돌리고, 순수 함수는 그대로 쓴다. 여기서 보지 않는 조각은 빈칸으로 둔다. saved: 이 기기에 저장해 둔 것(다시 열 때 넘겨준다). */
 export async function app(path='/today',{run=null,now=T0,cls='a',saved=bag()}:{run?:TodayRun|null;now?:number;cls?:string;saved?:Bag}={}){
- for(const f of ['todayLesson','todayMains','lowPlays','todaySport','classProgress','lessonMapMoment','classRoster','weekPlan','classScreen','layoutDiagrams'])if(!domain.has(f))domain.set(f,await import(`../src/domain/${f}`));
+ for(const f of ['todayLesson','todayMains','lowPlays','todaySport','classProgress','lessonMapMoment','classRoster','weekPlan','classScreen','layoutDiagrams','classTwist'])if(!domain.has(f))domain.set(f,await import(`../src/domain/${f}`));
+ if(!domain.has('twists'))domain.set('twists',await import('../src/domain/signature/twists'));
  const env={now,cls,/** 뒤로 가기 목록. 맨 끝이 지금 주소다. */stack:[path],plays:[] as {id:string;at:number;play?:string}[],votes:[] as {id:string;at:number;vote:string;play?:string}[],reasons:[] as unknown[],/** 반이 여럿일 때 두 번째 반. */ also:[] as {id:string;name:string}[],saveFailed:false,activity:null as Record<string,unknown>|null,/** 끝까지 한 1~2학년 놀이 횟수(lowRounds). */low:{rounds:0,done:[] as number[],recorded:false},loaded:new Set<string>(),scrolled:0,focused:'',/** 화면이 바뀌었다고 알린 횟수. */changed:0},sessionStorage=bag();
  if(run)sessionStorage.setItem(RUN_KEY,JSON.stringify(run));
  const cells=new Map<string,unknown[]>();
@@ -50,7 +51,7 @@ export async function app(path='/today',{run=null,now=T0,cls='a',saved=bag()}:{r
   /** 그려진 것만 찾아지고, 초점은 받을 수 있는 것만 받는다. */ getElementById:(id:string)=>{const n=walk(tree).find(x=>x.props.id===id);return n?{focus(){if('tabIndex' in n.props||n.tag==='button'||n.tag==='a')env.focused=id;}}:null;}};
  const progress=()=>({version:2,plays:env.plays,votes:env.votes,reasons:env.reasons});
  const window={async scrollTo(){env.scrolled++;},requestAnimationFrame:(fn:Fn)=>frames.push(fn),setTimeout:()=>0,clearTimeout(){},...listen,localStorage:saved,sessionStorage};
- const real=/\/(TodayLesson|LayoutDiagram|WeekPlanPage|TodayLessonBar|TeacherQuickGuide|LessonTimeFix|ClassFeedbackSlot|SaveFailed|lessonNext|pressGuard|UndoNotice|todayLessonStore|todayLessonUndo|todayLessonRestart|todayLessonPrefs|browserStorage)$/;
+ const real=/\/(TodayLesson|LayoutDiagram|WeekPlanPage|TodayLessonBar|TeacherQuickGuide|LessonTimeFix|ClassFeedbackSlot|SaveFailed|lessonNext|pressGuard|UndoNotice|todayLessonStore|todayLessonUndo|todayLessonRestart|todayLessonPrefs|browserStorage|TwistPicker|classTwistStore|storageSync)$/;
  const load=(file:string):Record<string,unknown>=>{
   if(modules.has(file))return modules.get(file)!;
   const exports:Record<string,unknown>={};modules.set(file,exports);

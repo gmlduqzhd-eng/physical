@@ -4,8 +4,8 @@ import {EMPTY_ROSTER,addClass,classStorageKey,parseRoster,removeClass,renameClas
 /** 반 목록과 지금 고른 반. 이 기기에만 저장한다(반 이름만, 학생 정보 없음). */
 export const CLASS_ROSTER_KEY='physical_classes_v1';
 /** 반별로 따로 저장하는 기록 자리(기본 이름). 반을 지우거나 파일로 보관할 때 함께 다룬다. */
-export const CLASS_DATA_KEYS=['physical_class_progress_v1','physical_class_journey_v1','physical_week_plan_v1','physical_done_activities_v1','physical_sport_series_v1'] as const;
-// 계정 보관에는 반응 기록·원정 지도·종목 연속 차시 진행만 올린다. 이번 주 고정 계획과 '해 봤어요' 표시는 보관 파일에만 담는다.
+export const CLASS_DATA_KEYS=['physical_class_progress_v1','physical_class_journey_v1','physical_week_plan_v1','physical_done_activities_v1','physical_class_twist_v1','physical_sport_series_v1'] as const;
+// 계정 보관에는 반응 기록·원정 지도·종목 연속 차시 진행·수업 끝에 고른 판 규칙만 올린다. 이번 주 고정 계획과 '해 봤어요' 표시는 보관 파일에만 담는다.
 
 const listeners=new Set<()=>void>();
 /** 지금 고른 반이나 기록이 바뀌었을 때만 부른다. 다른 탭에서 반 이름만 고친 것으로 아직 저장하지 못한 기록을 버리지 않는다. */

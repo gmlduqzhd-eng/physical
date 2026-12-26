@@ -25,6 +25,7 @@ import {TvVoiceToggle} from '../../TvVoiceToggle';
 import {LessonMainMore} from '../../LessonMainMore';
 import {useLessonOtherMain} from '../../lessonOtherMain';
 import {getTwist,twistFor} from '../../../../domain/signature/twists';
+import {lessonTwist,markClassTwistUsed} from '../../../../application/classTwistStore';
 import {useLessonNext} from '../../lessonNext';
 import {useTodayRun} from '../../../../application/todayLessonStore';
 import {useNow} from '../../../../application/useNow';
@@ -143,13 +144,15 @@ export function SignaturePlay({gameId,solo=false,pupil=false,groupId='standalone
   {setup&&<TvModeControl className="fun-tv-btn"/>}
   <RemoteLink bus={bus} initialCode={room} onCodeChange={code=>{saveRemoteRoom(game.id,code);setRoom(code);}} announceStop={()=>!loadRemoteRoom(game.id)}/>
  </div>):null;
+ /** 지난 시간에 우리 반이 고른 규칙. 수업에서 연 본게임의 첫 판에 붙이고, 그 판을 기록하기 전까지는 다시 해도 붙는다. */
+ const oursNow=()=>teacher?lessonTwist(game.id):undefined;
  if(setup)return <>{dock}{leaveDialog}
   <SignatureArena key={setup.round} game={game} bus={bus} setup={setup} lastSeed={lastSeed.current} restore={resume&&resume.setup.round===setup.round?resume:null} solo={solo} teacher={teacher} groupId={groupId} enqueueAction={enqueueAction} onExit={exit} onLeave={leave}
    onSeed={seed=>{seedRef.current=seed;}}
-   onReplay={on=>{lastSeed.current=seedRef.current;disposeRound();onRoundReset?.();setResume(null);setSetup(s=>s&&{...s,skipDemo:true,scores:on,round:s.round+1,ours:undefined,twist:teacher?twistFor(game.id,lastSeed.current??0,s.round+1,s.twist)?.id:undefined});}}/>
+   onReplay={on=>{lastSeed.current=seedRef.current;disposeRound();onRoundReset?.();setResume(null);const ours=oursNow()?.id;setSetup(s=>s&&{...s,skipDemo:true,scores:on,round:s.round+1,ours:ours?true:undefined,twist:ours??(teacher?twistFor(game.id,lastSeed.current??0,s.round+1,s.twist)?.id:undefined)});}}/>
  </>;
  const merged=game.mergedFrom.map(id=>GAMES.find(g=>g.type===id)?.name).filter(Boolean);
- const start=(skipDemo:boolean)=>{unlockAudio();clearFunSession(game.id);setSaved(null);setResume(null);setSetup({teams:game.scoreboard==='none'?1:teams,seated,skipDemo,scores,round:0});};
+ const start=(skipDemo:boolean)=>{unlockAudio();clearFunSession(game.id);setSaved(null);setResume(null);const ours=oursNow()?.id;setSetup({teams:game.scoreboard==='none'?1:teams,seated,skipDemo,scores,round:0,...(ours?{twist:ours,ours:true}:{})});};
  const resumeSaved=()=>{if(!saved)return;unlockAudio();setResume(saved);setSetup(saved.setup);};
  /** 이 화면에서 시작하면 점수판이 보이는지. */
  const scoresOn=game.scoreboard==='always'||game.scoreboard==='optional'&&scores;
@@ -251,6 +254,8 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
  const record=(participation:'performed'|'rested')=>{
   const summary=resultSummary(state,game);
   if(recorded||summary.practiceOnly)return;setRecorded(true);clearFunSession(game.id);
+  // 우리 반이 고른 규칙으로 한 판을 남겼다: 다음에는 다시 붙지 않는다.
+  if(setup.ours&&setup.twist)markClassTwistUsed(game.id,setup.twist);
   enqueueAction?.({id:Math.random().toString(),type:'INCREMENT_SCORE',timestamp:Date.now(),payload:{id:groupId,amount:100,details:{
    participation,completion:state.endedBy==='teacher'||summary.practiceOnly?'partial':'complete',
    metrics:{'대표 게임':game.name,...(hasScores(state)?{'팀 점수':state.scores.map((v,i)=>`${teams===1?'우리 반':TEAM_NAMES[i]} ${v}`).join(' · ')}:{}),'결과':resultHeadlineOf(game,state),'배운 개념':game.concept,'진행 방법':seated?'앉아서':'서서','기록 기준':`${teacher?'반이 함께 한 판':'선생님이 확인한 참여'} · 신체 능력 측정 아님`},
