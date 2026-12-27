@@ -94,11 +94,22 @@ npm run healthcheck
 
 ## 메인 앱 배포 순서
 
-1. PR을 올리면 `Application checks`가 돈다. 10분 안팎 걸린다. PR에는 Vercel 미리보기 빌드를 만들지 않는다(`vercel.json`의 `ignoreCommand`).
+1. PR을 올리면 `Application checks`가 돈다. 10분 안팎 걸린다. Vercel의 `git.deploymentEnabled`가 main 이외의 Git 배포를 막고 `ignoreCommand`도 미리보기를 건너뛴다.
 2. **합치기 전에** PR 아래쪽에서 네 검사가 모두 초록색인지 본다: `verify`, `catalog (1/2)`, `catalog (2/2)`, `screens`. 하나라도 빨간색이거나 아직 도는 중이면 합치지 않는다. 내 컴퓨터에서는 `npm run verify:release`로 `verify`와 같은 검사를 돌린다.
-3. main에 합치면 Vercel이 바로 운영 배포를 시작한다. 이때는 `npm run build`(타입 검사와 빌드)만 한다. 빌드가 실패하면 새 배포가 나가지 않고 쓰던 화면이 그대로 남는다.
+3. main에 합치면 아래 기준에 따라 Vercel이 운영 배포 여부를 결정한다. `npm run build`에서 타입·빌드·용량·필수 파일 검사가 실패하면 기존 화면이 유지된다.
 4. main에서도 같은 검사가 한 번 더 돌지만 **배포와 나란히 돈다.** 검사가 끝나기 전에 새 화면이 먼저 나가고, 검사가 실패해도 배포는 멈추거나 되돌아가지 않는다. 실패하면 합친 내용을 되돌리는 PR을 올리거나 Vercel에서 이전 배포로 되돌린다.
 5. 배포 뒤에는 운영 주소를 열어 바뀐 화면을 보고 `npm run healthcheck`를 돌린다.
+
+### 무료 배포 기준 (physical만 적용)
+
+- 보통은 기능 단위로 묶어서 main에 합친다. 한국 시간 하루에 GitHub에 기록된 Vercel 운영 배포가 3건이면 그 뒤의 자동 배포는 보류한다. 자정에 자동 재시도하지 않는다. 다음 날 main 푸시 또는 아래의 명시적 배포가 필요하다.
+- main 최종 커밋 제목을 `[batch]`로 시작하면 변경을 다음 배포까지 모은다. 마지막 성공 배포와 비교해 문서·검사 등의 변경만 있어도 건너뛴다. 이때 Vercel에 Canceled가 표시될 수 있다.
+- 긴급 수정이나 의도한 배포는 main 최종 커밋 제목을 `[release]`로 시작한다. 이미 보류한 상태라면 최신 main에서 `git commit --allow-empty -m "[release] 보류한 변경 배포"` 후 푸시할 수 있다. 빌드와 용량 검사는 그대로 진행한다.
+- 일일 제한은 GitHub의 공개 배포 이력을 쓰며, 동시 푸시·직접 CLI 배포까지 막는 잠금은 아니다. Git 또는 API 조회 오류 시에는 운영 수정이 누락되지 않게 빌드한다. 배포를 확인할 때는 현재 도메인에 연결된 커밋과 main을 비교한다.
+- 배포 한 건의 기준은 압축 전 dist 35 MB(35,000,000 바이트)다. `npm run check:build-size`에서 큰 파일과 누락된 카메라·오프라인 파일을 확인한다. 소개 영상 및 포스터는 Git에 보존하며 배포에서만 뺀다. 다시 게시할 때는 `video/README.md`를 따른다.
+- [physical 설정](https://vercel.com/gmlduqzhd-engs-projects/physical/settings)에서 운영·미리보기·오류·취소 보관 기간을 각각 7일로 유지한다. 이 설정은 Vercel 프로젝트에 저장된다.
+- [저장 공간 점검](https://github.com/gmlduqzhd-eng/physical/actions/workflows/physical-storage.yml)은 main 푸시, 운영 배포 성공, 매일 한국 시간 07:17 예약, 수동 실행으로 동작한다. 로컬에서는 `npm run check:storage`를 쓴다. 7일에 정리 여유 2일을 더한 Git 배포 건수와 이전 크기 46 MB로 추정한다. 조회 오류나 추정 7 GB 이상은 이 점검만 실패시킨다. 알림은 GitHub Actions 알림 설정을 따른다.
+- 70% 점검선에 닿으면 [팀 Usage](https://vercel.com/gmlduqzhd-engs-projects/~/usage/deployments-storage)에서 Deployment Storage와 프로젝트별 내역을 확인한다. 추정에는 실패·정리된 기록이 포함될 수 있으며 CLI 배포, 오래된 보호본, 다른 프로젝트는 빠질 수 있다. 불필요한 배포를 먼저 보류하고 보관 기간·별칭·열린 PR을 확인한다. 이 점검은 배포본을 삭제하지 않는다.
 
 ### 선택: 검사가 끝나야 합칠 수 있게 하기
 

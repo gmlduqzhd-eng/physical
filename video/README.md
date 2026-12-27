@@ -1,7 +1,8 @@
 # 소개 영상 제작
 
 > 지금은 앱에서 소개 영상 단추를 내려 두었다(앞부분이 이제 없는 처음 화면을 가르친다). 지금 화면으로 다시 만든 뒤
-> `src/presentation/components/IntroVideo.tsx`의 `INTRO_VIDEO_READY`를 `true`로 바꾸면 처음 화면과 이용 안내에 함께 돌아온다.
+> `src/presentation/components/IntroVideo.tsx`의 `INTRO_VIDEO_READY`를 켜기 전에 배포 설정도 함께 갱신한다.
+> 원본 두 파일은 `public/media/`에 보관한다. 다시 게시할 때는 `.vercelignore`, `vite.config.ts`, `scripts/physical-build.mjs`와 관련 검사의 제외 목록을 함께 조정하고 35 MB 한도와 실제 동영상 재생을 확인한다.
 
 ## 그림 장면
 
