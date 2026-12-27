@@ -1,4 +1,7 @@
 .env*
+# Keep the retired video in Git, outside the main app deployment.
+public/media/intro.mp4
+public/media/intro-poster.jpg
 **/.env*
 *.local
 **/*.local/**
@@ -11,6 +14,9 @@ docs/*
 !docs/game-revamp-roadmap.json
 supabase
 scripts/*
+!scripts/physical-build.mjs
+!scripts/physical-ignore.mjs
+!scripts/physical-storage.mjs
 !scripts/prepare-vision.mjs
 !scripts/play-redesign.test.ts
 !scripts/games-improvements.test.ts

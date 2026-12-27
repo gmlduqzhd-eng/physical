@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import react from '@vitejs/plugin-react'
 
 /**
@@ -79,7 +79,15 @@ function swPrecacheList(): Plugin {
       // 브라우저는 sw.js의 내용이 달라질 때만 새 서비스워커를 설치한다. 내용이 그대로면 새 버전이 나와도 목록을 다시 받지 않아
       // 인터넷 없이 쓰기 준비가 풀린다.
       const built = Object.values(bundle).map(item => [item.fileName, item.type === 'chunk' ? item.code : item.source] as const)
-      const copied = publicFiles(publicDir).map(name => [name, readFileSync(join(publicDir, name))] as const)
+      // 개발 서버와 원본은 유지하고 실제로 배포한 파일만 서비스워커 버전에 반영한다.
+      const copied = publicFiles(publicDir)
+        .filter(name => !['media/intro.mp4', 'media/intro-poster.jpg'].includes(name.replaceAll('\\', '/')))
+        .map(name => [name, readFileSync(join(publicDir, name))] as const)
+      for (const [name, bytes] of copied) {
+        const output = join(options.dir ?? 'dist', name)
+        mkdirSync(dirname(output), { recursive: true })
+        writeFileSync(output, bytes)
+      }
       writeFileSync(join(options.dir ?? 'dist', 'sw.js'), markServiceWorker(readFileSync(join(publicDir, 'sw.js'), 'utf8'), [...built, ...copied]))
     },
   }
@@ -92,6 +100,7 @@ export default defineConfig({
   optimizeDeps: { include: ['qrcode'] },
   plugins: [react(), absoluteDynamicImports(), swPrecacheList()],
   build: {
+    copyPublicDir: false, // swPrecacheList copies the same filtered list on local and Vercel builds.
     target: OLDEST_BROWSERS,
     // 작은 녹음도 글자(data:)로 스크립트에 넣지 않고 파일로 둔다: 스크립트가 커지지 않고, 미리 받기 목록에 들어간다.
     assetsInlineLimit: (file: string) => file.endsWith('.mp3') ? false : undefined,

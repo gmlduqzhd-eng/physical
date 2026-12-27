@@ -1,10 +1,16 @@
 {
   "framework": "vite",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|fonts/|vision/).*)",
+      "source": "/((?!api/|assets/|fonts/|vision/|media/).*)",
       "destination": "/index.html"
     }
   ],
@@ -71,5 +77,5 @@
       ]
     }
   ],
-  "ignoreCommand": "bash -c '[ \"$VERCEL_ENV\" = \"preview\" ] && exit 0 || exit 1'"
+  "ignoreCommand": "node scripts/physical-ignore.mjs"
 }
