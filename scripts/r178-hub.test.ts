@@ -98,8 +98,9 @@ test('고르는 것은 모두 접어 둔 조건 하나에 있고, 주소로 골�
 test('카드에는 이름 · 한 줄 규칙 · 인원과 시간 · 별 · 활동 열기 · 자세히만 보인다', async () => {
   const hub = await open('/hub'), card = has(hub, 'data-game-card')[0], inside = hub.filter(n => n.parents.includes(card));
   const more = has(inside, 'data-card-more')[0], seen = inside.filter(n => !n.parents.includes(more) || n.tag === 'summary' && n.parents.at(-1) === more);
-  const name = seen.find(n => n.tag === 'h3')!.text.replace(' ›', '');
-  assert.deepEqual(seen.filter(isControl).map(n => n.attrs['aria-label'] ?? n.text), [`${name} ›`, `${name} 즐겨찾기`, '활동 열기', `${name} 자세히`]);
+  const name = seen.find(n => n.tag === 'h3')!.text;
+  assert.doesNotMatch(name, /›/, '제목 옆에 꺽쇠를 붙이지 않는다');
+  assert.deepEqual(seen.filter(isControl).map(n => n.attrs['aria-label'] ?? n.text), [name, `${name} 즐겨찾기`, '활동 열기', `${name} 자세히`]);
   assert.equal(has(seen, 'data-card-rule').length, 1); assert.match(has(seen, 'data-card-meta')[0].text, /인원 .+시간 \d+분/);
 });
 

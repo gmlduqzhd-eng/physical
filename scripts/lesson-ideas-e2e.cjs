@@ -120,7 +120,9 @@ async function scene(browser, name, viewport, run) {
         const from = p.url(); await next.click({ timeout: 5000 }).catch(() => {});
         await p.waitForFunction(u => location.href !== u || !!document.querySelector('[data-rain-done]'), from, { timeout: 3000 }).catch(() => {});
       }
-      await p.waitForSelector('#today-summary-title'); assert.equal(await p.locator('[data-rain-done]').isVisible(), false); await p.click('[data-summary-more] > summary');
+      await p.waitForSelector('#today-summary-title'); assert.equal(await p.locator('[data-rain-done]').isVisible(), false);
+      // 단계가 바뀐 직후 0.9초 안의 누름은 앱이 두 번 누름으로 보고 넘긴다(끝 화면이 빨리 뜨는 본게임에서는 바로 누르면 접는 칸이 안 열린다). 사람처럼 잠깐 뒤에 누른다.
+      await p.waitForTimeout(1000); await p.click('[data-summary-more] > summary');
       await p.waitForSelector('[data-rain-done]'); assert.match(await p.textContent('[data-rain-done]'), /원래 본게임/);
       // 수업 끝: 집에서 이어 하기 QR(활동 번호만 담긴 혼자 5분 코스 주소)
       assert.ok(played, 'the classroom game was started'); assert.equal(decodeURIComponent(await p.getAttribute('[data-followup]', 'data-followup')), `/solo/today?from=${id}`, 'only the game that was played goes home');

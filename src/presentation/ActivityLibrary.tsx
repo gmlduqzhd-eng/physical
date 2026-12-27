@@ -256,7 +256,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
       {/* 카드는 이름 · 한 줄 규칙 · 인원·시간만. TV 첫 화면에 두 줄이 보이게 하고, 나머지는 '자세히'에 접는다. */}
       <div className="activity-card-top"><span className="activity-card-icon" aria-hidden="true">{PHONE_PLAY_BY_ID.has(g.type)?<PhonePlayIcon gameType={g.type}/>:activityIcon(g)}</span>
        {/* 이름을 눌러도 열린다. */}
-       <h3>{onSelect?g.name:<Link className="activity-name-link" to={playHref(g.type)}>{g.name}<span aria-hidden="true"> ›</span></Link>}</h3>
+       <h3>{onSelect?g.name:<Link className="activity-name-link" to={playHref(g.type)}>{g.name}</Link>}</h3>
        <button type="button" className="activity-fav" aria-pressed={isFavorite(g.type)} aria-label={`${g.name} 즐겨찾기`} onClick={()=>{toggleFavorite(g.type);setTouched(g.type);}}>{isFavorite(g.type)?'★':'☆'}</button></div>
       {touched===g.type&&<SaveFailed keys={[FAVORITES_KEY]} what="즐겨찾기를"/>}
       <p className="activity-oneline" data-card-rule>{g.desc}</p>
