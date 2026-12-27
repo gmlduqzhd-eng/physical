@@ -18,7 +18,7 @@ const Tween=({attr,frames,at,moving}:{attr:string;frames:readonly KidFrame[];at:
  return <animate attributeName={attr} values={values.join(';')} dur={`${Math.round(total(frames)*100)/100}s`} repeatCount="indefinite" calcMode="spline" keyTimes={keyTimes(frames)} keySplines={frames.slice(1).map(()=>EASE).join(';')}/>;
 };
 
-function Kid({frames,moving,prop,basket,tool,round,seated}:{/** 지나가는 자세들. 첫 자세가 멈춰 있을 때의 모습이다. */frames:readonly KidFrame[];moving:boolean;prop?:Prop;/** 바구니가 놓인 자리. */basket?:P;tool?:KidMove['tool'];round?:boolean;seated:boolean}){
+function Kid({frames,moving,prop,basket,tool,round,seated,face}:{/** 지나가는 자세들. 첫 자세가 멈춰 있을 때의 모습이다. */frames:readonly KidFrame[];moving:boolean;prop?:Prop;/** 바구니가 놓인 자리. */basket?:P;tool?:KidMove['tool'];round?:boolean;seated:boolean;face?:'oh'}){
  const a=frames[0].pose;
  const move=(attr:string,at:(k:KidPose)=>string|number)=><Tween attr={attr} frames={frames} at={at} moving={moving}/>;
  const limb=(key:string,cls:string,at:(k:KidPose)=>P[])=>{const f=(k:KidPose)=>pts(...at(k));return <polyline key={key} className={cls} points={f(a)}>{move('points',f)}</polyline>;};
@@ -46,7 +46,8 @@ function Kid({frames,moving,prop,basket,tool,round,seated}:{/** 지나가는 자
   {dot('face','kf-face',k=>off(k,0,1.5),12.5)}
   {dot('e1','kf-ink',k=>off(k,-4.5,0),1.7)}{dot('e2','kf-ink',k=>off(k,4.5,0),1.7)}
   {dot('c1','kf-cheek',k=>off(k,-8,5),2.2)}{dot('c2','kf-cheek',k=>off(k,8,5),2.2)}
-  <polyline className="kf-smile" points={smile(a)}>{move('points',smile)}</polyline>
+  {face==='oh'?<>{dot('oh','kf-oh',k=>off(k,0,6.8),2.7)}{limb('b1','kf-smile',k=>[off(k,-7.4,-5.4),off(k,-5,-6.8),off(k,-2.4,-5.8)])}{limb('b2','kf-smile',k=>[off(k,2.4,-5.8),off(k,5,-6.8),off(k,7.4,-5.4)])}</>
+   :<polyline className="kf-smile" points={smile(a)}>{move('points',smile)}</polyline>}
   {dot('lh','kf-hand',k=>k.lHand,5)}{dot('rh','kf-hand',k=>k.rHand,5)}
   {tool==='brush'&&limb('brush','kf-brush',k=>[[k.rHand[0]+5,k.rHand[1]-2],[k.rHand[0]-15,k.rHand[1]]])}
   {tool==='umbrella'&&<g className="kf-umbrella"><path className="kf-pole" d={`M${a.rHand[0]} ${a.rHand[1]+8} V-18`}/><path className="kf-canopy" d={`M${a.rHand[0]-38} -8 Q${a.rHand[0]} -52 ${a.rHand[0]+38} -8 Z`}/></g>}
@@ -62,15 +63,15 @@ function Kid({frames,moving,prop,basket,tool,round,seated}:{/** 지나가는 자
  * count(세어서 하는 동작)면 정한 횟수만큼만 하고 잠깐 쉰 뒤 다시 보여 준다.
  * still(움직임 줄이기)이면 두 자세를 나란히 두고 화살표로 잇는다. 세는 동작은 횟수(×2)를 함께 적는다.
  */
-export function KidFigure({move,count,prop,still=false,seated=false,pose=false,hold=false,title}:{move:LowMove;count?:LowStep['count'];prop?:Prop;still?:boolean;/** 카드 그림처럼 자세 하나만 가만히 보여 준다. */pose?:boolean;/** '얼음!': 끝 자세로 멈춰 있는 모습만 보여 준다. */hold?:boolean;seated?:boolean;title:string}){
+export function KidFigure({move,count,prop,still=false,seated=false,pose=false,hold=false,face,title}:{move:LowMove;count?:LowStep['count'];prop?:Prop;still?:boolean;/** 카드 그림처럼 자세 하나만 가만히 보여 준다. */pose?:boolean;/** '얼음!': 끝 자세로 멈춰 있는 모습만 보여 준다. */hold?:boolean;seated?:boolean;/** '어?' 하고 놀란 얼굴(입을 동그랗게, 눈썹을 올린다). 없으면 웃는 얼굴. */face?:'oh';title:string}){
  const m=seated?seatedMove(KID_MOVES[move]):KID_MOVES[move];
- const shared={prop,basket:m.basket?(m.b.prop??[84,84] as P):undefined,tool:m.tool,round:m.round,seated};
+ const shared={prop,basket:m.basket?(m.b.prop??[84,84] as P):undefined,tool:m.tool,round:m.round,seated,face};
  const two=still&&!m.still&&!pose&&!hold,one=(k:KidPose):KidFrame[]=>[{pose:k,seconds:0}];
  // 움직임 줄이기: 세는 동작이 둘이면 두 동작을 하나씩, 아니면 처음과 끝 자세를 보여 준다.
  const second=count?.[1]&&(seated?seatedMove(KID_MOVES[count[1][0]]):KID_MOVES[count[1][0]]);
  const left=two&&second?m.b:m.a,right=second?second.b:m.b,moving=!still&&!m.still&&!pose&&!hold;
  const frames=moving?kidFrames(move,seated,count):one(hold?m.b:left);
- return <svg className="kid-figure" data-kid-move={move} data-kid-count={count?.map(c=>c[1]).join('+')} data-still={still||undefined} viewBox={two?'-20 -56 290 176':'-22 -56 144 176'} role="img" aria-label={title} preserveAspectRatio="xMidYMax meet">
+ return <svg className="kid-figure" data-kid-move={move} data-kid-count={count?.map(c=>c[1]).join('+')} data-still={still||undefined} data-kid-face={face} viewBox={two?'-20 -56 290 176':'-22 -56 144 176'} role="img" aria-label={title} preserveAspectRatio="xMidYMax meet">
   <ellipse className="kf-ground" cx={50} cy={115} rx={62} ry={5}/>
   <Kid frames={frames} moving={moving} {...shared}/>
   {m.partner&&!two&&!seated&&<g transform="translate(126 0) scale(-1 1)"><Kid frames={frames} moving={moving} {...shared}/></g>}

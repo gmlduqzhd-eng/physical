@@ -1,0 +1,25 @@
+/* 자는 곰: 소리가 없어도 밝기만으로 잠(어두움)·뒤척임(조금 밝음)·깸(환함)을 안다. 밝기가 곧 신호라, 어두운 화면 모드에서도 바뀌지 않는 무대 색(--ui-stage·--ui-on-stage)만 쓴다. */
+.low-stage[data-bear]{background:var(--ui-stage);color:var(--ui-on-stage)}
+/* 섞은 색을 모르는 오래된 기기에서는 무대 카드 색으로 조금만 밝아진다. */
+.low-stage[data-bear=stir]{background:var(--ui-stage-card);background:color-mix(in srgb,var(--ui-stage) 75%,var(--ui-on-stage))}
+.low-stage[data-bear=awake]{background:var(--ui-on-stage);color:var(--ui-stage)}
+/* 번쩍이지 않게 천천히 바뀐다. 글자색은 가운데에서 한 번에 바꿔, 바뀌는 동안에도 글이 바탕에 묻히지 않는다. */
+.low-stage[data-bear]{transition:background-color .9s ease,color 0s .45s}
+.low-stage[data-bear] .low-figure{container-type:size}
+.low-bear{position:relative;display:grid;place-items:center;height:100%;font-size:120px;font-size:min(64cqh,46cqw);line-height:1}
+.low-bear>span:first-child{filter:brightness(.5);transition:filter .9s ease}
+.low-bear>span:last-child{position:absolute;top:4%;left:calc(50% + .42em);font-size:.42em}
+.low-stage[data-bear=stir] .low-bear>span:first-child{filter:brightness(.8)}
+.low-stage[data-bear=awake] .low-bear>span:first-child{filter:none}
+@media(prefers-reduced-motion:no-preference){
+ .low-play:not([data-paused]) .low-stage[data-bear=sleep] .low-bear>span:first-child{animation:low-bear-nap 3.6s ease-in-out infinite}
+ .low-play:not([data-paused]) .low-stage[data-bear=stir] .low-bear>span:first-child{animation:low-bear-stir 1.6s ease-in-out infinite}
+}
+@keyframes low-bear-nap{50%{transform:scale(1.05)}}
+@keyframes low-bear-stir{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+/* 흰 알약 안의 글은 무대 글자색을 따르지 않는다. 큰 그림 글자는 곰 옆에 있으니 말 쪽에서는 뺀다. */
+.low-stage[data-bear] :is(.low-badge,.low-way){color:var(--forest-ink)}
+.low-stage[data-bear] .low-words{display:flex;flex-direction:column;align-items:center;text-align:center}
+.low-stage[data-bear] .low-words .low-emoji{display:none}
+/* 시작 화면: 한 방향으로 도는 자리 그림은 화살표가 보이게 조금 크게. */
+.low-safe .start-picture[data-start-picture=around] svg{height:56px}

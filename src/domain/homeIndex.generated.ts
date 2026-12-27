@@ -8,6 +8,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["sig-mirror-pair", "거울 짝꿍", "🪞", 1],
   ["sig-memory-relay", "기억 릴레이", "🧠", 1],
   ["sig-stage-show", "표현 무대", "🎭", 1],
+  ["sig-secret-law", "비밀 법칙 탐정", "🕵️", 1],
   ["sig-surprise-freeze", "깜짝 얼음", "🧊", 1],
   ["expedition-map", "움직이는 비밀지도", "🗺️", 1],
   ["expedition-ship", "모둠 중력 우주선", "🛸", 0],
@@ -123,6 +124,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["phone-play-106", "네 구석 운동 뽑기", "🧭", 1],
   ["low-animal-parade", "동물 걸음 행진", "🐘", 1],
   ["low-animal-freeze", "동물 얼음 놀이", "🧊", 1],
+  ["low-animal-bear", "자는 곰", "🐻", 1],
   ["low-animal-bigsmall", "큰 동물 작은 동물", "🐭", 1],
   ["low-animal-fastslow", "빠른 동물 느린 동물", "🐢", 1],
   ["low-animal-jump", "폴짝 동물 뛰기", "🐸", 1],
@@ -135,6 +137,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["low-story-rain", "비 오는 날 산책", "☔", 1],
   ["low-story-firefighter", "소방관의 하루", "🚒", 1],
   ["low-story-snowman", "눈사람 만들기", "⛄", 1],
+  ["low-story-invent", "우리 반 동물 발명", "🐾", 1],
   ["low-ball-balloon", "풍선 톡톡", "🎈", 1],
   ["low-ball-roll", "데굴데굴 굴리기", "🟠", 1],
   ["low-ball-stop", "굴러오는 공 멈추기", "🛑", 1],
@@ -165,6 +168,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["low-habit-crossing", "안전하게 길 건너기", "🚸", 1],
   ["low-habit-line", "사이좋게 줄 서기", "🚶", 1],
   ["low-habit-stairs", "한 칸씩 계단 걷기", "🪜", 1],
+  ["low-habit-wrong", "물방울이 이상해!", "💧", 1],
   ["low-season-spring", "봄 새싹이 쏙", "🌱", 1],
   ["low-season-summer", "첨벙 여름 바다", "🏖️", 1],
   ["low-season-autumn", "바스락 가을 산책", "🍂", 1],
@@ -409,7 +413,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["desk-balloon-relay", "풍선 이어 치기", "🎈", 1],
   ["desk-paper-ball-gate", "종이공 컵 문 지키기", "🥤", 1],
 ];
-export const HOME_COUNTS = { total: 227, phone: 65, domains: { "운동": 105, "스포츠": 42, "표현": 80 } } as const;
+export const HOME_COUNTS = { total: 231, phone: 65, domains: { "운동": 107, "스포츠": 42, "표현": 82 } } as const;
 /** 합쳐진 활동 → 이어지는 활동. */
 export const HOME_MERGED: Readonly<Record<string, string>> = {
   "exp-phone-01": "zigzag",

@@ -22,6 +22,7 @@ function Frame({frame}:{frame:StartFrame}){
   case 'teams':return <><Tv/><path className="sp-hint" d="M80 24V98"/>{kids([[26,48],[56,48],[41,82],[104,48],[134,48],[119,82]])}</>;
   case 'walk':return <><Tv/>{kids([[26,50],[84,42],[136,56],[50,84],[110,86]])}<Arrow x1={38} y1={50} x2={54} y2={50}/><Arrow x1={84} y1={58} x2={84} y2={72}/><Arrow x1={124} y1={52} x2={108} y2={46}/><Arrow x1={62} y1={80} x2={76} y2={70}/><Arrow x1={122} y1={84} x2={138} y2={80}/></>;
   case 'startLine':return <><Tv/>{kids([[80,36],[32,80],[64,80],[96,80],[128,80]])}<path className="sp-hint" d="M14 96H146"/>{[32,64,96,128].map(x=><Arrow key={x} x1={x} y1={62} x2={x} y2={50}/>)}</>;
+  case 'around':return <><Tv/><rect className="sp-hint" x={58} y={46} width={44} height={28} rx={4}/>{kids([[80,36],[124,62],[80,96],[36,62]],.8)}<Arrow x1={96} y1={30} x2={114} y2={42}/><Arrow x1={116} y1={80} x2={98} y2={92}/><Arrow x1={62} y1={92} x2={44} y2={80}/><Arrow x1={44} y1={42} x2={62} y2={30}/></>;
  }
 }
 /** line=false면 그림만 그린다(바로 옆에 이미 한 줄 안내가 있을 때). */

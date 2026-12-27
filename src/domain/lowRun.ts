@@ -1,4 +1,5 @@
 import {seededRandom} from './funLoop.js';
+import {BEAR_RUN_MAX,bearRun} from './lowBear.js';
 import {isFreezeStep,lowPlaySeconds,lowWatchSeconds,type LowPlayDef,type LowStep} from './lowPlays.js';
 
 /** 한 판에 하는 동작 하나. at: 놀이 자료에서 몇 번째 동작인지(해 본 동작과 스티커는 이 번호로 센다). */
@@ -11,14 +12,16 @@ export const LOW_MIX_GAP=2;
 export const LOW_MIX_DRIFT=6;
 
 /** 한 판에 하는 동작 수. */
-export const lowRunLength=(play:LowPlayDef)=>play.mix?LOW_MIX_ICES*2:play.steps.length;
+export const lowRunLength=(play:LowPlayDef)=>play.bear?BEAR_RUN_MAX:play.mix?LOW_MIX_ICES*2:play.steps.length;
 export const lowRunSeconds=(run:readonly LowStep[])=>run.reduce((n,s)=>n+s.seconds+lowWatchSeconds(s),0);
 /**
  * 이번 판에 할 동작. 보통 놀이는 자료에 적힌 차례 그대로다.
  * 섞는 놀이(mix)는 [움직이기·얼음] 짝의 차례를 섞고 움직이는 시간을 흩어, 언제 멈출지 미리 알 수 없게 한다.
  * 같은 씨앗이면 늘 같은 판이라, 화면이 다시 그려지거나 새로고침해도 하던 판이 이어진다.
+ * round(끝낸 판 수)는 자는 곰만 쓴다: 둘째 판부터 뒤척이기만 하는 속임이 섞인다.
  */
-export function lowRun(play:LowPlayDef,seed:number):readonly LowRunStep[]{
+export function lowRun(play:LowPlayDef,seed:number,round=0):readonly LowRunStep[]{
+ if(play.bear)return bearRun(play,seed,round);
  const own=play.steps.map((s,at)=>({...s,at}));
  if(!play.mix)return own;
  const rnd=seededRandom(seed),pick=(n:number)=>Math.floor(rnd()*n),pairs=own.filter(s=>!isFreezeStep(s)).map(s=>[s,own[s.at+1]] as const);

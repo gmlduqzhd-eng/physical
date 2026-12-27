@@ -603,7 +603,7 @@ async function scene(browser, name, viewport, run) {
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-card]');
-        assert.equal(await p.locator('[data-low-card]').count(), 63, '58 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        assert.equal(await p.locator('[data-low-card]').count(), 66, '61 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
         await p.locator('[data-low-card] >> text=바구니에 쏙').first().click(); await p.waitForURL(/\/play\/low-ball-basket/);
         await p.waitForSelector('[data-low-start]'); assert.ok(await noOverflow(p));
         await p.click('[data-low-start]'); await p.waitForSelector('[data-phase="watch"]');

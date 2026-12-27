@@ -15,6 +15,7 @@ export const FEATURED_GAME_IDS:readonly string[]=[
  'sig-mirror-pair', // 거울 짝꿍: 짝과 함께, '하나 바꾸기' 깜짝 찾기
  'sig-memory-relay', // 기억 릴레이: 하나씩 늘어나는 도전, 모둠 협동
  'sig-stage-show', // 표현 무대: 장면 카드 뽑기와 관객 반응
+ 'sig-secret-law', // 비밀 법칙 탐정: 탐정이 뒤돈 사이 화면이 법칙을 알려 주는 교실 탐정 놀이(3~6학년)
  'sig-surprise-freeze', // 깜짝 얼음(준비운동): 언제 멈출지 아무도 모름, 반 전체가 한꺼번에
  // 반 전체 · 준비물 없음 (익숙한 전래 놀이가 가장 설명이 짧다)
  'phone-play-102', // 여우야 몇 시니: 모두 아는 놀이, '밥 먹을 시간'의 긴장

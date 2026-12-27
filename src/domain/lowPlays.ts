@@ -1,6 +1,6 @@
 /**
- * 1~2학년 놀이 58개: 동물 걸음 나라 8 · 이야기 따라 움직이기 6 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8
- * · 건강·안전 습관 6 · 계절과 학교생활 8 · 마음 가라앉히기 6.
+ * 1~2학년 놀이 61개: 동물 걸음 나라 9 · 이야기 따라 움직이기 7 · 공이랑 친해지기 10 · 쉬운 골목놀이 6 · 몸으로 배우기 8
+ * · 건강·안전 습관 7 · 계절과 학교생활 8 · 마음 가라앉히기 6.
  * 글을 잘 못 읽어도 그림을 보고 따라 할 수 있게, 한 화면에 동작 하나만 둔다(LowPlay 화면).
  * 글은 모두 이 앱에서 새로 썼다. 성취기준 번호는 확인되지 않아 '연계 확인 필요'로 둔다.
  */
@@ -25,8 +25,11 @@ export const LOW_MOVES=[
 ] as const;
 export type LowMove=typeof LOW_MOVES[number];
 
+/** '자는 곰'의 곰이 지금 어떤지: 잠(어두운 화면) · 뒤척임(조금 밝음) · 깸(환함). */
+export type BearState='sleep'|'stir'|'awake';
 export interface LowStep {/** 큰 그림 글자(동물·장면·공). */emoji:string;/** 화면에 크게 나오는 말. */cue:string;/** 소리로 읽어 주는 한 문장. */say:string;move:LowMove;seconds:number;
- /** 세어서 하는 동작: [동작, 횟수]를 차례로 딱 그만큼만 보여 주고 잠깐 쉰다. */ count?:readonly (readonly [LowMove,number])[]}
+ /** 세어서 하는 동작: [동작, 횟수]를 차례로 딱 그만큼만 보여 주고 잠깐 쉰다. */ count?:readonly (readonly [LowMove,number])[];
+ /** 자는 곰 놀이의 동작이면 곰의 모습. */ bear?:BearState;/** 그림을 먼저 보여 주지 않고 바로 한다(곰이 뒤척일 때처럼 때를 미리 알리지 않는 동작). */ now?:boolean}
 export interface LowPlayDef {
  id:string;pack:LowPackId;name:string;emoji:string;goal:string;
  rules:readonly [string,string,string];
@@ -35,7 +38,10 @@ export interface LowPlayDef {
  spaces:readonly ('교실'|'체육관'|'운동장')[];
  subCategory:string;seated:string;easy:string;hard:string;safety:readonly string[];question:string;
  skills:readonly string[];calm?:boolean;/** 그림 어린이가 드는 물건(물건을 쓰는 놀이만). */prop?:'balloon'|'ball'|'bag';
+ /** 화면 없이 할 때의 안내. 없으면 동작 세 가지를 차례로 말하는 안내를 쓴다. */ noDevice?:string;
  /** 언제 멈출지 모르게 차례와 시간을 판마다 섞는 놀이(lowRun). steps는 [움직이기·얼음] 짝으로 적고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. */ mix?:boolean;
+ /** 물방울이 일부러 한 곳을 틀리는 놀이(lowWrong·LowWrongPlay). steps는 바른 동작만 앞 절반은 손 씻기, 뒤 절반은 이 닦기로 적고, 여기 적힌 시간은 네 판의 길이를 재는 데만 쓴다. */ wrong?:boolean;
+ /** 자는 곰 놀이(lowBear): steps는 [잠·뒤척임·깸] 셋이고, 여기 적힌 시간은 한 판의 길이를 재는 데만 쓴다. 언제 깰지는 판마다 다르다. */ bear?:boolean;
 }
 export interface LowPack {id:LowPackId;label:string;emoji:string;note:string}
 export const LOW_PACKS:readonly LowPack[]=[
@@ -91,6 +97,15 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'이동 움직임',
   seated:'앉아서 팔로 흉내 내고, “얼음!”에 팔을 멈춰요.',easy:'조금 움직여도 괜찮아요. 다시 멈춰요.',hard:'얼음 때 한 발로 서 봐요.',
   safety:[STEP_SAFE,WALK_SAFE],question:'딱 멈출 때 몸에 어떤 힘을 줬나요?',skills:['걷기','멈추기','듣고 움직이기']},
+ {id:'low-animal-bear',pack:'animal',name:'자는 곰',emoji:'🐻',bear:true,goal:'자는 곰 곁을 살금살금 걷다가, 곰이 깨면 딱 멈춰요.',
+  rules:['곰이 자면 살금살금 걸어요.','곰이 깨면 그대로 얼음!','움직였으면 숨 쉬고 다시 해요.'],
+  steps:[
+   {emoji:'💤',cue:'살금살금',say:'곰이 자요. 살금살금 걸어요.',move:'sneak',seconds:72,bear:'sleep'},
+   {emoji:'💭',cue:'쉿, 조심조심',say:'곰이 뒤척여요. 소리 없이 걸어요.',move:'slowWalk',seconds:24,bear:'stir',now:true},
+   {emoji:'👀',cue:'얼음!',say:'곰이 깼어요. 그대로 멈춰요.',move:'freeze',seconds:35,bear:'awake'}],
+  equipment:NO_GEAR,people:'개인',spaces:['교실','체육관'],subCategory:'이동 움직임',
+  seated:'앉아서 두 발을 소리 없이 살금살금 움직여요.',easy:'제자리에서 까치발로 걸어요.',hard:'곰이 뒤척이다가 다시 잘 때도 있어요. 깰 때만 멈춰요.',
+  safety:['화면이 보이게 제자리에서 걸어요. 달리지 않아요.','넓은 곳에서는 모둠마다 한 방향으로 돌아요.','눈을 뜨고 앞을 보며 걸어요.','책상 모서리에서 한 걸음 떨어져요.','깼을 때 움직였으면 제자리에서 숨을 한 번 쉬어요.'],question:'곰이 깰 것 같을 때 몸이 어땠나요?',skills:['걷기','멈추기','보고 움직이기']},
  {id:'low-animal-bigsmall',pack:'animal',name:'큰 동물 작은 동물',emoji:'🐭',goal:'몸을 크게도 해 보고 작게도 해 봐요.',
   rules:['큰 동물은 몸을 크게!','작은 동물은 몸을 작게!','번갈아 해요.'],
   steps:steps(
@@ -255,6 +270,21 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   seated:'앉아서 팔로 눈을 굴리고 천천히 고개를 숙여요.',easy:'무릎은 조금만 굽혀요.',hard:'열을 세는 동안 아주 천천히 녹아요.',
   safety:[STEP_SAFE,'무릎은 편한 만큼만 굽혀요.'],question:'천천히 녹을 때 몸이 어떻게 달라졌나요?',skills:['힘 주기와 빼기','몸으로 나타내기']},
 
+ // 아이가 정하는 놀이: 화면은 카드만 주고 걷는 법은 모둠이 정한다(화면은 AnimalInvent). 아래 동작은 한 판의 차례다.
+ {id:'low-story-invent',pack:'story',name:'우리 반 동물 발명',emoji:'🐾',goal:'카드로 새 동물을 만들고, 걷는 법은 모둠이 정해요.',
+  rules:['카드 세 장을 봐요.','모둠끼리 걷는 법을 정해요.','보여 주면 다 같이 따라 해요.'],
+  steps:steps(
+   ['🃏','카드 세 장','다리, 팔, 얼굴을 하나씩 봐요.','look',20],
+   ['🤝','모둠이 정해요','어떻게 움직일지 같이 골라요.','wave',30],
+   ['🚶','해 봐요','정한 대로 천천히 움직여요.','march',30],
+   ['🙋','보여 줘요','한 모둠이 먼저 해요.','handUp',30],
+   ['👣','따라 해요','보는 모둠도 바로 움직여요.','bigStep',30],
+   ['🔁','다음 모둠','차례를 바꿔 또 보여 줘요.','sneak',30],
+   ['🏷️','이름 골라요','우리 반 동물을 뭐라고 부를까요?','cheer',20]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'모방 표현',
+  noDevice:'쪽지에 다리·팔·얼굴 동작을 하나씩 적어 세 장을 뽑고, 그 동물이 걷는 법을 모둠이 정해 보여 줘요.',
+  seated:'의자에 앉아 팔과 얼굴로 동물을 만들어요.',easy:'다리와 팔 카드 두 장만 써요.',hard:'걷다가 멈춰 서는 모습도 정해요.',
+  safety:['달리지 않아요. 모둠마다 한쪽으로만 돌아요.',STEP_SAFE],question:'우리 반 동물은 어떻게 걸었나요?',skills:['걷기','흉내 내기','함께 정하기']},
  // ── 공이랑 친해지기 ─────────────────────────────
  {id:'low-ball-balloon',pack:'ball',prop:'balloon',name:'풍선 톡톡',emoji:'🎈',goal:'풍선이 바닥에 닿기 전에 톡톡 쳐요.',
   rules:['풍선을 위로 톡 쳐요.','떨어져도 괜찮아요.','“멈춰!” 하면 꼭 안아요.'],
@@ -639,6 +669,23 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
   seated:'앉아서 한 발씩 천천히 들어요.',easy:'난간 잡기와 한 칸 오르기만 해요.',hard:'오른쪽으로 다니는 약속도 말해 봐요.',
   safety:['제자리에서 해요. 진짜 계단에서는 놀이하지 않아요.',STEP_SAFE],question:'계단에서 하면 안 되는 일은 무엇인가요?',skills:['무릎 들기','멈추기']},
+ // 길 건너기·계단은 틀린 동작을 재미로 따라 하면 위험해 넣지 않는다. 손 씻기와 이 닦기의 낱말·그림을 그대로 쓴다.
+ {id:'low-habit-wrong',pack:'habit',name:'물방울이 이상해!',emoji:'💧',wrong:true,goal:'손 씻기와 이 닦기에서 물방울이 틀린 곳을 찾아요.',
+  rules:['물방울을 따라 해요.','틀리면 “안 돼!” 팔로 가위표.','바른 동작을 보여 줘요.'],
+  steps:steps(
+   ['💧','물을 묻혀요','두 손에 물을 묻혀요.','wetHands',18],
+   ['🧼','손바닥','손바닥을 대고 문질러요.','rubHands',18],
+   ['✋','손등','손등을 덮고 문질러요.','rubBack',18],
+   ['🖐️','손가락 사이','손깍지를 끼고 문질러요.','rubBetween',18],
+   ['🚿','헹궈요','흐르는 물에 깨끗이 헹궈요.','wetHands',18],
+   ['😁','앞니','앞니를 살살 닦아요.','brushFront',18],
+   ['👈','왼쪽 어금니','왼쪽 안쪽까지 닦아요.','brushLeft',18],
+   ['👉','오른쪽 어금니','오른쪽 안쪽까지 닦아요.','brushRight',18],
+   ['😛','혀','혀도 살살 닦아요.','brushFront',18],
+   ['🥤','입을 헹궈요','물을 머금고 입을 헹궈요.','drink',18]),
+  equipment:NO_GEAR,people:'개인',spaces:INDOOR,subCategory:'건강·안전 습관',
+  seated:'앉아서 그대로 할 수 있어요.',easy:'선생님이 “어디가 이상해요?” 하고 물어봐요.',hard:'친구가 앞에 나와 한 곳을 틀려 봐요.',
+  safety:['칫솔 없이 손만 움직여요.',STEP_SAFE],question:'물방울은 어디를 틀렸나요?',skills:['순서 익히기','살펴보기']},
 
  // ── 계절과 학교생활 ──
  {id:'low-season-spring',pack:'season',name:'봄 새싹이 쏙',emoji:'🌱',goal:'씨앗에서 꽃이 될 때까지 몸으로 해 봐요.',
@@ -826,6 +873,8 @@ export const LOW_PLAYS:readonly LowPlayDef[]=[
   safety:['내 몸만 살살 토닥여요.','말하고 싶지 않으면 말하지 않아도 돼요.'],question:'나에게 어떤 말을 해 주고 싶나요?',skills:['편하게 숨 쉬기','몸 늘이기']},
 ];
 
+/** 제 화면(AnimalInvent)으로 여는 '우리 반 동물 발명'. */
+export const INVENT_ID='low-story-invent';
 export const LOW_PLAY_IDS=LOW_PLAYS.map(p=>p.id);
 export const LOW_PLAY_BY_ID:ReadonlyMap<string,LowPlayDef>=new Map(LOW_PLAYS.map(p=>[p.id,p]));
 /** 따로 챙길 준비물이 있는 놀이인지. */
@@ -833,8 +882,10 @@ export const lowPlayNeedsGear=(p:LowPlayDef)=>p.equipment!==NO_GEAR;
 export const isLowPlay=(id:string)=>LOW_PLAY_BY_ID.has(id);
 /** “얼음!”처럼 듣자마자 멈춰야 하는 동작인지. 그림을 먼저 보여 주면 놀이가 되지 않아 바로 시작한다. */
 export const isFreezeStep=(s:LowStep)=>s.cue.includes('얼음!');
+/** 그림을 먼저 보지 않고 바로 하는 동작인지. */
+export const startsNow=(s:LowStep)=>isFreezeStep(s)||!!s.now;
 /** 그 동작의 그림을 먼저 보는 시간(초). 읽어 줄 말이 길면 다 듣고 시작하게 1초 더 본다. 앉아서 하면 실제로 읽는 말(spoken)을 넘긴다. */
-export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>isFreezeStep(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
+export const lowWatchSeconds=(s:LowStep,spoken=spokenStep(s.cue,s.say))=>startsNow(s)?0:LOW_WATCH_SECONDS+(spoken.replace(/[^\p{L}\p{N}]/gu,'').length>18?1:0);
 // 여러 차시 계획은 수업을 수천 번 짜 보며 고른다. 글자 수를 세는 일이 무거워 놀이마다 한 번만 잰다.
 const SECONDS=new WeakMap<LowPlayDef,number>();
 /** 움직이는 시간과 그림을 먼저 보는 시간(초). */
@@ -874,6 +925,6 @@ export const lowLessonMeta=():LessonGameMeta[]=>LOW_PLAYS.map(p=>({
  recommendedPlayers:{min:p.people==='짝'?2:1,max:30},intensity:p.calm?'낮음':'보통',
  movementSkills:[...p.skills],learningKeywords:[LOW_PACKS.find(x=>x.id===p.pack)!.label,'그림 보고 따라 하기','듣고 움직이기'],
  safetyNotes:[...p.safety],
- teachingTips:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
- noDeviceAlternative:p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`,
+ teachingTips:p.wrong?['아이들이 “안 돼!” 하면 단추를 눌러요. 스페이스나 발표용 리모컨으로도 돼요.','먼저 외쳐도 괜찮아요. 물방울이 “나 맞았는데?” 하고 이어 가요.','옆 반이 걱정되면 말없이 팔로 가위표만 하기로 정해요.']:['TV에 띄우고 선생님이 옆에서 먼저 보여 줘요.','글을 못 읽어도 그림을 보고 따라 할 수 있어요.'],
+ noDeviceAlternative:p.noDevice??(p.bear?'선생님이 곰이 돼요. 엎드려 자는 척하다가 아무 때나 고개를 들어요. 그때 모두 멈춰요.':p.wrong?'선생님이 손 씻기를 보여 주다가 한 곳을 일부러 틀려요. 아이들이 찾아서 바르게 보여 줘요.':p.mix?`선생님이 “${p.steps.filter(s=>!isFreezeStep(s)).slice(0,2).map(s=>s.cue).join('”, “')}”처럼 말하고, 아무 때나 “얼음!” 하고 불러요.`:`선생님이 “${p.steps.slice(0,3).map(s=>s.cue).join('”, “')}”처럼 차례로 말하고 함께 해요.`),
 }));

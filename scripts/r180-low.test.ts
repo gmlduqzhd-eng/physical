@@ -52,7 +52,7 @@ test('얼음 놀이: 움직이는 시간은 4~11초, 바로 앞과 비슷한 길
 });
 
 test('섞지 않는 놀이는 자료에 적힌 차례와 시간 그대로다',()=>{
- for(const p of LOW_PLAYS.filter(x=>!x.mix)){assert.deepEqual(lowRun(p,5),p.steps.map((s,at)=>({...s,at})),p.id);assert.equal(lowRunLength(p),p.steps.length);}
+ for(const p of LOW_PLAYS.filter(x=>!x.mix&&!x.bear)){assert.deepEqual(lowRun(p,5),p.steps.map((s,at)=>({...s,at})),p.id);assert.equal(lowRunLength(p),p.steps.length);}
  assert.deepEqual(LOW_PLAYS.filter(p=>p.mix).map(p=>p.id),[FREEZE.id]);
 });
 

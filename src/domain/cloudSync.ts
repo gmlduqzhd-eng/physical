@@ -50,7 +50,7 @@ export function contentKey(backup:Pick<ClassBackup,'classes'>):string{
 }
 /** 반 하나에 기록이 하나도 없으면(새 기기) 올릴 것이 없다. */
 export function isEmptyBackup(backup:Pick<ClassBackup,'classes'>):boolean{
- return backup.classes.length<=1&&backup.classes.every(c=>!c.progress.plays.length&&!c.progress.votes.length&&!c.progress.reasons.length&&!c.journey.length&&!Object.keys(c.series??{}).length);
+ return backup.classes.length<=1&&backup.classes.every(c=>!c.progress.plays.length&&!c.progress.votes.length&&!c.progress.reasons.length&&!c.journey.length&&!Object.keys(c.series??{}).length&&!c.animals?.length);
 }
 
 export type SyncDecision='same'|'upload'|'conflict'|'offer-load'|'skip-empty';

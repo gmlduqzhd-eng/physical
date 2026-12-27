@@ -7,9 +7,12 @@ export type Desks='keep'|'push';
 const KEEP=[
  // 동물: '제자리에서', '벽이나 의자 가까이에서'라고 적힌 것
  'low-animal-fastslow','low-animal-jump','low-animal-balance',
+ // 자는 곰: 책상을 밀지 않고 제자리나 모둠 책상 둘레를 한 방향으로 걷는다
+ 'low-animal-bear',
  // 배우기·습관·학교생활: 서서 팔과 발만 움직이거나 '제자리에서 해요'라고 적힌 것
  'low-learn-shape','low-learn-count','low-learn-split','low-learn-side','low-learn-clock','low-learn-pattern',
  'low-habit-hands','low-habit-teeth','low-habit-stairs','low-season-school','low-season-cheer',
+ 'low-habit-wrong',
  // 정리운동: 서서 숨 쉬고 팔을 움직이는 것. 스트레칭은 의자나 책상을 잡고 한다.
  'low-calm-balloon','low-calm-flower','low-calm-squeeze','low-calm-wave','low-calm-hug','low-animal-sleep',
  'phone-play-093','phone-play-094','phone-play-097','phone-play-099','stretch',
@@ -25,6 +28,8 @@ const PUSH=[
  'low-street-hopscotch','low-street-stones',
  // 바닥에 앉거나(니은 만들기) 물처럼 녹아 바닥에 눕기 쉽다
  'low-learn-letter','low-calm-snowman',
+ // 모둠 책상 둘레를 걷는다. 책상을 조금 벌려 길을 낸다
+ 'low-story-invent',
 ];
 export const LOW_DESKS:ReadonlyMap<string,Desks>=new Map([...KEEP.map(id=>[id,'keep'] as const),...PUSH.map(id=>[id,'push'] as const)]);
 /** 책상을 그대로 두고 자리에서 바로 할 수 있는지. */

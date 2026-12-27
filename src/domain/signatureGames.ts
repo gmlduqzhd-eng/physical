@@ -37,12 +37,13 @@ import {mirrorPair} from './signature/sig-mirror-pair.js';
 import {memoryRelay} from './signature/sig-memory-relay.js';
 import {stageShow} from './signature/sig-stage-show.js';
 import {surpriseFreeze} from './signature/sig-surprise-freeze.js';
+import {secretLaw} from './signature/sig-secret-law.js';
 
 export type {SignatureGameDef,SignatureCue,SignatureCueContext,DemoFrame,Pose} from './signature/types.js';
 export {defineSignatureGame,pickCue} from './signature/define.js';
 
 /** 대표 게임 전체(추천 순서). ready:false인 게임은 아직 어디에도 나오지 않는다. 준비운동으로만 하는 것(warmupOnly)은 맨 뒤에 둔다. */
-export const SIGNATURE_GAMES:readonly SignatureGameDef[]=[signalCaptain,bossRaid,moveBingo,mirrorPair,memoryRelay,stageShow,surpriseFreeze]
+export const SIGNATURE_GAMES:readonly SignatureGameDef[]=[signalCaptain,bossRaid,moveBingo,mirrorPair,memoryRelay,stageShow,secretLaw,surpriseFreeze]
  .map(g=>({...g,grades:reviewedGrades(g.id,g.grades)}));
 export const READY_SIGNATURE_GAMES=SIGNATURE_GAMES.filter(g=>g.ready);
 /** 25분 본게임으로 할 수 있는 대표 게임. 본게임을 고르는 곳은 모두 이 목록을 쓴다. */
@@ -80,6 +81,6 @@ export function signatureLessonMeta(g:SignatureGameDef):LessonGameMeta{
   space:[...g.spaces],deviceMode:['교사용 1대'],recommendedPlayers:{...g.players},intensity:g.intensity,
   movementSkills:[g.concept],learningKeywords:['대표 게임',g.concept,...(scored?['팀 점수']:[]),'TV 진행'],
   safetyNotes:[...g.safetyTips,g.seatedNote],teachingTips:[...g.rules,...g.teachingTips],
-  noDeviceAlternative:`선생님이 신호를 말로 외치${scored?'고 칠판에 팀 점수를 적으며':'며'} 진행해요. ${g.rules[0]}`,
+  noDeviceAlternative:g.id==='sig-secret-law'?'탐정 모둠이 복도 쪽을 보고 서면, 선생님이 칠판에 법칙을 잠깐 적었다가 지워요. 모두 법칙대로 움직이고 탐정이 맞혀요.':`선생님이 신호를 말로 외치${scored?'고 칠판에 팀 점수를 적으며':'며'} 진행해요. ${g.rules[0]}`,
  };
 }

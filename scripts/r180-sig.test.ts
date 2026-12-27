@@ -15,7 +15,8 @@ import {NONE,app,toMain,toResult} from './signature-for-test';
 // 앞쪽은 규칙(엔진·신호)만, 뒤쪽은 진짜 화면(SignaturePlay·FunRemotePage)을 가짜 React와 시계로 그려 답이 새는지와 무엇이 보이는지를 본다.
 type Any=any; // 가짜 React라 모양을 정하지 않는다.
 const {READY_SIGNATURE_GAMES,getSignatureGame,signatureLessonMeta}=signatureGames;
-const SIG='sig-signal-captain',OTHERS=READY_SIGNATURE_GAMES.filter(g=>g.id!==SIG&&!g.warmupOnly); // 준비운동 놀이(깜짝 얼음)는 r180-sig-2.test.ts에서 본다
+const SIG='sig-signal-captain',OTHERS=READY_SIGNATURE_GAMES.filter(g=>g.id!==SIG&&!g.warmupOnly&&g.id!=='sig-secret-law'); // 준비운동 놀이(깜짝 얼음)는 r180-sig-2.test.ts, 점수판이 없는 비밀 법칙 탐정은 r182-law.test.ts에서 본다
+assert.equal(OTHERS.length,5);
 const ANSWERS=/“출동!”이 없|멈추기|반대로 →|함정/,SCORES=/점수|\d점|우승|비겼|콤보|황금|모든 팀|청팀|홍팀|팀 수/;
 const base=(seed=1,extra:Partial<Parameters<typeof createFunState>[0]>={})=>createFunState({teams:2,timing:signalCaptain.timing,seed,skipDemo:true,surprises:signalCaptain.surprises,scoreboard:'off',...extra});
 const cueAt=(phase:'tutorial'|'play'|'climax',index:number,seed:number,o:{seated?:boolean;reversed?:boolean}={}):SignatureCue=>signalCaptainCue({phase,index,seed,reversed:!!o.reversed,frozen:false,seated:!!o.seated,teams:2,state:base(seed)});
