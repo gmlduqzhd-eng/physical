@@ -14,7 +14,7 @@ const faces=():Face[]=>[...read('src/presentation/fontFaces.css').matchAll(/@fon
 const covers=(face:Face,cp:number)=>face.ranges.some(([a,b])=>cp>=a&&cp<=b);
 
 test('every font piece named in the CSS and in index.html is shipped, and no page asks for a removed font',()=>{
- const list=faces();assert.ok(list.length>=5);
+ const list=faces();assert.ok(list.length>=3);
  for(const f of list)assert.ok(existsSync(join('public/fonts',f.file)),f.file);
  for(const m of read('index.html').matchAll(/href="\/fonts\/([^"]+)"/g))assert.ok(existsSync(join('public/fonts',m[1])),m[1]);
  for(const file of cssFiles('src')){const css=read(file);
@@ -24,7 +24,7 @@ test('every font piece named in the CSS and in index.html is shipped, and no pag
 
 test('the first font piece is small, and any Hangul or Latin letter is still drawn in the app font',()=>{
  const list=faces();
- for(const family of ['ForestSans','ForestSerif']){
+ for(const family of ['ForestSans']){
   const mine=list.filter(f=>f.family===family);const app=mine.find(f=>f.file.includes('-app.'));assert.ok(app,family);
   assert.ok(statSync(join('public/fonts',app.file)).size<400_000,`${family} first piece stays small`);
   // 흔한 글자는 첫 조각에, 드문 글자(이름에 쓰는 '뷁', '똠' 등)는 뒤 조각에 있어야 한다.

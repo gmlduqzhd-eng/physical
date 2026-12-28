@@ -5,7 +5,9 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..'), out = path.join(root, 'public', 'icons');
 const svg = fs.readFileSync(path.join(root, 'public', 'favicon.svg'), 'utf8');
 // name, size, share of the square the drawing fills (maskable icons keep a safe margin), rounded corners?
-const ICONS = [['icon-192.png', 192, 0.86, true], ['icon-512.png', 512, 0.86, true], ['icon-maskable-512.png', 512, 0.62, false], ['apple-touch-icon.png', 180, 0.78, false]];
+const ICONS = [['icon-192.png', 192, 0.86, true], ['icon-512.png', 512, 0.86, true], ['icon-maskable-512.png', 512, 0.62, false], ['apple-touch-icon.png', 180, 0.78, false],
+  // 수업 준비실도 같은 물방울을 쓴다(별도 사이트라 파일을 따로 둔다).
+  ['../../teacher-studio/public/studio-icon.png', 1254, 0.78, false]];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
