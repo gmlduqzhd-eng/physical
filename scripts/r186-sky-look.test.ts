@@ -8,7 +8,7 @@ test('자주 여는 화면의 머리에 하늘 띠가 있고, 카드는 테두�
   assert.match(read('src/main.tsx'), /import '\.\/presentation\/SkyLook\.css'/);
   const css = read('src/presentation/SkyLook.css');
   // 띠: 활동 찾기 · 수업 도구 · 저학년 놀이터 · 이용 안내
-  for (const head of ['.activity-library-head', '.sports-classroom>h1', '.low-ground-head>h1', '.manual-intro']) assert.ok(css.includes(head), head);
+  for (const head of ['.activity-library-head', '.sports-classroom>h1', '.low-ground:not(.low-board) .low-ground-head>h1', '.manual-intro']) assert.ok(css.includes(head), head);
   assert.match(css, /::after\{[^}]*background:url\(\/favicon\.svg\)/, '띠의 그림은 로고와 같은 물방울');
   // 카드: 밝은 화면에서만 그림자, 어두운 화면은 테두리를 그대로 둔다
   assert.match(css, /html:not\(\.dark-theme\)\[data-design\] body \.flow :is\(\.catalog-card,\.tools-card[^)]*\)[^{]*\{border-color:transparent;box-shadow:var\(--sky-shadow\)\}/);
@@ -18,6 +18,7 @@ test('자주 여는 화면의 머리에 하늘 띠가 있고, 카드는 테두�
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/);
 });
 
-test('오늘 수업 화면에는 띠를 넣지 않는다(시작 단추가 첫 화면에서 밀리지 않게)', () => {
+test('오늘 수업 화면과 도장판에는 띠를 넣지 않는다(시작 단추와 도장 그림이 첫 화면에서 밀리지 않게)', () => {
+  assert.match(read('src/presentation/LowPlayground.tsx'), /className="low-ground low-board"/);
   assert.doesNotMatch(read('src/presentation/SkyLook.css'), /today-card|today-title/);
 });
