@@ -1,4 +1,4 @@
-.operations-page article + article,.score-review article + article{border-top:1px solid var(--app-border,#cad3cb);margin-top:20px;padding-top:20px}
+.operations-page article + article,.score-review article + article{border-top:1px solid var(--app-border,#bfcbde);margin-top:20px;padding-top:20px}
 .operations-page h3,.score-review h3{overflow-wrap:anywhere}
 .score-review{margin-block:24px}
 .score-review>label{margin-block:14px}

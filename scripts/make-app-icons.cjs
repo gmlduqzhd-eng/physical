@@ -12,7 +12,7 @@ const ICONS = [['icon-192.png', 192, 0.86, true], ['icon-512.png', 512, 0.86, tr
   for (const [name, size, fill, rounded] of ICONS) {
     const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
     const art = Math.round(size * fill);
-    await page.setContent(`<style>html,body{margin:0;background:transparent}div{width:${size}px;height:${size}px;display:grid;place-items:center;background:#faf8f2;border-radius:${rounded ? size * 0.22 : 0}px}img{width:${art}px;height:${art}px}</style><div><img src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}"></div>`);
+    await page.setContent(`<style>html,body{margin:0;background:transparent}div{width:${size}px;height:${size}px;display:grid;place-items:center;background:linear-gradient(#f4f9ff,#d6e9fd);border-radius:${rounded ? size * 0.22 : 0}px}img{width:${art}px;height:${art}px}</style><div><img src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}"></div>`);
     await page.waitForFunction(() => document.querySelector('img').complete);
     await page.screenshot({ path: path.join(out, name), omitBackground: true });
     await page.close();

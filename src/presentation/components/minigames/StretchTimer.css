@@ -7,7 +7,7 @@
 .stretch-options{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0}
 .stretch-options fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0;border:0;min-width:0}
 .stretch-options legend{float:left;padding:0;margin-right:4px;font-weight:700}
-.movement-quest .stretch-options button{min-width:64px;padding:8px 14px;border:1px solid var(--forest-line,#9bb2a6);border-radius:var(--ui-radius-pill,999px);background:var(--forest-paper,#fff);color:var(--mq-ink);font-weight:700}
+.movement-quest .stretch-options button{min-width:64px;padding:8px 14px;border:1px solid var(--forest-line,#8aa0c3);border-radius:var(--ui-radius-pill,999px);background:var(--forest-paper,#fff);color:var(--mq-ink);font-weight:700}
 .movement-quest .stretch-options button[aria-pressed=true]{background:var(--mq-accent);border-color:var(--mq-accent);color:var(--forest-on,#fff)}
 .stretch-preview{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .stretch-preview li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:clamp(14px,1.2vw,18px);line-height:1.35}
@@ -20,7 +20,7 @@
 .movement-quest .stretch-count{font-size:clamp(16px,1.4vw,26px);font-weight:700}
 .movement-quest .stretch-safe{font-size:clamp(15px,1.1vw,21px)}
 .movement-quest .stretch-how{font-size:clamp(18px,2vw,32px);line-height:1.5;font-weight:600}
-.movement-quest .stretch-side{font-size:clamp(17px,1.7vw,28px);font-weight:700;color:var(--forest-accent,#566d4d)}
+.movement-quest .stretch-side{font-size:clamp(17px,1.7vw,28px);font-weight:700;color:var(--forest-accent,#2a68d6)}
 .stretch-left{font-size:clamp(48px,min(9vw,15vh),150px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .stretch-actions{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .movement-quest .stretch-actions>button{flex:1 1 200px;width:auto;margin:0;min-height:52px;font-size:clamp(16px,1.3vw,22px)}

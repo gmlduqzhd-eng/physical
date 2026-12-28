@@ -65,7 +65,7 @@ export const QuickStart = ({ templates, onRoomCreated, onRefresh }: QuickStartPr
       <button
         onClick={handleQuickStart}
         disabled={loading}
-        className="w-full py-5 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-cyan-500 hover:to-blue-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-2xl font-black text-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed mb-6 border-2 border-cyan-400/30"
+        className="w-full py-5 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#2a68d6))] to-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:from-cyan-500 hover:to-blue-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-2xl font-black text-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed mb-6 border-2 border-cyan-400/30"
       >
         {loading ? (
           <><Loader2 className="w-6 h-6 animate-spin" /> 방 생성 중...</>
@@ -84,19 +84,19 @@ export const QuickStart = ({ templates, onRoomCreated, onRefresh }: QuickStartPr
 
             {/* 성공 헤더 */}
             <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] rounded-full flex items-center justify-center mx-auto mb-3">
-                <Check className="w-8 h-8 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]" />
+              <div className="w-16 h-16 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] rounded-full flex items-center justify-center mx-auto mb-3">
+                <Check className="w-8 h-8 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))]" />
               </div>
               <h2 className="text-2xl font-black text-slate-900">수업방을 만들었어요! 🎉</h2>
               <p className="text-sm text-slate-500 mt-1">{createdRoom.name}</p>
             </div>
 
             {/* 모둠 비밀번호 크게 보여 주기 */}
-            <div className="bg-gradient-to-r from-cyan-50 to-blue-50 border-2 border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-2xl p-6 mb-5 text-center">
-              <p className="text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] uppercase tracking-widest mb-2">모둠 비밀번호 (숫자 4개)</p>
+            <div className="bg-gradient-to-r from-cyan-50 to-blue-50 border-2 border-[var(--ui-line,var(--forest-line,#dee5ef))] rounded-2xl p-6 mb-5 text-center">
+              <p className="text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] uppercase tracking-widest mb-2">모둠 비밀번호 (숫자 4개)</p>
               <div className="grid grid-cols-2 gap-2 text-left">{createdRoom.groupPins.map(item=><p key={item.group_name} className="rounded-lg bg-white p-2 font-bold">{item.group_name}: <span className="font-mono text-2xl">{item.short_pin}</span></p>)}</div>
-              <details className="mt-3 text-sm"><summary>수업 PIN · 선생님 복구용 8자리</summary><p>{createdRoom.pin}</p><button onClick={handleCopyPin} className="p-2 bg-white border border-[var(--ui-line,var(--forest-line,#d8d6cc))] rounded-lg" title="수업 PIN 복사">{copied ? <Check className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]"/> : <Copy className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]"/>}</button></details>
-              <p className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] mt-2">학생에게 자기 모둠 비밀번호만 알려 주세요.</p>
+              <details className="mt-3 text-sm"><summary>수업 PIN · 선생님 복구용 8자리</summary><p>{createdRoom.pin}</p><button onClick={handleCopyPin} className="p-2 bg-white border border-[var(--ui-line,var(--forest-line,#dee5ef))] rounded-lg" title="수업 PIN 복사">{copied ? <Check className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))]"/> : <Copy className="w-5 h-5 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))]"/>}</button></details>
+              <p className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] mt-2">학생에게 자기 모둠 비밀번호만 알려 주세요.</p>
             </div>
 
             {/* 전체 입장 QR 코드 */}

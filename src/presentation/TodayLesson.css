@@ -1,9 +1,9 @@
 .today-page .today-card{max-width:880px;margin:18px auto 0;display:flex;flex-direction:column;gap:14px}
 .today-card h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.25}
 .today-lead{margin:0;color:var(--muted,#4b5563);font-size:clamp(16px,1.6vw,19px);line-height:1.6}
-.today-primary,.today-page .today-primary,.sig-print-page .today-primary{min-height:48px;padding:0 24px;border-radius:var(--ui-radius-pill,999px);border:0;background:var(--ui-action,var(--forest-accent,#566d4d));color:var(--ui-on-action,var(--forest-on,#fff));font:inherit;font-size:var(--ui-text-3,18px);font-weight:700;cursor:pointer}
+.today-primary,.today-page .today-primary,.sig-print-page .today-primary{min-height:48px;padding:0 24px;border-radius:var(--ui-radius-pill,999px);border:0;background:var(--ui-action,var(--forest-accent,#2a68d6));color:var(--ui-on-action,var(--forest-on,#fff));font:inherit;font-size:var(--ui-text-3,18px);font-weight:700;cursor:pointer}
 .today-big{min-height:clamp(60px,9vh,84px);font-size:clamp(20px,2.4vw,28px)}
-.today-secondary,.today-page .today-secondary{min-height:48px;padding:0 20px;border-radius:var(--ui-radius-pill,999px);border:2px solid var(--ui-action,var(--forest-accent,#566d4d));background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.today-secondary,.today-page .today-secondary{min-height:48px;padding:0 20px;border-radius:var(--ui-radius-pill,999px);border:2px solid var(--ui-action,var(--forest-accent,#2a68d6));background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 /* 단추처럼 보이는 링크(처음으로)는 글자가 가운데에 온다. */
 a.today-secondary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .today-ghost,.today-link{min-height:44px;padding:0 14px;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
@@ -18,7 +18,7 @@ a.today-secondary{display:inline-flex;align-items:center;justify-content:center;
 .today-gear .layout-diagram svg{flex:0 1 320px;min-width:0;margin:0}
 .today-gear .layout-diagram figcaption{flex:1 1 220px;margin:0}
 .today-stages li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;border:1px solid var(--line,#d6d3d1);background:var(--surface,#fffdf8)}
-.today-stages li[data-state=now]{border:2px solid var(--ui-action,var(--forest-accent,#566d4d));background:var(--ui-tint,var(--forest-tint,#e9efe3));color:var(--ui-ink,var(--forest-ink,#303d35))}
+.today-stages li[data-state=now]{border:2px solid var(--ui-action,var(--forest-accent,#2a68d6));background:var(--ui-tint,var(--forest-tint,#e8f0fd));color:var(--ui-ink,var(--forest-ink,#14233b))}
 .today-stages li[data-state=done] .today-stage-no{background:#15803d;color:#fff}
 .today-stages li[data-state=skipped]{opacity:.65}
 .today-stage-no{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#e7e5e4;color:#1c1917}
@@ -29,7 +29,7 @@ a.today-secondary{display:inline-flex;align-items:center;justify-content:center;
 .today-settings legend{font-weight:700;margin-bottom:6px}
 .today-choice{display:flex;flex-wrap:wrap;gap:8px}
 .today-page .today-choice button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line,#a8a29e);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
-html .today-page .today-choice button[aria-pressed=true],html[data-design] .flow.today-page .today-choice button[aria-pressed=true]{border-color:var(--ui-action,var(--forest-accent,#566d4d));background:var(--ui-tint,var(--forest-tint,#e9efe3));color:var(--ui-ink,var(--forest-ink,#303d35))}
+html .today-page .today-choice button[aria-pressed=true],html[data-design] .flow.today-page .today-choice button[aria-pressed=true]{border-color:var(--ui-action,var(--forest-accent,#2a68d6));background:var(--ui-tint,var(--forest-tint,#e8f0fd));color:var(--ui-ink,var(--forest-ink,#14233b))}
 .today-select{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-weight:700}
 .today-select select{min-height:44px;font:inherit;border-radius:8px;padding:0 10px}
 .today-settings .today-secondary{margin-top:10px}
@@ -85,7 +85,7 @@ html .flow.today-page .today-big{min-height:clamp(60px,9vh,80px);font-size:clamp
 @media(max-width:520px){.today-stage-min{white-space:normal;text-align:right;max-width:9.5em;text-wrap:balance}}
 /* 끝 화면의 반응 버튼: 화면 공통 버튼 색이 덮어써서 누른 표시가 안 보였다. 누른 반응을 진하게 채운다. */
 html .today-page .class-feedback[data-tone=light] .class-feedback-votes button,html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-votes button{border:2px solid #64748b;background:#fff;color:#0f172a}
-html .today-page .class-feedback[data-tone=light] .class-feedback-votes button[aria-pressed=true],html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-votes button[aria-pressed=true]{border-color:var(--ui-action,var(--forest-accent,#566d4d));background:var(--ui-action,var(--forest-accent,#566d4d));color:var(--ui-on-action,var(--forest-on,#fff))}
+html .today-page .class-feedback[data-tone=light] .class-feedback-votes button[aria-pressed=true],html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-votes button[aria-pressed=true]{border-color:var(--ui-action,var(--forest-accent,#2a68d6));background:var(--ui-action,var(--forest-accent,#2a68d6));color:var(--ui-on-action,var(--forest-on,#fff))}
 html .today-page .class-feedback[data-tone=light] .class-feedback-chips button,html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-chips button{border:1.5px solid #64748b;background:#fff;color:#0f172a}
 html .today-page .class-feedback[data-tone=light] .class-feedback-chips button[aria-pressed=true],html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-chips button[aria-pressed=true]{border-color:#a16207;background:#fde68a;color:#0f172a}
 /* 수업 끝: 활동 발자국이 몇 칸 찼는지 한 줄. */

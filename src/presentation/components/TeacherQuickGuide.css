@@ -16,7 +16,7 @@
 .tqg-more{margin:12px 0 0;font-size:16px;line-height:1.5}
 /* 작은 화면에서 글이 길어도 '알겠어요' 단추는 늘 보이게 창 아래에 붙여 둔다. */
 .tqg-actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:14px calc(-1*var(--tqg-pad)) 0;padding:12px var(--tqg-pad);background:inherit;border-top:1px solid var(--tqg-line)}
-.tqg-primary{min-height:48px;padding:0 24px;border-radius:var(--ui-radius-pill,999px);border:0;background:var(--ui-action,#566d4d);color:var(--ui-on-action,#fff);font:inherit;font-size:var(--ui-text-3,18px);font-weight:700;cursor:pointer}
+.tqg-primary{min-height:48px;padding:0 24px;border-radius:var(--ui-radius-pill,999px);border:0;background:var(--ui-action,#2a68d6);color:var(--ui-on-action,#fff);font:inherit;font-size:var(--ui-text-3,18px);font-weight:700;cursor:pointer}
 .tqg-actions a{display:inline-flex;align-items:center;min-height:44px;color:#fde68a;font-weight:700}
 /* 글씨 크게: 창은 본문 밖에 떠서 저절로 커지지 않는다. 고른 글씨 크기만큼 창도 키운다. */
 @media (max-width:1599px){html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .tqg-dialog{zoom:var(--play-zoom);max-height:calc((100dvh - 32px)/var(--play-zoom))}}

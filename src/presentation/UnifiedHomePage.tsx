@@ -2,7 +2,7 @@ import {HomeAccountTabs} from './components/HomeAccountTabs';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleHelp, Play, QrCode, Search, UserRound } from 'lucide-react';
-import {SprintBrand} from './components/ForestIdentity';
+import {ForestBrand} from './components/ForestIdentity';
 import { AccessQrDialog, type AccessQrDialogHandle } from './components/AccessQrDialog';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { IntroVideo } from './components/IntroVideo';
@@ -38,7 +38,7 @@ function HomeEntrance({ order, className }: { order: typeof WIDE | typeof NARROW
 }
 
 /**
- * 처음 화면(맑은 하늘 시안): 배너 → 입구 셋 → 오늘 해 볼 활동 → 앱이 맡는 일과 이런 날엔.
+ * 처음 화면: 배너 → 입구 셋 → 오늘 해 볼 활동 → 앱이 맡는 일과 이런 날엔.
  * 입구 셋은 넓은 화면과 좁은 화면(900px 이하, 눕힌 폰은 높이 500px 이하)의 차례가 달라 따로 둔다. 보이지 않는 쪽은 display:none이라 화면 낭독기와 Tab에도 나오지 않는다.
  *
  * 새 기능을 만들어도 여기에는 칸이나 단추를 더하지 않는다(전에는 기능마다 한 줄씩 늘어 8개가 31개가 되었다). 활동은 활동 찾기에, 도구는 수업 도구에,
@@ -62,8 +62,8 @@ export function UnifiedHomePage() {
     window.addEventListener('hashchange', moveOld);
     return () => window.removeEventListener('hashchange', moveOld);
   }, [navigate]);
-  return <div className="unified-home ui-sky"><div className="shell">
-    <header><Link className="brand" to="/" aria-label="땀방울 원정대 홈"><SprintBrand/></Link>
+  return <div className="unified-home"><div className="shell">
+    <header><Link className="brand" to="/" aria-label="땀방울 원정대 홈"><ForestBrand/></Link>
       <HeaderToolbar label="상단 메뉴"><button className="icon-toolbar-action" type="button" title="앱 주소 QR (학생이 찍으면 이 앱이 열려요)" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void qr.current?.open(); }} data-home-qr><QrCode aria-hidden="true"/><span>앱 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
     </header><HomeAccountTabs/>
     <main className="home-doors" aria-labelledby="home-title">

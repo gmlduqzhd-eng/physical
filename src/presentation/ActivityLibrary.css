@@ -1,60 +1,60 @@
-.flow.activity-tools-scope{padding:0;background:var(--forest-bg, #fbf8f2);color:var(--forest-ink, #354239);font-family:ForestSans,sans-serif;-webkit-font-smoothing:antialiased}
+.flow.activity-tools-scope{padding:0;background:var(--forest-bg, #f6f8fb);color:var(--forest-ink, #14233b);font-family:ForestSans,sans-serif;-webkit-font-smoothing:antialiased}
 .activity-tools-scope .flow-wrap{max-width:1240px;padding:0 38px 28px}
-.activity-tools-scope .flow-wrap>header{padding:25px 0;border-color:var(--forest-line, #e0dfd3);margin-bottom:32px;gap:20px}
+.activity-tools-scope .flow-wrap>header{padding:25px 0;border-color:var(--forest-line, #dee5ef);margin-bottom:32px;gap:20px}
 .activity-brand{display:flex;align-items:center;gap:11px;min-height:44px;font-size:21px;font-weight:700;letter-spacing:-.6px}
 .activity-brand img{width:38px;height:44px;object-fit:contain}
-.activity-brand small{display:block;font-size:11px;font-weight:400;color:var(--forest-muted, #687163);letter-spacing:.3px;margin-top:5px}
+.activity-brand small{display:block;font-size:11px;font-weight:400;color:var(--forest-muted, #4f5d75);letter-spacing:.3px;margin-top:5px}
 .flow.activity-tools-scope h1{font-size:36px;line-height:1.4;letter-spacing:-1.3px;font-weight:700;margin:12px 0 16px}
 .flow.activity-tools-scope h2{font-size:23px;letter-spacing:-.7px;font-weight:700}
 .flow.activity-tools-scope .eyebrow{font-size:12px;color:var(--forest-accent, #8b6948);letter-spacing:.7px}
-.flow.activity-tools-scope .muted,.flow.activity-tools-scope .small{color:var(--forest-muted, #687163)}
+.flow.activity-tools-scope .muted,.flow.activity-tools-scope .small{color:var(--forest-muted, #4f5d75)}
 .activity-tools-scope .chips{margin:27px 0 22px;gap:10px}
-.flow.activity-tools-scope .chips button{border-color:var(--forest-line, #dedfd2);border-radius:24px;background:var(--forest-paper, #fffefa);color:var(--forest-accent, #52634a);padding:10px 18px;min-height:46px;font-size:14px}
-.flow.activity-tools-scope .chips button[aria-pressed=true]{background:var(--forest-accent, #576c50);color:var(--forest-on, #fffefa);border-color:var(--forest-line, #576c50)}
-.flow.activity-tools-scope label{font-size:14px;color:var(--forest-accent, #52634a);font-weight:700}
-.flow.activity-tools-scope :is(input:not([type=checkbox]):not([type=radio]),select){background:var(--forest-paper, #fffefa);color:var(--forest-ink, #354239);border:1px solid var(--forest-line, #cbd1bf);border-radius:13px;font-size:16px;min-height:50px}
-.flow.activity-tools-scope details{border:1px solid var(--forest-line, #e0dfd3);background:var(--forest-paper, #fffefa);border-radius:15px;padding:16px 18px}
-.flow.activity-tools-scope summary{font-size:14px;line-height:1.6;color:var(--forest-accent, #52634a);min-height:44px;padding-block:10px;box-sizing:border-box}
+.flow.activity-tools-scope .chips button{border-color:var(--forest-line, #ccd6e5);border-radius:24px;background:var(--forest-paper, #ffffff);color:var(--forest-accent, #2c64be);padding:10px 18px;min-height:46px;font-size:14px}
+.flow.activity-tools-scope .chips button[aria-pressed=true]{background:var(--forest-accent, #2a68d6);color:var(--forest-on, #ffffff);border-color:var(--forest-line, #2a68d6)}
+.flow.activity-tools-scope label{font-size:14px;color:var(--forest-accent, #2c64be);font-weight:700}
+.flow.activity-tools-scope :is(input:not([type=checkbox]):not([type=radio]),select){background:var(--forest-paper, #ffffff);color:var(--forest-ink, #14233b);border:1px solid var(--forest-line, #b6c4da);border-radius:13px;font-size:16px;min-height:50px}
+.flow.activity-tools-scope details{border:1px solid var(--forest-line, #dee5ef);background:var(--forest-paper, #ffffff);border-radius:15px;padding:16px 18px}
+.flow.activity-tools-scope summary{font-size:14px;line-height:1.6;color:var(--forest-accent, #2c64be);min-height:44px;padding-block:10px;box-sizing:border-box}
 .flow.activity-tools-scope .grid.three{gap:22px;align-items:start}
-.flow.activity-tools-scope .catalog-card{background:var(--forest-paper, #fffefa);border:1px solid var(--forest-line, #e4ded2);border-radius:23px;padding:25px;gap:0;box-shadow:0 5px 20px #35423904}
-.flow.activity-tools-scope .catalog-card:hover{border-color:var(--forest-line, #aab89d);box-shadow:0 8px 28px #3542390a}
+.flow.activity-tools-scope .catalog-card{background:var(--forest-paper, #ffffff);border:1px solid var(--forest-line, #cdd8e9);border-radius:23px;padding:25px;gap:0;box-shadow:0 5px 20px #35423904}
+.flow.activity-tools-scope .catalog-card:hover{border-color:var(--forest-line, #8fa4c6);box-shadow:0 8px 28px #3542390a}
 .activity-card-icon{font-size:30px}.activity-tools-scope .activity-card-icon{display:flex;align-items:center;justify-content:center;align-self:flex-start;width:54px;height:54px;font-size:28px;border-radius:17px;background:#f0f3e7;margin-bottom:20px}
 .flow.activity-tools-scope .catalog-card h3{font-size:21px;line-height:1.5;letter-spacing:-.6px;margin:0 0 13px;font-weight:700;word-break:keep-all}
 .flow.activity-tools-scope .catalog-card>.muted{font-size:15px;line-height:1.85;margin:0 0 19px}
-.flow.activity-tools-scope .catalog-card .pill{align-self:flex-start;background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #576c50);border-radius:20px;padding:5px 12px;font-size:12px;line-height:1.5;margin-bottom:13px}
+.flow.activity-tools-scope .catalog-card .pill{align-self:flex-start;background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #2a68d6);border-radius:20px;padding:5px 12px;font-size:12px;line-height:1.5;margin-bottom:13px}
 .flow.activity-tools-scope .catalog-card>.small{font-size:12px;line-height:1.8;margin:0 0 18px}
-.flow.activity-tools-scope .catalog-card>details{padding:12px 14px;background:var(--forest-tint, #f7f5ee);border-color:var(--forest-line, #e6e0d3);border-radius:12px;margin:0 0 15px}
+.flow.activity-tools-scope .catalog-card>details{padding:12px 14px;background:var(--forest-tint, #f7f5ee);border-color:var(--forest-line, #cfd9ea);border-radius:12px;margin:0 0 15px}
 .flow.activity-tools-scope .catalog-card details p,.flow.activity-tools-scope .catalog-card details li{font-size:14px;line-height:1.85}
 .flow.activity-tools-scope .card-action{margin-top:auto;padding-top:0}
-.flow.activity-tools-scope .primary{background:var(--forest-accent, #576c50);border:1px solid var(--forest-line, #576c50);color:var(--forest-on, #fffefa);border-radius:13px;min-height:49px;font-size:15px;font-weight:700}
-.flow.activity-tools-scope .secondary{background:var(--forest-paper, #fffefa);border-color:var(--forest-line, #cbd1bf);color:var(--forest-accent, #52634a)}
-.flow.activity-tools-scope .notice{background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #52634a)}
-.flow.activity-tools-scope footer{border-top:1px solid var(--forest-line, #e0dfd3);margin-top:28px;padding:20px 0 0;color:var(--forest-muted, #687163);font-size:12px}
-.flow.activity-tools-scope :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--forest-accent, #576c50);outline-offset:4px}
+.flow.activity-tools-scope .primary{background:var(--forest-accent, #2a68d6);border:1px solid var(--forest-line, #2a68d6);color:var(--forest-on, #ffffff);border-radius:13px;min-height:49px;font-size:15px;font-weight:700}
+.flow.activity-tools-scope .secondary{background:var(--forest-paper, #ffffff);border-color:var(--forest-line, #b6c4da);color:var(--forest-accent, #2c64be)}
+.flow.activity-tools-scope .notice{background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #2c64be)}
+.flow.activity-tools-scope footer{border-top:1px solid var(--forest-line, #dee5ef);margin-top:28px;padding:20px 0 0;color:var(--forest-muted, #4f5d75);font-size:12px}
+.flow.activity-tools-scope :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--forest-accent, #2a68d6);outline-offset:4px}
 @media(min-width:701px) and (max-width:1000px){.flow.activity-tools-scope .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.activity-tools-scope .flow-wrap{padding:0 21px 24px}.activity-tools-scope .flow-wrap>header{padding:20px 0;margin-bottom:27px}.activity-brand{font-size:19px}.activity-brand img{width:32px;height:38px}.flow.activity-tools-scope h1{font-size:29px;letter-spacing:-1px}.flow.activity-tools-scope h2{font-size:21px}.flow.activity-tools-scope .catalog-card{padding:23px;border-radius:20px}.activity-tools-scope .chips{gap:8px}.flow.activity-tools-scope .chips button{padding:9px 13px;font-size:13px}.activity-tools-scope .inline-title{gap:8px}}
 .phone-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;border:1px solid var(--forest-line, #7faa9e);padding:20px;border-radius:16px;margin:20px 0}.phone-filter-grid legend{font-weight:800;padding:0 8px}.phone-filter-grid p{grid-column:1/-1}.phone-filter-grid label{min-width:0}.phone-filter-grid select{width:100%;min-height:48px}.phone-collection .pill{background:#c8e8da;color:#164b42}
 @media(max-width:650px){.phone-filter-grid{grid-template-columns:1fr 1fr;padding:16px}}
 
 /* 활동 카드의 선생님 안내 */
-.teacher-guide{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--forest-tint,#eef4ea);border:1px solid var(--forest-line,#d6e0d0)}
+.teacher-guide{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--forest-tint,#eef4ea);border:1px solid var(--forest-line,#ccd5e4)}
 .teacher-guide h3{margin:0 0 8px;font-size:16px}
 .teacher-guide h4{margin:12px 0 4px;font-size:14px;color:var(--forest-accent,#447565)}
 .teacher-guide ul,.teacher-guide ol{margin:0;padding-left:22px;line-height:1.7;font-size:14px}
 .teacher-guide ol{list-style:decimal}.teacher-guide ul{list-style:disc}
-.teacher-guide small{color:var(--forest-muted,#5d6659)}
+.teacher-guide small{color:var(--forest-muted,#4f5d75)}
 .teacher-guide-suggested{margin-top:6px}.teacher-guide-suggested summary{font-size:13px}
 
 /* 목록 머리: 한 줄 제목 + 한 줄 안내. TV 첫 화면에서 조건과 카드가 바로 보이게 짧게 둔다. */
 .activity-library-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0 0 18px}
 .flow.activity-tools-scope .activity-library-head h1{font-size:28px;margin:0;line-height:1.3}
-.activity-library-head .forest-lead{flex:1 1 320px;margin:0;font-size:15px;color:var(--forest-muted,#687163)}
+.activity-library-head .forest-lead{flex:1 1 320px;margin:0;font-size:15px;color:var(--forest-muted,#4f5d75)}
 @media(max-width:700px){.flow.activity-tools-scope .activity-library-head h1{font-size:24px}}
 /* 카드: 상황 배지 → 이름 → 끝나는 조건 → 설명 */
 .activity-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}.activity-tools-scope .activity-card-top .activity-card-icon{margin-bottom:0}
-.activity-fav{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--forest-line,#dedfd2);background:var(--forest-paper,#fffefa);font-size:22px;line-height:1;color:#b7862b}
-.activity-situation{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.activity-situation span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--forest-tint,#eef2e5);color:var(--forest-ink,#354239)}
-.flow.activity-tools-scope .catalog-card .activity-finish{font-size:14px;line-height:1.7;margin:0 0 10px;color:var(--forest-ink,#354239)}
+.activity-fav{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--forest-line,#ccd6e5);background:var(--forest-paper,#ffffff);font-size:22px;line-height:1;color:#b7862b}
+.activity-situation{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.activity-situation span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--forest-tint,#eef2e5);color:var(--forest-ink,#14233b)}
+.flow.activity-tools-scope .catalog-card .activity-finish{font-size:14px;line-height:1.7;margin:0 0 10px;color:var(--forest-ink,#14233b)}
 .activity-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .flow.activity-tools-scope .catalog-card .activity-tags .pill{margin-bottom:0}
 .activity-detail h4{margin:10px 0 4px;font-size:14px;color:var(--forest-accent,#447565)}
@@ -90,7 +90,7 @@ html[data-design=forest] .solo-library .activity-library-head .forest-hero-actio
 .flow.activity-tools-scope .catalog-card-compact h3{margin:0;font-size:1.15rem;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .flow.activity-tools-scope .catalog-card-compact h3 .activity-name-link{min-height:0;display:inline}
 .flow.activity-tools-scope .catalog-card-compact .activity-fav{min-width:44px;min-height:44px}
-.flow.activity-tools-scope .catalog-card-compact .activity-oneline{margin:0 0 6px;font-size:.9rem;line-height:1.45;color:var(--forest-ink,#354239);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.9em}
+.flow.activity-tools-scope .catalog-card-compact .activity-oneline{margin:0 0 6px;font-size:.9rem;line-height:1.45;color:var(--forest-ink,#14233b);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.9em}
 .flow.activity-tools-scope .catalog-card-compact .activity-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;font-size:.85rem;line-height:1.5;color:var(--forest-muted,#5f6155)}
 .flow.activity-tools-scope .catalog-card-compact .activity-meta-featured{color:#6b4b00;font-weight:700}
 .flow.activity-tools-scope .catalog-card-compact .activity-card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:auto}
@@ -99,15 +99,15 @@ html[data-design=forest] .solo-library .activity-library-head .forest-hero-actio
 .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more{flex:1 1 10rem;min-width:0}
 .flow.activity-tools-scope .catalog-card-compact .card-action .button-wide{min-height:44px;padding-block:8px}
 .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more{margin:0;padding:0;background:transparent;border:0}
-.flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more>summary{display:inline-flex;align-items:center;min-height:44px;padding:2px 10px;font-size:.9rem;font-weight:700;cursor:pointer;color:var(--forest-accent,#576c50)}
+.flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more>summary{display:inline-flex;align-items:center;min-height:44px;padding:2px 10px;font-size:.9rem;font-weight:700;cursor:pointer;color:var(--forest-accent,#2a68d6)}
 .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more[open]>summary{margin-bottom:8px}
 .flow.activity-tools-scope .catalog-card-compact details.activity-card-more>.muted{font-size:14px;line-height:1.7;margin:0 0 10px}
 .flow.activity-tools-scope .catalog-card-compact details.activity-card-more>.small{font-size:12px;line-height:1.7;margin:0 0 10px}
-.flow.activity-tools-scope .catalog-card-compact details.activity-card-more>details{padding:10px 12px;background:var(--forest-tint,#f7f5ee);border:1px solid var(--forest-line,#e6e0d3);border-radius:12px;margin:0 0 10px}
+.flow.activity-tools-scope .catalog-card-compact details.activity-card-more>details{padding:10px 12px;background:var(--forest-tint,#f7f5ee);border:1px solid var(--forest-line,#cfd9ea);border-radius:12px;margin:0 0 10px}
 .flow.activity-tools-scope .catalog-card-compact details.activity-card-more .button-wide{margin-top:4px}
 .flow.activity-tools-scope .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-oneline{color:#e6ede4}
-html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta{color:#c3cfc5}
+html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-oneline{color:#d9e5f8}
+html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta{color:#b8c5da}
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta-featured{color:#ffe7a3}
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more>summary{color:#b9d6ae}
 /* TV 첫 화면에 카드 두 줄이 들어오도록, 넓은 화면에서는 머리말·상황 단추·조건 칸을 한 줄씩으로 낮춘다. */

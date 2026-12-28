@@ -47,7 +47,7 @@ export function countSmallFontTsx(text: string): number {
   return count;
 }
 
-/** 디자인 기준 변수의 대체값(`var(--ui-action,#566d4d)`, `var(--forest-tint,#e9efe3)`)은 기준 색을 그대로 옮겨 적은 것이라 세지 않는다. */
+/** 디자인 기준 변수의 대체값(`var(--ui-action,#2a68d6)`, `var(--forest-tint,#e8f0fd)`)은 기준 색을 그대로 옮겨 적은 것이라 세지 않는다. */
 const TOKEN_FALLBACK = /(var\(\s*--(?:ui|forest)-[\w-]+\s*,\s*)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/g;
 
 /** 직접 적은 색(#rgb, #rrggbb, #rrggbbaa) 수. 기준 변수의 대체값은 빼고, 다른 변수의 대체값은 센다. */

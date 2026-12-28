@@ -83,7 +83,7 @@ const LessonRecipes = lazyWithRetry(() => import('./presentation/LessonRecipes')
 
 /** 화면 파일을 받는 동안 보이는 자리. 밝은 화면에서 검은 화면이 번쩍이지 않게 지금 테마의 바탕색을 쓴다. */
 function RouteLoading() {
-  return <div role="status" aria-live="polite" className="min-h-[100dvh] flex items-center justify-center text-base font-bold" style={{ background: 'var(--ui-bg, var(--forest-bg, #faf8f2))', color: 'var(--ui-muted, var(--forest-muted, #5d675f))', fontSize: 'var(--ui-text-3, 18px)' }}>화면을 불러오는 중…</div>;
+  return <div role="status" aria-live="polite" className="min-h-[100dvh] flex items-center justify-center text-base font-bold" style={{ background: 'var(--ui-bg, var(--forest-bg, #f6f8fb))', color: 'var(--ui-muted, var(--forest-muted, #4f5d75))', fontSize: 'var(--ui-text-3, 18px)' }}>화면을 불러오는 중…</div>;
 }
 
 /** 주소가 바뀐 화면: 붙어 있던 ?값과 #자리표, 어디서 왔는지(state)를 그대로 들고 새 주소로 간다. */
@@ -206,14 +206,14 @@ function App() {
 
 const SupabaseRequired = () => {
   const today = todayFrom(useLocation().state) ?? '/today';
-  return <main className="min-h-screen bg-[var(--ui-bg,var(--forest-bg,#faf8f2))] text-[var(--ui-ink,var(--forest-ink,#303d35))] flex flex-col items-center justify-center p-8 font-sans">
+  return <main className="min-h-screen bg-[var(--ui-bg,var(--forest-bg,#f6f8fb))] text-[var(--ui-ink,var(--forest-ink,#14233b))] flex flex-col items-center justify-center p-8 font-sans">
     <h1 className="text-[28px] font-black mb-4">수업 연결을 준비하고 있습니다</h1>
     <p className="text-lg mb-6 text-center">
       지금은 실시간 수업에 연결할 수 없습니다.<br/>
       잠시 후 다시 시도해 주세요. 개인 게임은 바로 이용할 수 있습니다.
     </p>
-    <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">활동 찾기 열기</a>
-    <Link to={today} className="mt-4 inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">📺 {SCREEN.today}</Link>
+    <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#2a68d6))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">활동 찾기 열기</a>
+    <Link to={today} className="mt-4 inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#2a68d6))] text-[var(--ui-ink,var(--forest-ink,#14233b))]">📺 {SCREEN.today}</Link>
   </main>;
 };
 
@@ -221,13 +221,13 @@ const SupabaseRequired = () => {
 const NotFound = () => {
   // 주소별 탭 제목(RouteTitle)이 먼저 정한 뒤 이 화면이 덮어쓴다(형제 순서상 이 효과가 나중에 돈다).
   useEffect(() => { document.title = '페이지를 찾을 수 없어요 · 땀방울 원정대'; }, []);
-  return <div className="min-h-[100dvh] bg-[var(--ui-bg,var(--forest-bg,#faf8f2))] text-[var(--ui-ink,var(--forest-ink,#303d35))] flex flex-col items-center justify-center gap-4 p-6 text-center font-sans">
+  return <div className="min-h-[100dvh] bg-[var(--ui-bg,var(--forest-bg,#f6f8fb))] text-[var(--ui-ink,var(--forest-ink,#14233b))] flex flex-col items-center justify-center gap-4 p-6 text-center font-sans">
     <div className="text-6xl" aria-hidden="true">🧭</div>
     <h1 className="text-[28px] font-black">페이지를 찾을 수 없어요</h1>
     <p className="text-lg">주소가 바뀌었거나 잘못 적혔어요. 처음 화면에서 다시 골라요.</p>
     <div className="flex flex-wrap items-center justify-center gap-3" data-not-found-actions>
-      <a href="/" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">처음으로</a>
-      <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#566d4d))] text-[var(--ui-ink,var(--forest-ink,#303d35))]">활동 찾기</a>
+      <a href="/" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#2a68d6))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">처음으로</a>
+      <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#2a68d6))] text-[var(--ui-ink,var(--forest-ink,#14233b))]">활동 찾기</a>
     </div>
   </div>;
 };

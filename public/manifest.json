@@ -5,8 +5,8 @@
   "description": "무료 · 설치 없이 TV 한 대로 반 전체가 움직이는 초등 체육 수업",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf8f2",
-  "theme_color": "#566d4d",
+  "background_color": "#f6f8fb",
+  "theme_color": "#2a68d6",
   "orientation": "any",
   "icons": [
     {

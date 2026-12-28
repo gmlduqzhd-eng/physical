@@ -7,7 +7,7 @@ test('student and shared screens use the unified button classes with token fallb
   const css = read('src/presentation/StudentUi.css');
   for (const cls of ['ui-btn--primary', 'ui-btn--secondary', 'ui-btn--danger', 'ui-btn--lg', 'ui-card--focus']) assert.match(css, new RegExp(`\\.${cls}`), cls);
   assert.match(css, /min-height:64px/, 'large buttons are 64px');
-  assert.match(css, /var\(--ui-action,var\(--forest-action,#566d4d\)\)/, 'tokens fall back to the forest palette');
+  assert.match(css, /var\(--ui-action,var\(--forest-action,#2a68d6\)\)/, 'tokens fall back to the shared palette');
   assert.doesNotMatch(css, /--ui-[a-z0-9-]+\s*:/, 'this file never defines tokens');
 });
 
