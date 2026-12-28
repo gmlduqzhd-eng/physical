@@ -44,7 +44,7 @@ export function LowStampPage(){
  const progress=useClassProgress(),v=stampView(progress);
  // 앞서 완성한 그림은 작은 그림으로 모아 둔다(지금 보이는 완성 그림은 빼고).
  const gallery=Array.from({length:v.complete?v.finished-1:v.finished},(_,i)=>i+1);
- return <FlowShell back="/hub/low" backLabel="저학년 놀이터" className="low-ground">
+ return <FlowShell back="/hub/low" backLabel="저학년 놀이터" className="low-ground low-board">
   <section className="low-ground-head"><h1><span aria-hidden="true">🎨</span> 우리 반 도장판</h1><p>놀이를 하나 마칠 때마다 그림이 한 조각씩 나타나요. 다 함께 채워요.</p></section>
   <ClassSwitcher manage={false}/>
   <LowStampBoard big/>
