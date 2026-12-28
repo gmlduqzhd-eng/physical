@@ -40,19 +40,21 @@ test('text side is lightened (and darkened in dark mode) so the title stays read
     assert.deepEqual([stops.at(-1)!.alpha, stops.at(-1)!.at <= 70], [0, true], veil);
   }
 });
-test('on phones and tall tablets the picture is a strip above the title; only a phone lying on its side drops it', () => {
+// 맑은 하늘 시안: 폰에서는 글이 위, 그림 띠가 그 아래다(전에는 그림이 위였다). 배너 바탕은 밝은 화면에서 옅은 하늘빛, 어두운 화면에서 종이색이다.
+test('on phones and tall tablets the picture is a strip below the title; only a phone lying on its side drops it', () => {
   // round 179: 휴대폰에도 그림을 띠로 돌려놓았다. 높이가 모자란 눕힌 폰에서만 뺀다.
   assert.equal(styleOf(css, art, 'display').at(FLAT_PHONE), 'none');
   for (const screen of [PHONE, TALL_TABLET]) {
     assert.equal(styleOf(css, art, 'display').at(screen), 'block');
-    // round 181: 안내가 세 줄이 되어 띠를 더 낮췄다(116px·28vw → 80px·22vw).
-    assert.equal(styleOf(css, art, 'height').at(screen), 'clamp(80px,22vw,240px)', '폰에서 첫 입구가 밀려나지 않게 낮은 띠');
-    assert.equal(styleOf(css, art, 'position').at(screen), 'relative', '글 뒤가 아니라 글 위의 띠');
+    // 안내가 한 줄로 줄어 띠를 조금 키웠다(80px·22vw → 96px·30vw). 첫 입구가 첫 화면에 남는지는 mobile-layout-smoke가 잰다.
+    assert.equal(styleOf(css, art, 'height').at(screen), 'clamp(96px,30vw,260px)', '폰에서 첫 입구가 밀려나지 않게 낮은 띠');
+    assert.equal(styleOf(css, art, 'position').at(screen), 'relative', '글 뒤가 아니라 글 아래의 띠');
+    assert.equal(styleOf(css, sky, 'flex-direction').at(screen), 'column-reverse', '그림이 먼저 적혀 있어도 글이 위에 온다');
   }
-  // 글이 그림 아래로 내려온 화면에서는 글 뒤에 하늘색 판이 남지 않는다(어두운 화면 포함).
+  // 글과 그림이 위아래로 나뉜 화면에서는 글 뒤를 덮는 판을 쓰지 않는다. 어두운 화면의 배너 바탕은 종이색이다.
   for (const screen of [PHONE, FLAT_PHONE, TALL_TABLET]) for (const dark of [false, true]) {
     assert.equal(styleOf(css, sky, 'display', 'before', dark).at(screen), 'none');
-    assert.equal(styleOf(css, sky, 'background', '', dark).at(screen), 'var(--ui-paper)');
+    assert.equal(styleOf(css, sky, 'background', '', dark).at(screen), dark ? 'var(--ui-paper)' : 'linear-gradient(rgb(244,249,255),rgb(203,232,251))');
   }
   assert.equal(styleOf(css, art, 'position').at(PC), 'absolute');
 });

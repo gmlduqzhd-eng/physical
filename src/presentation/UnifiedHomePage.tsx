@@ -2,7 +2,7 @@ import {HomeAccountTabs} from './components/HomeAccountTabs';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleHelp, Play, QrCode, Search, UserRound } from 'lucide-react';
-import {ForestBrand} from './components/ForestIdentity';
+import {SprintBrand} from './components/ForestIdentity';
 import { AccessQrDialog, type AccessQrDialogHandle } from './components/AccessQrDialog';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { IntroVideo } from './components/IntroVideo';
@@ -38,7 +38,7 @@ function HomeEntrance({ order, className }: { order: typeof WIDE | typeof NARROW
 }
 
 /**
- * 처음 화면: 배너 → 입구 셋 → 오늘 해 볼 활동 → 앱이 맡는 일과 이런 날엔.
+ * 처음 화면(맑은 하늘 시안): 배너 → 입구 셋 → 오늘 해 볼 활동 → 앱이 맡는 일과 이런 날엔.
  * 입구 셋은 넓은 화면과 좁은 화면(900px 이하, 눕힌 폰은 높이 500px 이하)의 차례가 달라 따로 둔다. 보이지 않는 쪽은 display:none이라 화면 낭독기와 Tab에도 나오지 않는다.
  *
  * 새 기능을 만들어도 여기에는 칸이나 단추를 더하지 않는다(전에는 기능마다 한 줄씩 늘어 8개가 31개가 되었다). 활동은 활동 찾기에, 도구는 수업 도구에,
@@ -62,13 +62,13 @@ export function UnifiedHomePage() {
     window.addEventListener('hashchange', moveOld);
     return () => window.removeEventListener('hashchange', moveOld);
   }, [navigate]);
-  return <div className="unified-home"><div className="shell">
-    <header><Link className="brand" to="/" aria-label="땀방울 원정대 홈"><ForestBrand/></Link>
+  return <div className="unified-home ui-sky"><div className="shell">
+    <header><Link className="brand" to="/" aria-label="땀방울 원정대 홈"><SprintBrand/></Link>
       <HeaderToolbar label="상단 메뉴"><button className="icon-toolbar-action" type="button" title="앱 주소 QR (학생이 찍으면 이 앱이 열려요)" aria-haspopup="dialog" aria-controls="access-qr-dialog" onClick={() => { void qr.current?.open(); }} data-home-qr><QrCode aria-hidden="true"/><span>앱 QR</span></button><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar>
     </header><HomeAccountTabs/>
     <main className="home-doors" aria-labelledby="home-title">
       <div className="home-sky"><span className="home-sky-art" aria-hidden="true"><picture><source media={NO_PICTURE} srcSet={EMPTY_PICTURE}/><img src="/images/home-hero-1600.webp" srcSet="/images/home-hero-900.webp 900w, /images/home-hero-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 1240px" alt="" width={1600} height={900} fetchPriority="high" decoding="async"/></picture></span>
-        <div className="home-sky-text"><h1 id="home-title">무엇을 할까요?</h1><p><span>선생님을 위한 초등 체육 앱이에요.</span> <span>로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.</span> <span>놀이가 도는 동안 선생님은 아이들 곁에 있어요.</span></p><IntroVideo label="처음이라면? 소개 영상 (4분)"/></div></div>
+        <div className="home-sky-text"><span className="home-sky-tag">초등 체육 수업 도우미</span><h1 id="home-title"><span>오늘 체육,</span> <span><em>바로</em> 시작해요</span></h1><p><span>TV만 켜면 40분 수업이 준비돼요.</span></p><IntroVideo label="처음이라면? 소개 영상 (4분)"/></div></div>
       <HomeEntrance order={WIDE} className="home-wide"/><HomeEntrance order={NARROW} className="home-narrow"/>
       <section className="home-today" aria-labelledby="home-today-title">
         <div className="home-row"><h2 id="home-today-title">오늘 해 볼 활동</h2><Link className="home-more" to="/hub" data-home-all>추천 활동 {RECOMMENDED_COUNT}개 모두 보기 →</Link></div>

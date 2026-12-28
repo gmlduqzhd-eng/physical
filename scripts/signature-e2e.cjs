@@ -599,9 +599,13 @@ async function layoutRules(browser) {
       assert.equal(await tvButton.getAttribute('aria-pressed'), 'true', `${tag}: the TV mode button shows it is on`);
       assert.equal(await page.locator('.fun-arena .fun-hint').evaluateAll(list => list.filter(e => e.getClientRects().length).length), 0, `${tag}: TV mode hides the small hint line`);
       await check('tv mode');
-      if (await page.evaluate(() => !!document.fullscreenElement)) await page.evaluate(() => document.exitFullscreen());
-      else await page.keyboard.press('Escape');
-      assert.ok(await poll(async () => await page.evaluate(() => document.documentElement.dataset.tvMode) !== 'on', 3000), `${tag}: Esc (or leaving fullscreen) turns TV mode off`);
+      // 전체 화면은 단추를 누른 뒤 조금 늦게 켜질 수 있다. 그 사이에 Esc를 보내면 앱은 '전체 화면이면 브라우저가 끝낸다'며 넘기는데,
+      // 검사가 보내는 Esc는 브라우저의 전체 화면을 끝내지 못한다. 그래서 Esc 뒤에 전체 화면이 켜져 있을 때에만 전체 화면을 끝내는 길로 한 번 더 나간다.
+      const fullscreen = () => page.evaluate(() => !!document.fullscreenElement), tvOff = wait => poll(async () => await page.evaluate(() => document.documentElement.dataset.tvMode) !== 'on', wait);
+      let off;
+      if (await fullscreen()) { await page.evaluate(() => document.exitFullscreen()); off = await tvOff(3000); }
+      else { await page.keyboard.press('Escape'); off = await tvOff(1500); if (!off && await fullscreen()) { await page.evaluate(() => document.exitFullscreen()); off = await tvOff(3000); } }
+      assert.ok(off, `${tag}: Esc (or leaving fullscreen) turns TV mode off`);
       assert.equal(await arena.getAttribute('data-phase'), 'tutorial', `${tag}: leaving TV mode does not change the round`);
       // 결과: 주 버튼 하나, 팀 모양, 나가기는 그대로 왼쪽 위.
       const end = page.locator('.fun-controls button[data-command="end"]');

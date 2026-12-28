@@ -18,9 +18,10 @@ const toReflect=(run:TodayRun,m=0.1)=>{let r=run,t=0;while(currentStage(r)!.kind
 
 // ── 1. 처음 화면의 셋째 줄 ─────────────────────────
 
-test('처음 화면의 안내는 세 줄이고, 셋째 줄은 지킬 수 있는 말만 한다',async()=>{
+// 맑은 하늘 시안에서 안내를 한 줄로 줄였다(전에는 세 줄).
+test('처음 화면의 안내는 한 줄이고, 지킬 수 있는 말만 한다',async()=>{
  const lines=[...new Set((await homeNodes()).filter(n=>n.tag==='span'&&n.parents.at(-1)?.tag==='p'&&n.parents.some(p=>p.classes.includes('home-sky-text'))).map(n=>n.text))];
- assert.deepEqual(lines,['선생님을 위한 초등 체육 앱이에요.','로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.','놀이가 도는 동안 선생님은 아이들 곁에 있어요.']);
+ assert.deepEqual(lines,['TV만 켜면 40분 수업이 준비돼요.']);
  // 수업 내내 곁에 있다거나 화면 앞에 몇 번만 온다고는 어디에도 쓰지 않는다(이용 안내·설명서 포함).
  for(const f of ['UnifiedHomePage','TeacherGuidePage','Manual'])assert.doesNotMatch(read(`src/presentation/${f}.tsx`),/40분 내내|내내 아이들|\d+번 이하/,f);
  // 줄이 늘어도 입구가 첫 화면에 남도록 줄인 곳(실제 크기는 mobile-layout-smoke가 잰다).
