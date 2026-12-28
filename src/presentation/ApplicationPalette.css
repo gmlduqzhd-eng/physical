@@ -19,7 +19,6 @@ html[data-design=forest] {
   --forest-overlay: rgb(30 38 29 / 48%);
   --forest-shadow: rgb(30 38 29 / 12%);
   --forest-sans: ForestSans, HeaderPretendard, system-ui, sans-serif;
-  --forest-serif: ForestSerif, serif;
   color-scheme: light;
   background: var(--forest-bg);
 }

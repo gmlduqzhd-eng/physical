@@ -3,7 +3,6 @@
 downloads only the letters the app's own text uses.
 
   fonts/ForestSans.woff2   (Pretendard Variable, 2.0 MB)
-  fonts/ForestSerif.woff2  (0.3 MB)
     -> public/fonts/<Family>-app.<hash>.woff2   letters found in the app's source text
     -> public/fonts/<Family>-ks.<hash>.woff2    the other everyday Hangul (KS X 1001)
     -> public/fonts/<Family>-rest.<hash>.woff2  everything else in the font
@@ -45,8 +44,6 @@ VIDEO_CSS = ROOT / 'video' / 'art' / 'fonts.css'
 FAMILIES = [
     # family, source, font-weight descriptor, split everyday Hangul into its own piece?
     ('ForestSans', ROOT / 'fonts' / 'ForestSans.woff2', '45 920', True),
-    # The serif is only used for big titles, which come from the app's own text.
-    ('ForestSerif', ROOT / 'fonts' / 'ForestSerif.woff2', '600', False),
 ]
 TEXT_GLOBS = ['index.html', 'src/**/*.ts', 'src/**/*.tsx', 'src/**/*.css', 'src/**/*.json',
               'public/*.svg', 'public/manifest.json', 'supabase/**/*.sql']

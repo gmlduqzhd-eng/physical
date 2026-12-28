@@ -22,3 +22,9 @@ test('오늘 수업 화면과 도장판에는 띠를 넣지 않는다(시작 단
   assert.match(read('src/presentation/LowPlayground.tsx'), /className="low-ground low-board"/);
   assert.doesNotMatch(read('src/presentation/SkyLook.css'), /today-card|today-title/);
 });
+
+test('혼자 해보기는 안내 칸이 통째로 띠가 되지 않고, 쓰지 않는 명조체는 내려받을 파일도 없다', () => {
+  const css = read('src/presentation/SkyLook.css');
+  assert.ok(css.includes(':not(.solo-library)>.flow-wrap>.activity-library-head'));
+  assert.doesNotMatch(read('src/presentation/fontFaces.css') + read('src/presentation/ApplicationPalette.css') + read('src/presentation/LessonShell.css'), /Serif/);
+});
