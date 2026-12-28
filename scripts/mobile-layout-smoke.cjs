@@ -13,9 +13,9 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) throw new Error(
  * MAX는 화면에 보이는 누를 것의 수('본문으로 건너뛰기' 빼고)다. 늘려서 통과시키지 말고 새 단추를 활동 찾기·수업 도구·이용 안내로 옮긴다.
  * inside는 스크롤하지 않은 첫 화면에 통째로 들어와야 하는 입구의 수, cards는 그림 카드의 그림까지 첫 화면에 보이는지다. phone은 폰·태블릿처럼(터치, 폰 화면 배율) 여는 크기다.
  */
-const TITLE = '무엇을 할까요?', MAX = 27; // round 180: 소개 영상 단추를 내려 28개에서 하나 줄었다.
-/** 배너의 안내 세 줄(round 181에 셋째 줄이 생겼다). 무슨 앱인지 처음 온 선생님이 읽는 글이라 어느 크기에서나 배너 안에 다 보여야 한다. */
-const LINES = ['선생님을 위한 초등 체육 앱이에요.', '로그인도 학생 폰도 없이 TV로 바로 40분 수업해요.', '놀이가 도는 동안 선생님은 아이들 곁에 있어요.'];
+const TITLE = '오늘 체육, 바로 시작해요', MAX = 27; // round 180: 소개 영상 단추를 내려 28개에서 하나 줄었다.
+/** 배너의 안내 한 줄(맑은 하늘 시안에서 세 줄을 하나로 줄였다). 무슨 앱인지 처음 온 선생님이 읽는 글이라 어느 크기에서나 배너 안에 다 보여야 한다. */
+const LINES = ['TV만 켜면 40분 수업이 준비돼요.'];
 const WIDE = { '수업 시작': '/today?new=1', '학생 들어가기': '/lobby', '활동 찾기': '/hub' };
 const NARROW = { '학생 들어가기': '/lobby', '수업 시작': '/today?new=1', '활동 찾기': '/hub' };
 const FIRST_SCREENS = [
@@ -105,7 +105,7 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
         });
         window.scrollTo(0, 0);
         const sky = document.querySelector('.home-sky').getBoundingClientRect(), words = document.querySelector('.home-sky-text').getBoundingClientRect(), lines = [...document.querySelectorAll('.home-sky-text p > span')].map(e => ({ text: e.innerText.trim(), cut: !drawn(e) || spills(e, sky) || spills(e, words) || sky.bottom > height }));
-        return { lines, title: document.querySelector('h1').innerText.trim(), controls: controls.map(name), first, art, each, head, side: page.scrollWidth - width };
+        return { lines, title: document.querySelector('h1').innerText.trim().replace(/\s+/g, ' '), controls: controls.map(name), first, art, each, head, side: page.scrollWidth - width };
       }, { width, height });
       if (seen.title !== TITLE) failures.push(`${at}: 제목이 달라요(${seen.title})`);
       if (JSON.stringify(seen.lines.map(l => l.text)) !== JSON.stringify(LINES)) failures.push(`${at}: 배너의 안내가 달라요(${seen.lines.map(l => l.text).join(' / ')})`);

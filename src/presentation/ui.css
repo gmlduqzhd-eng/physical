@@ -20,6 +20,11 @@ html {
   --ui-on-stage: #f2f1ec;
   --ui-stage-card: #2b2d30;
   --ui-stage-danger: #f1aba4;
+  /* 로고(달리는 물방울)의 네 빛깔. 밝기 설정과 상관없이 같은 값을 쓴다. */
+  --ui-drop-light: #8fd3ff;
+  --ui-drop-deep: #2f7df0;
+  --ui-drop-wind: #9cc9ff;
+  --ui-drop-face: #14233b;
 
   /* ── 글씨 7단계 (14px보다 작은 글씨는 쓰지 않는다) ── */
   --ui-text-1: 14px;
@@ -61,6 +66,18 @@ html[data-tv-mode="on"] {
   --ui-text-5: 42px;
   --ui-text-6: 60px;
   --ui-text-7: 96px;
+}
+
+/* 맑은 하늘빛(처음 화면): 밝은 화면에서 흰 바탕 · 남색 글 · 파란 단추로 바뀐다. 이 칸 안의 머리글 단추와 창도 같은 빛깔이 된다. 어두운 화면은 공용 값 그대로다. */
+html:not(.dark-theme) .ui-sky {
+  --ui-bg: #f6f8fb;
+  --ui-paper: #ffffff;
+  --ui-tint: #e8f0fd;
+  --ui-line: #dee5ef;
+  --ui-ink: #14233b;
+  --ui-muted: #4f5d75;
+  --ui-action: #2a68d6;
+  --ui-action-press: #1f52b0;
 }
 
 /* 무대 안에서는 주 버튼·글자·위험 색이 무대용 값으로 바뀐다. */

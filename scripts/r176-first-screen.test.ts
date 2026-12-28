@@ -47,7 +47,7 @@ test('로그인한 선생님에게만 보이는 줄도 네 개를 넘지 않는�
 test('칸은 넷뿐이다: 배너의 큰 제목 하나와 그 아래 칸 제목 셋. 접는 칸은 두지 않는다',()=>{
  for(const v of HOME_VARIANTS){
   const headings=shown[v].filter(n=>/^h[1-6]$/.test(n.tag));
-  assert.deepEqual(headings.map(n=>[n.tag,n.text]),[['h1','무엇을 할까요?'],['h2','오늘 해 볼 활동'],['h2','🙌 이런 일은 앱이 맡아요'],['h2','☔ 이런 날엔 이걸로']],`${NAME[v]}: 처음 화면에는 칸을 더 두지 않아요. 새 칸은 활동 찾기·수업 도구·이용 안내에 만들어 주세요.`);
+  assert.deepEqual(headings.map(n=>[n.tag,n.text]),[['h1','오늘 체육, 바로 시작해요'],['h2','오늘 해 볼 활동'],['h2','🙌 이런 일은 앱이 맡아요'],['h2','☔ 이런 날엔 이걸로']],`${NAME[v]}: 처음 화면에는 칸을 더 두지 않아요. 새 칸은 활동 찾기·수업 도구·이용 안내에 만들어 주세요.`);
   // 접었다 펴는 칸에 숨겨 넣지도 않는다.
   assert.equal(shown[v].filter(n=>n.tag==='details').length,0,`${NAME[v]}: 접는 칸도 두지 않아요.`);
  }

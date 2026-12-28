@@ -1,17 +1,22 @@
 /* 처음 화면: 배너 · 입구 셋 · 오늘 해 볼 활동(그림 카드) · 앱이 맡는 일 · 이런 날엔. 색·글씨·모서리는 공용 토큰(--ui-*)을 쓴다. */
 /* 그림 카드와 칸의 옅은 바탕색 셋(잎색은 --ui-tint). 어두운 화면에서는 같은 빛깔의 어두운 색으로 바꾼다. */
-.unified-home{--home-sun:rgb(251,240,207);--home-peach:rgb(249,228,218);--home-sky:rgb(220,238,251)}
-html.dark-theme .unified-home{--home-sun:rgb(74,65,38);--home-peach:rgb(78,54,46);--home-sky:rgb(35,56,74)}
+.unified-home{--home-sun:rgb(255,243,214);--home-peach:rgb(253,232,224);--home-sky:rgb(222,236,253);--home-mint:rgb(226,245,234);--home-shadow:0 10px 28px rgb(20 35 59 / 9%);--home-glass:rgb(255 255 255 / 20%)}
+html.dark-theme .unified-home{--home-sun:rgb(74,65,38);--home-peach:rgb(78,54,46);--home-sky:rgb(35,56,74);--home-mint:rgb(38,66,52);--home-shadow:none;--home-glass:rgb(0 0 0 / 10%)}
+/* 밝은 화면의 처음 화면은 맑은 하늘빛을 쓴다(흰 바탕 · 남색 글 · 파란 단추). 값은 ui.css의 .ui-sky에 있고, 이 화면의 맨 바깥 칸에 그 이름을 붙였다. */
 .unified-home main.home-doors{display:grid;gap:20px;padding:24px 0 8px}
+/* 입구 셋이 배너 아래쪽에 걸치는 높이 */
+.home-doors{--home-lap:56px}
 .home-doors *{box-sizing:border-box}
 .home-doors :is(section,ul,li,nav){min-width:0}
 .home-doors ul{margin:0;padding:0;list-style:none}
-.unified-home .home-doors :is(h1,h2){margin:0;color:var(--ui-ink);font-weight:900;letter-spacing:0;word-break:keep-all}
+/* 제목·입구 이름·카드 이름은 본문과 같은 글꼴(ForestSans)의 가장 굵은 굵기로 쓴다. */
+.unified-home .home-doors :is(h1,h2,strong){font-family:var(--forest-sans);font-weight:900;letter-spacing:-.03em}
+.unified-home .home-doors :is(h1,h2){margin:0;color:var(--ui-ink);word-break:keep-all}
 .unified-home .home-doors h2{font-size:var(--ui-text-3);line-height:1.4}
 /* 넓은 화면이 기본이고, 아래의 좁은 화면 규칙이 둘을 맞바꾼다. 어떤 폭에서도 한쪽만 보인다(900.5px 같은 폭에서 둘 다 나오지 않게). */
 .unified-home .home-doors .home-narrow{display:none}
-/* 배너: 땀방울 친구들 그림 위에 제목과 안내 세 줄을 얹는다. 소개 영상 단추의 모양은 다시 켤 때 쓰려고 남겨 둔다(IntroVideo.tsx). */
-.home-doors .home-sky{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:center;min-height:clamp(170px,24vh,300px);padding:20px 40px;border-radius:24px;background:rgb(203,232,251)}
+/* 배너: 땀방울 친구들 그림 위에 꼬리표 · 제목 두 줄 · 안내 한 줄을 얹는다. 입구 셋이 배너 아래쪽에 걸친다. 소개 영상 단추의 모양은 다시 켤 때 쓰려고 남겨 둔다(IntroVideo.tsx). */
+.home-doors .home-sky{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:center;min-height:clamp(250px,42vh,430px);padding:28px 48px calc(28px + var(--home-lap));border-radius:32px;background:rgb(203,232,251)}
 .home-sky-art{position:absolute;inset:0;z-index:-2;display:block}
 .home-sky-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:right 48%}
 .home-sky-art picture{display:contents}
@@ -19,22 +24,28 @@ html.dark-theme .unified-home{--home-sun:rgb(74,65,38);--home-peach:rgb(78,54,46
 .home-doors .home-sky::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(246,251,255,.97) 0%,rgba(246,251,255,.92) 43%,rgba(246,251,255,0) 60%)}
 html.dark-theme .home-doors .home-sky{background:rgb(23,50,74)}
 html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,rgba(22,26,30,.94) 0%,rgba(22,26,30,.9) 43%,rgba(22,26,30,0) 61%)}
-.home-sky-text{display:grid;gap:6px;justify-items:start;max-width:42%}
-.unified-home .home-doors h1{font-size:var(--ui-text-6);line-height:1.25}
+.home-sky-text{display:grid;gap:10px;justify-items:start;max-width:42%}
+.home-sky-tag{padding:5px 14px;border-radius:var(--ui-radius-pill);background:var(--ui-paper);color:var(--ui-action);font-size:var(--ui-text-1);font-weight:800;line-height:1.5;box-shadow:var(--home-shadow)}
+.unified-home .home-doors h1{font-size:min(calc(var(--ui-text-6)*1.5),4.4vw);line-height:1.16}
+.home-doors h1>span{display:block}
+.home-doors h1 em{font-style:normal;color:var(--ui-action)}
 .unified-home .home-sky-text p{font-size:var(--ui-text-3);line-height:1.5;color:var(--ui-muted);word-break:keep-all}
-/* 안내는 세 문장이 한 줄씩이다. 글씨를 키워 한 줄에 못 담으면 비슷한 길이로 나눈다(마지막 낱말만 떨어지지 않게). */
+/* 안내는 한 문장이다. 글씨를 키워 한 줄에 못 담으면 비슷한 길이로 나눈다(마지막 낱말만 떨어지지 않게). */
 .home-sky-text p>span{display:block;text-wrap:balance}
 .unified-home .home-sky-text .intro-video-link{min-height:48px;margin-top:4px;padding:6px 20px;border:2px solid var(--ui-action);border-radius:var(--ui-radius-pill);background:var(--ui-paper);color:var(--ui-ink);font-size:var(--ui-text-2);font-weight:700;line-height:1.3;white-space:normal;word-break:keep-all}
 .unified-home .home-sky-text .intro-video-link:hover{background:var(--ui-tint)}
 /* 입구 셋 */
-.unified-home nav.home-entrance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.unified-home .home-door{display:flex;align-items:center;gap:18px;min-height:clamp(96px,13vh,140px);padding:14px 26px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-3);background:var(--ui-paper);color:var(--ui-ink);text-decoration:none;word-break:keep-all}
-.home-door>svg{flex:none;width:40px;height:40px;color:var(--ui-action)}
+/* 입구 셋: 배너 아래쪽에 걸쳐 놓는다(--home-lap만큼). 둘째는 햇살색, 셋째는 민트색 바탕이고 오른쪽 끝에 화살표가 있다. */
+.unified-home nav.home-entrance{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:calc(-20px - var(--home-lap)) 32px 0}
+.unified-home .home-door{display:flex;align-items:center;gap:18px;min-height:clamp(96px,13vh,132px);padding:14px 24px;border:2px solid transparent;border-radius:24px;background:var(--home-sun);color:var(--ui-ink);text-decoration:none;word-break:keep-all;box-shadow:var(--home-shadow)}
+.unified-home .home-door:last-child{background:var(--home-mint)}
+.home-door::after{content:"→";flex:none;margin-left:auto;font-size:var(--ui-text-4);line-height:1;opacity:.55}
+.home-door>svg{flex:none;box-sizing:border-box;width:60px;height:60px;padding:14px;border-radius:18px;background:var(--home-glass);color:var(--ui-action)}
 .home-door>span{display:grid;gap:2px;min-width:0}
-.home-door strong{font-size:var(--ui-text-5);font-weight:900;line-height:1.25}
+.home-door strong{font-size:var(--ui-text-5);line-height:1.25}
 .home-door small{font-size:var(--ui-text-2);line-height:1.45;color:var(--ui-muted)}
-.unified-home .home-door:is(:hover,:active){border-color:var(--ui-action);background:var(--ui-tint)}
-/* 채운 초록은 맨 앞 입구 하나에만 쓴다. */
+.unified-home .home-door:is(:hover,:active){border-color:var(--ui-action)}
+/* 채운 파랑(어두운 화면은 밝은 회색)은 맨 앞 입구 하나에만 쓴다. */
 .unified-home .home-door--main{border-color:var(--ui-action);background:var(--ui-action);color:var(--ui-on-action)}
 .home-door--main>svg,.home-door--main small{color:inherit}
 .unified-home .home-door--main:is(:hover,:active){background:var(--ui-action-press);border-color:var(--ui-action-press)}
@@ -45,23 +56,25 @@ html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,r
 /* 오늘 해 볼 활동: 그림 카드 네 장 */
 .home-today{display:grid;gap:8px}
 .unified-home .home-doors #home-today-title{font-size:var(--ui-text-4)}
-/* 칸이 이름을 담을 만큼 넓으면(글씨 크기로 34자 이상) 넷, 아니면 둘씩 두 줄. 셋과 하나로 나뉘거나 낱말 가운데서 끊기지 않게 한다. */
-.unified-home .home-pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(calc(25% - 14px),calc((34em - 100%)*999),calc(50% - 9px)),1fr));gap:18px;font-size:var(--ui-text-2)}
+/* 칸이 이름을 담을 만큼 넓으면(글씨 크기로 56자 이상) 넷, 아니면 둘씩 두 줄. 셋과 하나로 나뉘거나 낱말 가운데서 끊기지 않게 한다. */
+.unified-home .home-pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(calc(25% - 14px),calc((56em - 100%)*999),calc(50% - 9px)),1fr));gap:18px;font-size:var(--ui-text-2)}
 .home-pictures>li{display:grid}
-.unified-home .home-picture{display:flex;flex-direction:column;overflow:hidden;border:2px solid var(--ui-line);border-radius:var(--ui-radius-3);background:var(--ui-paper);color:var(--ui-ink);text-decoration:none;word-break:keep-all}
+/* 카드는 그림 칸 · 이름 · 한 줄(반 전체 · 몇 분)만 보인다. 설명 한 줄은 활동을 열면 나온다. */
+.unified-home .home-picture{display:flex;align-items:center;gap:14px;padding:14px 16px;border:2px solid transparent;border-radius:var(--ui-radius-3);background:var(--ui-paper);color:var(--ui-ink);text-decoration:none;word-break:keep-all;box-shadow:var(--home-shadow)}
+html.dark-theme .unified-home :is(.home-picture,.home-door){border-color:var(--ui-line)}
 .unified-home .home-picture:is(:hover,:active){border-color:var(--ui-action)}
-.home-picture-art{display:grid;place-items:center;height:124px;font-size:66px;line-height:1;background:var(--ui-tint)}
+.home-picture-art{display:grid;flex:none;place-items:center;width:60px;height:60px;border-radius:18px;font-size:32px;line-height:1;background:var(--ui-tint)}
 .home-pictures>li:nth-child(4n+1) .home-picture-art{background:var(--home-sun)}
 .home-pictures>li:nth-child(4n+3) .home-picture-art{background:var(--home-peach)}
 .home-pictures>li:nth-child(4n) .home-picture-art{background:var(--home-sky)}
-.home-picture-text{display:flex;flex-direction:column;flex:1;gap:4px;padding:14px 18px 16px}
-.home-picture-text strong{font-size:calc(var(--ui-text-4)*.92);font-weight:900;line-height:1.3}
-.home-picture-text span{font-size:var(--ui-text-2);line-height:1.5;text-wrap:balance;color:var(--ui-muted)}
-.home-picture-text small{margin-top:auto;font-size:calc(var(--ui-text-1)*1.08);font-weight:700;line-height:1.5;color:var(--ui-action)}
+.home-picture-text{display:flex;flex-direction:column;flex:1;gap:2px;min-width:0}
+.home-picture-text strong{font-size:var(--ui-text-3);line-height:1.3}
+.home-picture-text>span{display:none}
+.home-picture-text small{font-size:calc(var(--ui-text-1)*1.08);font-weight:600;line-height:1.5;color:var(--ui-muted)}
 /* 이런 일은 앱이 맡아요 · 이런 날엔 이걸로 */
 .home-panels{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
-.home-panel{display:flex;flex-direction:column;gap:10px;padding:14px 24px 22px;border-radius:var(--ui-radius-3);background:var(--ui-tint)}
-.home-panel--sky{background:var(--home-sky)}
+.home-panel{display:flex;flex-direction:column;gap:10px;padding:14px 24px 22px;border-radius:24px;background:var(--ui-tint)}
+.home-panel--sky{background:var(--home-sun)}
 .home-panel>h2,.home-panel>.home-row{display:flex;align-items:center;min-height:44px}
 .home-panel h2{column-gap:6px}
 /* 여섯 칸이 한 줄에 다 들어가면(칸 폭 37em 이상) 여섯, 아니면 셋씩 두 줄. 다섯과 하나로 나뉘지 않게 한다. */
@@ -85,27 +98,30 @@ html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,r
 .unified-home .home-doors :is(.home-door,.home-picture,.home-tile,.home-chip,.home-more,.intro-video-link):focus-visible{outline:4px solid var(--ui-signal);outline-offset:3px}
 /* 폭이 넉넉하지 않은 PC 창·가로 태블릿: 입구 이름이 두 줄로 나뉘지 않게 여백을 줄인다. */
 @media(max-width:1100px){
- .unified-home nav.home-entrance{gap:12px}
+ .unified-home nav.home-entrance{gap:12px;margin-inline:18px}
  .unified-home .home-door{gap:12px;padding:14px 16px}
- .home-door>svg{width:32px;height:32px}
+ .home-door>svg{width:48px;height:48px;padding:11px;border-radius:14px}
+ .home-door::after{display:none}
 }
-/* 폰·세로 태블릿·옆으로 눕힌 폰: 학생 들어가기가 맨 위의 채운 단추다. 그림은 배너 위쪽의 띠로, 글은 그 아래로 간다. */
+/* 폰·세로 태블릿·옆으로 눕힌 폰: 학생 들어가기가 맨 위의 채운 단추다. 글이 배너 위쪽에, 그림은 그 아래의 띠로 간다. 입구는 배너에 걸치지 않고 아래에 쌓는다. */
 @media(max-width:900px),(max-height:500px){
  .unified-home .home-doors .home-wide{display:none}
  .unified-home .home-doors nav.home-narrow{display:grid}
  .unified-home main.home-doors{gap:14px;padding-top:14px}
- .home-doors .home-sky{display:block;min-height:0;padding:0;border:1px solid var(--ui-line);border-radius:var(--ui-radius-3);background:var(--ui-paper)}
- html.dark-theme .home-doors .home-sky{background:var(--ui-paper)}
+ .home-doors .home-sky{display:flex;flex-direction:column-reverse;min-height:0;padding:0;border-radius:24px;background:linear-gradient(rgb(244,249,255),rgb(203,232,251))}
+ html.dark-theme .home-doors .home-sky{border:1px solid var(--ui-line);background:var(--ui-paper)}
  .home-doors .home-sky::before{display:none}
- /* 안내가 세 줄이 되어 그림 띠를 낮췄다(작은 폰과 글씨를 키운 폰에서 입구가 첫 화면 밖으로 밀리지 않게). */
- .home-sky-art{position:relative;inset:auto;z-index:0;height:clamp(80px,22vw,240px)}
+ /* 그림 띠는 낮게 둔다(작은 폰과 글씨를 키운 폰에서 입구가 첫 화면 밖으로 밀리지 않게). 위쪽 끝은 배너 바탕으로 옅어진다. */
+ .home-sky-art{position:relative;inset:auto;z-index:0;height:clamp(96px,30vw,260px);-webkit-mask-image:linear-gradient(transparent,black 34%);mask-image:linear-gradient(transparent,black 34%)}
+ html.dark-theme .home-sky-art{-webkit-mask-image:none;mask-image:none}
  .home-sky-art img{object-position:60% 46%}
- .home-sky-text{max-width:none;padding:14px 18px 16px}
- .unified-home .home-doors h1{font-size:var(--ui-text-5)}
+ .home-sky-text{gap:6px;max-width:none;padding:18px 20px 4px}
+ .unified-home .home-doors h1{font-size:calc(var(--ui-text-5)*1.2)}
  .unified-home .home-sky-text p{font-size:var(--ui-text-2)}
- .unified-home nav.home-entrance{grid-template-columns:minmax(0,1fr);gap:10px}
+ .unified-home nav.home-entrance{grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
  .unified-home .home-door{gap:14px;min-height:84px;padding:12px 18px}
- .home-door>svg{width:34px;height:34px}
+ .home-door>svg{width:52px;height:52px;padding:12px;border-radius:16px}
+ .home-door::after{display:block}
  .home-door strong{font-size:var(--ui-text-4)}
  .home-panels{grid-template-columns:minmax(0,1fr);gap:14px}
  .home-panel{padding:10px 16px 16px}
@@ -116,11 +132,10 @@ html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,r
  .home-mine>.home-more{display:block;grid-row:1;grid-column:2;justify-self:end;max-width:100%;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:599.98px){
- .unified-home .home-pictures{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .home-picture-art{height:92px;font-size:50px}
- .home-picture-text{padding:10px 12px 12px}
- .home-picture-text strong{font-size:var(--ui-text-3)}
- .home-picture-text>span{display:none}
+ /* 폰에서는 한 줄에 한 장씩: 이름이 두 줄로 나뉘지 않는다. */
+ .unified-home .home-pictures{grid-template-columns:minmax(0,1fr);gap:10px}
+ .unified-home .home-picture{padding:10px 14px}
+ .home-picture-art{width:48px;height:48px;border-radius:14px;font-size:26px}
  .unified-home .home-tile{min-height:88px}
  .unified-home .home-chip{padding:6px 14px}
 }
@@ -136,11 +151,13 @@ html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,r
 @media(max-height:500px){
  .home-sky-art{display:none}
  .home-sky-text{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 18px}
+ .home-sky-tag{display:none}
+ .home-doors h1>span{display:inline}
  .unified-home .home-sky-text .intro-video-link{margin-top:0}
 }
 @media(min-width:560px) and (max-height:500px){
  .unified-home nav.home-entrance{grid-template-columns:repeat(3,minmax(0,1fr))}
- .home-door>svg{display:none}
+ .home-door>svg,.home-door::after{display:none}
 }
 /* 넓은 화면의 TV 모드: 글씨를 더 키워도 제목과 입구 이름이 두 줄로 나뉘어 입구가 첫 화면 밖으로 밀리지 않게 한다. */
 @media(min-width:900.02px) and (min-height:500.02px){
@@ -148,9 +165,13 @@ html.dark-theme .home-doors .home-sky::before{background:linear-gradient(90deg,r
  html[data-tv-mode=on] .unified-home .home-doors h1{white-space:nowrap;font-size:min(var(--ui-text-6),4.4vw)}
  /* 안내 세 줄은 창이 낮으면 글씨를 창 높이에 맞추고 위아래 틈을 줄인다(낮은 창에서 TV 모드와 '더 크게'를 함께 켜도 입구 셋이 첫 화면에 남게). */
  html[data-tv-mode=on] .unified-home .home-sky-text p{font-size:min(var(--ui-text-3),3.4vh)}
- html[data-tv-mode=on] .unified-home main.home-doors{padding-top:14px}
- html[data-tv-mode=on] .home-doors .home-sky{padding-block:10px}
- html[data-tv-mode=on] .home-door>svg{display:none}
+ /* 배너는 글 높이만큼만 두고 입구가 걸치는 폭도 줄인다(낮은 창에서도 배너와 입구 셋이 첫 화면에 남게). */
+ html[data-tv-mode=on] .unified-home main.home-doors{padding-top:14px;--home-lap:28px}
+ html[data-tv-mode=on] .home-doors .home-sky{min-height:0;padding-block:10px calc(10px + var(--home-lap))}
+ /* 꼬리표는 빼고, 제목은 두 줄 그대로 둔다(한 줄로 이으면 그림을 가린 바탕 밖으로 나간다). */
+ html[data-tv-mode=on] .home-sky-tag{display:none}
+ html[data-tv-mode=on] .unified-home .home-doors h1{line-height:1.1}
+ html[data-tv-mode=on] .home-door>svg,html[data-tv-mode=on] .home-door::after{display:none}
  html[data-tv-mode=on] .unified-home .home-door{padding:10px 14px}
  html[data-tv-mode=on] .home-door strong{white-space:nowrap;font-size:min(var(--ui-text-5),3vw)}
  /* 큰 글씨로는 한 줄에 이름 셋이 들어가지 않으므로 제목과 활동을 두 줄로 나눈다. */
