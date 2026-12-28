@@ -4,16 +4,16 @@ import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { createElement } from 'react';
 import { homeNodes, linksOf, nodesOf, renderPage } from './home-for-test';
 
-test('the intro video is taken down for now: not on the home banner, not in the manual, and nothing points to it', async () => {
-  // round 180: 영상의 앞부분이 이제 없는 처음 화면을 가르쳐, 다시 만들 때까지 두 곳 모두에서 내렸다. 다시 켜면 이 검사를 '두 곳 모두에 있다'로 되돌린다.
+test('the intro video button is on the home banner and in the manual, once each, and no other screen talks about it', async () => {
+  // round 189: 선생님의 요청으로 두 곳 모두에 다시 켰다(round 180에 내렸었다).
   const { Manual } = await import('../src/presentation/Manual');
   const home = await homeNodes(), manual = nodesOf(await renderPage(createElement(Manual), '/manual'));
   assert.ok(linksOf(home).includes('/manual'));
-  for (const [name, page] of [['처음 화면', home], ['이용 안내', manual]] as const) {
-    assert.equal(page.filter(n => 'data-intro-video' in n.attrs || n.attrs.id === 'intro-video-dialog' || n.tag === 'video').length, 0, name);
-    assert.ok(page.every(n => !/소개 영상/.test(`${n.text} ${n.attrs['aria-label'] ?? ''} ${n.attrs.title ?? ''}`)), `${name}: 소개 영상을 말하는 글도 없다`);
+  for (const [name, page, label] of [['처음 화면', home, '▶ 처음이라면? 소개 영상 (4분)'], ['이용 안내', manual, '▶ 소개 영상 보기 (4분)']] as const) {
+    assert.deepEqual(page.filter(n => 'data-intro-video' in n.attrs).map(n => [n.tag, n.text]), [['button', label]], name);
+    assert.equal(page.filter(n => n.tag === 'video').length, 1, name);
   }
-  // 다른 화면의 글도 없는 단추를 가리키지 않는다(내려 둔 단추의 자리 <IntroVideo …/>와 주석은 빼고 본다).
+  // 다른 화면의 글은 이 단추를 따로 가리키지 않는다(단추의 자리 <IntroVideo …/>와 주석은 빼고 본다).
   for (const file of globSync('src/**/*.{ts,tsx}').filter(f => !f.endsWith('IntroVideo.tsx'))) {
     const words = readFileSync(file, 'utf8').replace(/<IntroVideo[^>]*\/>|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm, '');
     assert.doesNotMatch(words, /소개 영상/, file);
@@ -21,7 +21,7 @@ test('the intro video is taken down for now: not on the home banner, not in the 
 });
 test('one switch brings the button back to both places, and the button itself still works as before', async () => {
   const src = readFileSync('src/presentation/components/IntroVideo.tsx', 'utf8');
-  assert.match(src, /const INTRO_VIDEO_READY: boolean = false;/);
+  assert.match(src, /const INTRO_VIDEO_READY: boolean = true;/);
   assert.match(src, /return INTRO_VIDEO_READY \? <IntroVideoButton label=\{label\}\/> : null;/);
   // 자리는 두 곳에 그대로 남아 있다: 배너의 글 칸과 '처음 쓰는 선생님' 칸.
   assert.match(readFileSync('src/presentation/UnifiedHomePage.tsx', 'utf8'), /<div className="home-sky-text">.*<IntroVideo label="[^"]+"\/><\/div>/);
@@ -45,8 +45,12 @@ test('intro video loads only when opened, and stops when closed', () => {
   assert.match(src, /\{inBody\(<dialog id="intro-video-dialog"/);
 });
 test('video files exist, are web-sized, and are not precached by the service worker', () => {
-  for (const f of ['public/media/intro.mp4', 'public/media/intro-poster.jpg']) assert.ok(existsSync(f), f);
-  assert.ok(statSync('public/media/intro.mp4').size < 20 * 1024 * 1024);
+  for (const f of ['public/media/intro.mp4', 'public/media/intro-720.mp4', 'public/media/intro-poster.jpg']) assert.ok(existsSync(f), f);
+  // 배포하는 것은 줄인 영상뿐이다. 원본은 저장소에만 둔다.
+  assert.match(readFileSync('src/presentation/components/IntroVideo.tsx', 'utf8'), /src: '\/media\/intro-720\.mp4'/);
+  assert.ok(readFileSync('.vercelignore', 'utf8').split(/\r?\n/).includes('public/media/intro.mp4'));
+  assert.ok(readFileSync('.vercelignore', 'utf8').split(/\r?\n/).every(line => line.startsWith('#') || !/intro-720|intro-poster/.test(line)));
+  assert.ok(statSync('public/media/intro-720.mp4').size < 6 * 1024 * 1024);
   const sw = readFileSync('public/sw.js', 'utf8');
   assert.doesNotMatch(sw, /\/media\//);
 });

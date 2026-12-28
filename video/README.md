@@ -1,8 +1,11 @@
 # 소개 영상 제작
 
-> 지금은 앱에서 소개 영상 단추를 내려 두었다(앞부분이 이제 없는 처음 화면을 가르친다). 지금 화면으로 다시 만든 뒤
-> `src/presentation/components/IntroVideo.tsx`의 `INTRO_VIDEO_READY`를 켜기 전에 배포 설정도 함께 갱신한다.
-> 원본 두 파일은 `public/media/`에 보관한다. 다시 게시할 때는 `.vercelignore`, `vite.config.ts`, `scripts/physical-build.mjs`와 관련 검사의 제외 목록을 함께 조정하고 35 MB 한도와 실제 동영상 재생을 확인한다.
+> 앱의 처음 화면 배너와 이용 안내에 소개 영상 단추가 있다(`src/presentation/components/IntroVideo.tsx`의 `INTRO_VIDEO_READY`).
+> 영상은 예전 화면 모양(숲색, 옛 처음 화면)으로 찍혀 있어, 지금 화면으로 다시 만드는 일이 남아 있다.
+> 가로 1920 원본 `public/media/intro.mp4`는 저장소에만 두고 배포에서 뺀다(`.vercelignore`, `vite.config.ts`, `scripts/physical-build.mjs`).
+> 앱이 트는 것은 가로 1280으로 줄인 `public/media/intro-720.mp4`(약 5 MB)다. 원본을 바꾸면 아래처럼 다시 줄이고, 배포 용량 38 MB 한도와 실제 재생을 확인한다.
+>
+> `ffmpeg -i public/media/intro.mp4 -vf scale=1280:720 -c:v libx264 -preset veryslow -crf 31 -tune animation -pix_fmt yuv420p -g 300 -c:a aac -b:a 48k -ac 1 -movflags +faststart public/media/intro-720.mp4`
 
 ## 그림 장면
 

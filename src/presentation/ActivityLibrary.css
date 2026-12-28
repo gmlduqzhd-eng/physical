@@ -87,7 +87,7 @@ html[data-design=forest] .solo-library .activity-library-head .forest-hero-actio
 .flow.activity-tools-scope .catalog-card.catalog-card-compact{padding:14px 16px 12px;border-radius:18px}
 .flow.activity-tools-scope .catalog-card-compact .activity-card-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:6px}
 .flow.activity-tools-scope .catalog-card-compact .activity-card-top .activity-card-icon{width:40px;height:40px;font-size:24px;margin:0;align-self:center}
-.flow.activity-tools-scope .catalog-card-compact h3{margin:0;font-size:1.15rem;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.flow.activity-tools-scope .catalog-card-compact h3{margin:0;font-size:1.15rem;line-height:1.3;word-break:keep-all;text-wrap:balance;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .flow.activity-tools-scope .catalog-card-compact h3 .activity-name-link{min-height:0;display:inline}
 .flow.activity-tools-scope .catalog-card-compact .activity-fav{min-width:44px;min-height:44px}
 .flow.activity-tools-scope .catalog-card-compact .activity-oneline{margin:0 0 6px;font-size:.9rem;line-height:1.45;color:var(--forest-ink,#14233b);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.9em}
@@ -147,8 +147,9 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
  .flow.activity-tools-scope .catalog-card.catalog-card-compact{padding:8px 12px}
  .flow.activity-tools-scope .catalog-card-compact .activity-card-top{margin-bottom:0}
  .flow.activity-tools-scope .catalog-card-compact h3 .activity-name-link{display:flex;align-items:center;min-height:44px}
- /* 처음 보는 활동도 무엇을 하는지 알게, 접힌 카드에도 설명을 한 줄 남긴다(넘치면 …, 펼치면 전부). */
+ /* 처음 보는 활동도 무엇을 하는지 알게, 접힌 카드에도 설명을 한 줄 남긴다(넘치면 …, 펼치면 전부). 글씨를 크게 하면 한 줄로는 뜻이 통하기 전에 잘려서 두 줄까지 보여 준다(round 189). */
  .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-oneline{grid-column:1/-1;min-height:0;margin:0;font-size:15px;-webkit-line-clamp:1;line-clamp:1}
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .activity-oneline{-webkit-line-clamp:2;line-clamp:2;word-break:keep-all}
  .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])) .card-action:has(>.card-open){display:none}
  .flow.activity-tools-scope .catalog-card-compact .activity-meta{margin:0;flex:1 1 auto}
  .flow.activity-tools-scope .catalog-card-compact:not(:has(details[open])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}

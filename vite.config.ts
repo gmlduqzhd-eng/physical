@@ -81,7 +81,7 @@ function swPrecacheList(): Plugin {
       const built = Object.values(bundle).map(item => [item.fileName, item.type === 'chunk' ? item.code : item.source] as const)
       // 개발 서버와 원본은 유지하고 실제로 배포한 파일만 서비스워커 버전에 반영한다.
       const copied = publicFiles(publicDir)
-        .filter(name => !['media/intro.mp4', 'media/intro-poster.jpg'].includes(name.replaceAll('\\', '/')))
+        .filter(name => !['media/intro.mp4'].includes(name.replaceAll('\\', '/')))
         .map(name => [name, readFileSync(join(publicDir, name))] as const)
       for (const [name, bytes] of copied) {
         const output = join(options.dir ?? 'dist', name)

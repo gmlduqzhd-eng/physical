@@ -178,3 +178,6 @@ html.dark-theme .unified-home :is(.home-picture,.home-door){border-color:var(--u
  html[data-tv-mode=on] .home-mine .home-chips{grid-row:2;grid-column:1/-1}
  html[data-tv-mode=on] .home-mine>.home-more{grid-row:1;grid-column:2;justify-self:end}
 }
+/* 소개 영상 단추만큼 입구가 첫 화면 밖으로 밀리는 두 경우. 휴대폰에서 TV 모드를 켜면 배너의 단추를 숨기고(이용 안내에는 그대로 있다), 화면이 아주 낮은 휴대폰(높이 600 이하)에서는 단추를 배너 그림의 왼쪽 아래에 얹어 자리를 차지하지 않게 한다. */
+@media(max-width:700px){html[data-tv-mode="on"] .unified-home .home-sky-text .intro-video-link{display:none}}
+@media(max-width:700px) and (max-height:600px){html:not([data-tv-mode="on"]) .unified-home .home-sky-text .intro-video-link{position:absolute;left:12px;bottom:10px;z-index:1;min-height:44px;margin:0;padding:4px 14px;font-size:var(--ui-text-1)}}

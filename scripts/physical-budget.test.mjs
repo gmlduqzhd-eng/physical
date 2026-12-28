@@ -73,5 +73,5 @@ test('fail builds with missing cached assets, hidden media or excess bytes',t=>{
   assert.equal(auditBuild(dir).issues.length,1);
   for (const file of retired) writeFileSync(join(dir,file),'video');
   writeFileSync(join(dir,'sw-all.json'),'["/missing.js"]');
-  assert.equal(auditBuild(dir).issues.length,4);
+  assert.equal(auditBuild(dir).issues.length,3);
 });

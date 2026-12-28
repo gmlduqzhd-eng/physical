@@ -195,7 +195,7 @@ function StageList({plan,run,outcomes,shown,paced}:{plan:TodayPlan;run?:TodayRun
    const state=outcome?(outcome==='played'?'done':outcome):result?result.status:run&&i===run.index&&run.finishedAt===undefined?'now':'next';
    return <li key={i} data-state={state}>
     <span className="today-stage-no" aria-hidden="true">{state==='passed'?'→':state==='done'?'✓':state==='skipped'?'–':i+1}</span>
-    <span className="today-stage-text"><b>{STAGE_LABEL[s.kind]}</b> · {run?stageEmoji(run,i,shown):s.emoji} {run?stageTitle(run,i,shown):s.title}{outcome&&<small className="today-stage-outcome"> · {OUTCOME_TEXT[outcome]}</small>}</span>
+    <span className="today-stage-text"><span className="today-stage-kind"><b>{STAGE_LABEL[s.kind]}</b> ·</span> <span className="today-stage-name">{run?stageEmoji(run,i,shown):s.emoji} {run?stageTitle(run,i,shown):s.title}</span>{outcome&&<small className="today-stage-outcome"> · {OUTCOME_TEXT[outcome]}</small>}</span>
     <span className="today-stage-min">{!outcome&&s.kind==='main'&&<MainKindTag id={s.gameId}/>}{result?<>{formatSeconds(result.seconds)}<small> · 계획 {s.minutes}분</small></>:<>{fit.minutes>0&&stagePlanText(fit)}{note&&<small className="today-stage-pace">{fit.minutes>0?` (${note})`:note}</small>}</>}</span>
     {/* 시작하기 전에는 본게임 줄에 챙길 것을 함께 적어, 첫 화면에서 준비물까지 보이게 한다. */}
     {!run&&s.kind==='main'&&<div className="today-stage-gear"><MainGear id={s.gameId}/></div>}

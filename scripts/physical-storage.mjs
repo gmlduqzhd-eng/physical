@@ -8,7 +8,7 @@ const kst = 9 * 3600000;
 export const startOfToday = now => Math.floor((now + kst) / day) * day - kst;
 
 // GitHub only sees Git-linked deployments. Allow two extra days for Vercel's retention
-// sweep and round up to the previous 45.71 MB build even after the 35 MB cap.
+// sweep and round up to the previous 45.71 MB build even after the 38 MB cap.
 const windowDays = 7 + 2;
 const bytesPerRecord = 46_000_000;
 export function summarize(records, now) {

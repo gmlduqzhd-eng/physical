@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { DAILY_RELEASES, getRecords, summarize } from './physical-storage.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore','pipe','pipe'] }).trim();
-const nonRuntime = /^(?:\.github\/|docs\/(?!licenses\/)|video\/|README\.md$|public\/media\/intro(?:\.mp4|-poster\.jpg)$|scripts\/.*\.test\.(?:ts|mjs)$)/;
+const nonRuntime = /^(?:\.github\/|docs\/(?!licenses\/)|video\/|README\.md$|public\/media\/intro\.mp4$|scripts\/.*\.test\.(?:ts|mjs)$)/;
 
 export async function decision(env, read = git, history = getRecords, now = Date.now()) {
   if (env.VERCEL_ENV === 'preview' || (env.VERCEL_GIT_COMMIT_REF && env.VERCEL_GIT_COMMIT_REF !== 'main'))
