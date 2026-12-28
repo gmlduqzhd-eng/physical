@@ -12,11 +12,11 @@ html[data-design=forest] body :is(.expression-activity,.expression-player) .expr
 /* Curriculum and reflection decorations use the same palette as their popup. */
 html[data-design=forest] body .expression-activity [class*="border-purple-"] { border-color:var(--forest-line)!important; }
 html[data-design=forest] body .expression-activity [class*="bg-purple-"]:not(.expression-selected) { background:var(--forest-tint)!important; }
-.expression-sound{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border-radius:18px;border:1px solid var(--forest-line,#c9d3c6);background:var(--forest-paper,#fffefa);color:var(--forest-ink,#1f2a22)}
-.expression-sound strong{font-size:clamp(18px,2.4vw,26px)}.expression-sound small{width:100%;color:var(--forest-muted,#5d6b62)}
-.expression-sound button{min-height:44px;padding:8px 16px;border-radius:100px;border:1px solid var(--forest-control-line,#9aa79c);background:var(--forest-paper,#fffefa);color:inherit;font-weight:700;margin-left:auto}
-.expression-sound-dot{width:22px;height:22px;border-radius:50%;background:var(--forest-accent,#566d4d);animation:expression-pulse .35s ease-out}
-.expression-sound[data-frozen=yes]{border-color:var(--forest-accent,#566d4d);background:var(--forest-tint,#e8efe3)}.expression-sound[data-frozen=yes] .expression-sound-dot{background:transparent;border:3px solid var(--forest-accent,#566d4d)}
+.expression-sound{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border-radius:18px;border:1px solid var(--forest-line,#bcc9dd);background:var(--forest-paper,#ffffff);color:var(--forest-ink,#132036)}
+.expression-sound strong{font-size:clamp(18px,2.4vw,26px)}.expression-sound small{width:100%;color:var(--forest-muted,#4f5d75)}
+.expression-sound button{min-height:44px;padding:8px 16px;border-radius:100px;border:1px solid var(--forest-control-line,#8299bf);background:var(--forest-paper,#ffffff);color:inherit;font-weight:700;margin-left:auto}
+.expression-sound-dot{width:22px;height:22px;border-radius:50%;background:var(--forest-accent,#2a68d6);animation:expression-pulse .35s ease-out}
+.expression-sound[data-frozen=yes]{border-color:var(--forest-accent,#2a68d6);background:var(--forest-tint,#dae5f8)}.expression-sound[data-frozen=yes] .expression-sound-dot{background:transparent;border:3px solid var(--forest-accent,#2a68d6)}
 @keyframes expression-pulse{from{transform:scale(1.5);opacity:.4}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.expression-sound-dot{animation:none}}
 .expression-sound-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -47,37 +47,37 @@ html[data-design=forest] body .expression-activity [class*="bg-purple-"]:not(.ex
 .expression-countdown-number{line-height:1}
 /* 동작 그림 카드 */
 .expression-pose-cards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.expression-pose-cards li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:16px;background:#fffefa;border:1px solid #c9d3c6;color:#1f2a22;min-width:84px}
+.expression-pose-cards li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:16px;background:#ffffff;border:1px solid #bcc9dd;color:#132036;min-width:84px}
 .expression-pose-cards span{font-weight:800;font-size:15px;text-align:center}
-.expression-pose-svg{width:clamp(70px,7vw,92px);height:auto;fill:none;stroke:#1f2a22;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-.expression-pose-head{fill:#fffefa}
-.expression-pose-floor{stroke:#c9d3c6;stroke-width:2}
+.expression-pose-svg{width:clamp(70px,7vw,92px);height:auto;fill:none;stroke:#132036;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.expression-pose-head{fill:#ffffff}
+.expression-pose-floor{stroke:#bcc9dd;stroke-width:2}
 .expression-pose-mark{fill:#e11d48;stroke:none;font-size:18px;font-weight:900}
-.expression-pose-mark-small{fill:#566d4d;stroke:none;font-size:11px;font-weight:800}
-.expression-pose-mark-dot{fill:#566d4d;stroke:none}
-.expression-pose-motion{stroke:#566d4d;stroke-width:3;stroke-dasharray:5 4}
-.expression-pose-arrowhead{fill:#566d4d;stroke:none}
-.expression-pose-path{stroke:#c9d3c6;stroke-width:4}
-.expression-pose-person{fill:#566d4d;stroke:none}
+.expression-pose-mark-small{fill:#2a68d6;stroke:none;font-size:11px;font-weight:800}
+.expression-pose-mark-dot{fill:#2a68d6;stroke:none}
+.expression-pose-motion{stroke:#2a68d6;stroke-width:3;stroke-dasharray:5 4}
+.expression-pose-arrowhead{fill:#2a68d6;stroke:none}
+.expression-pose-path{stroke:#bcc9dd;stroke-width:4}
+.expression-pose-person{fill:#2a68d6;stroke:none}
 .expression-pose-lead{fill:#e11d48}
 .expression-join-chart{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.expression-join-chart li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:14px;border:1px solid #c9d3c6;background:#fffefa;color:#1f2a22;min-width:72px;opacity:.55}
-.expression-join-chart li[data-active=yes]{opacity:1;border-color:#566d4d;box-shadow:0 0 0 2px #566d4d inset}
+.expression-join-chart li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:14px;border:1px solid #bcc9dd;background:#ffffff;color:#132036;min-width:72px;opacity:.55}
+.expression-join-chart li[data-active=yes]{opacity:1;border-color:#2a68d6;box-shadow:0 0 0 2px #2a68d6 inset}
 .expression-join-chart span{font-size:20px;line-height:1.1}
 .expression-join-chart strong{font-size:14px}
 /* 얼음 놀이: 소리가 멈추면 화면 전체에 크게 알린다. 누르는 데는 방해하지 않는다. */
 .expression-freeze-overlay{position:fixed;inset:0;z-index:10030;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(14,116,144,.55);color:#fff;font-weight:900;font-size:clamp(72px,18vw,220px);letter-spacing:.04em;text-shadow:0 6px 24px rgba(0,0,0,.35)}
 @media(prefers-reduced-motion:no-preference){.expression-freeze-overlay{animation:expression-freeze-in .18s ease-out}}
 @keyframes expression-freeze-in{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
-html[data-design=forest] body .expression-activity .expression-cue{color:var(--forest-ink,#1f2a22)!important}
-html[data-design=forest] body .expression-activity .expression-rules3 li{background:var(--forest-paper,#fffefa);border-color:var(--forest-line,#c9d3c6);color:var(--forest-ink,#1f2a22)}
-html[data-design=forest] body .expression-activity .expression-rules3 strong{color:var(--forest-accent,#566d4d)}
-html[data-design=forest] body .expression-activity .expression-now-timer{color:var(--forest-ink,#1f2a22);background:var(--forest-paper,#fffefa);border-color:var(--forest-line,#c9d3c6)}
-html[data-design=forest] body .expression-activity .expression-now-detail,html[data-design=forest] body .expression-activity .expression-settings{color:var(--forest-ink,#1f2a22)}
-html[data-design=forest] body .expression-activity .expression-settings{background:var(--forest-paper,#fffefa);border-color:var(--forest-line,#c9d3c6)}
-html[data-design=forest] body .expression-activity .expression-now-detail summary{color:var(--forest-accent,#566d4d)}
-html[data-design=forest] body .expression-activity .expression-now-paused{color:var(--forest-ink,#1f2a22)}
-html[data-design=forest] body .expression-activity .expression-now-pause{background:var(--forest-paper,#fffefa);color:var(--forest-ink,#1f2a22);border:1px solid var(--forest-control-line,#9aa79c)}
+html[data-design=forest] body .expression-activity .expression-cue{color:var(--forest-ink,#132036)!important}
+html[data-design=forest] body .expression-activity .expression-rules3 li{background:var(--forest-paper,#ffffff);border-color:var(--forest-line,#bcc9dd);color:var(--forest-ink,#132036)}
+html[data-design=forest] body .expression-activity .expression-rules3 strong{color:var(--forest-accent,#2a68d6)}
+html[data-design=forest] body .expression-activity .expression-now-timer{color:var(--forest-ink,#132036);background:var(--forest-paper,#ffffff);border-color:var(--forest-line,#bcc9dd)}
+html[data-design=forest] body .expression-activity .expression-now-detail,html[data-design=forest] body .expression-activity .expression-settings{color:var(--forest-ink,#132036)}
+html[data-design=forest] body .expression-activity .expression-settings{background:var(--forest-paper,#ffffff);border-color:var(--forest-line,#bcc9dd)}
+html[data-design=forest] body .expression-activity .expression-now-detail summary{color:var(--forest-accent,#2a68d6)}
+html[data-design=forest] body .expression-activity .expression-now-paused{color:var(--forest-ink,#132036)}
+html[data-design=forest] body .expression-activity .expression-now-pause{background:var(--forest-paper,#ffffff);color:var(--forest-ink,#132036);border:1px solid var(--forest-control-line,#8299bf)}
 /* TV처럼 넓은 화면(1280px 이상): 표현 활동 놀이 화면을 화면 크기에 맞춰 키운다.
    전에는 900px 남짓한 카드가 위쪽에만 떠 있고 아래 절반이 비었으며, 단계 단추가 36px이었다. */
 @media (min-width:1280px){

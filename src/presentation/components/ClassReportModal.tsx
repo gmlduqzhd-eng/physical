@@ -243,12 +243,12 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
       const theme = getComputedStyle(document.documentElement);
       const themeColor = (name: string, fallback: string) => theme.getPropertyValue(name).trim() || fallback;
       const palette = {
-        bg: themeColor('--forest-bg', '#faf8f2'),
-        paper: themeColor('--forest-paper', '#fffefa'),
-        ink: themeColor('--forest-ink', '#303d35'),
-        muted: themeColor('--forest-muted', '#626b60'),
-        line: themeColor('--forest-line', '#ced1c3'),
-        accent: themeColor('--forest-accent', '#566d4d'),
+        bg: themeColor('--forest-bg', '#f6f8fb'),
+        paper: themeColor('--forest-paper', '#ffffff'),
+        ink: themeColor('--forest-ink', '#14233b'),
+        muted: themeColor('--forest-muted', '#4f5d75'),
+        line: themeColor('--forest-line', '#b9c6db'),
+        accent: themeColor('--forest-accent', '#2a68d6'),
         tint: themeColor('--forest-tint', '#edf1e4'),
       };
       const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1080);
@@ -382,7 +382,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
         {/* 상단 툴바 */}
         <div className="relative print:hidden bg-slate-900 text-white px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 bg-gradient-to-tr from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl shadow-inner">
+            <span className="p-2 bg-gradient-to-tr from-[var(--ui-action,var(--forest-accent,#2a68d6))] to-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl shadow-inner">
               <Sparkles className="w-5 h-5" />
             </span>
             <div>
@@ -399,7 +399,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
             <button
               onClick={handleDownloadCSV}
               title="모둠 기록과 문장 초안을 표로 저장"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#566d4d))] hover:bg-[var(--ui-action-press,#3f5238)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:bg-[var(--ui-action-press,#1f52b0)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>CSV 저장</span>
@@ -407,7 +407,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
             <button
               onClick={handleDownloadPhotoCard}
               title="명예의 전당 포토카드 이미지 저장"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#566d4d))] hover:bg-[var(--ui-action-press,#3f5238)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:bg-[var(--ui-action-press,#1f52b0)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
             >
               <ImageIcon className="w-4 h-4" />
               <span>포토카드</span>
@@ -415,7 +415,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
             <button
               onClick={handlePrint}
               title="인쇄 및 PDF 저장"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#566d4d))] hover:bg-[var(--ui-action-press,#3f5238)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:bg-[var(--ui-action-press,#1f52b0)] text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
             >
               <Printer className="w-4 h-4" />
               <span>인쇄 / PDF</span>
@@ -437,7 +437,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
               onClick={() => setActiveTab('neis')}
               className={`px-4 py-2 rounded-xl text-sm sm:text-sm font-black transition-all flex items-center gap-2 ${
                 activeTab === 'neis'
-                  ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] shadow-md shadow-indigo-600/20'
+                  ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] shadow-md shadow-indigo-600/20'
                   : 'text-slate-600 hover:text-slate-900 bg-white/70 hover:bg-white'
               }`}
             >
@@ -448,7 +448,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
               onClick={() => setActiveTab('report')}
               className={`px-4 py-2 rounded-xl text-sm sm:text-sm font-bold transition-all flex items-center gap-2 ${
                 activeTab === 'report'
-                  ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] shadow-md shadow-cyan-600/20'
+                  ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] shadow-md shadow-cyan-600/20'
                   : 'text-slate-600 hover:text-slate-900 bg-white/70 hover:bg-white'
               }`}
             >
@@ -460,7 +460,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
           {activeTab === 'neis' && (
             <button
               onClick={handleCopyAllNeis}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-indigo-500 hover:to-cyan-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#2a68d6))] to-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:from-indigo-500 hover:to-cyan-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] rounded-xl text-sm font-bold transition-all shadow-sm active:scale-95"
             >
               {copiedAll ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
               <span>{copiedAll ? '모두 복사했어요' : '📋 초안 모두 복사'}</span>
@@ -623,7 +623,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
             {/* 타이틀 */}
             <div className="border-b-2 border-slate-900 pb-4 flex items-start justify-between">
               <div>
-                <span className="text-sm font-black text-[color:var(--ui-action,var(--forest-accent,#566d4d))] tracking-wider uppercase">
+                <span className="text-sm font-black text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] tracking-wider uppercase">
                   2022 개정 초등 체육과 스마트 수업 결과 보고서
                 </span>
                 <h1 className="text-2xl font-black text-slate-900 mt-1">
@@ -647,20 +647,20 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                 <span className="text-2xl font-black text-slate-900 font-mono">{scores.length}</span>
                 <span className="text-sm text-slate-400 block">개 모둠</span>
               </div>
-              <div className="p-3 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] rounded-2xl border border-[var(--ui-line,var(--forest-line,#d8d6cc))]">
-                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-bold block mb-1">총 획득 점수</span>
-                <span className="text-2xl font-black text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-mono">{totalScore.toLocaleString()}</span>
-                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] block">pts</span>
+              <div className="p-3 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] rounded-2xl border border-[var(--ui-line,var(--forest-line,#dee5ef))]">
+                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-bold block mb-1">총 획득 점수</span>
+                <span className="text-2xl font-black text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-mono">{totalScore.toLocaleString()}</span>
+                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] block">pts</span>
               </div>
-              <div className="p-3 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] rounded-2xl border border-[var(--ui-line,var(--forest-line,#d8d6cc))]">
-                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-bold block mb-1">모둠 평균 점수</span>
-                <span className="text-2xl font-black text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-mono">{avgScore.toLocaleString()}</span>
-                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] block">pts</span>
+              <div className="p-3 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] rounded-2xl border border-[var(--ui-line,var(--forest-line,#dee5ef))]">
+                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-bold block mb-1">모둠 평균 점수</span>
+                <span className="text-2xl font-black text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-mono">{avgScore.toLocaleString()}</span>
+                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] block">pts</span>
               </div>
-              <div className="p-3 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] rounded-2xl border border-[var(--ui-line,var(--forest-line,#d8d6cc))]">
-                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-bold block mb-1">최종 완수율</span>
-                <span className="text-2xl font-black text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-mono">{defusedCount}</span>
-                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] block">개 조 ({scores.length > 0 ? Math.round((defusedCount/scores.length)*100) : 0}%)</span>
+              <div className="p-3 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] rounded-2xl border border-[var(--ui-line,var(--forest-line,#dee5ef))]">
+                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-bold block mb-1">최종 완수율</span>
+                <span className="text-2xl font-black text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-mono">{defusedCount}</span>
+                <span className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] block">개 조 ({scores.length > 0 ? Math.round((defusedCount/scores.length)*100) : 0}%)</span>
               </div>
             </div>
 
@@ -693,7 +693,7 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
             {/* 모둠별 세부 성취 결과 */}
             <div>
               <h3 className="text-sm font-black text-slate-700 uppercase flex items-center gap-1.5 mb-2">
-                <Users className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#566d4d))]" />
+                <Users className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))]" />
                 모둠별 활동 기록
               </h3>
               <div className="overflow-x-auto">
@@ -712,11 +712,11 @@ export const ClassReportModal: React.FC<ClassReportModalProps> = ({
                       <tr key={s.id} className={idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
                         <td className="py-2 px-3 font-bold text-slate-500 font-mono">{scored ? `${ranked[idx].rank}위` : '-'}</td>
                         <td className="py-2 px-3 font-bold text-slate-800">{s.group_name}</td>
-                        <td className="py-2 px-3 font-black text-[color:var(--ui-action,var(--forest-accent,#566d4d))] font-mono text-right">{s.score.toLocaleString()}</td>
+                        <td className="py-2 px-3 font-black text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] font-mono text-right">{s.score.toLocaleString()}</td>
                         <td className="py-2 px-3 text-center text-slate-600">{s.completed_missions?.length || 0}개</td>
                         <td className="py-2 px-3 text-center font-bold">
                           {s.is_defused ? (
-                            <span className="px-2 py-0.5 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] text-[color:var(--ui-action,var(--forest-accent,#566d4d))] rounded-full text-sm">완료</span>
+                            <span className="px-2 py-0.5 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] rounded-full text-sm">완료</span>
                           ) : (
                             <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full text-sm">미완성</span>
                           )}

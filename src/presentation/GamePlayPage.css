@@ -58,10 +58,10 @@ body:has(.today-bar) .game-result-overlay{top:var(--today-bar-h,48px)}
 body:has(.today-bar) .game-tools-layout .game-result-overlay{padding-top:calc(var(--game-utility-height,68px) + 16px)}
 
 /* 결과 카드 안 '선생님, 이 활동 우리 반에 잘 맞았나요?' 칸: 어두운 반투명 바탕이 밝은 카드 위에서 회색(꺼진 것처럼)으로 보이지 않게 카드 색 체계를 따른다. */
-.game-result-card .class-feedback[data-tone=dark]{background:var(--forest-tint,#eef3ea);color:var(--forest-ink,#303d35);border:1px solid var(--forest-line,rgba(15,23,42,.18))}
+.game-result-card .class-feedback[data-tone=dark]{background:var(--forest-tint,#e3ecfa);color:var(--forest-ink,#14233b);border:1px solid var(--forest-line,rgba(15,23,42,.18))}
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-votes button{background:var(--forest-paper,#fff);border-color:var(--forest-control-line,#64748b)}
-.game-result-card .class-feedback[data-tone=dark] .class-feedback-votes button[aria-pressed=true]{background:var(--forest-accent,#566d4d);border-color:var(--forest-accent,#566d4d);color:var(--forest-on,#fff)}
-.game-result-card .class-feedback[data-tone=dark] .class-feedback-done{color:var(--forest-accent,#566d4d)}
+.game-result-card .class-feedback[data-tone=dark] .class-feedback-votes button[aria-pressed=true]{background:var(--forest-accent,#2a68d6);border-color:var(--forest-accent,#2a68d6);color:var(--forest-on,#fff)}
+.game-result-card .class-feedback[data-tone=dark] .class-feedback-done{color:var(--forest-accent,#2a68d6)}
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-map{background:var(--forest-paper,#fff)}
 /* 놀이 화면에서는 제목 줄의 ←가 같은 일을 하므로, 위쪽 아이콘 줄의 '활동 목록으로'는 숨겨 뒤로 단추를 하나만 둔다. */
 .game-tools-layout:has(.gameplay-toolbar) .game-utilities-bar .icon-toolbar-action:is([title="활동 목록으로"],[title="코스로 돌아가기"],[title="오늘 수업으로"]){display:none!important}
@@ -104,10 +104,10 @@ body:has(.today-bar) .game-tools-layout .game-result-overlay{padding-top:calc(va
 
 /* 선생님 화면의 결과 카드: 활동 이름·한마디·단추 두 개만 두고 나머지는 '더보기'에 접어 둔다. */
 .game-result-fold{width:100%;margin-top:8px}
-.game-result-fold>summary{display:grid;place-items:center;min-height:44px;list-style:none;font-size:16px;font-weight:700;color:var(--forest-muted,#5b6157);cursor:pointer}
+.game-result-fold>summary{display:grid;place-items:center;min-height:44px;list-style:none;font-size:16px;font-weight:700;color:var(--forest-muted,#4f5d75);cursor:pointer}
 .game-result-fold>summary::-webkit-details-marker{display:none}
 .game-result-fold>div{display:flex;flex-direction:column;align-items:center;padding-top:8px}
-.game-result-fold .class-feedback-map{box-sizing:border-box;width:100%;margin-bottom:16px;background:var(--forest-tint,#eef3ea);font-size:14px}
+.game-result-fold .class-feedback-map{box-sizing:border-box;width:100%;margin-bottom:16px;background:var(--forest-tint,#e3ecfa);font-size:14px}
 /* 저장하지 못했다는 알림은 접히지 않는 자리에 이미 있다. */
 .game-result-fold .save-failed{display:none}
 /* 낮은 화면: 도장판 그림을 줄여 단추 두 개가 첫 화면에 들어오게 한다. */

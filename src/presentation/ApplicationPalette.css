@@ -1,15 +1,15 @@
-/* Approved pair: Cream Olive in light mode, Pearl Charcoal in dark mode.
+/* Approved pair: Clear Sky (white, navy, blue) in light mode, Pearl Charcoal in dark mode.
    색 값의 원본은 ui.css 의 --ui-* 이다. 여기서는 예전 이름(--forest-*)을 그 값에 잇는다.
    ui.css 에 없는 값(elevated, control-line, gold, overlay, shadow)만 여기서 정한다.
    Shared by the classroom app and the independent teacher studio. */
 html[data-design=forest] {
   --forest-bg: var(--ui-bg);
   --forest-paper: var(--ui-paper);
-  --forest-elevated: #fffefa;
+  --forest-elevated: #ffffff;
   --forest-ink: var(--ui-ink);
   --forest-muted: var(--ui-muted);
   --forest-line: var(--ui-line);
-  --forest-control-line: #858e7e;
+  --forest-control-line: #6e809e;
   --forest-accent: var(--ui-action);
   --forest-action: var(--ui-action);
   --forest-on: var(--ui-on-action);
@@ -56,18 +56,4 @@ html[data-design=forest] {
   --filter-bg: var(--forest-paper);
   --badge-bg: var(--forest-tint);
   --hero-glow: color-mix(in srgb, var(--forest-accent) 10%, transparent);
-}
-
-/* 맑은 하늘빛 칸(ui.css의 .ui-sky) 안에서는 --forest-* 도 그 칸의 --ui-* 를 다시 가리킨다. */
-html[data-design=forest]:not(.dark-theme) .ui-sky {
-  --forest-bg: var(--ui-bg);
-  --forest-paper: var(--ui-paper);
-  --forest-elevated: var(--ui-paper);
-  --forest-ink: var(--ui-ink);
-  --forest-muted: var(--ui-muted);
-  --forest-line: var(--ui-line);
-  --forest-control-line: #7a88a0;
-  --forest-accent: var(--ui-action);
-  --forest-action: var(--ui-action);
-  --forest-tint: var(--ui-tint);
 }

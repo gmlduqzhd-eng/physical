@@ -3,13 +3,16 @@ html[data-design=forest] :is(body,#root){background:var(--forest-bg);color:var(-
 html[data-design=forest] :is(body,button,input,select,textarea,p,span,a,label,h1,h2,h3,h4,h5,h6,li,small,strong,summary,.font-sans,.font-mono){font-family:var(--forest-sans)!important}
 html[data-design=forest] :is(.unified-home,.flow,.intro-landing,.teacher-ai,.warm-game){--bg:var(--forest-bg);--ink:var(--forest-ink);--muted:var(--forest-muted);--accent:var(--forest-accent);--line:var(--forest-line);--icon:var(--forest-tint);--bg-primary:var(--forest-bg);--bg-secondary:var(--forest-paper);--bg-card:var(--forest-paper);--bg-input:var(--forest-paper);--text-primary:var(--forest-ink);--text-secondary:var(--forest-muted);--text-muted:var(--forest-muted);--border-primary:var(--forest-line);--border-secondary:var(--forest-line);--accent-cyan:var(--forest-accent);--accent-blue:var(--forest-accent);background:var(--forest-bg);color:var(--forest-ink);font-family:var(--forest-sans);letter-spacing:-.02em}
 html[data-design=forest] body :is(h1,h2,h3,h4){word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;letter-spacing:-.035em}
-html[data-design=forest] body :is(.forest-title,.forest-hero h1,.flow h1,.lesson-shell h1,.intro-landing h1,.teacher-ai .ai-intro h1,.privacy-page h1){font-family:var(--forest-serif)!important;font-weight:600;line-height:1.4;letter-spacing:-.045em}
+html[data-design=forest] body :is(.forest-title,.forest-hero h1,.flow h1,.lesson-shell h1,.intro-landing h1,.teacher-ai .ai-intro h1,.privacy-page h1){font-family:var(--forest-sans)!important;font-weight:900;line-height:1.3;letter-spacing:-.03em}
 html[data-design=forest] :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--forest-accent);outline-offset:4px}
 html[data-design=forest] :is(input,textarea,select){accent-color:var(--forest-accent)}
 html[data-design=forest] button{white-space:normal}
 html[data-design=forest] :is(button:disabled,[aria-disabled=true]){cursor:not-allowed}
-html[data-design=forest] .forest-brand-mark{width:26px;height:26px;flex:none;color:var(--forest-accent)}
-html[data-design=forest] .forest-brand-name{font-size:20px;font-weight:650;letter-spacing:-.055em;line-height:1.4}
+html[data-design=forest] .forest-brand-mark{width:auto;height:34px;flex:none;color:var(--forest-accent)}
+html[data-design=forest] .forest-brand-name{font-size:21px;font-weight:900;letter-spacing:-.03em;line-height:1.4}
+html[data-design][data-design] body .forest-brand-name em{font:inherit;font-style:normal;letter-spacing:inherit;color:var(--ui-action)}
+/* 로고(달리는 물방울)의 빛깔은 ui.css의 --ui-drop-* 를 쓴다. */
+.sprint-light{stop-color:var(--ui-drop-light)}.sprint-deep{stop-color:var(--ui-drop-deep)}.sprint-wind{stroke:var(--ui-drop-wind)}.sprint-face{fill:var(--ui-drop-face)}.sprint-face-line{stroke:var(--ui-drop-face)}
 html[data-design=forest] .forest-brand-name small{display:block;margin-top:4px;font-size:11px;font-weight:400;color:var(--forest-muted);letter-spacing:.035em}
 
 /* The selected atelier's silhouette, kept decorative and out of the tab order. */
@@ -162,7 +165,7 @@ html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *,
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is(button,a):is([class~="bg-cyan-500"],[class~="bg-cyan-600"],[class~="bg-cyan-700"],[class~="bg-teal-500"],[class~="bg-teal-600"],[class~="bg-teal-700"],[class~="bg-blue-500"],[class~="bg-blue-600"],[class~="bg-blue-700"],[class~="bg-emerald-500"],[class~="bg-emerald-600"],[class~="bg-emerald-700"]){background-color:var(--forest-action)!important;color:var(--forest-on)!important;border-color:var(--forest-accent)!important}
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is(button,a):is([class~="bg-cyan-500"],[class~="bg-cyan-600"],[class~="bg-cyan-700"],[class~="bg-teal-500"],[class~="bg-teal-600"],[class~="bg-teal-700"],[class~="bg-blue-500"],[class~="bg-blue-600"],[class~="bg-blue-700"],[class~="bg-emerald-500"],[class~="bg-emerald-600"],[class~="bg-emerald-700"]) :where(*){color:inherit!important}
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is([class~="keep-white"]){color:#fffef6!important}
-html[data-design=forest] body :is(.forest-hero h1,.flow h1,.intro-landing h1,.teacher-ai .ai-intro h1) :is(span,em,strong){font-family:var(--forest-serif)!important;color:inherit}
+html[data-design=forest] body :is(.forest-hero h1,.flow h1,.intro-landing h1,.teacher-ai .ai-intro h1) :is(span,em,strong){font-family:var(--forest-sans)!important;color:inherit}
 
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is([class~="from-slate-900"],[class~="from-slate-950"],[class~="from-slate-800"],[class~="from-gray-900"]){background-image:none!important;background-color:var(--forest-bg)!important}
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is(button,a):is([class~="bg-red-500"],[class~="bg-red-600"],[class~="bg-rose-600"]){color:#fffef6!important}

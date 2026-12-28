@@ -7,7 +7,7 @@
   padding: 20px clamp(16px, 3vw, 48px);
   background: var(--forest-tint, #eaf3f2);
   color: var(--forest-ink, #19313b);
-  border-bottom: 1px solid var(--forest-line, #bdcec2);
+  border-bottom: 1px solid var(--forest-line, #b3c1d8);
 }
 .scoreboard-join > img { flex-shrink: 0; background: white; }
 .scoreboard-join-copy { flex: 0 1 560px; min-width: 0; }

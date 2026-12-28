@@ -496,7 +496,7 @@ const GamePlaySession = () => {
         <h1 className="text-3xl font-black mb-3 text-center" data-game-not-found>이 활동을 찾을 수 없어요</h1>
         <p className="mb-6 text-center text-slate-300 break-keep">주소가 바뀌었거나 정리된 활동일 수 있어요. 아래에서 다른 활동을 골라 보세요.</p>
         <div className="flex flex-wrap justify-center gap-3 mb-6">
-          <button type="button" onClick={() => navigate('/hub')} className="px-6 py-3 min-h-[48px] bg-[var(--ui-action,#566d4d)] rounded-full text-white font-bold">활동 찾기로 가기</button>
+          <button type="button" onClick={() => navigate('/hub')} className="px-6 py-3 min-h-[48px] bg-[var(--ui-action,#2a68d6)] rounded-full text-white font-bold">활동 찾기로 가기</button>
           <button type="button" onClick={handleReturnToCatalog} className="px-6 py-3 min-h-[48px] border-2 border-white/60 rounded-full text-white font-bold">처음으로</button>
         </div>
         <p className="mb-3 font-bold">먼저 해 볼 활동</p>
@@ -694,7 +694,7 @@ const GamePlaySession = () => {
 
             {/* 다음 행동(다시 하기·나가기)은 점수·반응 바로 아래에 둔다. 전에는 힘든 정도·쿨다운·과제별 기록 아래(390px 휴대폰에서 약 600px 아래)에 있어 찾기 어려웠다. */}
             {!lessonStage&&!fromCourse&&<div className="game-result-actions w-full flex gap-3 mb-4">
-              <button onClick={handleReplay} data-step-next className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">
+              <button onClick={handleReplay} data-step-next className="game-stage-primary flex-1 py-4 bg-[var(--ui-action,#2a68d6)] hover:bg-[var(--ui-action-press,#1f52b0)] text-white rounded-xl font-black text-base flex items-center justify-center gap-2 transition-colors shadow-lg">
                 {teacherView?'🔁 한 번 더':<><RotateCcw className="w-5 h-5" /> 다시 하기</>}
               </button>
               <button onClick={handleReturnToCatalog} className="result-return flex-1 py-4 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors">
@@ -757,11 +757,11 @@ const GamePlaySession = () => {
             {resultDetails && !fromCourse && <details className="game-result-more w-full mb-4"><summary className="game-result-more-summary cursor-pointer min-h-11 flex items-center justify-center rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 font-bold text-sm text-white">과제별 기록 자세히 보기</summary><div className="mt-3"><GameResultDetailsView details={resultDetails} /></div></details>}
             {/* 선생님 화면의 준비물 없는 놀이에는 끝난 뒤 '저장했어요'만 남아 있어 볼 것이 없다(과제별 기록은 바로 위에 있다). */}
             {!fromCourse&&!(teacherView&&isPhonePlay(gameType||''))&&<button onClick={() => setShowDetailedResult(true)} className="w-full mb-4 py-3 bg-slate-800 border border-slate-600 text-white rounded-xl font-bold text-sm">게임 상세 결과 보기</button>}
-            {!fromCourse&&!lessonStage&&<button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#566d4d)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">{SCREEN.myRecords} 확인</button>}
+            {!fromCourse&&!lessonStage&&<button disabled={hasBattle&&(queueLength>0||(guidedMode&&!quietResult&&resultDetails?.completion!=='partial'&&!guidedSubmission.receipt?.completed))} onClick={()=>navigate(hasBattle?'/records?'+new URLSearchParams({returnTo:`/mobile/${battleRoomId}/${battleGroupId}`}):'/records')} className="w-full mb-4 min-h-12 rounded-xl border border-[var(--ui-action,#2a68d6)] bg-slate-800 p-3 font-bold text-white disabled:opacity-50">{SCREEN.myRecords} 확인</button>}
             {teacherView&&!lessonStage&&<><ResultMapLink/>{codeChip}</>}
             </ResultFold>
             {fromCourse?<div className="w-full flex flex-col gap-3">
-              <button onClick={handleReturnToCatalog} data-step-next className="game-stage-primary w-full py-4 bg-[var(--ui-action,#566d4d)] hover:bg-[var(--ui-action-press,#3f5238)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
+              <button onClick={handleReturnToCatalog} data-step-next className="game-stage-primary w-full py-4 bg-[var(--ui-action,#2a68d6)] hover:bg-[var(--ui-action-press,#1f52b0)] text-white rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-colors shadow-lg" data-course-return>코스로 돌아가기 ▶</button>
               <button onClick={handleReplay} className="w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-colors"><RotateCcw className="w-5 h-5" /> 한 번 더 하기</button>
             </div>:null}
           </div>

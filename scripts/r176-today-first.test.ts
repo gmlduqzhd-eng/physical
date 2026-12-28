@@ -556,7 +556,6 @@ test("멈춘 놀이의 '이어서 하기'는 바탕색과 글자색을 함께 �
  // 두 색의 대비: 토큰의 실제 값으로 잰다(밝은 화면, 어두운 화면).
  const alias=read('src/presentation/ApplicationPalette.css'),tokens=read('src/presentation/ui.css'),of=(name:string)=>{const ui=new RegExp(`${name}: var\\((--ui-[\\w-]+)\\)`).exec(alias)![1];return [...tokens.matchAll(new RegExp(`${ui}: (#[0-9a-f]{6});`,'g'))].map(m=>m[1]);};
  const light=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
- // 색 묶음은 셋이다: 밝은 화면, 어두운 화면, 처음 화면의 맑은 하늘빛(.ui-sky, 맑은 하늘 시안에서 생겼다). 셋 모두 잰다.
- const back=of(value('background')!),ink=of(value('color')!),SETS=['밝은 화면','어두운 화면','맑은 하늘빛'];assert.equal(back.length,SETS.length);assert.equal(ink.length,SETS.length);
+ const back=of(value('background')!),ink=of(value('color')!),SETS=['밝은 화면','어두운 화면'];assert.equal(back.length,SETS.length);assert.equal(ink.length,SETS.length);
  for(const i of SETS.keys()){const [a,b]=[light(back[i]),light(ink[i])].sort((x,y)=>y-x),ratio=(a+.05)/(b+.05);assert.ok(ratio>=4.5,`${SETS[i]} ${ratio.toFixed(2)}`);}
 });

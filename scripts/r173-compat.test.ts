@@ -258,7 +258,7 @@ test('앱이 열렸거나 다른 곳에서 난 오류에는 안내가 나오지 
 test('직접 고른 밝기를 먼저, 없으면 기기 밝기를 따르고 TV에서는 크게 보인다', () => {
   const css = (options: Parameters<typeof fakePage>[0]) => { const page = fakePage(options); page.parse(); page.script('https://x/assets/index-a.js'); return page; };
   assert.match(css({ dark: true }).box()!.css, /#171819/);
-  assert.match(css({ dark: true, saved: 'light' }).box()!.css, /#faf8f2/);
+  assert.match(css({ dark: true, saved: 'light' }).box()!.css, /#f6f8fb/);
   assert.match(css({ saved: 'dark' }).box()!.css, /#171819/);
   const size = (width: number) => { const sizes: number[] = []; const visit = (node: FakeNode) => { const found = /font-size:(\d+)px/.exec(node.css); if (found) sizes.push(Number(found[1])); node.children.forEach(visit); }; visit(css({ width }).box()!); return Math.min(...sizes); };
   assert.ok(size(390) >= 18); assert.ok(size(1920) >= 28);

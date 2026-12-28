@@ -32,7 +32,7 @@ test('ui guard: no screen file gains raw hex colours outside the token files', (
 test('ui tokens: ui.css is the single source and the old names point at it', () => {
   const ui = read('src/presentation/ui.css');
   for (const [name, value] of Object.entries({
-    bg: '#faf8f2', paper: '#fffefa', tint: '#e9efe3', line: '#d8d6cc', ink: '#303d35', muted: '#5d675f', action: '#566d4d', 'action-press': '#3f5238',
+    bg: '#f6f8fb', paper: '#ffffff', tint: '#e8f0fd', line: '#dee5ef', ink: '#14233b', muted: '#4f5d75', action: '#2a68d6', 'action-press': '#1f52b0',
     'on-action': '#ffffff', signal: '#f59e0b', danger: '#9e3833', stage: '#171819', 'on-stage': '#f2f1ec', 'stage-card': '#2b2d30', 'stage-danger': '#f1aba4',
   })) assert.match(ui, new RegExp(`--ui-${name}: ${value};`), `--ui-${name}`);
   for (const [step, px] of [[1, 14], [2, 16], [3, 18], [4, 22], [5, 28], [6, 40], [7, 64]]) assert.match(ui, new RegExp(`--ui-text-${step}: ${px}px;`));

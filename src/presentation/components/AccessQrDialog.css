@@ -85,7 +85,7 @@
   height: 44px;
   display: grid;
   place-items: center;
-  background: var(--forest-tint, #eef4f1);
+  background: var(--forest-tint, #e7effb);
   color: var(--forest-muted, #53676e);
   border: 0;
   border-radius: 50%;

@@ -1,5 +1,5 @@
 /* 1분 안내가 쓰는 모양. 색·글씨·모서리는 공용 토큰(--ui-*)을 쓰고, 없으면 숲 테마 값으로 보인다. */
-.entry-scope{--e-bg:var(--ui-bg,var(--forest-bg,#faf8f2));--e-paper:var(--ui-paper,var(--forest-elevated,#fffefa));--e-tint:var(--ui-tint,var(--forest-tint,#e9efe3));--e-line:var(--ui-line,var(--forest-line,#d8d6cc));--e-ink:var(--ui-ink,var(--forest-ink,#303d35));--e-muted:var(--ui-muted,var(--forest-muted,#5d675f));--e-action:var(--ui-action,var(--forest-action,#566d4d));--e-on-action:var(--ui-on-action,var(--forest-on,#fff));color:var(--e-ink)}
+.entry-scope{--e-bg:var(--ui-bg,var(--forest-bg,#f6f8fb));--e-paper:var(--ui-paper,var(--forest-elevated,#ffffff));--e-tint:var(--ui-tint,var(--forest-tint,#e8f0fd));--e-line:var(--ui-line,var(--forest-line,#dee5ef));--e-ink:var(--ui-ink,var(--forest-ink,#14233b));--e-muted:var(--ui-muted,var(--forest-muted,#4f5d75));--e-action:var(--ui-action,var(--forest-action,#2a68d6));--e-on-action:var(--ui-on-action,var(--forest-on,#fff));color:var(--e-ink)}
 .entry-scope *{box-sizing:border-box}
 /* 1분 안내: 앱이 가장 도움이 되는 세 순간 */
 .entry-moments{display:grid;gap:12px;margin:28px 0 0}

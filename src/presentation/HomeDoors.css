@@ -2,7 +2,6 @@
 /* 그림 카드와 칸의 옅은 바탕색 셋(잎색은 --ui-tint). 어두운 화면에서는 같은 빛깔의 어두운 색으로 바꾼다. */
 .unified-home{--home-sun:rgb(255,243,214);--home-peach:rgb(253,232,224);--home-sky:rgb(222,236,253);--home-mint:rgb(226,245,234);--home-shadow:0 10px 28px rgb(20 35 59 / 9%);--home-glass:rgb(255 255 255 / 20%)}
 html.dark-theme .unified-home{--home-sun:rgb(74,65,38);--home-peach:rgb(78,54,46);--home-sky:rgb(35,56,74);--home-mint:rgb(38,66,52);--home-shadow:none;--home-glass:rgb(0 0 0 / 10%)}
-/* 밝은 화면의 처음 화면은 맑은 하늘빛을 쓴다(흰 바탕 · 남색 글 · 파란 단추). 값은 ui.css의 .ui-sky에 있고, 이 화면의 맨 바깥 칸에 그 이름을 붙였다. */
 .unified-home main.home-doors{display:grid;gap:20px;padding:24px 0 8px}
 /* 입구 셋이 배너 아래쪽에 걸치는 높이 */
 .home-doors{--home-lap:56px}

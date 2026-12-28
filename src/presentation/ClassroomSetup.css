@@ -1,9 +1,9 @@
-.flow.classroom-setup .card:not(.catalog-card){background:var(--forest-paper, #fffefa);border:1px solid var(--forest-line, #e0dfd3);border-radius:20px;padding:28px;max-width:850px}
+.flow.classroom-setup .card:not(.catalog-card){background:var(--forest-paper, #ffffff);border:1px solid var(--forest-line, #dee5ef);border-radius:20px;padding:28px;max-width:850px}
 .flow.classroom-setup .card>h2{margin-bottom:24px}
 .flow.classroom-setup .card .grid{gap:24px;margin-top:25px}
-.flow.classroom-setup button:not(.primary){background:var(--forest-paper, #fffefa);border-color:var(--forest-line, #cbd1bf);color:var(--forest-accent, #52634a)}
-.flow.classroom-setup .primary{background:var(--forest-accent, #576c50);color:var(--forest-on, #fffefa);border-color:var(--forest-line, #576c50)}
-.flow.classroom-setup .notice{background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #52634a);border:1px solid var(--forest-line, #dfe5d3);line-height:1.85;border-radius:14px}
+.flow.classroom-setup button:not(.primary){background:var(--forest-paper, #ffffff);border-color:var(--forest-line, #b6c4da);color:var(--forest-accent, #2c64be)}
+.flow.classroom-setup .primary{background:var(--forest-accent, #2a68d6);color:var(--forest-on, #ffffff);border-color:var(--forest-line, #2a68d6)}
+.flow.classroom-setup .notice{background:var(--forest-tint, #eef2e5);color:var(--forest-accent, #2c64be);border:1px solid var(--forest-line, #ced9ea);line-height:1.85;border-radius:14px}
 .flow.classroom-setup .check{font-size:14px;line-height:1.8;margin:24px 0;align-items:flex-start}
 .flow.classroom-setup .check input{accent-color:var(--ui-action);min-height:20px;margin-top:3px}
 .flow.classroom-setup .row{gap:12px}

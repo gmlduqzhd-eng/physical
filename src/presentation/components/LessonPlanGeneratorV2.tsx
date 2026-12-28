@@ -152,10 +152,10 @@ export const LessonPlanGeneratorV2 = () => {
           {/* 액션 바 */}
           <div className="flex flex-wrap gap-2 print:hidden sticky top-[120px] z-10 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md py-3 border-b border-slate-200 dark:border-slate-800">
             <button onClick={() => setPlan(null)} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 transition-all border border-slate-300 dark:border-slate-700"><RotateCcw className="w-3.5 h-3.5" /> 새로 만들기</button>
-            <button onClick={handleRerollGame} className="px-4 py-2 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-purple-900/50 hover:bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:hover:bg-purple-800/50 rounded-xl text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-300 flex items-center gap-1.5 transition-all border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-purple-700/50"><Sparkles className="w-3.5 h-3.5" /> 다른 게임 추천</button>
-            <button onClick={handleCopyAll} className="px-4 py-2 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-cyan-900/50 hover:bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:hover:bg-cyan-800/50 rounded-xl text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-cyan-300 flex items-center gap-1.5 transition-all border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-cyan-700/50">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}{copied ? '복사됨!' : '전체 복사'}</button>
+            <button onClick={handleRerollGame} className="px-4 py-2 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-purple-900/50 hover:bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:hover:bg-purple-800/50 rounded-xl text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-purple-300 flex items-center gap-1.5 transition-all border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-purple-700/50"><Sparkles className="w-3.5 h-3.5" /> 다른 게임 추천</button>
+            <button onClick={handleCopyAll} className="px-4 py-2 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-cyan-900/50 hover:bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:hover:bg-cyan-800/50 rounded-xl text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-cyan-300 flex items-center gap-1.5 transition-all border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-cyan-700/50">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}{copied ? '복사됨!' : '전체 복사'}</button>
             <button onClick={handlePrint} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 transition-all border border-slate-300 dark:border-slate-700"><Printer className="w-3.5 h-3.5" /> 인쇄</button>
-            <button onClick={handleDownloadMd} className="px-4 py-2 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-emerald-900/50 hover:bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:hover:bg-emerald-800/50 rounded-xl text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-emerald-300 flex items-center gap-1.5 transition-all border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-emerald-700/50"><Download className="w-3.5 h-3.5" /> 지도안 다운로드</button>
+            <button onClick={handleDownloadMd} className="px-4 py-2 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-emerald-900/50 hover:bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:hover:bg-emerald-800/50 rounded-xl text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-emerald-300 flex items-center gap-1.5 transition-all border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-emerald-700/50"><Download className="w-3.5 h-3.5" /> 지도안 다운로드</button>
           </div>
 
           {/* 📋 수업 개요 */}
@@ -179,7 +179,7 @@ export const LessonPlanGeneratorV2 = () => {
           <SectionCard title="🎯 교육과정 연계" id="curriculum">
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {plan.curriculum.competencies.map(c => <span key={c} className="px-2.5 py-1 bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-cyan-900/30 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-cyan-700/40 rounded-lg text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-cyan-300">{c}</span>)}
+                {plan.curriculum.competencies.map(c => <span key={c} className="px-2.5 py-1 bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-cyan-900/30 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-cyan-700/40 rounded-lg text-sm font-bold text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-cyan-300">{c}</span>)}
               </div>
               {plan.curriculum.isLowGrade ? (
                 <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/30 rounded-xl p-4">
@@ -193,7 +193,7 @@ export const LessonPlanGeneratorV2 = () => {
                 <div className="space-y-2">
                   {plan.curriculum.standards.map(s => (
                     <div key={s.code} className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 border border-slate-200 dark:border-slate-700/50">
-                      <span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-cyan-400 text-sm font-black mr-2">{s.code}</span>
+                      <span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-cyan-400 text-sm font-black mr-2">{s.code}</span>
                       <span className="text-slate-900 dark:text-white text-sm">{s.text}</span>
                     </div>
                   ))}
@@ -201,9 +201,9 @@ export const LessonPlanGeneratorV2 = () => {
                 </div>
               )}
               {plan.curriculum.knowledge && <div className="grid grid-cols-3 gap-2 text-sm">
-                <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-blue-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-blue-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-blue-400 font-bold block mb-1">지식·이해{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.knowledge}</span></div>
-                <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-emerald-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-emerald-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-emerald-400 font-bold block mb-1">과정·기능{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.process}</span></div>
-                <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-purple-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-purple-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-400 font-bold block mb-1">가치·태도{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.attitude}</span></div>
+                <div className="bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-blue-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-blue-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-blue-400 font-bold block mb-1">지식·이해{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.knowledge}</span></div>
+                <div className="bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-emerald-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-emerald-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-emerald-400 font-bold block mb-1">과정·기능{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.process}</span></div>
+                <div className="bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-purple-900/20 rounded-lg p-2.5 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-purple-800/30"><span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-purple-400 font-bold block mb-1">가치·태도{exampleMark(plan)}</span><span className="text-slate-700 dark:text-slate-300">{plan.curriculum.attitude}</span></div>
               </div>}
             </div>
           </SectionCard>
@@ -211,25 +211,25 @@ export const LessonPlanGeneratorV2 = () => {
           {/* 🌱 오늘의 배움 */}
           <SectionCard title="🌱 오늘의 배움" id="goals">
             <div className="space-y-3">
-              <div className="space-y-2">{plan.learningGoals.goals.map((g, i) => <div key={i} className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-emerald-900/20 rounded-xl p-3 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-emerald-700/30 text-sm text-emerald-950 dark:text-emerald-100 font-bold">📌 {g}</div>)}</div>
-              <div><p className="text-sm text-slate-500 dark:text-slate-400 font-bold mb-2">성공 기준</p><div className="space-y-1">{plan.learningGoals.successCriteria.map((c, i) => <div key={i} className="text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2"><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-emerald-400 mt-0.5">☐</span>{c}</div>)}</div></div>
+              <div className="space-y-2">{plan.learningGoals.goals.map((g, i) => <div key={i} className="bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-emerald-900/20 rounded-xl p-3 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-emerald-700/30 text-sm text-emerald-950 dark:text-emerald-100 font-bold">📌 {g}</div>)}</div>
+              <div><p className="text-sm text-slate-500 dark:text-slate-400 font-bold mb-2">성공 기준</p><div className="space-y-1">{plan.learningGoals.successCriteria.map((c, i) => <div key={i} className="text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2"><span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-emerald-400 mt-0.5">☐</span>{c}</div>)}</div></div>
             </div>
           </SectionCard>
 
           {/* 🎮 추천 게임 */}
           {plan.recommendedGame && (
             <SectionCard title="🎮 추천 땀방울 원정대 게임" id="game">
-              <div className="bg-gradient-to-r from-purple-50 via-indigo-50 to-cyan-50 dark:from-purple-900/30 dark:to-indigo-900/30 rounded-2xl p-4 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-purple-700/40">
+              <div className="bg-gradient-to-r from-purple-50 via-indigo-50 to-cyan-50 dark:from-purple-900/30 dark:to-indigo-900/30 rounded-2xl p-4 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-purple-700/40">
                 <div className="flex items-start gap-4">
                   <div className="text-4xl">{plan.recommendedGame.game.emoji}</div>
                   <div className="flex-1 min-w-0">
                     <h4 className="text-lg font-black text-slate-900 dark:text-white">{plan.recommendedGame.game.title}</h4>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{plan.recommendedGame.game.description}</p>
-                    <p className="text-sm text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-300 mt-2 font-bold">💡 {plan.recommendedGame.reason}</p>
+                    <p className="text-sm text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-purple-300 mt-2 font-bold">💡 {plan.recommendedGame.reason}</p>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">📍 {plan.recommendedGame.role}</p>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">⏱ 권장 사용 시간: {plan.recommendedGame.usageTime}분</p>
                     <div className="flex gap-2 mt-3 print:hidden">
-                      <button onClick={() => window.open(plan.recommendedGame!.game.route, '_blank')} className="px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#566d4d))] hover:bg-[var(--ui-action-press,#3f5238)] rounded-lg text-sm font-bold text-[color:var(--ui-on-action,var(--forest-on,#fff))] flex items-center gap-1 transition-all"><Play className="w-3 h-3" /> 게임 실행</button>
+                      <button onClick={() => window.open(plan.recommendedGame!.game.route, '_blank')} className="px-3 py-1.5 bg-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:bg-[var(--ui-action-press,#1f52b0)] rounded-lg text-sm font-bold text-[color:var(--ui-on-action,var(--forest-on,#fff))] flex items-center gap-1 transition-all"><Play className="w-3 h-3" /> 게임 실행</button>
                     </div>
                   </div>
                 </div>
@@ -241,18 +241,18 @@ export const LessonPlanGeneratorV2 = () => {
           <SectionCard title="🗺 수업 흐름" id="flow" copyText={plan.lessonFlow.map(f => `[${f.stage}] ${f.time}분\n${f.activity}`).join('\n\n')} onCopy={(t) => handleCopySection('flow', t)} copiedSection={copiedSection === 'flow'}>
             <div className="space-y-3">
               {plan.lessonFlow.map((f, i) => (
-                <div key={i} className={`rounded-xl p-4 border ${f.stage === '도입' ? 'bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-blue-900/15 border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-blue-700/30' : f.stage === '정리' ? 'bg-amber-50 dark:bg-amber-900/15 border-amber-200 dark:border-amber-700/30' : 'bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-emerald-900/15 border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-emerald-700/30'}`}>
+                <div key={i} className={`rounded-xl p-4 border ${f.stage === '도입' ? 'bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-blue-900/15 border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-blue-700/30' : f.stage === '정리' ? 'bg-amber-50 dark:bg-amber-900/15 border-amber-200 dark:border-amber-700/30' : 'bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-emerald-900/15 border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-emerald-700/30'}`}>
                   <div className="flex items-center gap-2 mb-3">
-                    <span className={`px-2 py-0.5 rounded-lg text-sm font-black ${f.stage === '도입' ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))]' : f.stage === '정리' ? 'bg-amber-600 text-[color:var(--ui-on-action,var(--forest-on,#fff))]' : 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))]'}`}>{f.stage}</span>
+                    <span className={`px-2 py-0.5 rounded-lg text-sm font-black ${f.stage === '도입' ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))]' : f.stage === '정리' ? 'bg-amber-600 text-[color:var(--ui-on-action,var(--forest-on,#fff))]' : 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))]'}`}>{f.stage}</span>
                     <span className="text-sm font-bold text-slate-900 dark:text-white">{f.time}분</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                     <div><span className="text-slate-500 font-bold block mb-1">교수·학습 활동</span><span className="text-slate-900 dark:text-white whitespace-pre-line">{f.activity}</span></div>
                     <div><span className="text-slate-500 font-bold block mb-1">교사 활동</span><span className="text-slate-700 dark:text-slate-300 whitespace-pre-line">{f.teacherActivity}</span></div>
                     <div><span className="text-slate-500 font-bold block mb-1">학생 활동</span><span className="text-slate-700 dark:text-slate-300 whitespace-pre-line">{f.studentActivity}</span></div>
-                    {f.gameUsage !== '-' && <div><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-400 font-bold block mb-1">🎮 게임 활용</span><span className="text-[color:var(--ui-ink,var(--forest-ink,#303d35))] dark:text-purple-200 whitespace-pre-line">{f.gameUsage}</span></div>}
+                    {f.gameUsage !== '-' && <div><span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-purple-400 font-bold block mb-1">🎮 게임 활용</span><span className="text-[color:var(--ui-ink,var(--forest-ink,#14233b))] dark:text-purple-200 whitespace-pre-line">{f.gameUsage}</span></div>}
                     <div><span className="text-slate-500 font-bold block mb-1">안전 유의점</span><span className="text-red-600 dark:text-red-300/80 whitespace-pre-line">{f.safety}</span></div>
-                    {f.evaluation !== '-' && <div><span className="text-slate-500 font-bold block mb-1">평가 포인트</span><span className="text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-cyan-300/80">{f.evaluation}</span></div>}
+                    {f.evaluation !== '-' && <div><span className="text-slate-500 font-bold block mb-1">평가 포인트</span><span className="text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-cyan-300/80">{f.evaluation}</span></div>}
                   </div>
                 </div>
               ))}
@@ -373,7 +373,7 @@ export const LessonPlanGeneratorV2 = () => {
         <div className="space-y-5">
           {/* 기본 설정 */}
           <div className="bg-white dark:bg-slate-800/50 rounded-2xl p-5 border border-slate-200 dark:border-slate-700/50 shadow-sm dark:shadow-none space-y-4 transition-colors">
-            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2"><BookOpen className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-cyan-400" /> 기본 수업 설정</h3>
+            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2"><BookOpen className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-cyan-400" /> 기본 수업 설정</h3>
 
             {/* 학년군 */}
             <div>
@@ -381,7 +381,7 @@ export const LessonPlanGeneratorV2 = () => {
               <div role="group" aria-labelledby="lesson-plan-group-1" className="grid grid-cols-3 gap-2">
                 {(['1~2학년 · 즐거운 생활 연계', '3~4학년군', '5~6학년군'] as GradeGroup[]).map(g => (
                   <button key={g} aria-pressed={grade === g} onClick={() => { setGrade(g); setDomain('자동'); setSelectedGame(null); }}
-                    className={`py-2.5 rounded-xl text-sm font-bold transition-all border ${grade === g ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                    className={`py-2.5 rounded-xl text-sm font-bold transition-all border ${grade === g ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                     {g}
                   </button>
                 ))}
@@ -394,12 +394,12 @@ export const LessonPlanGeneratorV2 = () => {
               <div className="flex gap-2">
                 {[{ key: '40', label: '40분' }, { key: '80', label: '80분' }, { key: 'custom', label: '직접 입력' }].map(({ key, label }) => (
                   <button key={key} onClick={() => handleDurationChange(key as any)}
-                    className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${durationMode === key ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                    className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${durationMode === key ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                     {label}
                   </button>
                 ))}
               </div>
-              {durationMode === 'custom' && <><input id={`${formId}-duration`} aria-label="수업 시간 (분)" aria-describedby={`${formId}-duration-help`} min={6} max={480} step={1} type="number" value={customDuration} onChange={e => setCustomDuration(e.target.value)} placeholder="6~480분" className="mt-2 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:border-[var(--ui-action,var(--forest-accent,#566d4d))] focus:outline-none" /><p id={`${formId}-duration-help`} className="text-sm text-slate-500">6~480분의 정수로 입력하세요.</p></>}
+              {durationMode === 'custom' && <><input id={`${formId}-duration`} aria-label="수업 시간 (분)" aria-describedby={`${formId}-duration-help`} min={6} max={480} step={1} type="number" value={customDuration} onChange={e => setCustomDuration(e.target.value)} placeholder="6~480분" className="mt-2 w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:border-[var(--ui-action,var(--forest-accent,#2a68d6))] focus:outline-none" /><p id={`${formId}-duration-help`} className="text-sm text-slate-500">6~480분의 정수로 입력하세요.</p></>}
             </div>
 
             {/* 교육과정 영역 */}
@@ -408,7 +408,7 @@ export const LessonPlanGeneratorV2 = () => {
               <div role="group" aria-labelledby="lesson-plan-group-3" className="flex flex-wrap gap-2">
                 {domainOptions.map(d => (
                   <button key={d} aria-pressed={domain === d} onClick={() => { setDomain(d); setSelectedGame(null); }}
-                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all border ${domain === d ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all border ${domain === d ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                     {d}
                   </button>
                 ))}
@@ -418,7 +418,7 @@ export const LessonPlanGeneratorV2 = () => {
             {/* 단원/주제 */}
             <div>
               <label htmlFor={`${formId}-unit`} className="text-sm text-slate-600 dark:text-slate-400 font-bold block mb-2">④ 단원 또는 수업 주제</label>
-              <input id={`${formId}-unit`} type="text" value={unit} onChange={e => setUnit(e.target.value)} placeholder="예: 전략형 스포츠 - 빈 공간을 활용하며 게임하기" className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-[var(--ui-action,var(--forest-accent,#566d4d))] focus:outline-none" />
+              <input id={`${formId}-unit`} type="text" value={unit} onChange={e => setUnit(e.target.value)} placeholder="예: 전략형 스포츠 - 빈 공간을 활용하며 게임하기" className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-[var(--ui-action,var(--forest-accent,#2a68d6))] focus:outline-none" />
             </div>
 
             {/* 활동 형태 */}
@@ -427,7 +427,7 @@ export const LessonPlanGeneratorV2 = () => {
               <div role="group" aria-labelledby="lesson-plan-group-5" className="flex flex-wrap gap-2">
                 {(['자동 추천', '개인', '짝', '모둠', '팀 대항', '학급 전체'] as ActivityMode[]).map(m => (
                   <button key={m} aria-pressed={actMode === m} onClick={() => setActMode(m)}
-                    className={`px-3 py-2 rounded-xl text-sm font-bold transition-all border ${actMode === m ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                    className={`px-3 py-2 rounded-xl text-sm font-bold transition-all border ${actMode === m ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                     {m}
                   </button>
                 ))}
@@ -438,7 +438,7 @@ export const LessonPlanGeneratorV2 = () => {
           {/* 상세 설정 */}
           <div className="bg-white dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/50 shadow-sm dark:shadow-none transition-colors">
             <button onClick={() => setShowAdvanced(!showAdvanced)} className="w-full p-4 flex items-center justify-between text-sm font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
-              <span className="flex items-center gap-2"><Target className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-400" /> 상세 설정</span>
+              <span className="flex items-center gap-2"><Target className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-purple-400" /> 상세 설정</span>
               {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
             {showAdvanced && (
@@ -446,7 +446,7 @@ export const LessonPlanGeneratorV2 = () => {
                 {/* 학급 인원 */}
                 <div>
                   <label htmlFor={`${formId}-students`} className="text-sm text-slate-600 dark:text-slate-400 font-bold block mb-2">⑥ 학급 인원</label>
-                  <input id={`${formId}-students`} aria-describedby={`${formId}-students-help`} type="number" min={1} max={200} step={1} value={studentCountInput} onChange={e => setStudentCountInput(e.target.value)} className="w-32 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:border-[var(--ui-action,var(--forest-accent,#566d4d))] focus:outline-none" />
+                  <input id={`${formId}-students`} aria-describedby={`${formId}-students-help`} type="number" min={1} max={200} step={1} value={studentCountInput} onChange={e => setStudentCountInput(e.target.value)} className="w-32 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:border-[var(--ui-action,var(--forest-accent,#2a68d6))] focus:outline-none" />
                 </div>
 
                 <p id={`${formId}-students-help`} className="text-sm text-slate-500">학급 전체 인원을 1~200명으로 입력하세요.</p>
@@ -456,7 +456,7 @@ export const LessonPlanGeneratorV2 = () => {
                   <p className="text-sm text-slate-600 dark:text-slate-400 font-bold block mb-2" id="lesson-plan-group-7">⑦ 수업 장소</p>
                   <div role="group" aria-labelledby="lesson-plan-group-7" className="flex flex-wrap gap-2">
                     {(['자동', '교실', '체육관', '운동장', '다목적실', '좁은 실내 공간'] as SpaceOption[]).map(s => (
-                      <button key={s} aria-pressed={space === s} onClick={() => setSpace(s)} className={`px-3 py-2 rounded-xl text-sm font-bold transition-all border ${space === s ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))]' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{s}</button>
+                      <button key={s} aria-pressed={space === s} onClick={() => setSpace(s)} className={`px-3 py-2 rounded-xl text-sm font-bold transition-all border ${space === s ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))]' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{s}</button>
                     ))}
                   </div>
                 </div>
@@ -466,7 +466,7 @@ export const LessonPlanGeneratorV2 = () => {
                   <p className="text-sm text-slate-600 dark:text-slate-400 font-bold block mb-2" id="lesson-plan-group-8">⑧ 디지털 기기</p>
                   <div role="group" aria-labelledby="lesson-plan-group-8" className="flex flex-wrap gap-2">
                     {(['없음', '교사용 1대', '모둠별 1대', '학생 1인 1기기'] as DeviceOption[]).map(d => (
-                      <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)} className={`px-3 py-2 rounded-xl text-sm font-bold transition-all border ${device === d ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))]' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{d}</button>
+                      <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)} className={`px-3 py-2 rounded-xl text-sm font-bold transition-all border ${device === d ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))]' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{d}</button>
                     ))}
                   </div>
                 </div>
@@ -476,7 +476,7 @@ export const LessonPlanGeneratorV2 = () => {
                   <p className="text-sm text-slate-600 dark:text-slate-400 font-bold block mb-2" id="lesson-plan-group-9">⑨ 수업 중점 (복수 선택)</p>
                   <div role="group" aria-labelledby="lesson-plan-group-9" className="flex flex-wrap gap-2">
                     {(['신체활동량', '움직임 기능', '체력', '전략적 사고', '협력', '의사소통', '창의적 표현', '건강 관리', '안전', '즐거움'] as FocusArea[]).map(f => (
-                      <button key={f} aria-pressed={focuses.includes(f)} onClick={() => toggleFocus(f)} className={`px-3 py-1.5 rounded-xl text-sm font-bold transition-all border ${focuses.includes(f) ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))]' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{f}</button>
+                      <button key={f} aria-pressed={focuses.includes(f)} onClick={() => toggleFocus(f)} className={`px-3 py-1.5 rounded-xl text-sm font-bold transition-all border ${focuses.includes(f) ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))]' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{f}</button>
                     ))}
                   </div>
                 </div>
@@ -486,15 +486,15 @@ export const LessonPlanGeneratorV2 = () => {
 
           {/* 게임 선택 */}
           <div className="bg-white dark:bg-slate-800/50 rounded-2xl p-5 border border-slate-200 dark:border-slate-700/50 shadow-sm dark:shadow-none space-y-4 transition-colors">
-            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2"><Sparkles className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-purple-400" /> 땀방울 원정대 게임</h3>
+            <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2"><Sparkles className="w-4 h-4 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-purple-400" /> 땀방울 원정대 게임</h3>
             <div className="flex gap-2">
-              <button onClick={() => { setGameSelectMode('auto'); setSelectedGame(null); setShowGamePicker(false); }} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${gameSelectMode === 'auto' ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>✨ 자동 추천</button>
-              <button onClick={() => { setGameSelectMode('manual'); setShowGamePicker(true); }} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${gameSelectMode === 'manual' ? 'bg-[var(--ui-action,var(--forest-accent,#566d4d))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#566d4d))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>🎯 직접 선택</button>
+              <button onClick={() => { setGameSelectMode('auto'); setSelectedGame(null); setShowGamePicker(false); }} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${gameSelectMode === 'auto' ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>✨ 자동 추천</button>
+              <button onClick={() => { setGameSelectMode('manual'); setShowGamePicker(true); }} className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${gameSelectMode === 'manual' ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>🎯 직접 선택</button>
             </div>
 
             {/* 선택된 게임 표시 */}
             {selectedGame && (
-              <div className="bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-purple-900/20 rounded-xl p-3 border border-[var(--ui-line,var(--forest-line,#d8d6cc))] dark:border-purple-700/30 flex items-center gap-3">
+              <div className="bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-purple-900/20 rounded-xl p-3 border border-[var(--ui-line,var(--forest-line,#dee5ef))] dark:border-purple-700/30 flex items-center gap-3">
                 <span className="text-2xl">{selectedGame.emoji}</span>
                 <div className="flex-1">
                   <p className="text-sm font-bold text-slate-900 dark:text-white">{selectedGame.title}</p>
@@ -509,19 +509,19 @@ export const LessonPlanGeneratorV2 = () => {
               <div className="space-y-3">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                  <input type="text" value={gameSearch} onChange={e => setGameSearch(e.target.value)} aria-label="활동 이름 또는 키워드 검색" placeholder="게임 이름 또는 키워드 검색" className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-[var(--ui-action,var(--forest-accent,#566d4d))] focus:outline-none" />
+                  <input type="text" value={gameSearch} onChange={e => setGameSearch(e.target.value)} aria-label="활동 이름 또는 키워드 검색" placeholder="게임 이름 또는 키워드 검색" className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-[var(--ui-action,var(--forest-accent,#2a68d6))] focus:outline-none" />
                 </div>
                 <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
                   {filteredGames.map(g => (
                     <button key={g.id} onClick={() => { setSelectedGame(g); setShowGamePicker(false); }}
-                      className={`lesson-game-option w-full text-left p-3 rounded-xl border transition-all ${selectedGame?.id === g.id ? 'bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-purple-900/30 border-[var(--ui-action,var(--forest-accent,#566d4d))] dark:border-purple-600' : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
+                      className={`lesson-game-option w-full text-left p-3 rounded-xl border transition-all ${selectedGame?.id === g.id ? 'bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-purple-900/30 border-[var(--ui-action,var(--forest-accent,#2a68d6))] dark:border-purple-600' : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700/50'}`}>
                       <div className="flex items-start gap-2.5 min-w-0">
                         <span className="text-xl shrink-0">{g.emoji}</span>
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="basis-full text-sm font-bold text-slate-900 dark:text-white">{g.title}</span>
                             <span className="text-sm px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-slate-700">{g.domain}</span>
-                            <span className={`text-sm px-1.5 py-0.5 rounded border ${g.intensity === '높음' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300 dark:border-red-700/40' : g.intensity === '보통' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/40' : 'bg-[var(--ui-tint,var(--forest-tint,#e9efe3))] dark:bg-green-900/30 text-[color:var(--ui-ink,var(--forest-ink,#303d35))] dark:text-green-300 border-[var(--ui-action,var(--forest-accent,#566d4d))] dark:border-green-700/40'}`}>{g.intensity}</span>
+                            <span className={`text-sm px-1.5 py-0.5 rounded border ${g.intensity === '높음' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300 dark:border-red-700/40' : g.intensity === '보통' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/40' : 'bg-[var(--ui-tint,var(--forest-tint,#e8f0fd))] dark:bg-green-900/30 text-[color:var(--ui-ink,var(--forest-ink,#14233b))] dark:text-green-300 border-[var(--ui-action,var(--forest-accent,#2a68d6))] dark:border-green-700/40'}`}>{g.intensity}</span>
                           </div>
                           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{g.description}</p>
                         </div>
@@ -537,7 +537,7 @@ export const LessonPlanGeneratorV2 = () => {
 
           {/* 생성 버튼 */}
           <button onClick={handleGenerate}
-            className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#566d4d))] to-[var(--ui-action,var(--forest-accent,#566d4d))] hover:from-cyan-500 hover:to-purple-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] font-black text-base flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20 active:scale-[0.98]">
+            className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--ui-action,var(--forest-accent,#2a68d6))] to-[var(--ui-action,var(--forest-accent,#2a68d6))] hover:from-cyan-500 hover:to-purple-500 text-[color:var(--ui-on-action,var(--forest-on,#fff))] font-black text-base flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20 active:scale-[0.98]">
             <Sparkles className="w-5 h-5" /> 수업 지도안 생성
           </button>
         </div>
@@ -553,8 +553,8 @@ function SectionCard({ title, id, children, copyText, onCopy, copiedSection }: {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-base font-black text-slate-900 dark:text-white">{title}</h3>
         {copyText && onCopy && (
-          <button onClick={() => onCopy(copyText)} className="text-sm text-slate-500 hover:text-[color:var(--ui-action-press,#3f5238)] dark:hover:text-cyan-400 print:hidden flex items-center gap-1 transition-colors">
-            {copiedSection ? <Check className="w-3 h-3 text-[color:var(--ui-action,var(--forest-accent,#566d4d))] dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
+          <button onClick={() => onCopy(copyText)} className="text-sm text-slate-500 hover:text-[color:var(--ui-action-press,#1f52b0)] dark:hover:text-cyan-400 print:hidden flex items-center gap-1 transition-colors">
+            {copiedSection ? <Check className="w-3 h-3 text-[color:var(--ui-action,var(--forest-accent,#2a68d6))] dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
             {copiedSection ? '복사됨' : '복사'}
           </button>
         )}
