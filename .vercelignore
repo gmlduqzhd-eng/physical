@@ -1,7 +1,6 @@
 .env*
-# Keep the retired video in Git, outside the main app deployment.
+# Keep the full-size video master in Git, outside the main app deployment (the app serves intro-720.mp4).
 public/media/intro.mp4
-public/media/intro-poster.jpg
 **/.env*
 *.local
 **/*.local/**

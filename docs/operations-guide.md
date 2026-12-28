@@ -106,7 +106,7 @@ npm run healthcheck
 - main 최종 커밋 제목을 `[batch]`로 시작하면 변경을 다음 배포까지 모은다. 마지막 성공 배포와 비교해 문서·검사 등의 변경만 있어도 건너뛴다. 이때 Vercel에 Canceled가 표시될 수 있다.
 - 긴급 수정이나 의도한 배포는 main 최종 커밋 제목을 `[release]`로 시작한다. 이미 보류한 상태라면 최신 main에서 `git commit --allow-empty -m "[release] 보류한 변경 배포"` 후 푸시할 수 있다. 빌드와 용량 검사는 그대로 진행한다.
 - 일일 제한은 GitHub의 공개 배포 이력을 쓰며, 동시 푸시·직접 CLI 배포까지 막는 잠금은 아니다. Git 또는 API 조회 오류 시에는 운영 수정이 누락되지 않게 빌드한다. 배포를 확인할 때는 현재 도메인에 연결된 커밋과 main을 비교한다.
-- 배포 한 건의 기준은 압축 전 dist 35 MB(35,000,000 바이트)다. `npm run check:build-size`에서 큰 파일과 누락된 카메라·오프라인 파일을 확인한다. 소개 영상 및 포스터는 Git에 보존하며 배포에서만 뺀다. 다시 게시할 때는 `video/README.md`를 따른다.
+- 배포 한 건의 기준은 압축 전 dist 38 MB(38,000,000 바이트)다(소개 영상 약 5 MB를 다시 실으면서 35 MB에서 올렸다). `npm run check:build-size`에서 큰 파일과 누락된 카메라·오프라인 파일을 확인한다. 소개 영상은 줄인 것(`intro-720.mp4`)만 배포하고, 가로 1920 원본은 Git에 보존하며 배포에서 뺀다. 영상을 바꿀 때는 `video/README.md`를 따른다.
 - [physical 설정](https://vercel.com/gmlduqzhd-engs-projects/physical/settings)에서 운영·미리보기·오류·취소 보관 기간을 각각 7일로 유지한다. 이 설정은 Vercel 프로젝트에 저장된다.
 - [저장 공간 점검](https://github.com/gmlduqzhd-eng/physical/actions/workflows/physical-storage.yml)은 main 푸시, 운영 배포 성공, 매일 한국 시간 07:17 예약, 수동 실행으로 동작한다. 로컬에서는 `npm run check:storage`를 쓴다. 7일에 정리 여유 2일을 더한 Git 배포 건수와 이전 크기 46 MB로 추정한다. 조회 오류나 추정 7 GB 이상은 이 점검만 실패시킨다. 알림은 GitHub Actions 알림 설정을 따른다.
 - 70% 점검선에 닿으면 [팀 Usage](https://vercel.com/gmlduqzhd-engs-projects/~/usage/deployments-storage)에서 Deployment Storage와 프로젝트별 내역을 확인한다. 추정에는 실패·정리된 기록이 포함될 수 있으며 CLI 배포, 오래된 보호본, 다른 프로젝트는 빠질 수 있다. 불필요한 배포를 먼저 보류하고 보관 기간·별칭·열린 PR을 확인한다. 이 점검은 배포본을 삭제하지 않는다.

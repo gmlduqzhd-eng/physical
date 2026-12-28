@@ -1,9 +1,10 @@
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Decimal MB, measured before HTTP compression. Keep headroom above the ~32 MB main app.
-export const MAX_BUILD_BYTES = 35_000_000;
-export const retired = ['media/intro.mp4', 'media/intro-poster.jpg'];
+// Decimal MB, measured before HTTP compression. Keep headroom above the ~31 MB main app plus the ~5 MB intro video (round 189: 35 → 38 MB).
+export const MAX_BUILD_BYTES = 38_000_000;
+// The full-size master stays in Git only; the app serves media/intro-720.mp4.
+export const retired = ['media/intro.mp4'];
 
 export function auditBuild(dir) {
   const files = new Map();
@@ -18,8 +19,8 @@ export function auditBuild(dir) {
   visit();
   const bytes = [...files.values()].reduce((a, b) => a + b, 0);
   const issues = [];
-  if (bytes > MAX_BUILD_BYTES) issues.push('35 MB 초과');
-  for (const path of retired) if (files.has(path)) issues.push('숨긴 소개 자료가 포함됨: ' + path);
+  if (bytes > MAX_BUILD_BYTES) issues.push('38 MB 초과');
+  for (const path of retired) if (files.has(path)) issues.push('배포에서 빼 둔 원본 영상이 포함됨: ' + path);
   for (const path of ['index.html', 'sw.js', 'vision/pose_landmarker_lite.task',
     'vision/vision_wasm_internal.wasm', 'vision/vision_wasm_internal.js']) {
     if (!files.get(path)) issues.push('필수 파일 누락: ' + path);

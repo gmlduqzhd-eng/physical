@@ -569,7 +569,7 @@ async function scene(browser, name, viewport, run) {
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
       await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
     });
-    await scene(browser, 'home remembers the last activities of this device; favourites, the weekly theme, the demo and the address QR are one step away; the old intro video is taken down', { width: 1280, height: 900 }, async p => {
+    await scene(browser, 'home remembers the last activities of this device; favourites, the weekly theme, the demo and the address QR are one step away; the intro video opens from the home banner and downloads nothing until then', { width: 1280, height: 900 }, async p => {
       // round 178: 지난번에 한 활동은 '최근에 한 것 먼저' 정렬, 즐겨찾기는 '⭐ 즐겨찾기만'으로 본다. 둘 다 활동 찾기의 '조건' 안에 있다.
       await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]'); const starred = await p.getAttribute('[data-game-card]', 'data-game-card');
       await p.locator('.activity-fav').first().click(); await p.goto(base + '/play/sig-move-bingo', { waitUntil: 'networkidle' });
@@ -589,13 +589,15 @@ async function scene(browser, name, viewport, run) {
       await p.locator('.activity-name-link').first().click(); await p.waitForURL(/\/play\/sig-move-bingo\?returnTo=/);
       // 이번 주 테마도 '조건' 안에 있다.
       await p.goto(base + '/hub', { waitUntil: 'networkidle' }); await p.click('[data-conditions] > summary'); await p.click('[data-theme-toggle]'); await p.waitForURL(/\/hub\?theme=[^&]+$/); await p.waitForSelector('[data-chosen="theme"]'); await p.waitForSelector('[data-game-card]');
-      // round 180: 소개 영상은 다시 만들 때까지 처음 화면과 이용 안내 두 곳 모두에 없고, 영상 파일도 받지 않는다(다시 켜는 곳: IntroVideo.tsx).
-      const media = []; const hear = r => { if (/\/media\//.test(r.url())) media.push(r.url()); }; p.on('request', hear);
-      const noVideo = async where => assert.equal(await p.locator('[data-intro-video], #intro-video-dialog, video').count(), 0, `no intro video on ${where}`);
-      await p.goto(base + '/', { waitUntil: 'networkidle' }); await noVideo('home');
+      // round 189: 소개 영상 단추는 처음 화면과 이용 안내에 하나씩 있다. 누르기 전에는 영상도 썸네일도 받지 않고, 닫으면 멈춘다.
+      const media = []; const hear = r => { if (/\/media\//.test(r.url())) media.push(new URL(r.url()).pathname); }; p.on('request', hear);
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-intro-video]:visible').count(), 1, 'one intro video button on home'); assert.deepEqual(media, []);
+      await p.click('[data-intro-video]'); await p.waitForSelector('#intro-video-dialog[open]'); await p.waitForFunction(() => document.querySelector('#intro-video-dialog video').videoWidth > 0);
+      assert.ok(media.includes('/media/intro-720.mp4') && media.includes('/media/intro-poster.jpg') && !media.includes('/media/intro.mp4'), media.join());
+      await p.click('.intro-video-close'); assert.equal(await p.locator('#intro-video-dialog[open]').count(), 0); assert.equal(await p.$eval('#intro-video-dialog video', v => v.paused), true);
       // 이용 안내의 예시 수업. 주소가 먼저 바뀌므로 이용 안내의 단추가 보일 때까지 기다렸다 누른다.
-      await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/); await p.locator('[data-manual-demo]').waitFor(); await noVideo('manual');
-      p.off('request', hear); assert.deepEqual(media, []);
+      await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/); await p.locator('[data-manual-demo]').waitFor(); assert.equal(await p.locator('[data-intro-video]:visible').count(), 1, 'one intro video button in the manual');
+      p.off('request', hear);
       await p.click('[data-manual-demo]'); await p.waitForURL(/\/demo$/); await p.waitForSelector('h1');
       // 앱 주소 QR: 처음 화면 머리글의 단추. 닫으면 초점이 그 단추로 돌아온다.
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-qr]'); await p.waitForSelector('#access-qr-dialog[open] img');

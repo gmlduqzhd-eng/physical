@@ -89,7 +89,7 @@ test('어느 날에 열어도 처음 화면의 모양과 단추 수가 같고, �
    }
   }finally{mock.timers.reset();}
  }
- assert.deepEqual([...counts],[27]); // round 180: 소개 영상 단추를 내려 28개에서 하나 줄었다
+ assert.deepEqual([...counts],[28]); // round 189: 소개 영상 단추를 다시 켜서 27개에서 하나 늘었다
 });
 
 test('앱이 맡는 일의 이름과 그림은 눌렀을 때 열리는 도구·활동·화면과 같다',async()=>{

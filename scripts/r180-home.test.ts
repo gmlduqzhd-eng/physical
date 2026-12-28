@@ -19,7 +19,7 @@ test('배너는 꼬리표 · 제목 · 한 줄로 무슨 앱인지 말한다: �
  for(const v of HOME_VARIANTS){
   const shown=shownIn(home,v),words=shown.find(n=>n.classes.includes('home-sky-text'))!,lines=shown.filter(n=>n.tag==='span'&&n.parents.at(-1)?.tag==='p'&&n.parents.includes(words)).map(n=>n.text);
   assert.deepEqual(lines,['TV만 켜면 40분 수업이 준비돼요.'],v);
-  assert.equal(words.text,`초등 체육 수업 도우미 오늘 체육, 바로 시작해요 ${lines.join(' ')}`,`${v}: 배너에는 꼬리표와 제목과 이 한 줄뿐이다`);
+  assert.equal(words.text,`초등 체육 수업 도우미 오늘 체육, 바로 시작해요 ${lines.join(' ')} ▶ 처음이라면? 소개 영상 (4분)`,`${v}: 배너에는 꼬리표와 제목과 이 한 줄, 그리고 소개 영상 단추뿐이다(round 189에 단추를 다시 켰다)`);
  }
  // 지키지 못하는 약속은 쓰지 않는다: 줄 세우기·모둠 나누기·판 사이에는 선생님이 화면 앞에 온다.
  assert.doesNotMatch(read('src/presentation/UnifiedHomePage.tsx'),/40분 내내|내내 아이들|\d+번 이하/);
