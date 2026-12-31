@@ -151,6 +151,6 @@ test('QR로 들어오는 화면도 같은 이름을 쓴다(동작은 그대로)'
  assert.deepEqual(joined.filter(n=>n.classes.includes('snp-submit')).map(n=>n.text),['들어가기']);
  assert.deepEqual(joined.filter(n=>n.tag==='a'&&n.attrs.href==='/lobby').map(n=>n.attrs.title),[SCREEN.join]);
  const empty=nodesOf(await renderPage(createElement(QuickJoin),'/join'));
- assert.deepEqual(empty.filter(n=>n.tag==='h1').map(n=>n.text),[SCREEN.join]);
- assert.deepEqual(empty.filter(n=>n.classes.includes('ui-btn--primary')).map(n=>n.text),['모둠 비밀번호로 들어가기']);
+ // round 192: QR 없이 열면 빈 안내 화면 대신 모둠 비밀번호 화면(/lobby)으로 바로 간다.
+ assert.deepEqual(empty.filter(n=>/^(h1|button|form|a)$/.test(n.tag)),[]);
 });

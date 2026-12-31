@@ -3,8 +3,12 @@
 .low-ground ul{list-style:none;margin:0;padding:0}
 .low-ground-head h1{margin:0;font-size:clamp(30px,4.4vw,52px);line-height:1.2}
 .low-ground-head p{margin:8px 0 12px;font-size:clamp(17px,1.8vw,22px)}
-.low-ground-head nav{display:flex;flex-wrap:wrap;gap:8px}
-.low-ground-head nav a{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:6px 14px;border:2px solid var(--forest-line);border-radius:999px;background:var(--forest-paper);color:var(--forest-ink);font-size:17px;font-weight:750;text-decoration:none}
+/* 놀이 묶음 고르기: 그림이 큰 단추. 고른 묶음만 아래에 보인다. */
+.low-ground-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+html body .flow.low-ground .low-ground-tabs a{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:60px;padding:6px 14px;border:2px solid var(--forest-line);border-radius:18px;background:var(--forest-paper);color:var(--forest-ink);font-size:clamp(16px,1.5vw,20px);font-weight:750;line-height:1.25;text-align:left;text-decoration:none;word-break:keep-all}
+html body .flow.low-ground .low-ground-tabs a[aria-current=true]{border-color:var(--forest-action);background:var(--forest-action);color:var(--forest-paper)}
+.low-ground-tabs a>span:first-child{font-size:1.5em;line-height:1}
+.low-ground-open{scroll-margin-top:8px}
 .low-ground-pack{margin-top:26px;scroll-margin-top:12px}
 .low-ground-pack h2{margin:0;font-size:clamp(24px,2.8vw,34px)}
 .low-ground-pack h2 small{font-size:18px;font-weight:700;color:var(--forest-muted)}
@@ -20,7 +24,7 @@
 .low-ground-more{margin:28px 0 0;font-size:18px}
 .low-ground-more a{display:inline-flex;align-items:center;min-height:48px;font-weight:750;color:var(--forest-ink)}
 @media(max-width:900px){.low-ground-pack ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.low-ground-art{height:112px}.low-ground-emoji{font-size:44px}.low-ground-kid{width:76px;height:104px}.low-ground-pack li a{padding:8px}}
-.low-ground-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.low-ground-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
 .low-ground-quick a{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 18px;border:2px solid var(--forest-action);border-radius:20px;background:var(--forest-tint);color:var(--forest-ink);text-decoration:none;word-break:keep-all}
 .low-ground-quick a>span:first-child{font-size:34px;line-height:1}
 .low-ground-quick a>span:last-child{display:grid}
@@ -32,7 +36,7 @@
 .low-ground-times button{min-height:48px;padding:6px 16px;border:2px solid var(--forest-line);border-radius:999px;background:var(--forest-paper);color:var(--forest-ink);font:inherit;font-size:17px;font-weight:750;cursor:pointer}
 .low-ground-times button[aria-pressed=true]{border-color:var(--forest-action);background:var(--forest-action);color:var(--forest-paper)}
 .low-ground-time>p{margin-top:8px}
-@media(max-width:600px){.low-ground-head nav a,.low-ground-times button{padding:6px 11px;font-size:16px}}
+@media(max-width:600px){.low-ground-times button{padding:6px 11px;font-size:16px}}
 /* 고르기 단추 세 개: 켠 단추는 색과 함께 그림이 체크로 바뀐다. 화면 공통 단추 모양보다 앞서도록 선택자를 길게 쓴다. */
 .low-ground-choose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
 html body .flow.low-ground .low-ground-choose button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding:8px 14px;border:3px solid var(--forest-action);border-radius:20px;background:var(--forest-paper);color:var(--forest-ink);font-size:clamp(17px,1.9vw,24px);font-weight:800;line-height:1.25;word-break:keep-all;cursor:pointer}
@@ -51,3 +55,4 @@ html body .flow.low-ground .low-ground-pick small{align-self:start;font-size:18p
 .low-ground-none{padding:16px;border:2px dashed var(--forest-line);border-radius:18px;text-align:center;font-size:18px}
 .low-ground-none p{margin:0 0 10px}
 @media(max-width:600px){html body .flow.low-ground .low-ground-choose button{flex-direction:column;gap:4px;padding:8px 4px;font-size:16px}.low-ground-choose{gap:8px}.low-ground-pick a{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 12px}.low-ground-done{padding:2px 6px;font-size:14px}}
+@media(max-width:900px){.low-ground-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body .flow.low-ground .low-ground-tabs a{min-height:52px;padding:4px 10px;gap:8px}}

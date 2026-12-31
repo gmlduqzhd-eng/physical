@@ -79,7 +79,7 @@ test('chunk-load failures are told apart from other errors, and error screens us
  assert.equal(isChunkLoadError(undefined),false);
  const top=read('src/components/ErrorBoundary.tsx'),play=read('src/components/PlayErrorBoundary.tsx'),app=read('src/App.tsx');
  assert.doesNotMatch(top+play,/시스템 오류|예기치 않은/);
- assert.match(play,/이 놀이를 못 열었어요/);assert.match(play,/다시 열기/);assert.match(play,/목록으로/);assert.match(play,/<FlowShell/,'the header stays');
+ assert.match(play,/이 화면을 못 열었어요/);assert.doesNotMatch(play,/이 놀이를|놀이 파일/);assert.match(play,/다시 열기/);assert.match(play,/목록으로/);assert.match(play,/<FlowShell/,'the header stays');
  assert.equal((app.match(/<PlayErrorBoundary><GamePlayPage \/><\/PlayErrorBoundary>/g)||[]).length,2,'both play routes are wrapped');
 });
 

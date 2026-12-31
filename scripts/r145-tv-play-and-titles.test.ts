@@ -23,16 +23,15 @@ test('student header: the single button sits at the right end instead of a grid 
   assert.match(read('src/presentation/components/HeaderToolbar.css'), /\.icon-toolbar\.header-icon-scope\.icon-toolbar-student\[aria-label\] \{ display:flex; width:auto; margin-left:auto; justify-content:flex-end; \}/);
 });
 
-test('/join without a QR is a guide, not an error', () => {
+test('/join without a QR goes straight to the group password screen, not to an error', () => {
   const join = read('src/presentation/QuickJoin.tsx');
   assert.doesNotMatch(join, /QR이 맞지 않아요/);
-  assert.match(join, /\{roomId&&groupName\?`\$\{groupName\} 들어가기`:SCREEN\.join\}/);
-  assert.match(join, /모둠 QR을 찍으면 이 화면으로 바로 들어와요/);
+  assert.match(join, /if\(!roomId\|\|!groupName\)return <Navigate to="\/lobby" replace\/>;/);
 });
 
 test('tab titles name the page', () => {
   assert.equal(routeTitle('/solo/today'), '오늘의 5분 코스 · 땀방울 원정대');
-  assert.equal(routeTitle('/hub/extras'), '기록 · 즐겨찾기 · 도구 · 땀방울 원정대');
+  assert.equal(routeTitle('/hub/extras'), '즐겨찾기 · 특별 활동 · 땀방울 원정대');
   assert.equal(sportIdOf('/sports/soccer/deep'), 'soccer');
   assert.equal(routeTitle('/sports/soccer', '축구'), '축구 · 종목 교실 · 땀방울 원정대');
   assert.equal(routeTitle('/sports'), '종목 교실 · 땀방울 원정대');

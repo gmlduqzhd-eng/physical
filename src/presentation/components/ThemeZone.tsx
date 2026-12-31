@@ -43,7 +43,7 @@ const GROUPS: ThemeGroup[] = [
   },
   {
     id: 'teacher', emoji: '🧑‍🏫', label: '선생님 도구', layout: 'row',
-    accent: { text: 'text-purple-300', iconBg: 'bg-purple-500/10 ring-purple-500/25', hoverBorder: 'hover:border-purple-500/60' },
+    accent: { text: 'text-cyan-300', iconBg: 'bg-cyan-500/10 ring-cyan-500/25', hoverBorder: 'hover:border-cyan-500/60' },
   },
 ];
 
@@ -65,14 +65,13 @@ const MODES: ThemeMode[] = [
 interface ThemeZoneProps {
   onSelect: (id: ThemeModeId) => void;
   onOpenBadgeArchive: () => void;
-  groupFilter?: 'activities' | 'teacher';
 }
 
-export const ThemeZone = ({ onSelect, onOpenBadgeArchive, groupFilter }: ThemeZoneProps) => (
+export const ThemeZone = ({ onSelect, onOpenBadgeArchive }: ThemeZoneProps) => (
   <section className="px-4 md:px-8 max-w-5xl mx-auto pt-4 pb-1" aria-labelledby="theme-zone-title">
     <div className="flex items-center justify-between mb-3">
       <h2 id="theme-zone-title" className="text-sm sm:text-base font-black text-white flex items-center gap-1.5 whitespace-nowrap">
-        {groupFilter === 'teacher' ? '🧑‍🏫 선생님 도구' : '⚡ 신나는 스마트 체육 특별 테마존'}
+        ⚡ 특별 활동
       </h2>
       <button
         id="theme-zone-badge-archive"
@@ -84,7 +83,7 @@ export const ThemeZone = ({ onSelect, onOpenBadgeArchive, groupFilter }: ThemeZo
     </div>
 
     <div className="flex flex-col gap-4">
-      {GROUPS.filter(group => !groupFilter || (groupFilter === 'teacher' ? group.id === 'teacher' : group.id !== 'teacher')).map(group => (
+      {GROUPS.map(group => (
         <ThemeGroupRow key={group.id} group={group} modes={MODES.filter(m => m.group === group.id)} onSelect={onSelect} />
       ))}
     </div>

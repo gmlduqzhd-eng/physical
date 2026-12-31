@@ -60,8 +60,8 @@ class Boundary extends Component<{ children?: ReactNode }, State> {
     return <FlowShell utilities back="/hub">
       <section className="play-error" role="alert" data-play-error>
         <p className="app-error-icon" aria-hidden="true">🧩</p>
-        <h1>이 놀이를 못 열었어요</h1>
-        <p>{offline ? '인터넷이 끊겨 있어요. 연결되면 저절로 다시 열어요.' : chunk ? '놀이 파일을 받지 못했어요. 인터넷을 확인하고 다시 열어 봐요.' : '놀이를 여는 중에 문제가 생겼어요. 기록은 그대로예요.'}</p>
+        <h1>{offline ? '인터넷이 끊겨서 이 화면을 아직 못 받았어요' : '이 화면을 못 열었어요'}</h1>
+        <p>{offline ? '인터넷이 다시 연결되면 저절로 열려요. 그동안 전에 한 번 열어 본 화면은 바로 쓸 수 있어요.' : chunk ? '화면 파일을 받지 못했어요. 인터넷을 확인하고 다시 열어 봐요.' : '잠깐 문제가 생겼어요. 기록은 그대로예요.'}</p>
         <div className="app-error-actions">
           <button type="button" className="app-error-primary" onClick={this.retry}>다시 열기</button>
           <Link to="/hub">{SCREEN.hub}</Link>

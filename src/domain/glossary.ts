@@ -23,7 +23,7 @@ export const SCREEN={
  expeditions:'대표 원정',together:'공용 화면 수업',print:'인쇄물',checks:'수업 전 확인',more:'쉬는 시간·다른 앱',
  board:'TV 점수판',remote:'모둠 수업 리모컨',funRemote:'휴대폰 리모컨',kiosk:'공용 패드 화면',
  mobile:'모둠 기기',admin:'교사 제어 패널',manual:'이용 안내',
- solo:'혼자 해보기',myRecords:'내 기록',
+ solo:'혼자 해보기',myRecords:'내 기록',extras:'즐겨찾기 · 특별 활동',
 } as const;
 const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/':SCREEN.home,'/start':SCREEN.home,'/today':SCREEN.today,'/hub':SCREEN.hub,'/games':SCREEN.hub,
@@ -31,7 +31,7 @@ const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/class-progress':SCREEN.records,'/journey':SCREEN.journey,'/week':SCREEN.week,'/sports':SCREEN.sports,'/safety':SCREEN.safety,
  '/expeditions':SCREEN.expeditions,'/together':SCREEN.together,'/print':SCREEN.print,'/checks':SCREEN.checks,'/more':SCREEN.more,
  '/lobby':SCREEN.join,'/join':SCREEN.join,'/fun-remote':SCREEN.funRemote,'/remote':SCREEN.remote,
- '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,'/solo':SCREEN.solo,'/records':SCREEN.myRecords,
+ '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,'/solo':SCREEN.solo,'/records':SCREEN.myRecords,'/hub/extras':SCREEN.extras,
 };
 /** 주소의 화면 이름(뒤로 가기 단추 등). 모르는 주소면 undefined. */
 export function screenNameFor(path:string):string|undefined{

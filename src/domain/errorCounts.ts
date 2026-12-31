@@ -13,7 +13,7 @@ export const ERROR_SCREENS:readonly (readonly [id:string,name:string,routes:read
  ['today',SCREEN.today,['/today','/start-lesson']],
  ['week',SCREEN.week,['/week']],
  ['hub',SCREEN.hub,['/hub','/games']],
- ['hub-extras','기록 · 즐겨찾기 · 도구',['/hub/extras','/hub/tools']],
+ ['hub-extras',SCREEN.extras,['/hub/extras','/hub/tools']],
  ['low',SCREEN.low,['/hub/low','/hub/low/board','/hub/low/home']],
  ['class-screen','수업 화면',['/hub/screen/:gameType']],
  ['solo',SCREEN.solo,['/solo','/solo/today']],

@@ -2,16 +2,15 @@ import {FAVORITES_KEY,useActivityFavorites} from '../application/useActivityFavo
 import {SaveFailed} from './components/SaveFailed';
 import {FEATURED_GAMES} from '../domain/featuredGames';
 import {RecentGameRecords} from './components/RecentGameRecords';
-import { AccessQrDialog, type AccessQrDialogHandle } from "./components/AccessQrDialog";
-import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useBackgroundMusic } from '../application/BackgroundMusicContext';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { ForestBrand } from './components/ForestIdentity';
 import { MascotBadge } from './components/MascotBadge';
 import { readJsonStorage, isRecord } from '../application/browserStorage';
 import { useModalDialog } from '../application/useModalDialog';
-import { useNavigate } from 'react-router-dom';
-import { Sparkles, ChevronRight, BookOpen, Home, QrCode, Award, Star, Shuffle, Edit3, Settings, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronRight, CircleHelp, Home, Award, Star, Shuffle, Edit3 } from 'lucide-react';
 import { usePlayerProfile } from '../application/usePlayerProfile';
 import { useWakeLock } from '../application/useWakeLock';
 import { WarmupRoulette } from './components/WarmupRoulette';
@@ -34,14 +33,12 @@ import { AVAILABLE_GAMES as GAMES } from '../domain/gamesData';
 import type { GameDef } from '../domain/gamesData';
 import { CooldownTimerModal } from './components/CooldownTimerModal';
 
-const HUB_TABS = [{ id: 'games', label: '⭐ 즐겨찾기·뽑기' }, { id: 'activities', label: '⚡ 특별 활동' }, { id: 'teacher', label: '🧑‍🏫 선생님 도구' }, { id: 'records', label: '🏆 내 기록' }] as const;
+/** 이 화면에만 있는 것: 즐겨찾기와 뽑기 · 특별 활동(선생님 도구 포함) · 별명과 배지가 있는 기록. */
+const HUB_TABS = [{ id: 'games', label: '⭐ 즐겨찾기·뽑기' }, { id: 'activities', label: '⚡ 특별 활동' }, { id: 'records', label: '🏆 내 기록' }] as const;
 
 export const GameHub = () => {
-  const accessQrDialog = useRef<AccessQrDialogHandle>(null);
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'games' | 'activities' | 'teacher' | 'records'>(()=>new URLSearchParams(window.location.search).get('tab')==='records'?'records':'games');
-  const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useModalDialog(showMenu, () => setShowMenu(false));
+  const [activeTab, setActiveTab] = useState<(typeof HUB_TABS)[number]['id']>(()=>new URLSearchParams(window.location.search).get('tab')==='records'?'records':'games');
   const catalogRef = useRef<HTMLDivElement>(null);
   const { profile, createProfile, updateNickname, hasProfile } = usePlayerProfile();
   const [editingNickname, setEditingNickname] = useState(false);
@@ -87,37 +84,6 @@ export const GameHub = () => {
     open[id]();
   };
 
-  // 스마트 체육 현장 맞춤 필터 (장소 · 센서)
-
-  // 오늘의 추천 3선 (날짜 기반 시드로 매일 변경)
-  const todayPicks = useMemo(() => {
-    const today = new Date();
-    const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
-
-    // 문자열 전체를 사용하는 해시 함수 (djb2 변형)
-    const hashStr = (str: string, s: number) => {
-      let h = s;
-      for (let i = 0; i < str.length; i++) {
-        h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-      }
-      return h >>> 0; // unsigned
-    };
-
-    // 오늘의 추천은 대표 게임에서 고른다(대표 게임이 비어 있으면 전체에서).
-    const shuffled = [...(FEATURED_GAMES.length ? FEATURED_GAMES : GAMES)].sort((a, b) => {
-      return hashStr(a.type, seed) - hashStr(b.type, seed);
-    });
-
-    // 각 영역에서 1개씩 추천
-    const picks: GameDef[] = [];
-    for (const domain of ['운동', '스포츠', '표현'] as const) {
-      const found = shuffled.find(g => g.domain === domain && !picks.includes(g));
-      if (found) picks.push(found);
-    }
-    return picks;
-  }, []);
-
-
   // 즐겨찾기가 있으면 즐겨찾기에서, 없으면 대표 게임에서 뽑는다. 조건으로 찾기는 활동 목록(/hub) 한 곳에서 한다.
   const favoriteGames = GAMES.filter(g => favoriteTypes.has(g.type));
   const filtered = favoriteGames.length ? favoriteGames : FEATURED_GAMES.length ? FEATURED_GAMES : GAMES;
@@ -141,43 +107,17 @@ export const GameHub = () => {
 
   return (
     <main className="hub-page sky-page min-h-[100dvh] bg-slate-950 text-white font-sans overflow-y-auto">
-      <AccessQrDialog dialogRef={accessQrDialog} />
       <header className="hub-header">
         <div className="hub-header-row">
           <div className="hub-brand-row">
             <div className="hub-brand-title"><button type="button" onClick={() => navigate('/')} className="hub-brand activity-brand" aria-label="땀방울 원정대 처음으로"><ForestBrand/></button></div>
             <span className="hub-curriculum"><Award className="w-3.5 h-3.5" /> 2022 개정 체육과 연계</span>
           </div>
-          <HeaderToolbar><button type="button" className="icon-toolbar-action" title="처음으로" onClick={() => navigate('/')}><Home aria-hidden="true"/><span>처음으로</span></button><button type="button" className="icon-toolbar-action" title="메뉴" onClick={() => setShowMenu(true)} aria-haspopup="dialog"><Settings aria-hidden="true"/><span>메뉴</span></button></HeaderToolbar>
+          <HeaderToolbar><button type="button" className="icon-toolbar-action" title="처음으로" onClick={() => navigate('/')}><Home aria-hidden="true"/><span>처음으로</span></button><Link className="icon-toolbar-action" to="/manual" title={SCREEN.manual}><CircleHelp aria-hidden="true"/><span>{SCREEN.manual}</span></Link></HeaderToolbar>
         </div>
         {/* 화면 이름을 제목으로 둔다(로고만 제목이면 어떤 화면인지 알 수 없다). */}
-        <h1 className="hub-page-title sky-head">기록 · 즐겨찾기 · 도구</h1>
-        <p>활동을 조건으로 찾으려면 <button type="button" className="underline" onClick={() => navigate('/hub')}>{SCREEN.hub}</button>로 가요.</p>
+        <h1 className="hub-page-title sky-head">{SCREEN.extras}</h1>
       </header>
-      {showMenu && (
-        <div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={() => setShowMenu(false)}>
-          <div ref={menuRef} role="dialog" aria-modal="true" aria-label="메뉴" tabIndex={-1} className="hub-menu bg-slate-900 border border-slate-700 rounded-2xl p-5" onClick={event => event.stopPropagation()}>
-            <div className="flex justify-between items-center mb-5"><h2 className="text-lg font-black">메뉴 · 설정</h2><button type="button" onClick={() => setShowMenu(false)} aria-label="메뉴 닫기" className="p-2"><X className="w-5 h-5" /></button></div>
-            <div className="hub-menu-items">
-              <button type="button" onClick={() => { setShowMenu(false); requestAnimationFrame(() => { void accessQrDialog.current?.open(); }); }}><QrCode className="w-4 h-4"/>앱 주소 QR 크게 보기</button>
-              <button type="button" onClick={() => navigate('/manual')}><BookOpen className="w-4 h-4" /> {SCREEN.manual}</button>
-              <button type="button" onClick={() => navigate('/manual?tab=lesson')}><BookOpen className="w-4 h-4" /> 지도안 생성기 (자동 · 바로 만들기)</button>
-              <button type="button" onClick={() => navigate('/teacher-ai')}><Sparkles className="w-4 h-4" /> AI로 지도안 · 수업 준비실</button>
-              <p className="hub-menu-note">글씨 크기·밝기·음성 안내·음악은 맨 위 '화면·소리'에서 바꿔요.</p>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* 기록이 없으면 '0점·닉네임' 카드 대신 한 줄만 둔다(선생님에게 첫 화면을 비워 준다). */}
-      {hasProfile ? <div className="hub-summary">
-        <span className="hub-avatar">{profile!.nickname.slice(0, 1) || '땀'}</span>
-        <div className="min-w-0 flex-1"><strong className="block truncate">{profile!.nickname || '내 기록'}</strong><p>{`총 ${profile!.totalPlays}회 플레이 · ${Object.keys(profile!.playCounts).length}종 게임 경험`}</p></div>
-        <strong className="hub-score">{(profile!.totalScore || 0).toLocaleString()}점</strong>
-        <button type="button" onClick={() => setActiveTab('records')} className="hub-record-link">🏆 내 기록 ›</button>
-      </div> : <div className="hub-summary hub-summary-empty" data-hub-summary-empty>
-        <p>아직 기록이 없어요. 활동을 한 판 하면 여기에 쌓여요.</p>
-        <button type="button" onClick={() => setActiveTab('records')} className="hub-record-link">🏆 내 기록 ›</button>
-      </div>}
       {/* 갈래 줄: 화살표 키(←→·Home·End)로 옮기고, 고른 갈래만 Tab 순서에 둔다. */}
       <div className="hub-tabs" role="tablist" aria-label="놀이 모음 메뉴" onKeyDown={event => {
         const ids = HUB_TABS.map(tab => tab.id), at = ids.indexOf(activeTab);
@@ -323,10 +263,9 @@ export const GameHub = () => {
       })()}
 
       </section>
-      {activeTab === 'activities' || activeTab === 'teacher' ? (
-        <section id={`hub-panel-${activeTab}`} role="tabpanel" aria-labelledby={`hub-tab-${activeTab}`}>
-          {activeTab === 'teacher' && <div className="p-4 max-w-5xl mx-auto"><button className="rounded-xl bg-cyan-700 text-white px-5 py-4 font-bold" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 · 활동 추천 / 난이도 / 지도안</button><button className="ml-3 underline" onClick={() => navigate('/privacy')}>기기 정보 관리</button></div>}
-          <ThemeZone groupFilter={activeTab === 'teacher' ? 'teacher' : 'activities'} onSelect={openThemeMode} onOpenBadgeArchive={() => setShowBadgeArchive(true)} />
+      {activeTab === 'activities' ? (
+        <section id="hub-panel-activities" role="tabpanel" aria-labelledby="hub-tab-activities">
+          <ThemeZone onSelect={openThemeMode} onOpenBadgeArchive={() => setShowBadgeArchive(true)} />
         </section>
       ) : null}
       {/* 랜덤 뽑기 결과 모달 */}
@@ -349,8 +288,8 @@ export const GameHub = () => {
       )}
 
       <section id="hub-panel-games" role="tabpanel" aria-labelledby="hub-tab-games" hidden={activeTab !== 'games'}>
-      <div ref={catalogRef} className="hub-catalog-heading"><div><h2>⭐ 즐겨찾기와 뽑기</h2><p>조건(어디서 · 몇 명 · 몇 분)으로 찾기는 활동 찾기에서 해요. 여기서는 즐겨찾기와 뽑기만 해요.</p></div>          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={() => navigate('/hub')} className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap bg-gradient-to-r from-cyan-600 to-blue-600 text-white border border-cyan-400/30 shrink-0"><span>🔎 {SCREEN.hub}</span></button>
+      <div ref={catalogRef} className="hub-catalog-heading"><div><h2>⭐ 즐겨찾기와 뽑기</h2><p>조건(어디서 · 몇 명 · 몇 분)으로 찾기는 활동 찾기에서 해요. ☆를 누른 활동이 여기에 모여요.</p></div>          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2">
+            {favoriteGames.length > 0 && <button type="button" onClick={() => navigate('/hub')} className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap bg-gradient-to-r from-cyan-600 to-blue-600 text-white border border-cyan-400/30 shrink-0"><span>🔎 {SCREEN.hub}</span></button>}
             <button
               onClick={handleRandomPick}
               disabled={isSpinning || filtered.length === 0}
@@ -373,7 +312,7 @@ export const GameHub = () => {
             <MascotBadge name="ball" className="mx-auto mb-3"/>
             <p className="font-bold">아직 즐겨찾기한 활동이 없어요.</p>
             <p className="text-sm mt-1">활동 찾기에서 카드의 ☆를 누르면 여기에 모여요.</p>
-            <button type="button" onClick={() => navigate('/hub')} className="mt-4 px-4 py-2 rounded-xl bg-cyan-600 text-white font-bold text-sm">{SCREEN.hub} 열기</button>
+            <button type="button" onClick={() => navigate('/hub')} className="mt-4 px-4 py-2 rounded-xl bg-cyan-600 text-white font-bold text-sm">🔎 {SCREEN.hub}</button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -397,35 +336,8 @@ export const GameHub = () => {
           </div>
         )}
       </div>
-      <details className="hub-recommendations"><summary>🌟 오늘의 추천 게임 보기</summary>
-      {/* 🌟 오늘의 추천 3선 + 즐겨찾기/랜덤 버튼 (모바일 줄바꿈 방지) */}
-      <div className="px-4 md:px-8 max-w-5xl mx-auto pt-4 pb-2">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
-          <h2 className="text-sm sm:text-base font-black text-yellow-400 flex items-center gap-1.5 whitespace-nowrap">
-            🌟 오늘의 추천 게임
-          </h2>
-
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {todayPicks.map(game => {
-            const domainColor = game.domain === '운동' ? 'border-emerald-500/40 bg-emerald-950/30' : game.domain === '스포츠' ? 'border-blue-500/40 bg-blue-950/30' : 'border-purple-500/40 bg-purple-950/30';
-            return (
-              <button key={game.type} onClick={() => navigate(`/play/${game.type}`)} className={`p-3 rounded-xl border ${domainColor} flex items-center gap-3 hover:scale-[1.02] transition-all text-left group`}>
-                <GameMotionIcon gameType={game.type} domain={game.domain} size="sm" showBadge={false} />
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm text-white group-hover:text-cyan-300 transition-colors">{game.name}</p>
-                  <p className="text-[13px] text-slate-400">{game.subCategory}</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-cyan-400 shrink-0" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      </details>
       </section>
-      <footer className="hub-footer">땀방울 원정대 · 움직임의 즐거움을<span>{SCREEN.manual} · 지도안 · 음악 / 테마 / 음성 설정은 상단 메뉴에서</span></footer>
+      <footer className="hub-footer"><Link to="/demo">예시로 사용법 둘러보기</Link><Link to="/privacy">개인정보·공용 기기 관리</Link></footer>
       {/* 워밍업 룰렛 모달 */}
       {showWarmupRoulette && (<WarmupRoulette isOpen={showWarmupRoulette} onClose={() => setShowWarmupRoulette(false)} />)}
 

@@ -41,6 +41,8 @@ const playLowThrough = async page => {
 };
 
 let passed = 0; const pass = name => { passed++; console.log(`PASS ${name}`); };
+// The app drops a second press on the same spot within half a second of a page change (doublePress.ts). Press like a person, not faster.
+const settle = async p => { await p.waitForSelector('.today-big'); await p.waitForTimeout(600); };
 async function scene(browser, name, viewport, run) {
   const context = await browser.newContext({ viewport });
   // round 176: 1분 안내 창은 저절로 뜨지 않으므로 '본 것으로' 표시해 두지 않는다. 다시 저절로 뜨면 아래 장면들의 누르기가 막혀 드러난다(signature-e2e도 본다).
@@ -548,7 +550,7 @@ async function scene(browser, name, viewport, run) {
       for (const tool of ['timer', 'role-swap', 'groups', 'draw']) { await home(); await p.click(`[data-home-tool="${tool}"]`); await p.waitForURL(u => u.pathname === '/tools' && u.searchParams.get('tool') === tool); await p.locator(`[data-tool-panel="${tool}"]`).waitFor(); }
       await home(); await p.click('[data-home-tool="records"]'); await p.waitForURL(/\/class-progress$/); await p.locator('[data-tab-term]').waitFor();
       for (const day of ['rain', 'noprep', 'five']) { await home(); await p.click(`[data-home-day="${day}"]`); await p.waitForURL(u => u.pathname === '/hub' && u.searchParams.get('situation') === day); await p.waitForSelector(`[data-quick-situation="${day}"][aria-pressed="true"]`); assert.ok(await p.locator('[data-game-card]').count() >= 3, day); }
-      await home(); await p.click('[data-home-low]'); await p.waitForURL(/\/hub\/low$/); await p.waitForSelector('[data-low-card]');
+      await home(); await p.click('[data-home-low]'); await p.waitForURL(/\/hub\/low$/); await p.waitForSelector('[data-low-time-card]');
       await home(); await p.click('[data-home-all]'); await p.waitForURL(/\/hub$/); await p.waitForSelector('[data-game-card]');
       await home(); await p.click('[data-home-tools]'); await p.waitForURL(/\/tools$/);
       await p.goto(base + '/tools', { waitUntil: 'networkidle' });
@@ -606,8 +608,12 @@ async function scene(browser, name, viewport, run) {
     });
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
-        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-card]');
-        assert.equal(await p.locator('[data-low-card]').count(), 66, '61 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-time-card]');
+        // One group is open at a time. The page stays about two screens long; opening every group still shows all 66 cards.
+        assert.ok(await p.evaluate(() => document.documentElement.scrollHeight / innerHeight) < 2.2, 'the first view is short');
+        let all = 0; for (const group of await p.locator('[data-low-group]:not([data-low-group="now"])').evaluateAll(list => list.map(e => e.dataset.lowGroup))) { await p.click(`[data-low-group="${group}"]`); await p.waitForSelector(`[data-pack="${group}"]`); all += await p.locator('[data-low-card]').count(); }
+        assert.equal(all, 66, '61 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        await p.click('[data-low-group="ball"]');
         await p.locator('[data-low-card] >> text=바구니에 쏙').first().click(); await p.waitForURL(/\/play\/low-ball-basket/);
         await p.waitForSelector('[data-low-start]'); assert.ok(await noOverflow(p));
         await p.click('[data-low-start]'); await p.waitForSelector('[data-phase="watch"]');
@@ -681,7 +687,7 @@ async function scene(browser, name, viewport, run) {
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low lesson (${device}): once more a little harder comes first, and 다음 ▶ stamps before moving on`, viewport, async p => {
         await p.clock.install();
-        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); const first = new URL(p.url()).pathname; await p.click('[data-low-start]');
+        await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await settle(p); await p.click('.today-big'); await p.waitForURL(/\/play\/low-animal-/); const first = new URL(p.url()).pathname; await p.click('[data-low-start]');
         const run = () => playLowThrough(p);
         await run(); assert.match(await p.locator('[data-low-rounds]').innerText(), /번 가운데 1번 했어요/);
         assert.equal(await p.locator('.low-start[data-low-again]').count(), 1, 'another round is the main button while there is time');
@@ -693,7 +699,7 @@ async function scene(browser, name, viewport, run) {
       });
     }
     await scene(browser, 'low lesson on a short phone: once more is in the first screen, rounds survive a reload, a double press moves one stage', { width: 390, height: 664 }, async p => {
-      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await p.click('.today-big'); await p.click('[data-low-start]');
+      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.click('[data-low-today]'); await settle(p); await p.click('.today-big'); await p.click('[data-low-start]');
       const run = () => playLow(p);
       await run(); const again = await p.locator('[data-low-again]').boundingBox(); assert.ok(again.y >= 0 && again.y + again.height <= 664, JSON.stringify(again));
       const go = await p.locator('[data-lesson-next="low"]').boundingBox(); assert.ok(go.y >= 0 && go.y + go.height <= 664 && go.height >= 44, JSON.stringify(go));
@@ -845,10 +851,10 @@ async function scene(browser, name, viewport, run) {
       await p.locator('[data-class-restore-yes]').click(); await p.waitForSelector('[data-undo]'); assert.notEqual(await stamps(), before); await p.locator('[data-undo]').click(); await p.waitForSelector('[data-undo-done]'); assert.equal(await stamps(), before);
     });
     await scene(browser, 'low playground: without gear, draw one, done mark, and back to the same card', { width: 1280, height: 800 }, async p => {
-      await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); const cards = () => p.locator('[data-low-card]').count(); await p.locator('[data-low-card]').first().waitFor(); const all = await cards(); await p.locator('[data-low-ground-nogear]').click(); await p.waitForSelector('[data-low-ground-nogear][aria-pressed="true"]'); await p.waitForFunction(n => { const now = document.querySelectorAll('[data-low-card]').length; return now > 0 && now < n; }, all); await p.locator('[data-low-ground-nogear]').click(); await p.waitForFunction(n => document.querySelectorAll('[data-low-card]').length === n, all);
+      await p.goto(base + '/hub/low#ball', { waitUntil: 'networkidle' }); const cards = () => p.locator('[data-low-card]').count(); await p.locator('[data-low-card]').first().waitFor(); const all = await cards(); await p.locator('[data-low-ground-nogear]').click(); await p.waitForSelector('[data-low-ground-nogear][aria-pressed="true"]'); await p.waitForFunction(n => { const now = document.querySelectorAll('[data-low-card]').length; return now < n; }, all); if (!await cards()) await p.waitForSelector('[data-low-none]'); await p.locator('[data-low-ground-nogear]').click(); await p.waitForFunction(n => document.querySelectorAll('[data-low-card]').length === n, all);
       await p.locator('[data-low-ground-draw]').click(); await p.waitForSelector('[data-low-picked]'); const one = await p.locator('[data-low-picked]').getAttribute('data-low-picked'); await p.locator('[data-low-ground-draw]').click(); await p.waitForFunction(id => document.querySelector('[data-low-picked]')?.getAttribute('data-low-picked') !== id, one);
       const id = 'low-calm-hug', back = () => p.waitForFunction(id => [...document.querySelectorAll(`[data-low-card="${id}"]`)].some(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), id);
-      await p.locator(`[data-low-card="${id}"]`).last().click(); await p.locator('[data-low-start]').click(); for (let i = 0; i < 40 && !await p.locator('[data-low-record]').count(); i++) { await p.locator('[data-low-next],[data-low-record]').first().click(); await p.waitForTimeout(150); }
+      await p.locator('[data-low-group="calm"]').click(); await p.locator(`[data-low-card="${id}"]`).last().click(); await p.locator('[data-low-start]').click(); for (let i = 0; i < 40 && !await p.locator('[data-low-record]').count(); i++) { await p.locator('[data-low-next],[data-low-record]').first().click(); await p.waitForTimeout(150); }
       await p.waitForTimeout(1000); await p.locator('[data-low-record]').click(); await p.locator('.result-return', { hasText: '저학년 놀이터로' }).click(); await p.waitForURL(/\/hub\/low$/); await back(); await p.waitForSelector(`[data-low-card="${id}"] [data-low-done]`);
     });
     await scene(browser, 'a phone on its side: the move, the figure and the button are all in sight', { width: 740, height: 360 }, async p => {
