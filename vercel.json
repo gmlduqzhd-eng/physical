@@ -10,6 +10,34 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/today",
+      "destination": "/today.html"
+    },
+    {
+      "source": "/hub",
+      "destination": "/hub.html"
+    },
+    {
+      "source": "/hub/low",
+      "destination": "/low.html"
+    },
+    {
+      "source": "/play/sig-:game",
+      "destination": "/play-sig.html"
+    },
+    {
+      "source": "/play/:game",
+      "destination": "/play.html"
+    },
+    {
+      "source": "/lobby",
+      "destination": "/lobby.html"
+    },
+    {
+      "source": "/join",
+      "destination": "/join.html"
+    },
+    {
       "source": "/((?!api/|assets/|fonts/|vision/|media/).*)",
       "destination": "/index.html"
     }

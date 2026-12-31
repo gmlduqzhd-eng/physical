@@ -187,7 +187,7 @@ test('a failed game file reloads the page only for a new deploy, never while off
   assert.match(boundary, /chunk && navigator\.onLine === false\) \{ this\.forceUpdate\(\); return; \}/, "'다시 열기' while offline does not reload into the browser's offline page");
   assert.match(boundary, /addEventListener\('online', this\.onOnline\)/, 'coming back online reopens by itself');
   assert.match(boundary, /onOnline = \(\) => \{ if \(isChunkLoadError\(this\.state\.error\)\) window\.location\.reload\(\)/, 'the reload waits until the connection is back');
-  assert.match(boundary, /인터넷이 끊겨 있어요\. 연결되면 저절로 다시 열어요\./);
+  assert.match(boundary, /인터넷이 다시 연결되면 저절로 열려요\./);
 });
 
 test('the service worker serves ?retry= imports from the cache and never stores them', async () => {

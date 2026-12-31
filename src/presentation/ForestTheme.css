@@ -114,13 +114,11 @@ html[data-design=forest] .privacy-page{background:var(--forest-bg);color:var(--f
 html[data-design=forest] .privacy-page h1{font-size:clamp(29px,4vw,40px)}
 html[data-design=forest] .privacy-page p{line-height:1.85}
 html[data-design=forest] body .privacy-page>div>button{background:var(--forest-action);border-color:var(--forest-accent);color:var(--forest-on)!important}
-html[data-design=forest] body :is(.hub-header,.hub-summary,.hub-advanced,.hub-recommendations,.hub-menu-items>button){background:var(--forest-paper);background-image:none;border-color:var(--forest-line);color:var(--forest-ink)}
+html[data-design=forest] body :is(.hub-header,.hub-advanced){background:var(--forest-paper);background-image:none;border-color:var(--forest-line);color:var(--forest-ink)}
 html[data-design=forest] body .hub-brand{background:none;background-image:none;color:var(--forest-ink);font-size:25px;font-weight:600;letter-spacing:-.05em}
-html[data-design=forest] body :is(.hub-header>p,.hub-curriculum,.hub-summary p,.hub-record-link,.hub-catalog-heading p,.hub-advanced>summary,.hub-recommendations>summary,.hub-footer){color:var(--forest-muted);border-color:var(--forest-line)}
+html[data-design=forest] body :is(.hub-header>p,.hub-curriculum,.hub-catalog-heading p,.hub-advanced>summary,.hub-footer){color:var(--forest-muted);border-color:var(--forest-line)}
 html[data-design=forest] body :is(.hub-action,.hub-tabs button,.hub-primary-filters button,.hub-primary-filters select,.hub-pagination button){background:var(--forest-paper);background-image:none;color:var(--forest-ink);border-color:var(--forest-line);border-radius:100px;font-weight:500}
 html[data-design=forest] body :is(.hub-tabs button[aria-pressed=true],.hub-primary-filters button[aria-pressed=true],.hub-pagination button[aria-current=page]){background:var(--forest-action);color:var(--forest-on);border-color:var(--forest-accent)}
-html[data-design=forest] body .hub-score{color:var(--forest-accent)}
-html[data-design=forest] body .hub-avatar{background:var(--forest-tint);color:var(--forest-accent)}
 html[data-design=forest] body .hub-tabs{border-color:var(--forest-line)}
 html[data-design=forest] body .hub-catalog-heading h2{font-weight:600}
 html[data-design=forest] body .hub-page [data-game-card]{background:var(--forest-paper);background-image:none;border-color:var(--forest-line);box-shadow:none}

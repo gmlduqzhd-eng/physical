@@ -63,10 +63,10 @@ test('lesson recipes open with one short line; the caution moves to the notes be
   assert.match(src, /<summary>수업 전 준비와 공유 주의점<\/summary><p>여기 꾸러미는 수업을 짜는 예시예요\./);
 });
 
-test('records/favorites/tools page has its own title and a one-line note when there is no record', () => {
+test('favorites/special activities page has its own title and does not repeat the record card above the tabs', () => {
   const src = read('src/presentation/GameHub.tsx');
-  assert.match(src, /<h1 className="hub-page-title sky-head">기록 · 즐겨찾기 · 도구<\/h1>/);
+  assert.match(src, /<h1 className="hub-page-title sky-head">\{SCREEN\.extras\}<\/h1>/);
   assert.match(src, /<div className="hub-brand-title">/);
   assert.doesNotMatch(src, /오신 것을 환영합니다/);
-  assert.match(src, /data-hub-summary-empty>\n\s*<p>아직 기록이 없어요\. 활동을 한 판 하면 여기에 쌓여요\.<\/p>/);
+  assert.doesNotMatch(src, /hub-summary/);
 });

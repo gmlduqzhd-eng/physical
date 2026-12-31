@@ -23,7 +23,7 @@ test('only main deploys, preview and unrelated changes do not use build space', 
   const config = JSON.parse(readFileSync('vercel.json','utf8'));
   assert.deepEqual(config.git.deploymentEnabled, {'**':false, main:true});
   assert.equal(config.ignoreCommand, 'node scripts/physical-ignore.mjs');
-  assert.ok(!new RegExp('^'+config.rewrites[0].source+'$').test('/media/intro.mp4'));
+  for (const rule of config.rewrites) assert.ok(!new RegExp('^'+rule.source.replace(/:\w+/g,'[^/]+')+'$').test('/media/intro.mp4'), rule.source);
   for (const path of retired) assert.ok(readFileSync('.vercelignore','utf8').split(/\r?\n/).includes('public/'+path));
   assert.ok(await decision({...env,VERCEL_ENV:'preview'},read('[release] test')));
   assert.ok(await decision({...env,VERCEL_GIT_COMMIT_REF:'user/work'},read('fix')));

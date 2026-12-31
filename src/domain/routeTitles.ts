@@ -5,7 +5,7 @@ import {SCREEN} from './glossary';
 export const SITE_NAME='땀방울 원정대';
 const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/(start)?$/,'초등 체육 수업'],
- [/^\/hub\/(tools|extras)/,'기록 · 즐겨찾기 · 도구'],
+ [/^\/hub\/(tools|extras)/,SCREEN.extras],
  [/^\/hub\/screen\//,'수업 화면'],
  [/^\/hub\/low\/home/,'집에서 한 가지 카드'],
  [/^\/hub\/low\/board/,'우리 반 도장판'],

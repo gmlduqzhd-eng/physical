@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import react from '@vitejs/plugin-react'
+import { screenChunks } from './vite.chunks'
 
 /**
  * 서비스워커가 설치될 때 미리 받아 둘 파일 목록(/sw-precache.json)을 만든다.
@@ -46,6 +47,52 @@ function absoluteDynamicImports(): Plugin {
       handler(_options, bundle) {
         for (const item of Object.values(bundle)) if (item.type === 'chunk') item.code = absoluteImports(item.code, base + item.fileName.slice(0, item.fileName.lastIndexOf('/') + 1))
       },
+    },
+  }
+}
+/**
+ * 바로 열리는 화면: 주소마다 쓰는 파일을 HTML 머리에 적어 둔다(vercel.json이 그 주소에 이 HTML을 준다).
+ * 적어 두지 않으면 앱을 다 받아 켠 다음에야 화면 파일을 찾기 시작해서, 활동 찾기와 놀이가 4초쯤 걸렸다.
+ * index.html에는 처음 화면 파일을 적는다. 내용은 모두 같고 미리 받을 목록만 다르다.
+ */
+export const OPEN_PAGES: readonly { file: string; screens: readonly string[] }[] = [
+  { file: 'index.html', screens: ['UnifiedHomePage'] },
+  { file: 'today.html', screens: ['TodayLesson'] },
+  { file: 'hub.html', screens: ['ActivityLibrary'] },
+  { file: 'low.html', screens: ['LowPlayground'] },
+  { file: 'play.html', screens: ['GamePlayPage'] },
+  { file: 'play-sig.html', screens: ['GamePlayPage', 'components/minigames/signature/SignaturePlay'] },
+  { file: 'lobby.html', screens: ['Lobby'] },
+  { file: 'join.html', screens: ['QuickJoin'] },
+]
+/** 머리글에 미리 받을 파일을 적는다. 이미 적혀 있는 시작 파일은 다시 적지 않는다. */
+export function withPreloads(html: string, files: readonly string[]): string {
+  const links = files.filter(file => !html.includes(`"/${file}"`)).map(file => file.endsWith('.css')
+    ? `    <link rel="preload" as="style" crossorigin href="/${file}">\n`
+    : `    <link rel="modulepreload" crossorigin href="/${file}">\n`)
+  return html.replace(/[ \t]*<\/head>/, `${links.join('')}  </head>`)
+}
+function openPages(): Plugin {
+  return {
+    name: 'open-pages',
+    apply: 'build',
+    writeBundle(options, bundle) {
+      const chunks = Object.values(bundle).flatMap(item => item.type === 'chunk' ? [item] : [])
+      const dir = options.dir ?? 'dist', html = readFileSync(join(dir, 'index.html'), 'utf8')
+      const filesOf = (screen: string) => {
+        const files = new Set<string>()
+        const visit = (chunk?: (typeof chunks)[number]) => {
+          if (!chunk || files.has(chunk.fileName)) return
+          files.add(chunk.fileName)
+          chunk.viteMetadata?.importedCss.forEach(css => files.add(css))
+          chunk.imports.forEach(name => visit(chunks.find(item => item.fileName === name)))
+        }
+        const first = chunks.find(chunk => chunk.facadeModuleId?.endsWith(`/src/presentation/${screen}.tsx`))
+        if (!first) throw new Error(`미리 받을 화면 파일이 없어요: ${screen}`)
+        visit(first)
+        return [...files]
+      }
+      for (const { file, screens } of OPEN_PAGES) writeFileSync(join(dir, file), withPreloads(html, [...new Set(screens.flatMap(filesOf))]))
     },
   }
 }
@@ -93,18 +140,20 @@ function swPrecacheList(): Plugin {
   }
 }
 
+const chunks = screenChunks()
+
 // https://vite.dev/config/
 export default defineConfig({
   // Main and teacher dev servers must never overwrite each other's dep cache.
   cacheDir: 'node_modules/.vite-main',
   optimizeDeps: { include: ['qrcode'] },
-  plugins: [react(), absoluteDynamicImports(), swPrecacheList()],
+  plugins: [react(), chunks.plugin, absoluteDynamicImports(), swPrecacheList(), openPages()],
   build: {
     copyPublicDir: false, // swPrecacheList copies the same filtered list on local and Vercel builds.
     target: OLDEST_BROWSERS,
     // 작은 녹음도 글자(data:)로 스크립트에 넣지 않고 파일로 둔다: 스크립트가 커지지 않고, 미리 받기 목록에 들어간다.
     assetsInlineLimit: (file: string) => file.endsWith('.mp3') ? false : undefined,
-    rolldownOptions: { output: { assetFileNames: (asset: { originalFileNames: string[] }) => asset.originalFileNames.some(name => name.includes('assets/sfx/')) ? 'assets/sfx-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]' } },
+    rolldownOptions: { output: { codeSplitting: chunks.codeSplitting, assetFileNames: (asset: { originalFileNames: string[] }) => asset.originalFileNames.some(name => name.includes('assets/sfx/')) ? 'assets/sfx-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]' } },
   },
   server: { proxy: { '/api/teacher': 'http://127.0.0.1:8787', '/api/health': 'http://127.0.0.1:8787' } },
 })

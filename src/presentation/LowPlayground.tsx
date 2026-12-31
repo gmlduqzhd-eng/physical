@@ -31,8 +31,12 @@ interface GroundCard {id:string;name:string;emoji:string;minutes:number;needsGea
 const playCard=(p:LowPlayDef):GroundCard=>({id:p.id,name:p.name,emoji:p.emoji,minutes:lowPlayMinutes(p),needsGear:lowPlayNeedsGear(p),gear:gear(p),play:p});
 const NO_GEAR=new Set<string>();
 const EXPRESSION_CARDS=EXPRESSION.map((g):GroundCard=>{const needsGear=!playableWith(g,NO_GEAR);return {id:g.type,name:g.name,emoji:g.emoji,minutes:activityFit(g).minutes,needsGear,gear:needsGear?g.equipment![0].split('·')[0].trim():'준비물 없음'};});
-const PACK_CARDS=LOW_PACKS.map(pack=>({pack,cards:LOW_PLAYS.filter(p=>p.pack===pack.id).map(playCard)}));
-const ALL_CARDS=[...PACK_CARDS.flatMap(p=>p.cards),...EXPRESSION_CARDS];
+/** 고르는 묶음: 때에 맞는 놀이(처음 열려 있다) · 놀이 묶음 여덟 · 몸으로 표현하기. */
+interface Group {id:string;emoji:string;label:string;note:string;cards:readonly GroundCard[]}
+const NOW='now';
+const GROUPS:readonly Group[]=[...LOW_PACKS.map(p=>({id:p.id,emoji:p.emoji,label:p.label,note:p.note,cards:LOW_PLAYS.filter(play=>play.pack===p.id).map(playCard)})),
+ {id:'expression',emoji:'🎭',label:'몸으로 표현하기',note:'천천히 단계를 따라가며 표현해요.',cards:EXPRESSION_CARDS}];
+const ALL_CARDS=GROUPS.flatMap(g=>g.cards);
 
 const TODAY=`/today?grade=${encodeURIComponent(LOW_GRADE)}`;
 function StampLink(){
@@ -95,14 +99,20 @@ export function LowPlayground(){
  const [noGear,setNoGear]=useState(saved.noGear),[undoneFirst,setUndoneFirst]=useState(saved.undoneFirst);
  // 뽑은 놀이는 다음에 또 뽑지 않게 기억하고, 상자는 그 놀이를 하고 돌아왔을 때만 다시 보여 준다.
  const [picked,setPicked]=useState(saved.picked),[pickOpen,setPickOpen]=useState(back.card?.from==='pick');
- const pickRef=useRef<HTMLElement>(null);
+ const pickRef=useRef<HTMLElement>(null),openRef=useRef<HTMLDivElement>(null);
  const {isDone}=useDoneActivities();
+ // 한 번에 한 묶음만 보인다. 고른 묶음은 주소 끝(#ball)에 두어, 다른 화면의 바로 가기와 뒤로 가기가 그 묶음으로 온다.
+ // 주소에 없으면 놀이에서 돌아온 카드가 있는 묶음, 그것도 없으면 '때에 맞는 놀이'다.
+ const known=(id?:string)=>id===NOW||GROUPS.some(g=>g.id===id);
+ const cardGroup=back.card&&!back.card.from.startsWith('time:')&&back.card.from!=='pick'?GROUPS.find(g=>g.cards.some(c=>c.id===back.card!.id))?.id:undefined;
+ const open=known(hash.slice(1))?hash.slice(1):cardGroup??NOW,group=GROUPS.find(g=>g.id===open);
+ // 고른 놀이가 화면 아래쪽에 가려 있으면(휴대폰) 그 자리로 옮긴다.
+ const showOpen=()=>requestAnimationFrame(()=>{const el=openRef.current;if(el&&el.getBoundingClientRect().top>innerHeight*.6)el.scrollIntoView({block:'start'});});
  useEffect(()=>{
-  // 놀이에서 돌아왔으면 그때 연 카드로, 아니면 주소의 놀이 묶음으로 간다. key: 같은 묶음 단추를 다시 눌러도 간다.
+  // 놀이에서 돌아왔으면 그때 연 카드로 간다.
   const card=back.key===key?back.card:null;
   if(card&&ALL_CARDS.some(c=>c.id===card.id))requestAnimationFrame(()=>{const el=findCard(card.id,card.from)??findCard(card.id,'pack');el?.scrollIntoView({block:'center'});el?.focus({preventScroll:true});});
-  else if(LOW_PACKS.some(p=>`#${p.id}`===hash))requestAnimationFrame(()=>document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'}));
- },[hash,key,back]);
+ },[key,back]);
  const pool=ALL_CARDS.filter(c=>!noGear||!c.needsGear),left=pool.filter(c=>!isDone(c.id)).length;
  const pickedCard=pickOpen?pool.find(c=>c.id===picked):undefined;
  const showGear=(on:boolean)=>{setNoGear(on);saveLowGround({noGear:on});};
@@ -127,15 +137,15 @@ export function LowPlayground(){
    <p className="low-ground-note" role="status" data-low-ground-note>{note}</p>
    <p className="low-ground-note" role="status">{pickedCard&&<><span aria-hidden="true">🎲</span> 오늘은 ‘{pickedCard.name}’ 어때요?</>}</p>
    <section ref={pickRef} className="low-ground-pick" data-low-picked={pickedCard?.id} aria-label="뽑은 놀이" hidden={!pickedCard}>{pickedCard&&<PlayCard card={pickedCard} from="pick" done={isDone(pickedCard.id)}/>}</section>
-   <nav aria-label="놀이 묶음">{LOW_PACKS.map(p=><Link key={p.id} to={`#${p.id}`}><span aria-hidden="true">{p.emoji}</span> {p.label}</Link>)}</nav>
-   <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 {SCREEN.today}</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/><Link to="/hub/low/home" data-low-home><span aria-hidden="true">🏠</span> <span><strong>집에서 한 가지 카드</strong><small>골라서 인쇄해 나눠 줘요</small></span></Link></div></section>
-  <TimePicks first={back.card?.from.startsWith('time:')?back.card.from.slice(5):undefined} rules={rules}/>
-  {PACK_CARDS.map(({pack,cards})=><section key={pack.id} id={pack.id} className="low-ground-pack" data-pack={pack.id} aria-labelledby={`low-${pack.id}`}>
-   <h2 id={`low-${pack.id}`}><span aria-hidden="true">{pack.emoji}</span> {pack.label} <small>{count(cards)}가지</small></h2><p>{pack.note}</p>
-   <CardList cards={cards} from="pack" {...rules}/>
-  </section>)}
-  <section className="low-ground-pack" aria-labelledby="low-expression"><h2 id="low-expression"><span aria-hidden="true">🎭</span> 몸으로 표현하기 <small>{count(EXPRESSION_CARDS)}가지</small></h2><p>천천히 단계를 따라가며 표현해요.</p>
-   <CardList cards={EXPRESSION_CARDS} from="pack" {...rules}/></section>
+   <nav className="low-ground-tabs" aria-label="놀이 묶음 고르기">{[{id:NOW,emoji:'🗓️',label:'때에 맞는 놀이'},...GROUPS].map(g=><Link key={g.id} to={`#${g.id}`} replace aria-current={g.id===open?'true':undefined} onClick={showOpen} data-low-group={g.id}><span aria-hidden="true">{g.emoji}</span><span>{g.label}</span></Link>)}</nav>
+  </section>
+  <div ref={openRef} className="low-ground-open">
+  {group?<section key={group.id} id={group.id} className="low-ground-pack" data-pack={group.id} aria-labelledby={`low-${group.id}`}>
+   <h2 id={`low-${group.id}`}><span aria-hidden="true">{group.emoji}</span> {group.label} <small>{count(group.cards)}가지</small></h2><p>{group.note}</p>
+   <CardList cards={group.cards} from="pack" {...rules}/>
+  </section>:<TimePicks first={back.card?.from.startsWith('time:')?back.card.from.slice(5):undefined} rules={rules}/>}
+  </div>
+  <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 {SCREEN.today}</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/><Link to="/hub/low/home" data-low-home><span aria-hidden="true">🏠</span> <span><strong>집에서 한 가지 카드</strong><small>골라서 인쇄해 나눠 줘요</small></span></Link></div>
   <p className="low-ground-more"><Link to={`/hub?grade=${encodeURIComponent(LOW_GRADE)}`}>1~2학년이 할 수 있는 활동 {LOW_GAMES.length}개 모두 보기 →</Link></p>
  </FlowShell>;
 }
