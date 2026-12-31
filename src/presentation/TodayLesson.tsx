@@ -321,7 +321,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
   <DroppedRunNotice onBack={onBack}/>
   {planned&&<p className="eyebrow today-planned" data-planned-lesson={planned.no}>📅 여러 차시 계획 {planned.no}차시</p>}
   {main&&ourTwist&&<p className="today-twist-note" data-our-twist={ourTwist.id}>지난 시간에 우리 반이 고른 규칙으로 시작해요: {main.emoji} {main.name} · {ourTwist.name}</p>}
-  <h1 id="today-title" tabIndex={-1}>오늘 수업 {settings.minutes}분</h1>
+  <h1 id="today-title" className="sky-head sky-head-slim" tabIndex={-1}>오늘 수업 {settings.minutes}분</h1>
   <ClassSwitcher manage={false}/>
   {/* 학년과 장소는 시작 버튼 바로 위 한 줄에서 고른다(첫 화면 안에서 확인하고 누르게). */}
   <div className="today-quick" role="group" aria-label="학년과 장소">

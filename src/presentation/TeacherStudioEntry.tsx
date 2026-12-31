@@ -4,6 +4,7 @@ import { HeaderToolbar } from './components/HeaderToolbar';
 import { BackLabel } from './components/BackLabel';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { STUDIO_ORIGIN, openStudioWithHandoff, studioUrl } from '../application/studioHandoff';
+import { ForestBrand } from './components/ForestIdentity';
 import { SCREEN } from '../domain/glossary';
 import './TeacherAi.css';
 
@@ -25,12 +26,12 @@ export function TeacherStudioEntry() {
     setOpening(true);
     if (!openStudioWithHandoff()) location.assign(studioUrl(false));
   };
-  return <main className="teacher-ai">
-    <header><strong>{SCREEN.teacherAi}</strong><HeaderToolbar><Link className="icon-toolbar-action" to="/hub" title={SCREEN.hub}><ArrowLeft aria-hidden="true"/><BackLabel name={SCREEN.hub}/></Link><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar></header>
+  return <main className="teacher-ai sky-page">
+    <header><Link className="activity-brand" to="/" aria-label="땀방울 원정대 처음으로" style={{textDecoration:'none'}}><ForestBrand/></Link><HeaderToolbar><Link className="icon-toolbar-action" to="/hub" title={SCREEN.hub}><ArrowLeft aria-hidden="true"/><BackLabel name={SCREEN.hub}/></Link><Link className="icon-toolbar-action" to="/manual" title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></Link></HeaderToolbar></header>
     <section className="ai-intro">
-      <p className="ai-eyebrow">땀방울 원정대 · GEMINI TEACHER STUDIO</p>
-      <h1>교사 전용 AI 도구에서<br/>수업 준비를 이어가세요</h1>
-      <p>활동 추천·난이도 조절·지도안과 성찰 질문은 별도 교사 도구에서 생성합니다.</p>
+      <p className="ai-eyebrow">{SCREEN.teacherAi} · 선생님만 써요</p>
+      <h1 className="sky-head">AI와 함께 수업을 준비해요</h1>
+      <p>활동 추천, 난이도 조절, 지도안과 수업 뒤 질문을 만들어 줘요.</p>
     </section>
     <section className="ai-form" aria-labelledby="studio-entry-title">
       <h2 id="studio-entry-title">{SCREEN.teacherAi}</h2>

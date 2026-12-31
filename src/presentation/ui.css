@@ -42,17 +42,17 @@ html {
   --ui-radius-pill: 999px;
 }
 
-/* 어두운 화면: 기존 Pearl Charcoal 값 그대로. */
+/* 어두운 화면: 바탕은 Pearl Charcoal, 누르는 것과 고른 것은 밝은 화면과 같은 파랑 계열. */
 html.dark-theme {
   --ui-bg: #171819;
   --ui-paper: #202224;
-  --ui-tint: #30343a;
+  --ui-tint: #26344d;
   --ui-line: #3e4145;
   --ui-ink: #f2f1ec;
   --ui-muted: #babcc1;
-  --ui-action: #e6e7ea;
-  --ui-action-press: #c9ccd2;
-  --ui-on-action: #202226;
+  --ui-action: #8db8ff;
+  --ui-action-press: #a9caff;
+  --ui-on-action: #0f1c33;
   --ui-danger: #f1aba4;
 }
 
@@ -141,27 +141,13 @@ html[data-design=forest] :is(.ui-btn, .ui-btn *) { letter-spacing: 0; }
 html[data-design=forest] body :is(
   .lesson-primary, .today-primary, .pp-primary, .mq-primary, .flagship-primary, .expedition-primary,
   .hub-dialog-primary, .ai-primary, .app-error-primary, .game-stage-primary, .role-start-cta, .flagship-start-button,
-  .flow .primary, .play-experiences .primary, .quick-experience .primary
+  .flow .primary, .play-experiences .primary, .quick-experience .primary, .fun-primary, .tqg-primary, .frp-primary
 ) {
   background: var(--ui-action);
   background-image: none;
   color: var(--ui-on-action);
   border-color: var(--ui-action);
   border-radius: var(--ui-radius-pill);
-}
-/* 늘 어두운 화면(대표 게임 무대·처음 안내 창)의 주 버튼은 밝게 채운다. 주황은 신호에만 남긴다. */
-html[data-design=forest] body :is(.fun-primary, .tqg-primary) {
-  background: var(--ui-on-stage);
-  background-image: none;
-  color: var(--ui-stage);
-  border-color: var(--ui-on-stage);
-  border-radius: var(--ui-radius-pill);
-}
-/* 휴대폰 리모컨은 밝은/어두운 화면에 따라 자기 글자색·바탕색이 뒤집히므로 그 값을 그대로 쓴다. */
-html[data-design=forest] body .fun-remote-page .frp-primary {
-  background: var(--frp-ink, var(--ui-on-stage));
-  color: var(--frp-bg, var(--ui-stage));
-  border-color: var(--frp-ink, var(--ui-on-stage));
 }
 
 /* 1~2학년 놀이의 그림 어린이 색(밝은 화면·어두운 화면에서 같다). */

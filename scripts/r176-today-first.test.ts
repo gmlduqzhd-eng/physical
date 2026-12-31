@@ -499,7 +499,7 @@ test('수업 막대: 활동을 마치기 전에는 다음 ▶을 낮추고(가�
  assert.ok(checked>=50);
  // 낮춘 모양은 테두리만이고, 낮추지 않은 바탕 모양은 채운 색이다. 막대는 어느 때나 같은 이름표(data-quiet)로만 고른다.
  const css=read('src/presentation/components/TodayLessonBar.css'),base=read('src/presentation/TodayLesson.css');
- assert.match(css,/\.today-bar\[data-quiet\] \.today-bar-next\{background:transparent;color:[^;}]+;border:1px solid [^;}]+/);assert.match(base,/\.today-bar \.today-bar-next\{border:0;background:var\(--ui-on-stage/);
+ assert.match(css,/\.today-bar\[data-quiet\] \.today-bar-next\{background:transparent;color:[^;}]+;border:1px solid [^;}]+/);assert.match(base,/\.today-bar \.today-bar-next\{border:0;background:var\(--ui-action\)/);
 });
 
 // ── 1분 안내 ─────────────────────────────────

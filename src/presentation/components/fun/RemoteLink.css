@@ -1,6 +1,6 @@
 /* 휴대폰 리모컨 허용·연결 목록(fun.css의 .fun-remote-* 기본 모양 위에 더한다). */
 .fun-remote-btn{position:relative}
-.fun-remote-btn[data-pending]{border-color:#f59e0b;color:#f59e0b;animation:fun-remote-pulse 1.2s ease-in-out infinite}
+.fun-remote-btn[data-pending]{border-color:#f59e0b;color:var(--fun-ink);animation:fun-remote-pulse 1.2s ease-in-out infinite}
 .fun-remote-badge{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;margin-left:6px;border-radius:999px;background:#f59e0b;color:#111827;font-size:.85em;font-weight:900}
 @keyframes fun-remote-pulse{50%{box-shadow:0 0 0 6px rgba(245,158,11,.25)}}
 @media (prefers-reduced-motion:reduce){.fun-remote-btn[data-pending]{animation:none}}

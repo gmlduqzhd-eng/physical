@@ -26,8 +26,8 @@ html[data-design=forest] {
 html[data-design=forest].dark-theme {
   --forest-elevated: #2b2d30;
   --forest-control-line: #747b82;
-  --forest-accent: #d4d7dd;
-  --forest-gold: #d4d7dd;
+  --forest-accent: var(--ui-action);
+  --forest-gold: var(--ui-action);
   --forest-overlay: rgb(0 0 0 / 65%);
   --forest-shadow: rgb(0 0 0 / 32%);
   color-scheme: dark;

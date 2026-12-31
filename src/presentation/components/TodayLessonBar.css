@@ -1,6 +1,6 @@
 /* '오늘 수업' 막대: 활동을 하는 중에는 활동의 단추보다 눈에 덜 띄게 낮춘다. */
-.today-bar[data-mode="playing"]{background:#1e293b;border-bottom-color:#475569;justify-content:flex-start}
-.today-bar[data-mode="playing"] .today-bar-next{background:transparent;color:#e2e8f0;border:1px solid #64748b;font-weight:700;min-height:32px;font-size:14px}
+.today-bar[data-mode="playing"]{background:var(--ui-paper);border-bottom-color:var(--ui-line);justify-content:flex-start}
+.today-bar[data-mode="playing"] .today-bar-next{background:transparent;color:var(--ui-ink);border:1px solid var(--forest-control-line);font-weight:700;min-height:32px;font-size:14px}
 /* 게임 중에는 낮게 보이되 누르는 칸은 44px 이상(막대 높이만큼)으로 넓힌다. */
 .today-bar[data-mode="playing"] :is(.today-bar-next,.today-bar-skip){position:relative}
 .today-bar[data-mode="playing"] :is(.today-bar-next,.today-bar-skip)::after{content:"";position:absolute;inset:-8px -2px}
@@ -9,29 +9,29 @@
 /* 단계 이름은 오늘 수업 화면으로 가는 길이다(시간 옮기기·비 오는 날·수업 끝내기). 막대 높이만큼 누를 수 있다. */
 .today-bar a.today-bar-label{display:inline-block;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;line-height:44px}
 /* 앞 단계로 돌아와 있을 때: 수업 중이라는 표시와 돌아갈 길만. */
-.today-bar[data-mode="away"]{background:#1e293b;border-bottom-color:#38bdf8}
-.today-bar[data-mode="away"] .today-bar-next{background:#38bdf8;color:#0c1a2a}
+.today-bar[data-mode="away"]{background:var(--ui-tint);border-bottom-color:var(--ui-action)}
+.today-bar[data-mode="away"] .today-bar-next{background:var(--ui-action);color:var(--ui-on-action)}
 .today-bar-ask{display:flex;align-items:center;gap:8px;min-width:0}
-.today-bar-ask-text{font-weight:800;color:#fde68a;min-width:0;line-height:1.25}
+.today-bar-ask-text{font-weight:800;color:var(--ui-ink);min-width:0;line-height:1.25}
 .today-bar-ask:focus{outline:none}
 /* 묻는 동안에는 막대가 필요한 만큼 커진다(휴대폰에서 글이 잘리지 않게 줄을 바꾼다). */
 .today-bar[data-asking]{height:auto;min-height:var(--today-bar-h,48px);padding-top:6px;padding-bottom:6px}
 .today-bar[data-asking] .today-bar-ask{flex-wrap:wrap;justify-content:center}
-.today-bar-ask .today-bar-next{background:var(--ui-on-stage,#f2f1ec);color:var(--ui-stage,#171819);border:0}
+.today-bar-ask .today-bar-next{background:var(--ui-action);color:var(--ui-on-action);border:0}
 @media (max-width:520px){
  .today-bar:has(.today-bar-ask) .today-bar-label{display:none}
  .today-bar-ask{gap:6px}
  .today-bar-ask-text{font-size:14px;flex:1 0 100%;text-align:center}
 }
-/* 진행 점: ●●○○. 지금 단계는 크게, 주황으로. */
+/* 진행 점: ●●○○. 지금 단계는 크게, 파랑으로. */
 .today-bar-dots{display:inline-flex;align-items:center;gap:4px;flex:none;font-style:normal;line-height:1}
-.today-bar-dots i{font-style:normal;font-size:14px;color:#94a3b8}
-.today-bar-dots i[data-state="done"]{color:#5eead4}
-.today-bar-dots i[data-state="now"]{color:#fbbf24;font-size:20px}
+.today-bar-dots i{font-style:normal;font-size:14px;color:var(--ui-muted)}
+.today-bar-dots i[data-state="done"]{color:var(--ui-ink)}
+.today-bar-dots i[data-state="now"]{color:var(--ui-action);font-size:20px}
 /* 휴대폰: 점(●○○○)은 '1/4'와 같은 말이라 숨기고, 그 자리를 지금 단계 이름에 준다. */
 @media (max-width:520px){.today-bar-dots{display:none}}
 /* 시작하기 전과 결과를 기록한 뒤: 활동 화면의 버튼(시작·결과 카드)이 주 버튼이므로 막대의 '다음 ▶'은 보조 모양으로 둔다(주 버튼이 하나만 보이게). */
-.today-bar[data-quiet] .today-bar-next{background:transparent;color:#f8fafc;border:1px solid #94a3b8;font-weight:700}
+.today-bar[data-quiet] .today-bar-next{background:transparent;color:var(--ui-ink);border:1px solid var(--forest-control-line);font-weight:700}
 
 /* 수업 끝까지 남은 시간: 단계 이름 옆에 늘 둔다. 단계 이름은 자리가 모자라면 줄이고, 남은 시간은 줄이지 않는다. */
 .today-bar-info{display:flex;align-items:center;gap:8px;min-width:0}
@@ -54,7 +54,7 @@
  .today-bar[data-asking]{flex-wrap:wrap}
 }
 /* 수업 시간을 바로잡는 단추('지금부터 40분'·'5분 더'): 고칠 것이 있을 때만 남은 시간 옆에 나온다. 남은 시간과 이어진 말로 보이게 같은 주황 테두리를 쓴다. */
-.today-bar .today-bar-fix{border:2px solid var(--ui-signal);background:transparent;color:var(--ui-on-stage)}
+.today-bar .today-bar-fix{border:2px solid var(--ui-signal);background:transparent;color:var(--ui-ink)}
 .today-bar .today-bar-fix:disabled{opacity:.55;cursor:default}
 .today-bar-left:focus{outline:none}
 /* 단추가 셋이 되면 좁은 화면에서는 단계 이름과 남은 시간이 밀려난다. 막대를 한 줄 늘려 아랫줄에 둔다(활동 화면도 그만큼 내려간다). 눕힌 휴대폰은 높이가 모자라므로 한 줄 그대로 두고, 점과 '오늘 수업'·'이번엔'을 뺀다. */

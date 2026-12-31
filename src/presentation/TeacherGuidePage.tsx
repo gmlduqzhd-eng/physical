@@ -12,7 +12,7 @@ export function TeacherGuidePage(){
  return <FlowShell utilities className="today-page sui-scope" back="/manual">
   <section className="today-card" aria-labelledby="guide-title">
    <p className="eyebrow">처음 쓰는 선생님 · 1분 안내</p>
-   <h1 id="guide-title">TV에 띄우고, 화면을 따라 해요</h1>
+   <h1 id="guide-title" className="sky-head">TV에 띄우고, 화면을 따라 해요</h1>
    <div className="today-guide-body"><TeacherQuickGuideBody/></div>
    <div className="today-row"><Link className="primary today-primary today-linkbtn" to="/today">📋 {SCREEN.today}</Link><Link to="/print/signature-cards">규칙 카드·QR 안내 인쇄</Link><Link to="/sound-check">🔈 소리 미리듣기</Link><Link to="/display-check">👀 뒤에서 보여요?</Link></div>
   </section>

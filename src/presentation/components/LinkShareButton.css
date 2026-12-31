@@ -18,7 +18,6 @@
 .share-feedback p { margin:0; }
 .hub-qr-share { display:flex; align-items:center; gap:6px; }
 @media (max-width:640px), (max-height:500px) {
-  .intro-landing .share-control .share-feedback:not(:empty),
   :is(.hub-header-actions,.header-utilities) .share-control .share-feedback:not(:empty) {
     position:fixed; top:auto; right:16px; left:16px;
     bottom:calc(16px + env(safe-area-inset-bottom, 0px));

@@ -5,12 +5,12 @@ import './IntroVideo.css';
 
 /**
  * 소개 영상 파일(public/media). 영상 안에 자막이 이미 들어 있다.
- * 배포에는 가로 1280으로 줄인 intro-720.mp4(약 5MB)를 쓴다. 가로 1920 원본 intro.mp4는 저장소에만 두고 배포에서 뺀다(.vercelignore).
+ * 배포에는 가로 1280으로 줄인 intro-720.mp4(약 2MB)를 쓴다. 가로 1920 원본 intro.mp4는 저장소에만 두고 배포에서 뺀다(.vercelignore).
  */
 const INTRO_VIDEO = { src: '/media/intro-720.mp4', poster: '/media/intro-poster.jpg' } as const;
 /**
  * 이 값 하나로 처음 화면의 배너와 이용 안내 두 곳의 단추가 함께 켜지고 꺼진다(round 180에 내렸다가 round 189에 다시 켰다).
- * 영상은 예전 화면 모양으로 찍혀 있다. 다시 만들 때는 video/README.md를 따르고, 길이가 달라지면 단추 글의 '4분'도 고친다.
+ * 영상은 round 191의 화면으로 찍었다(1분 안쪽, 자막과 음악만). 다시 만들 때는 video/README.md를 따르고, 길이가 달라지면 단추 글의 '1분'도 고친다.
  * 배너에 단추 한 줄이 생겨, TV 모드에 '더 크게'까지 켠 낮은 화면에서는 그만큼 입구가 밀린다. mobile-layout-smoke로 입구가 첫 화면에 들어오는지 본다.
  */
 const INTRO_VIDEO_READY: boolean = true;
@@ -24,7 +24,7 @@ export function IntroVideo({ label }: { label?: string }) {
  * 소개 영상 버튼(label은 단추에 보일 글자).
  * 누르면 큰 창에서 재생하고, 닫으면 멈춘다. 영상은 누르기 전에는 받지 않는다(preload="none").
  */
-export function IntroVideoButton({ label = '소개 영상 보기 (4분)' }: { label?: string }) {
+export function IntroVideoButton({ label = '소개 영상 보기 (1분)' }: { label?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const open = () => {

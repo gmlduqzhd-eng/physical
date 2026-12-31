@@ -50,34 +50,27 @@
 .background-music-percent { min-width:43px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
 .dark .hub-header .background-music-controls { --music-accent:var(--forest-accent, #7bdcbd); --music-track:var(--forest-line, #20375c); --music-muted:var(--forest-muted, #93a7c8); background:var(--forest-paper, #10231e); border-color:var(--forest-line, #345347); color:var(--forest-ink, #e7f5ed); }
 .dark .hub-header .background-music-icon { background:var(--forest-tint, #203c30); color:var(--forest-accent, #a9e8cc); }
-.intro-landing .header-actions { display:flex; align-items:center; gap:12px; }
-@media (max-width:700px) {
-  .intro-landing .shell .header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
-  .intro-landing .header-actions { display:contents; }
-  .intro-landing .background-music-controls { grid-column:1 / -1; grid-row:2; }
-  .intro-landing .qr-trigger { grid-column:2; grid-row:1; }
-}
 @media(prefers-reduced-motion:reduce) { .background-music-switch-knob { transition:none; } }
 
 /* Keep both music players at the same height as its neighboring toolbar buttons. */
-:is(.hub-header, .intro-landing) .background-music-controls {
+.hub-header .background-music-controls {
   width:244px; height:44px; padding:0 10px;
   flex-direction:row; gap:8px; border-radius:24px; box-shadow:none;
 }
-:is(.hub-header, .intro-landing) .background-music-heading { display:contents; }
-:is(.hub-header, .intro-landing) .background-music-title { gap:5px; flex-shrink:0; }
-:is(.hub-header, .intro-landing) .background-music-icon { padding:0; background:transparent; border-radius:0; }
-:is(.hub-header, .intro-landing) .background-music-icon svg { width:16px; height:16px; }
-:is(.hub-header, .intro-landing) .background-music-title strong { font-size:11px; white-space:nowrap; }
-:is(.hub-header, .intro-landing) .background-music-title small { display:none; }
-:is(.hub-header, .intro-landing) .background-music-button { width:32px; min-width:32px; }
-:is(.hub-header, .intro-landing) .background-music-button::before { width:32px; height:18px; }
-:is(.hub-header, .intro-landing) .background-music-switch-knob { width:14px; height:14px; left:17px; }
-:is(.hub-header, .intro-landing) .background-music-button[aria-pressed=false] .background-music-switch-knob { left:2px; }
-:is(.hub-header, .intro-landing) .background-music-volume { min-width:0; flex:1; gap:6px; font-size:10px; }
-:is(.hub-header, .intro-landing) .background-music-volume>svg { display:none; }
-:is(.hub-header, .intro-landing) .background-music-percent { min-width:35px; }
-.dark :is(.hub-header, .intro-landing) .background-music-icon { background:transparent; }
+.hub-header .background-music-heading { display:contents; }
+.hub-header .background-music-title { gap:5px; flex-shrink:0; }
+.hub-header .background-music-icon { padding:0; background:transparent; border-radius:0; }
+.hub-header .background-music-icon svg { width:16px; height:16px; }
+.hub-header .background-music-title strong { font-size:11px; white-space:nowrap; }
+.hub-header .background-music-title small { display:none; }
+.hub-header .background-music-button { width:32px; min-width:32px; }
+.hub-header .background-music-button::before { width:32px; height:18px; }
+.hub-header .background-music-switch-knob { width:14px; height:14px; left:17px; }
+.hub-header .background-music-button[aria-pressed=false] .background-music-switch-knob { left:2px; }
+.hub-header .background-music-volume { min-width:0; flex:1; gap:6px; font-size:10px; }
+.hub-header .background-music-volume>svg { display:none; }
+.hub-header .background-music-percent { min-width:35px; }
+.dark .hub-header .background-music-icon { background:transparent; }
 
 /* 켜 두었지만 브라우저가 소리를 막았을 때만 보이는 단추 */
 .background-music-resume{display:block;width:100%;margin:8px 0 0;padding:10px 12px;border:0;border-radius:12px;background:var(--music-accent,#0e7490);color:#fff;font-weight:800;cursor:pointer}

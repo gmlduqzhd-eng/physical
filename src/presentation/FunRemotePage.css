@@ -11,7 +11,6 @@
 .fun-remote-page .frp-primary{background:var(--ui-action,#2a68d6);border-color:var(--ui-action,#2a68d6);color:var(--ui-on-action,#fff);font-size:1.4rem}
 .fun-remote-page .frp-danger{border:2px dashed var(--ui-stage-danger,#f1aba4);color:var(--ui-stage-danger,#f1aba4)}
 :root:not(.dark-theme) .fun-remote-page .frp-danger{border-color:var(--ui-danger,#9e3833);color:var(--ui-danger,#9e3833)}
-:root.dark-theme .fun-remote-page .frp-primary{background:var(--ui-on-stage,#f2f1ec);border-color:var(--ui-on-stage,#f2f1ec);color:var(--ui-stage,#171819)}
 .frp-status{font-weight:800}
 .frp-status[data-status=connected]{color:#16a34a}
 .frp-status[data-status=error],.frp-status[data-status=unavailable]{color:#dc2626}

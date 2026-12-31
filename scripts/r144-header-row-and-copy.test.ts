@@ -58,14 +58,14 @@ test("'오늘 수업'의 제목은 머리글 줄에 붙지 않고, 1분 안내�
 
 test('lesson recipes open with one short line; the caution moves to the notes below', () => {
   const src = read('src/presentation/LessonRecipes.tsx');
-  assert.match(src, /<h1>우리 공간에 맞춰 바로 준비해요<\/h1><p>공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요\.<\/p>/);
+  assert.match(src, /<h1 className="sky-head">우리 공간에 맞춰 바로 준비해요<\/h1><p>공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요\.<\/p>/);
   assert.doesNotMatch(src, /검증됐다는 표시가 아닙니다/);
   assert.match(src, /<summary>수업 전 준비와 공유 주의점<\/summary><p>여기 꾸러미는 수업을 짜는 예시예요\./);
 });
 
 test('records/favorites/tools page has its own title and a one-line note when there is no record', () => {
   const src = read('src/presentation/GameHub.tsx');
-  assert.match(src, /<h1 className="hub-page-title">기록 · 즐겨찾기 · 도구<\/h1>/);
+  assert.match(src, /<h1 className="hub-page-title sky-head">기록 · 즐겨찾기 · 도구<\/h1>/);
   assert.match(src, /<div className="hub-brand-title">/);
   assert.doesNotMatch(src, /오신 것을 환영합니다/);
   assert.match(src, /data-hub-summary-empty>\n\s*<p>아직 기록이 없어요\. 활동을 한 판 하면 여기에 쌓여요\.<\/p>/);

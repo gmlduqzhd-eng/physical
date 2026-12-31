@@ -5,12 +5,10 @@
 .sig-print-page .today-primary{min-height:52px;padding:0 22px;border-radius:14px;border:0;background:#f59e0b;color:#1c1917;font:inherit;font-weight:800;cursor:pointer}
 .sig-print-sheet{max-width:880px;margin:0 auto 16px}
 .sig-poster,.sig-card{box-sizing:border-box;max-width:880px;margin:0 auto 16px;padding:clamp(16px,3vw,32px);border-radius:18px;border:3px solid #1c1917;background:#fff;color:#1c1917}
-.sig-poster{background:#0f172a;color:#f8fafc;border-color:#f59e0b}
 .sig-poster-eyebrow,.sig-card-eyebrow{margin:0 0 6px;font-weight:800;color:#b45309;font-size:16px}
-.sig-poster .sig-poster-eyebrow{color:#fbbf24}
 .sig-poster h2{margin:0 0 14px;font-size:clamp(30px,5vw,52px);line-height:1.25}
 .sig-poster ol{margin:0;padding-left:1.6em;list-style:decimal outside;font-size:clamp(18px,2.4vw,26px);line-height:1.6}
-.sig-poster-note{margin:14px 0 0;font-size:16px;color:#cbd5e1}
+.sig-poster-note{margin:14px 0 0;font-size:16px;color:#57534e}
 /* 1분 안내: 화면에서도 밝은 바탕(안내 그림이 잘 보이게) */
 .sig-poster.sig-poster-light{background:#fff;color:#1c1917;border-color:#1c1917}
 .sig-poster.sig-poster-light .sig-poster-eyebrow{color:#b45309}

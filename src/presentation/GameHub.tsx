@@ -140,7 +140,7 @@ export const GameHub = () => {
 
 
   return (
-    <main className="hub-page min-h-[100dvh] bg-slate-950 text-white font-sans overflow-y-auto">
+    <main className="hub-page sky-page min-h-[100dvh] bg-slate-950 text-white font-sans overflow-y-auto">
       <AccessQrDialog dialogRef={accessQrDialog} />
       <header className="hub-header">
         <div className="hub-header-row">
@@ -151,7 +151,7 @@ export const GameHub = () => {
           <HeaderToolbar><button type="button" className="icon-toolbar-action" title="처음으로" onClick={() => navigate('/')}><Home aria-hidden="true"/><span>처음으로</span></button><button type="button" className="icon-toolbar-action" title="메뉴" onClick={() => setShowMenu(true)} aria-haspopup="dialog"><Settings aria-hidden="true"/><span>메뉴</span></button></HeaderToolbar>
         </div>
         {/* 화면 이름을 제목으로 둔다(로고만 제목이면 어떤 화면인지 알 수 없다). */}
-        <h1 className="hub-page-title">기록 · 즐겨찾기 · 도구</h1>
+        <h1 className="hub-page-title sky-head">기록 · 즐겨찾기 · 도구</h1>
         <p>활동을 조건으로 찾으려면 <button type="button" className="underline" onClick={() => navigate('/hub')}>{SCREEN.hub}</button>로 가요.</p>
       </header>
       {showMenu && (
