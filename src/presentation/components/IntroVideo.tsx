@@ -33,16 +33,18 @@ export function IntroVideoButton({ label = '소개 영상 보기 (4분)' }: { la
     dialog.current?.showModal();
     void video.current?.play().catch(() => { /* 자동 재생이 막히면 재생 버튼을 누르면 된다. */ });
   };
+  // 브라우저의 close 신호는 조금 늦게 온다(느린 기기에서는 창이 닫힌 뒤에도 소리가 이어진다). 먼저 멈추고 닫는다. Esc로 닫을 때는 onClose가 멈춘다.
+  const close = () => { video.current?.pause(); dialog.current?.close(); };
   // 창은 본문 밖(body)에 둔다. 본문 안에 두면 '글씨 크게'의 확대가 창에도 걸려 닫기 단추가 화면 밖으로 나간다.
   const inBody = (node: ReactNode) => typeof document === 'undefined' ? node : createPortal(node, document.body);
   return <>
     <button type="button" className="intro-video-link" onClick={open} aria-haspopup="dialog" aria-controls="intro-video-dialog" data-intro-video="link">▶ {label}</button>
     {inBody(<dialog id="intro-video-dialog" ref={dialog} className="intro-video-dialog" aria-label="땀방울 원정대 소개 영상"
       onClose={() => video.current?.pause()}
-      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="intro-video-frame">
         <video ref={video} src={INTRO_VIDEO.src} controls playsInline preload="none" width={1920} height={1080}/>
-        <button type="button" className="intro-video-close" aria-label="소개 영상 닫기" onClick={() => dialog.current?.close()}><X aria-hidden="true"/></button>
+        <button type="button" className="intro-video-close" aria-label="소개 영상 닫기" onClick={close}><X aria-hidden="true"/></button>
       </div>
     </dialog>)}
   </>;
