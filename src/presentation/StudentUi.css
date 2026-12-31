@@ -53,3 +53,5 @@ html[data-design][data-design] body .sui-scope :is(small,.step-label,.today-step
 html[data-design][data-design] body .sui-scope .tqg-step .tqg-step-no{font-size:var(--ui-text-1,14px)}
 /* TV 점수판 입장: 칸 이름·찾는 곳 안내·입력 칸을 한 덩어리로(화면 공통 label 아래 여백을 없애 안내가 이름에 붙게). */
 .flow .board-field label,.flow .board-field>span{margin:0}
+/* 글씨를 크게 한 휴대폰: 큰 단추의 옆 여백을 줄여 말이 세 줄로 끊기지 않게 한다. */
+@media (max-width:520px){html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design][data-design] body :is(.sui,.sui-scope,.lesson-student) .ui-btn.ui-btn--lg{padding-inline:12px;word-break:keep-all}}

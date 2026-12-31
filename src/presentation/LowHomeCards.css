@@ -39,3 +39,5 @@
  .home-card-main{grid-template-columns:32mm minmax(0,1fr);gap:3mm}
  .home-card-art{height:48mm}
 }
+/* 글씨를 크게 한 휴대폰: 그림 옆 글이 두세 글자씩 끊긴다. 그림을 위로 올려 글이 칸 너비를 다 쓰게 한다. */
+@media screen and (max-width:520px){html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .home-card-main{grid-template-columns:minmax(0,1fr)}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .home-card-art{height:112px}}

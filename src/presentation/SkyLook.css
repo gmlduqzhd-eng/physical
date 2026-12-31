@@ -6,7 +6,7 @@ html.dark-theme{--sky-band-a:rgb(22,26,30);--sky-band-b:rgb(23,50,74);--sky-shad
 /* ── 화면 머리의 하늘 띠: 제목 한 줄과 달리는 물방울 ──
    도장판(.low-board)에는 넣지 않는다: 그림이 첫 화면에 다 보여야 한다. */
 html[data-design] body .flow :is(:not(.solo-library)>.flow-wrap>.activity-library-head,.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.manual-intro){position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;min-height:104px;margin:0 0 20px;padding:20px 148px 20px 32px;border-radius:28px;background:linear-gradient(100deg,var(--sky-band-a) 35%,var(--sky-band-b))}
-html[data-design] body .flow :is(.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.sui>.flow-wrap>h1){display:flex;align-items:center}
+html[data-design] body .flow :is(.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.sui>.flow-wrap>h1){display:flex;align-items:center;gap:.3em}
 html[data-design] body .flow .manual-intro{display:grid;align-content:center;gap:4px}
 html[data-design] body .flow .manual-intro :is(h1,p){margin:0}
 html[data-design] body .flow :is(:not(.solo-library)>.flow-wrap>.activity-library-head,.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.manual-intro)::after{content:"";position:absolute;z-index:-1;right:28px;top:50%;width:104px;height:104px;transform:translateY(-50%);background:url(/favicon.svg) center/contain no-repeat}
@@ -43,3 +43,9 @@ html[data-design] body .flow .manual-first-links a{border-radius:var(--ui-radius
 /* ── 학생 화면: 입장 칸 · 혼자 해보기 안내 칸도 같은 그림자 카드 ── */
 html:not(.dark-theme)[data-design] body :is(.lesson-student form.card,.solo-library .solo-entry){border-color:transparent;box-shadow:var(--sky-shadow)}
 html[data-design] body :is(.lesson-student form.card,.solo-library .solo-entry){border-radius:24px}
+/* 글씨를 크게 한 휴대폰: 물방울을 작게 해 제목이 서너 줄로 끊기지 않게 한다. */
+@media(max-width:520px){
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body .flow :is(:not(.solo-library)>.flow-wrap>.activity-library-head,.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.manual-intro){padding-right:58px;padding-left:16px}
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body .flow :is(:not(.solo-library)>.flow-wrap>.activity-library-head,.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.manual-intro)::after{right:8px;width:44px;height:44px}
+ html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body .flow :is(.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1){font-size:25px;word-break:keep-all;text-wrap:balance}
+}
