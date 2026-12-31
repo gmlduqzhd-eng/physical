@@ -13,7 +13,7 @@ function RecipeCard({recipe,title,steps}:{recipe:PlayRecipe;title:string;steps?:
 }
 export function LessonRecipes(){
  const location=useLocation(),shared=parsePlayRecipe(location.hash),invalid=location.hash.startsWith('#recipe=')&&!shared;
- return <FlowShell utilities><section className="play-experiences lesson-recipes"><p className="eyebrow">{SCREEN.lessons}</p><h1>우리 공간에 맞춰 바로 준비해요</h1><p>공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요.</p>
+ return <FlowShell utilities><section className="play-experiences lesson-recipes"><p className="eyebrow">{SCREEN.lessons}</p><h1 className="sky-head">우리 공간에 맞춰 바로 준비해요</h1><p>공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요.</p>
   {invalid&&<p role="alert" className="error">공유 조건이 올바르지 않거나 허용되지 않은 정보가 포함돼 있어 가져오지 않았어요. 아래 기본 꾸러미를 골라 주세요.</p>}
   {shared&&<RecipeCard recipe={shared} title="공유받은 수업 구성"/>}
   <article className="recipe-card"><h2>TV·PC 한 대로 하는 입문 놀이</h2><p>비밀번호·명단·기록 저장 없이 공용 화면으로 작은 동작을 안내해요. 기기 부족 상황에서도 사용할 수 있습니다.</p><ol><li>기기 고정과 공간 확인</li><li>짧은 신호 연습</li><li>세 라운드 사이 역할·편안함 확인</li><li>친구의 도움이 된 신호 이야기</li></ol><Link className="primary" to="/together">{SCREEN.together} 열기</Link></article>

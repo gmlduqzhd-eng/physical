@@ -63,8 +63,8 @@ test('ui tokens: every old primary-button class resolves to the unified look', (
     'app-error-primary', 'game-stage-primary', 'role-start-cta', 'flagship-start-button', '.flow .primary', 'fun-primary', 'tqg-primary', 'frp-primary']) {
     assert.ok(ui.includes(name), name);
   }
-  // 어두운 무대의 주 버튼은 밝게 채우고, 주황은 신호에만.
-  assert.match(ui, /:is\(\.fun-primary, \.tqg-primary\) \{[^}]*background: var\(--ui-on-stage\);[^}]*color: var\(--ui-stage\);/);
+  // 놀이 화면의 주 버튼도 다른 화면과 같은 파랑이고, 주황은 신호에만.
+  assert.match(ui, /\.flow \.primary[^{]*\.fun-primary, \.tqg-primary, \.frp-primary\s*\) \{\s*background: var\(--ui-action\);/);
 });
 
 test('ui classes: Button and Card helpers emit the shared class names', () => {

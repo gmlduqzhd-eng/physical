@@ -1,6 +1,6 @@
 /* '한 번 더 누르면 넘어가요': 대표 게임의 안내(.fun-skip-hint)와 같은 모양·같은 자리. 누르는 것을 막지 않는다. */
 .step-keys-hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + var(--today-bar-h,48px) + clamp(92px,13vh,150px));transform:translateX(-50%);z-index:20025;width:max-content;max-width:min(92vw,900px);pointer-events:none}
-.step-keys-hint>b{display:block;padding:10px 22px;border-radius:var(--ui-radius-pill);background:var(--ui-on-stage);color:var(--ui-stage);font-size:clamp(17px,1.8vw,24px);font-weight:850;line-height:1.35;text-align:center;box-shadow:0 0 0 2px var(--ui-stage)}
+.step-keys-hint>b{display:block;padding:10px 22px;border-radius:var(--ui-radius-pill);background:var(--ui-action);color:var(--ui-on-action);font-size:clamp(17px,1.8vw,24px);font-weight:850;line-height:1.35;text-align:center;box-shadow:0 0 0 2px var(--ui-stage)}
 html[data-tv-mode="on"] .step-keys-hint>b{font-size:clamp(20px,2.2vw,34px)}
 /* 휴대폰: 시계와 큰 신호를 가리지 않게 머리글 자리에 띄운다. */
 @media (max-width:640px){.step-keys-hint{top:calc(env(safe-area-inset-top) + var(--today-bar-h,48px) + 12px)}}

@@ -1,11 +1,28 @@
 # 소개 영상 제작
 
 > 앱의 처음 화면 배너와 이용 안내에 소개 영상 단추가 있다(`src/presentation/components/IntroVideo.tsx`의 `INTRO_VIDEO_READY`).
-> 영상은 예전 화면 모양(숲색, 옛 처음 화면)으로 찍혀 있어, 지금 화면으로 다시 만드는 일이 남아 있다.
+> 지금 영상은 1분 안쪽이고, 실제 앱 화면에 자막과 앱의 메뉴 음악만 넣었다. 사람 목소리도 AI 목소리도 쓰지 않는다.
 > 가로 1920 원본 `public/media/intro.mp4`는 저장소에만 두고 배포에서 뺀다(`.vercelignore`, `vite.config.ts`, `scripts/physical-build.mjs`).
-> 앱이 트는 것은 가로 1280으로 줄인 `public/media/intro-720.mp4`(약 5 MB)다. 원본을 바꾸면 아래처럼 다시 줄이고, 배포 용량 38 MB 한도와 실제 재생을 확인한다.
->
-> `ffmpeg -i public/media/intro.mp4 -vf scale=1280:720 -c:v libx264 -preset veryslow -crf 31 -tune animation -pix_fmt yuv420p -g 300 -c:a aac -b:a 48k -ac 1 -movflags +faststart public/media/intro-720.mp4`
+> 앱이 트는 것은 가로 1280으로 줄인 `public/media/intro-720.mp4`(약 2 MB)다.
+
+## 지금 영상 다시 만들기
+
+화면 모양이 바뀌면 아래 한 줄로 다시 찍는다(3~4분). 녹화 → 자막 틀 → 이어 붙이기 → 줄인 영상과 표지까지 한꺼번에 만든다.
+
+```bash
+node video/make-intro.mjs               # 빌드부터 끝까지
+node video/make-intro.mjs --no-build    # 이미 만든 video/out/dist 로
+node video/make-intro.mjs --only=home   # 한 장면만 다시 찍기
+```
+
+- `ffmpeg`이 없으면 `pip install imageio-ffmpeg`로 받은 파일의 자리를 `FFMPEG` 환경 변수로 알려 준다.
+- 장면의 순서·길이·자막은 `make-intro.mjs`의 `SCENES`에 있다. 길이가 1분에서 달라지면 단추 글의 '1분'도 고친다.
+- 로컬에 띄운 앱만 찍고 밖으로 나가는 요청은 모두 막는다. 이름·이메일·학교는 나오지 않는다.
+- 만든 뒤에는 처음부터 끝까지 한 번 보고, 자막이 화면의 단추를 가리지 않는지 확인한다.
+
+# 예전 4분 영상의 도구
+
+아래는 숲색 화면이던 때의 4분 영상을 만든 도구다. 지금 영상에는 쓰지 않는다(`video/art/fonts.css`만 앱 글꼴과 함께 맞춘다).
 
 ## 그림 장면
 

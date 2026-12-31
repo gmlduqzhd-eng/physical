@@ -16,7 +16,7 @@ export function DisplayCheckPage(){
  return <FlowShell utilities className="display-check-page">
   <section className="display-check" aria-labelledby="display-check-title">
    <p className="eyebrow">화면 보기 설정 · 이 기기에만 저장해요</p>
-   <h1 id="display-check-title">뒤에서 보여요?</h1>
+   <h1 id="display-check-title" className="sky-head">뒤에서 보여요?</h1>
    <p className="display-check-lead">교실 맨 뒤에 서서 아래 글씨를 읽어 보세요. 잘 안 보이면 글씨를 키워요.</p>
    <div className="display-check-scales" role="group" aria-label="글씨 크기 고르기">
     {SCALES.map(s=><button key={s.id} type="button" aria-pressed={prefs.textScale===s.id} data-text-scale-choice={s.id} onClick={()=>setTextScale(s.id)}><strong>{prefs.textScale===s.id?'✓ ':''}{s.label}</strong><small>{s.note}</small></button>)}

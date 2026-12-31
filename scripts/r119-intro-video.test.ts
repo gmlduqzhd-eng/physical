@@ -9,7 +9,7 @@ test('the intro video button is on the home banner and in the manual, once each,
   const { Manual } = await import('../src/presentation/Manual');
   const home = await homeNodes(), manual = nodesOf(await renderPage(createElement(Manual), '/manual'));
   assert.ok(linksOf(home).includes('/manual'));
-  for (const [name, page, label] of [['처음 화면', home, '▶ 처음이라면? 소개 영상 (4분)'], ['이용 안내', manual, '▶ 소개 영상 보기 (4분)']] as const) {
+  for (const [name, page, label] of [['처음 화면', home, '▶ 처음이라면? 소개 영상 (1분)'], ['이용 안내', manual, '▶ 소개 영상 보기 (1분)']] as const) {
     assert.deepEqual(page.filter(n => 'data-intro-video' in n.attrs).map(n => [n.tag, n.text]), [['button', label]], name);
     assert.equal(page.filter(n => n.tag === 'video').length, 1, name);
   }
@@ -29,7 +29,7 @@ test('one switch brings the button back to both places, and the button itself st
   const { IntroVideoButton } = await import('../src/presentation/components/IntroVideo');
   const nodes = nodesOf(await renderPage(createElement(IntroVideoButton), '/manual')), [button, ...more] = nodes.filter(n => 'data-intro-video' in n.attrs);
   assert.equal(more.length, 0);
-  assert.deepEqual([button.tag, button.text, button.attrs['aria-controls']], ['button', '▶ 소개 영상 보기 (4분)', 'intro-video-dialog']);
+  assert.deepEqual([button.tag, button.text, button.attrs['aria-controls']], ['button', '▶ 소개 영상 보기 (1분)', 'intro-video-dialog']);
   assert.equal(nodes.filter(n => n.tag === 'dialog' && n.attrs.id === 'intro-video-dialog').length, 1);
 });
 test('intro video loads only when opened, and stops when closed', () => {

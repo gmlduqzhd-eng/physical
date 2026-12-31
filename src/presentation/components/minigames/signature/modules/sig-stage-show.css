@@ -1,17 +1,17 @@
 /* 표현 무대 판: 장면 카드, 지금 무대, 관객 반응 버튼, 결과 표. 무대 색 변수(--fun-*)를 그대로 쓴다. */
 .sig-stage{display:flex;flex-direction:column;gap:10px}
 .sig-stage-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
-.sig-stage-cards li{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-radius:16px;background:var(--fun-panel);border:3px solid var(--team);color:#fff}
+.sig-stage-cards li{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-radius:16px;background:var(--fun-panel);border:3px solid var(--team);color:var(--fun-ink)}
 /* 장면 카드는 TV(1280px)에서 30px 안팎으로 크게: 교실 뒤에서도 읽히게 */
 .sig-stage-cards b{font-size:clamp(20px,2.4vw,36px);line-height:1.25}
 .sig-stage-cards small{font-size:clamp(15px,1.6vw,22px);color:var(--fun-muted);font-weight:650;line-height:1.35}
-.sig-stage-team{font-weight:850;font-size:clamp(16px,1.8vw,24px);color:var(--team,#fde68a)}
+.sig-stage-team{font-weight:850;font-size:clamp(16px,1.8vw,24px);color:var(--fun-ink)}
 .sig-stage-emoji{font-size:clamp(30px,4.4vw,56px);line-height:1}
-.sig-stage-now{display:flex;align-items:center;gap:14px;justify-content:center;padding:10px 16px;border-radius:18px;background:var(--fun-panel);border:3px solid var(--team,var(--fun-line));color:#fff}
+.sig-stage-now{display:flex;align-items:center;gap:14px;justify-content:center;padding:10px 16px;border-radius:18px;background:var(--fun-panel);border:3px solid var(--team,var(--fun-line));color:var(--fun-ink)}
 .sig-stage-now div{display:flex;flex-direction:column}
 .sig-stage-now b{font-size:clamp(22px,2.8vw,40px)}
 .sig-stage-react{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-.fun-arena .sig-stage-react button{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 18px;border-radius:16px;border:2px solid var(--fun-line);background:#0b1220;color:#fff;font-weight:850;font-size:clamp(17px,2vw,24px)}
+.fun-arena .sig-stage-react button{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 18px;border-radius:16px;border:2px solid var(--fun-line);background:var(--fun-well);color:var(--fun-ink);font-weight:850;font-size:clamp(17px,2vw,24px)}
 .sig-stage-react button span{font-size:1.5em;line-height:1}
 .sig-stage-react em{font-style:normal;min-width:1.6em;padding:0 6px;border-radius:999px;background:var(--fun-accent);color:var(--fun-accent-ink);font-variant-numeric:tabular-nums}
 .sig-stage-practice{flex-basis:100%;margin:0;text-align:center;font-size:clamp(13px,1.5vw,18px);color:var(--fun-muted);font-weight:650}
@@ -21,7 +21,7 @@
 .sig-stage-result caption{font-weight:800;margin-bottom:4px;color:var(--fun-muted)}
 .sig-stage-result th,.sig-stage-result td{padding:6px 10px;border-bottom:1px solid var(--fun-line);text-align:center}
 .sig-stage-result td:nth-child(2){text-align:left}
-.sig-stage-result tr[data-best]{background:#3f2d05}
+.sig-stage-result tr[data-best]{background:var(--fun-well)}
 
 /* TV(넓은 화면)에서는 큰 지시 옆 칸에 카드를 2×2로(제목은 크게, 도움말은 작게) */
 @media (min-width:961px){

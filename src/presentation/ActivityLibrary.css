@@ -109,7 +109,7 @@ html[data-design=forest] .solo-library .activity-library-head .forest-hero-actio
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-oneline{color:#d9e5f8}
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta{color:#b8c5da}
 html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-meta-featured{color:#ffe7a3}
-html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more>summary{color:#b9d6ae}
+html.dark-theme .flow.activity-tools-scope .catalog-card-compact .activity-card-foot>details.activity-card-more>summary{color:var(--ui-action)}
 /* TV 첫 화면에 카드 두 줄이 들어오도록, 넓은 화면에서는 머리말·상황 단추·조건 칸을 한 줄씩으로 낮춘다. */
 @media(min-width:1001px){
  .flow.activity-tools-scope .flow-wrap>header{padding-block:14px;margin-bottom:10px}

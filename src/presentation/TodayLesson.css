@@ -50,12 +50,12 @@ html .today-page .today-choice button[aria-pressed=true],html[data-design] .flow
 
 
 /* 활동 화면 맨 위에 붙는 '오늘 수업' 단계 줄(높이 48px). 화면을 48px 내려 활동·대표 게임 무대와 겹치지 않게 한다. */
-.today-bar{position:fixed;z-index:20005;top:0;left:0;right:0;height:var(--today-bar-h);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;background:#0f172a;color:#f8fafc;border-bottom:2px solid #f59e0b;font-size:15px;font-family:inherit}
+.today-bar{position:fixed;z-index:20005;top:0;left:0;right:0;height:var(--today-bar-h);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;background:var(--ui-paper);color:var(--ui-ink);border-bottom:2px solid var(--ui-action);font-size:15px;font-family:inherit}
 .today-bar-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;min-width:0}
-.today-bar-title{font-weight:600;color:#cbd5e1}
+.today-bar-title{font-weight:600;color:var(--ui-muted)}
 .today-bar button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
-.today-bar .today-bar-next{border:0;background:var(--ui-on-stage,#f2f1ec);color:var(--ui-stage,#171819)}
-.today-bar .today-bar-skip{border:1px solid #64748b;background:transparent;color:#e2e8f0}
+.today-bar .today-bar-next{border:0;background:var(--ui-action);color:var(--ui-on-action)}
+.today-bar .today-bar-skip{border:1px solid var(--forest-control-line);background:transparent;color:var(--ui-ink)}
 body:has(.today-bar){--today-bar-h:54px;padding-top:var(--today-bar-h)}
 body:has(.today-bar) .gameplay-toolbar,body:has(.today-bar) .game-utilities-bar,body:has(.today-bar) .fun-dock{margin-top:var(--today-bar-h)}
 body:has(.today-bar) .fun-arena,body:has(.today-bar) .fun-victory{top:var(--today-bar-h)}
@@ -65,7 +65,7 @@ body:has(.today-bar) .fun-arena,body:has(.today-bar) .fun-victory{top:var(--toda
 @media print{.today-bar{display:none}body:has(.today-bar){padding-top:0}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .today-linkbtn{display:inline-flex;align-items:center;text-decoration:none}
-.today-guide-body{border-radius:14px;background:#0f172a;color:#f8fafc;padding:12px}
+.today-guide-body{color:var(--ui-ink)}
 html .flow.today-page .today-big{min-height:clamp(60px,9vh,80px);font-size:clamp(19px,2.2vw,26px);font-weight:800}
 
 /* 끝 화면: 열지 않고 넘긴 단계, 단계 결과 글, 반응 안내 */
@@ -84,10 +84,10 @@ html .flow.today-page .today-big{min-height:clamp(60px,9vh,80px);font-size:clamp
 .today-others>p{margin:0;font-weight:800}
 @media(max-width:520px){.today-stage-min{white-space:normal;text-align:right;max-width:9.5em;text-wrap:balance}}
 /* 끝 화면의 반응 버튼: 화면 공통 버튼 색이 덮어써서 누른 표시가 안 보였다. 누른 반응을 진하게 채운다. */
-html .today-page .class-feedback[data-tone=light] .class-feedback-votes button,html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-votes button{border:2px solid #64748b;background:#fff;color:#0f172a}
+html .today-page .class-feedback[data-tone=light] .class-feedback-votes button,html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-votes button{border:2px solid var(--forest-control-line);background:var(--ui-paper);color:var(--ui-ink)}
 html .today-page .class-feedback[data-tone=light] .class-feedback-votes button[aria-pressed=true],html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-votes button[aria-pressed=true]{border-color:var(--ui-action,var(--forest-accent,#2a68d6));background:var(--ui-action,var(--forest-accent,#2a68d6));color:var(--ui-on-action,var(--forest-on,#fff))}
-html .today-page .class-feedback[data-tone=light] .class-feedback-chips button,html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-chips button{border:1.5px solid #64748b;background:#fff;color:#0f172a}
-html .today-page .class-feedback[data-tone=light] .class-feedback-chips button[aria-pressed=true],html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-chips button[aria-pressed=true]{border-color:#a16207;background:#fde68a;color:#0f172a}
+html .today-page .class-feedback[data-tone=light] .class-feedback-chips button,html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-chips button{border:1.5px solid var(--forest-control-line);background:var(--ui-paper);color:var(--ui-ink)}
+html .today-page .class-feedback[data-tone=light] .class-feedback-chips button[aria-pressed=true],html[data-design] .flow.today-page .class-feedback[data-tone=light] .class-feedback-chips button[aria-pressed=true]{border-color:var(--ui-action);background:var(--ui-action);color:var(--ui-on-action)}
 /* 수업 끝: 활동 발자국이 몇 칸 찼는지 한 줄. */
 .today-map-line{margin:8px 0 14px;font-weight:800}
 .today-map-line a{display:inline-flex;align-items:center;min-height:44px;margin-left:6px;text-decoration:underline}

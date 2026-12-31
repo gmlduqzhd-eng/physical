@@ -65,7 +65,7 @@ export function ClassProgressPage(){
   headers:['활동','기록한 판','👍','👎','👍 비율','기록 안 한 판 반응','구분'],rows:rows.map(r=>[nameOf(r.id),r.plays,r.up,r.down,pct(r),r.unrecorded,kindOf(r.id)])});
  return <FlowShell utilities>
   <section className="class-progress" aria-labelledby="cp-title">
-   <h1 id="cp-title">{className} 기록</h1>
+   <h1 id="cp-title" className="sky-head">{className} 기록</h1>
    <ClassSwitcher/>
    <p className="cp-lead">게임이 끝날 때 남긴 👍/👎와 판 수를 모아 보여 줘요. <StorageNote/></p>
    <CloudSyncPrompt/>

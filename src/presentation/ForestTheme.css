@@ -1,9 +1,9 @@
 /* Palette tokens are supplied by ApplicationPalette.css in both applications. */
 html[data-design=forest] :is(body,#root){background:var(--forest-bg);color:var(--forest-ink);font-family:var(--forest-sans);-webkit-font-smoothing:antialiased;font-synthesis:none}
 html[data-design=forest] :is(body,button,input,select,textarea,p,span,a,label,h1,h2,h3,h4,h5,h6,li,small,strong,summary,.font-sans,.font-mono){font-family:var(--forest-sans)!important}
-html[data-design=forest] :is(.unified-home,.flow,.intro-landing,.teacher-ai,.warm-game){--bg:var(--forest-bg);--ink:var(--forest-ink);--muted:var(--forest-muted);--accent:var(--forest-accent);--line:var(--forest-line);--icon:var(--forest-tint);--bg-primary:var(--forest-bg);--bg-secondary:var(--forest-paper);--bg-card:var(--forest-paper);--bg-input:var(--forest-paper);--text-primary:var(--forest-ink);--text-secondary:var(--forest-muted);--text-muted:var(--forest-muted);--border-primary:var(--forest-line);--border-secondary:var(--forest-line);--accent-cyan:var(--forest-accent);--accent-blue:var(--forest-accent);background:var(--forest-bg);color:var(--forest-ink);font-family:var(--forest-sans);letter-spacing:-.02em}
+html[data-design=forest] :is(.unified-home,.flow,.teacher-ai,.warm-game){--bg:var(--forest-bg);--ink:var(--forest-ink);--muted:var(--forest-muted);--accent:var(--forest-accent);--line:var(--forest-line);--icon:var(--forest-tint);--bg-primary:var(--forest-bg);--bg-secondary:var(--forest-paper);--bg-card:var(--forest-paper);--bg-input:var(--forest-paper);--text-primary:var(--forest-ink);--text-secondary:var(--forest-muted);--text-muted:var(--forest-muted);--border-primary:var(--forest-line);--border-secondary:var(--forest-line);--accent-cyan:var(--forest-accent);--accent-blue:var(--forest-accent);background:var(--forest-bg);color:var(--forest-ink);font-family:var(--forest-sans);letter-spacing:-.02em}
 html[data-design=forest] body :is(h1,h2,h3,h4){word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;letter-spacing:-.035em}
-html[data-design=forest] body :is(.forest-title,.forest-hero h1,.flow h1,.lesson-shell h1,.intro-landing h1,.teacher-ai .ai-intro h1,.privacy-page h1){font-family:var(--forest-sans)!important;font-weight:900;line-height:1.3;letter-spacing:-.03em}
+html[data-design=forest] body :is(.forest-title,.forest-hero h1,.flow h1,.lesson-shell h1,.teacher-ai .ai-intro h1,.privacy-page h1){font-family:var(--forest-sans)!important;font-weight:900;line-height:1.3;letter-spacing:-.03em}
 html[data-design=forest] :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--forest-accent);outline-offset:4px}
 html[data-design=forest] :is(input,textarea,select){accent-color:var(--forest-accent)}
 html[data-design=forest] button{white-space:normal}
@@ -32,7 +32,7 @@ html[data-design=forest] .forest-orbit-label{position:absolute;right:0;bottom:4p
 
 /* Shared page chrome, cards, forms, and quiet actions. */
 html[data-design=forest] :is(.unified-home .shell,.flow .flow-wrap,.flow.lesson-shell .lesson-wrap){max-width:1240px;margin-inline:auto;padding-inline:38px}
-html[data-design=forest] :is(.unified-home header,.flow>div>header,.flow.lesson-shell .lesson-header,.intro-landing .header,.teacher-ai>header){border-color:var(--forest-line);padding-block:25px;gap:20px;background:transparent;margin-bottom:0}
+html[data-design=forest] :is(.unified-home header,.flow>div>header,.flow.lesson-shell .lesson-header,.teacher-ai>header){border-color:var(--forest-line);padding-block:25px;gap:20px;background:transparent;margin-bottom:0}
 html[data-design=forest] :is(.brand,.activity-brand,.lesson-brand){color:var(--forest-ink);display:flex;align-items:center;gap:10px;text-decoration:none;min-width:44px;min-height:44px}
 html[data-design=forest] :is(.flow,.teacher-ai) h1{font-size:clamp(30px,3.6vw,43px)}
 html[data-design=forest] :is(.flow,.teacher-ai) h2{font-weight:600;letter-spacing:-.035em}
@@ -114,9 +114,6 @@ html[data-design=forest] .privacy-page{background:var(--forest-bg);color:var(--f
 html[data-design=forest] .privacy-page h1{font-size:clamp(29px,4vw,40px)}
 html[data-design=forest] .privacy-page p{line-height:1.85}
 html[data-design=forest] body .privacy-page>div>button{background:var(--forest-action);border-color:var(--forest-accent);color:var(--forest-on)!important}
-html[data-design=forest] .intro-landing{background:var(--forest-bg);color:var(--forest-ink)}
-html[data-design=forest] .intro-landing :is(.feature,.role-card,.qr-trigger){background:var(--forest-paper);border-color:var(--forest-line);color:var(--forest-ink)}
-html[data-design=forest] .intro-landing .primary{background:var(--forest-action);color:var(--forest-on);border-color:var(--forest-accent);border-radius:100px}
 html[data-design=forest] body :is(.hub-header,.hub-summary,.hub-advanced,.hub-recommendations,.hub-menu-items>button){background:var(--forest-paper);background-image:none;border-color:var(--forest-line);color:var(--forest-ink)}
 html[data-design=forest] body .hub-brand{background:none;background-image:none;color:var(--forest-ink);font-size:25px;font-weight:600;letter-spacing:-.05em}
 html[data-design=forest] body :is(.hub-header>p,.hub-curriculum,.hub-summary p,.hub-record-link,.hub-catalog-heading p,.hub-advanced>summary,.hub-recommendations>summary,.hub-footer){color:var(--forest-muted);border-color:var(--forest-line)}
@@ -165,7 +162,7 @@ html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *,
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is(button,a):is([class~="bg-cyan-500"],[class~="bg-cyan-600"],[class~="bg-cyan-700"],[class~="bg-teal-500"],[class~="bg-teal-600"],[class~="bg-teal-700"],[class~="bg-blue-500"],[class~="bg-blue-600"],[class~="bg-blue-700"],[class~="bg-emerald-500"],[class~="bg-emerald-600"],[class~="bg-emerald-700"]){background-color:var(--forest-action)!important;color:var(--forest-on)!important;border-color:var(--forest-accent)!important}
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is(button,a):is([class~="bg-cyan-500"],[class~="bg-cyan-600"],[class~="bg-cyan-700"],[class~="bg-teal-500"],[class~="bg-teal-600"],[class~="bg-teal-700"],[class~="bg-blue-500"],[class~="bg-blue-600"],[class~="bg-blue-700"],[class~="bg-emerald-500"],[class~="bg-emerald-600"],[class~="bg-emerald-700"]) :where(*){color:inherit!important}
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is([class~="keep-white"]){color:#fffef6!important}
-html[data-design=forest] body :is(.forest-hero h1,.flow h1,.intro-landing h1,.teacher-ai .ai-intro h1) :is(span,em,strong){font-family:var(--forest-sans)!important;color:inherit}
+html[data-design=forest] body :is(.forest-hero h1,.flow h1,.teacher-ai .ai-intro h1) :is(span,em,strong){font-family:var(--forest-sans)!important;color:inherit}
 
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is([class~="from-slate-900"],[class~="from-slate-950"],[class~="from-slate-800"],[class~="from-gray-900"]){background-image:none!important;background-color:var(--forest-bg)!important}
 html[data-design=forest] body :where(:not([data-game-color],[data-game-color] *, .outdoor-mode,.outdoor-mode *)):is(button,a):is([class~="bg-red-500"],[class~="bg-red-600"],[class~="bg-rose-600"]){color:#fffef6!important}

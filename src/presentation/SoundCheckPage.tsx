@@ -49,10 +49,10 @@ export function SoundCheckPage(){
   // 첫 소리는 누른 순간에 낸다(iOS는 손동작 안에서만 소리를 깨운다).
   sound(every[0]);timers.current=every.slice(1).map((left,i)=>setTimeout(()=>sound(left),(i+1)*1000));
  };
- return <main className="sound-check" id="main">
+ return <main className="sound-check sky-page" id="main">
   <header className="sound-check-head">
    <p className="sound-check-eyebrow">소리 미리듣기</p>
-   <h1>소리마다 뜻이 하나예요</h1>
+   <h1 className="sky-head">소리마다 뜻이 하나예요</h1>
    <p>어느 놀이에서나 같은 소리는 같은 뜻이에요. 수업 전에 TV 스피커로 들어 보고, 소리 크기도 맞춰 두세요.</p>
   </header>
   <section aria-labelledby="sound-check-fx">

@@ -8,8 +8,8 @@ const remote = readFileSync('src/presentation/FunRemotePage.css', 'utf8');
 const play = readFileSync('src/presentation/GamePlayPage.tsx', 'utf8');
 const phone = readFileSync('src/presentation/components/minigames/common/PhonePlay.css', 'utf8');
 
-test('대표 게임 무대는 공용 무대 색을 쓰고, 주 버튼은 밝게 채운 버튼이다', () => {
-  assert.match(fun, /--fun-bg:var\(--ui-stage,#171819\)/);
+test('대표 게임 무대는 다른 놀이 화면과 같은 공통 색을 쓰고, 주 버튼은 채운 버튼이다', () => {
+  assert.match(fun, /--fun-bg:var\(--ui-bg\);--fun-panel:var\(--ui-paper\)/);
   assert.match(fun, /\.fun-primary\{background:var\(--fun-primary\)/);
   assert.match(fun, /\.fun-controls button\[data-tone=primary\]\{background:var\(--fun-primary\)/);
 });

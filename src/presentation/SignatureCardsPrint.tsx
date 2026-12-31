@@ -12,7 +12,7 @@ import './SignatureCardsPrint.css';
 export function SignatureCardsPrint(){
  return <FlowShell utilities className="sig-print-page">
   <div className="sig-print-tools no-print">
-   <h1>대표 게임 규칙 카드 · 리모컨 안내 인쇄</h1>
+   <h1 className="sky-head">대표 게임 규칙 카드 · 리모컨 안내 인쇄</h1>
    <p>A4로 인쇄해 체육관 벽이나 칠판에 붙여 두세요. 카드는 한 장에 두 개씩 나와요.</p>
    <div className="sig-print-actions"><button type="button" className="primary today-primary" onClick={()=>window.print()}>🖨 인쇄하기</button><Link to="/today">오늘 수업으로</Link></div>
   </div>

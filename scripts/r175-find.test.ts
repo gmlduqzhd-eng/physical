@@ -133,7 +133,7 @@ test('인쇄물 화면에는 표식·안전 카드·기록 종이 묶음이 모�
  for(const to of ['/print/signature-cards','/hub/low/home','/hub/low/board','/safety/pool','/sports','/manual?tab=lesson'])assert.ok(PRINT_ITEMS.some(i=>i.to===to),to);
  for(const item of PRINT_ITEMS){assertOpens(item.to,item.id);assert.match(html,new RegExp(`data-print-item="${item.id}"`));if(!item.set)assert.ok(item.title&&item.use,item.id);}
  for(const [activity,set] of Object.entries(PRINT_FOR_ACTIVITY)){assert.ok(PRINT_ITEMS.find(i=>i.id===set)!.activities.some(a=>a.id===activity),activity);assert.match(html,new RegExp(`href="/play/${activity}"`),activity);}
- assert.match(html,/<h1>인쇄물<\/h1>/);assert.match(textOf(html),/Google 로그인이 필요해요/);
+ assert.match(html,/<h1 class="sky-head">인쇄물<\/h1>/);assert.match(textOf(html),/Google 로그인이 필요해요/);
 });
 
 test('표식 묶음의 제목과 쓰임새는 지금 활동 이름만 쓴다',()=>{

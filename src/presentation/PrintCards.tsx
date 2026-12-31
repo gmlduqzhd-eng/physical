@@ -16,7 +16,7 @@ function Item({item}:{item:PrintItem}){
 }
 function PrintHome(){
  return <FlowShell utilities><section className="print-cards" aria-label={SCREEN.print}>
-  <h1>{SCREEN.print}</h1><p>이 앱에서 뽑을 수 있는 종이를 모두 모았어요. 수업 전날 한꺼번에 뽑아 두세요.</p>
+  <h1 className="sky-head">{SCREEN.print}</h1><p>이 앱에서 뽑을 수 있는 종이를 모두 모았어요. 수업 전날 한꺼번에 뽑아 두세요.</p>
   <nav className="print-toc" aria-label="인쇄물 갈래">{PRINT_GROUPS.map(g=><a key={g.id} href={`#print-${g.id}`}>{g.title}</a>)}</nav>
   {PRINT_GROUPS.map(g=><section key={g.id} className="print-group" id={`print-${g.id}`} aria-labelledby={`print-${g.id}-title`} data-print-group={g.id}>
    <h2 id={`print-${g.id}-title`}>{g.title}</h2><p className="print-muted">{g.hint}</p>

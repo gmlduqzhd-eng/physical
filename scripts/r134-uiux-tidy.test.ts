@@ -41,7 +41,7 @@ test('series chooser is cards; today links are buttons; tabs are green; phone he
   const cp = read('src/presentation/ClassProgressPage.css');
   assert.match(cp, /\.cp-tabs button\[aria-current=page\]\{background:var\(--ui-action\);border-color:var\(--ui-action\);color:var\(--ui-on-action\)\}/);
   // round 178: 이 화면은 머리글 '더보기'에서 여니 '수업 도구 ·' 줄은 없고, 제목이 화면 이름이다.
-  assert.match(read('src/presentation/ClassProgressPage.tsx'), /<h1 id="cp-title">\{className\} 기록<\/h1>/);
+  assert.match(read('src/presentation/ClassProgressPage.tsx'), /<h1 id="cp-title" className="sky-head">\{className\} 기록<\/h1>/);
   const header = read('src/presentation/components/HeaderToolbar.css');
   assert.match(header, /:not\(\.icon-toolbar-student\) :is\(\.music-trigger,\.share-trigger,\.icon-toolbar-action\)>span \{\s*position:static/);
 });

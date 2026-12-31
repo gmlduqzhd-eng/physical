@@ -50,7 +50,7 @@ test('오늘 수업 화면: 지금 몇 분째·한 판 더·다른 본게임을 
 
 test('끝 화면(밝은 바탕)에서 누른 반응이 눈에 보인다',()=>{
  const css=read('src/presentation/components/ClassFeedbackSlot.css');
- assert.match(css,/\[data-tone=light\] \.class-feedback-votes button\[aria-pressed=true\]\{[^}]*background:#0e7490;color:#fff/);
+ assert.match(css,/\n\.class-feedback-votes button\[aria-pressed=true\]\{[^}]*background:var\(--ui-action\);color:var\(--ui-on-action\)/);
 });
 
 test('수업 중 결과 화면: 한 번 더와 다음 ▶이 카드 맨 위에 있고, 홈으로 나가는 단추는 없다',()=>{

@@ -120,7 +120,7 @@ export const Lobby = () => {
 
   // 비밀번호가 없는 학생이 숫자판을 다 지나 내려가지 않아도 되게, 비밀번호 칸 바로 아래에 둔다.
   const solo=<nav className="student-help" aria-label="다른 이용 방법"><Link to="/solo/today" data-lobby-solo><BookOpen aria-hidden="true"/>비밀번호가 없어요 · 혼자 5분 코스</Link></nav>;
-  return <LessonShell audience="student"><section className="lesson-intro lobby-intro"><h1>{SCREEN.join}</h1></section>
+  return <LessonShell audience="student"><section className="lesson-intro lobby-intro"><h1 className="sky-head sky-head-slim">{SCREEN.join}</h1></section>
     {lastRoom&&lastGroup&&<p className="student-resume" style={{display:'flex',flexWrap:'wrap',gap:10}}><button className="ui-btn ui-btn--secondary ui-btn--lg" disabled={loading} onClick={()=>void handleResume()}><RotateCcw size={18}/>이전 수업 이어가기 ({lastGroupName}{lastWho?` · ${lastWho}`:''})</button><button type="button" className="student-resume-other ui-btn ui-btn--secondary" disabled={loading} onClick={otherStudent}>다른 학생으로 들어가기</button></p>}
     {resumePending&&<form className="card" onSubmit={handleResumeProfile}><h2>이전 수업의 내 번호를 눌러요</h2><p>이 기기에 번호 기록이 없어요. 내 번호를 누르면 이어서 참여할 수 있어요.</p><StudentNumberPad number={studentNumber} nickname={nickname} onNumberChange={pickNumber} onNicknameChange={setNickname} taken={taken} notice={padNotice}/><button className="primary button-wide snp-submit ui-btn ui-btn--primary ui-btn--lg" data-ready={studentNumber?"":undefined} disabled={loading}>정보 저장하고 이어가기</button></form>}
     <div id="student-entry-panel" className="student-entry-panel">
