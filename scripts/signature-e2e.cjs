@@ -760,6 +760,49 @@ async function playOne(browser, run, id) {
   }
 }
 
+// 세로가 짧은 TV(round 190): 1366×768·1280×720에서 보스전·표현 무대의 글이 칸 밖으로 넘쳐 시계와 겹치거나 잘리지 않습니다.
+// '더 크게'를 켜도 규칙의 마지막 줄과 타이머의 큰 숫자가 화면 안에 있습니다.
+async function shortTv(browser) {
+  const cutText = page => page.evaluate(() => {
+    const cut = [];
+    for (const e of document.querySelectorAll('.fun-arena *')) {
+      if (!e.checkVisibility() || e.children.length || !e.innerText?.trim()) continue;
+      const a = e.getBoundingClientRect();
+      if (a.width < 3) continue;
+      for (let q = e.parentElement; q && !q.matches('.fun-arena'); q = q.parentElement) {
+        const s = getComputedStyle(q), z = q.getBoundingClientRect();
+        if ((s.overflowY !== 'visible' || s.borderTopWidth !== '0px') && (a.bottom > z.bottom + 4 || a.top < z.top - 4)) { cut.push(e.innerText.slice(0, 24)); break; }
+      }
+    }
+    return cut;
+  });
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) for (const scale of ['normal', 'xlarge']) {
+    const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+    await context.addInitScript(s => { localStorage.setItem('physical_tv_mode_v1', 'on'); localStorage.setItem('physical_text_scale_v1', s); }, scale);
+    await context.route('**/*', route => /\.supabase\.co\//.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }) : route.continue());
+    const page = await context.newPage(), tag = `shortTv ${viewport.width}x${viewport.height} ${scale}`;
+    const bottom = selector => page.locator(selector).last().evaluate(e => e.getBoundingClientRect().bottom);
+    try {
+      for (const id of ['sig-boss-raid', 'sig-stage-show']) {
+        await page.goto(`${base}/play/${id}`, { waitUntil: 'networkidle' });
+        assert.ok(await bottom('.fun-rule-card li') <= viewport.height, `${tag} ${id}: the last rule is inside the first screen`);
+        await page.locator('.fun-intro [data-step-next]').click();
+        for (const phase of ['tutorial', 'main']) {
+          if (phase === 'main') await page.getByRole('button', { name: /본게임 시작/ }).click();
+          for (let i = 0; i < 4; i++) {
+            await page.waitForTimeout(500);
+            assert.deepEqual(await cutText(page), [], `${tag} ${id} ${phase}: no text is cut off`);
+          }
+        }
+      }
+      await page.goto(`${base}/tools?tool=timer`, { waitUntil: 'networkidle' });
+      assert.ok(await bottom('.tools-countdown strong') <= viewport.height, `${tag}: the big timer digits are inside the first screen`);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 (async () => {
   const started = Date.now();
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined, headless: true });
@@ -769,6 +812,7 @@ async function playOne(browser, run, id) {
     if (!only) { await lessonConfirm(browser); console.log('PASS lesson-confirm'); }
     if (!only) { await controlGuards(browser); console.log('PASS control-guards'); }
     if (!only) { await layoutRules(browser); console.log('PASS layout-rules'); }
+    if (!only || only.includes('short-tv')) { await shortTv(browser); console.log('PASS short-tv'); }
     if (!only || only.includes('sig-signal-captain')) { await signalCaptain(browser); console.log('PASS signal-captain'); }
     if (!only || only.includes(LAW_ID)) { await secretLaw(browser); console.log('PASS secret-law'); }
     for (const run of RUNS) for (const id of GAMES) {

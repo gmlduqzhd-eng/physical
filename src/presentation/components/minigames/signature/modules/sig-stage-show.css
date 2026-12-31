@@ -38,3 +38,15 @@
  .sig-stage-result th,.sig-stage-result td{padding:3px 8px}
  .sig-stage-best{font-size:clamp(15px,1.5vw,20px)}
 }
+/* 세로가 짧은 TV: 장면 카드를 조금 낮춰, 아래 응원 단추와 안내 글까지 한 화면에 들어오게 한다. */
+@media (min-width:961px) and (max-height:820px){
+ .sig-stage,.sig-stage-cards{gap:6px}
+ .sig-stage-cards li{padding:5px 10px;row-gap:0}
+ .sig-stage-cards b{font-size:clamp(20px,min(2.3vw,3.75vh),30px);line-height:1.15}
+ .sig-stage-cards .sig-stage-team{font-size:clamp(16px,2.4vh,20px)}
+ .sig-stage-cards small{font-size:clamp(14px,2vh,16px);line-height:1.25}
+ /* 수업 막대까지 있으면 더 낮다. */
+ body:has(.today-bar) .sig-stage-cards li{padding-block:3px}
+ body:has(.today-bar) .sig-stage-cards b{font-size:clamp(20px,min(2.3vw,3.2vh),27px)}
+ body:has(.today-bar) .fun-arena .sig-stage-react button{min-height:44px;padding-block:2px}
+}

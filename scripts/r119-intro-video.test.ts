@@ -39,6 +39,9 @@ test('intro video loads only when opened, and stops when closed', () => {
   assert.doesNotMatch(src, /poster=\{INTRO_VIDEO\.poster\}/);
   assert.match(src, /video\.current\.poster = INTRO_VIDEO\.poster/);
   assert.match(src, /onClose=\{\(\) => video\.current\?\.pause\(\)\}/);
+  // 닫기 단추와 창 바깥은 close 신호를 기다리지 않고 바로 멈춘다.
+  assert.match(src, /const close = \(\) => \{ video\.current\?\.pause\(\); dialog\.current\?\.close\(\); \};/);
+  assert.equal(src.match(/current\?\.close\(\)|currentTarget\.close\(\)/g)?.length, 1);
   assert.match(src, /aria-label="소개 영상 닫기"/);
   // 본문 안에 두면 '글씨 크게'의 확대가 창에도 걸려 닫기 단추가 화면 밖으로 나간다.
   assert.match(src, /createPortal\(node, document\.body\)/);

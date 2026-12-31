@@ -17,3 +17,5 @@ html[data-tv-mode="on"] .checks-tabs{position:static}
 .flow .checks-tabs{margin:12px 0 16px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2);padding:8px 10px}
 /* 카메라·기울기 확인 카드를 위아래 카드와 같은 폭·같은 줄에 맞춘다. */
 .checks-page .flow .flagship{max-width:none;margin-inline:0}
+/* 글씨를 크게 한 휴대폰: 글자 수만큼 칸을 나눠 '기기·연결'이 끊기지 않게 한다. */
+@media (max-width:480px){html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .checks-tabs{gap:6px}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .checks-tabs a{flex:1 1 auto;gap:4px;padding:8px 4px;white-space:nowrap}}
