@@ -30,6 +30,8 @@ const PUSH=[
  'low-learn-letter','low-calm-snowman',
  // 모둠 책상 둘레를 걷는다. 책상을 조금 벌려 길을 낸다
  'low-story-invent',
+ // 주사위를 바닥에 굴리고, 자리를 옮기거나 공을 굴리거나 짐을 나르며 걷는다
+ 'low-ring-dice','low-ring-fruit','low-ring-limbo','low-sense-quiet','low-sense-weight','low-sense-paper',
 ];
 export const LOW_DESKS:ReadonlyMap<string,Desks>=new Map([...KEEP.map(id=>[id,'keep'] as const),...PUSH.map(id=>[id,'push'] as const)]);
 /** 책상을 그대로 두고 자리에서 바로 할 수 있는지. */

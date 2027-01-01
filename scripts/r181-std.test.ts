@@ -1,6 +1,7 @@
 // r181: 활동에 붙은 성취기준 번호를 활동 내용과 고시 문장에 견주어 다시 정했다.
 // 선생님은 이 번호를 지도안에 그대로 옮겨 적으므로, 틀린 번호보다 '번호 없음'이 낫다.
 import {COURSES} from '../src/domain/courses/index';
+import {THINK_PLAYS} from '../src/domain/think/index';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
@@ -38,6 +39,8 @@ test('쓰이는 번호는 모두 고시 49개 안에 있거나 "연계 확인 �
  // 소스 어디에 적힌 번호든(글·주석 포함) 체육 번호는 49개 안에 있다. 1~2학년 번호([2즐..]·[2바..])와 2028년 번호는 저장소에 근거 자료가 없어 쓰지 않는다.
  const others=new Set<string>();
  for(const file of sourceFiles('src'))for(const [code] of read(file).matchAll(/\[\d[가-힣]{1,2}\d{2}-\d{2}\]/g)){
+  // round 198: 즐거운 생활 번호는 자료 파일과 고르는 파일에만 있고, 고시 원문과 견주기 전이라 화면에 나오지 않는다(r198 검사가 지킨다).
+  if(['src/data/lowGradeStandards.ts','src/domain/lowStandardOf.ts'].includes(file)&&/^\[2즐/.test(code))continue;
   if(/^\[\d체/.test(code))assert.ok(STANDARD.has(code),`${file}: ${code}`);else others.add(`${file} ${code}`);
  }
  // 체육이 아닌 번호는 몸으로 하는 코딩의 실과 번호 두 개뿐이다(실과 원문은 저장소에 없어 확인하지 못했다. 새로 늘리지 않는다).
@@ -124,7 +127,7 @@ test('견주어 본 활동에는 정한 번호만 쓰고, 낱말로 비슷한 �
    assert.deepEqual(generateLessonPlan(grade,40,'자동','','자동 추천',24,'체육관','교사용 1대',[],lesson,'manual' as never).curriculum.standards.map(s=>s.code),want,`${game.type} ${grade}: 지도안도 같다`);
   }
  }
- assert.equal(reviewedCount,49+COURSES.filter(c=>c.code).length+Object.keys(REVIEWED_STANDARDS).length+2,'견주어 본 살아 있는 활동 수');
+ assert.equal(reviewedCount,49+COURSES.filter(c=>c.code).length+THINK_PLAYS.filter(p=>p.code).length+Object.keys(REVIEWED_STANDARDS).length+2,'견주어 본 살아 있는 활동 수');
  // 활동을 고르지 않은 지도안은 전처럼 영역 기본 번호 두 개를 준다.
  for(const grade of GRADES)for(const domain of ['운동','스포츠','표현'] as const)assert.equal(pickStandards(findStandards(grade,domain)).length,2);
 });

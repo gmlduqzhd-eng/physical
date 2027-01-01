@@ -33,7 +33,7 @@ export function feintSet(random:Random=Math.random):ReactSet{
  return {metric:'속은 횟수',ask:'몇 번 속았나요?',cues:real.map((side,i)=>{
   // 처음 한 번은 속이지 않고, 그 뒤로는 세 번에 두 번쯤 속인다.
   const fake=i>0&&random()<.65,lean=fake?(side==='left'?'right':'left'):side;
-  return {ready:{move:lean==='left'?'leanLeft':'leanRight',ms:between(700,1700,random)},go:{move:side==='left'?'stepLeft':'stepRight',ms:i<4?1900:1500},answer:side==='left'?'right':'left'};
+  return {ready:{move:lean==='left'?'leanLeft':'leanRight',ms:between(1200,2000,random)},go:{move:side==='left'?'stepLeft':'stepRight',ms:i<4?2100:1600},answer:side==='left'?'right':'left'};
  }),options:[
   {label:'한 번도 안 속았어요',headline:'속임수를 모두 알아챘어요!'},{label:'1~2번',headline:'거의 안 속았어요!'},
   {label:'3~4번',headline:'반쯤 알아챘어요!'},{label:'더 많이',headline:'물방울이 정말 감쪽같았네요!'}]};

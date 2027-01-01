@@ -649,10 +649,10 @@ async function scene(browser, name, viewport, run) {
     for (const [device, viewport] of [['TV', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) {
       await scene(browser, `low-grade plays (${device}): open from the playground, watch first, follow, pause, record and come back`, viewport, async p => {
         await p.goto(base + '/hub/low', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-low-time-card]');
-        // One group is open at a time. The page stays about two screens long; opening every group still shows all 66 cards.
+        // One group is open at a time. The page stays about two screens long; opening every group still shows all 78 cards.
         assert.ok(await p.evaluate(() => document.documentElement.scrollHeight / innerHeight) < 2.2, 'the first view is short');
         let all = 0; for (const group of await p.locator('[data-low-group]:not([data-low-group="now"])').evaluateAll(list => list.map(e => e.dataset.lowGroup))) { await p.click(`[data-low-group="${group}"]`); await p.waitForSelector(`[data-pack="${group}"]`); all += await p.locator('[data-low-card]').count(); }
-        assert.equal(all, 66, '61 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
+        assert.equal(all, 78, '73 low-grade plays and 5 expression plays'); assert.ok(await noOverflow(p));
         await p.click('[data-low-group="ball"]');
         await p.locator('[data-low-card] >> text=바구니에 쏙').first().click(); await p.waitForURL(/\/play\/low-ball-basket/);
         await p.waitForSelector('[data-low-start]'); assert.ok(await noOverflow(p));

@@ -2,6 +2,9 @@
 .courses-page .flow-wrap{max-width:1180px}
 .courses-head h1{margin:0;font-size:clamp(28px,4vw,46px);line-height:1.2}
 .courses-head p{margin:8px 0 0;font-size:clamp(17px,1.7vw,21px)}
+.courses-toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+html body .flow.courses-page .courses-toc a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border:2px solid var(--forest-line);border-radius:22px;background:var(--forest-paper);color:var(--forest-ink);font-size:16px;font-weight:700;text-decoration:none}
+html body .flow.courses-page .courses-toc a:is(:hover,:focus-visible){border-color:var(--forest-action)}
 .courses-pack{margin-top:28px;scroll-margin-top:12px}
 .courses-pack h2{margin:0;font-size:clamp(22px,2.6vw,32px)}
 .courses-pack>p{margin:4px 0 12px;font-size:18px;color:var(--forest-muted)}

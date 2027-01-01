@@ -8,6 +8,9 @@ import { getSignatureGame, isSignatureId } from './signatureGames';
 import { findStandards, LOW_GRADE_THEMES, CORE_COMPETENCIES, type CurriculumStandard } from '../data/curriculumStandards';
 import { reviewedCodes } from './reviewedStandards';
 import { activityEvaluation, evaluationLevels } from './featuredEvaluation';
+import { lowStandardOf } from './lowStandardOf';
+import { LOW_STANDARDS_CHECKED } from '../data/lowGradeStandards';
+import type { LowGradeStandard } from '../data/lowGradeStandards';
 
 // ─── 타입 ───
 export type GradeGroup = '1~2학년 · 즐거운 생활 연계' | '3~4학년군' | '5~6학년군';
@@ -43,7 +46,7 @@ function groupSummary(sizes: number[]): string {
 
 export interface GeneratedPlan {
   overview: { gradeGroup: string; duration: number; unit: string; topic: string; domain: string; activityMode: string; studentCount: number; space: string; };
-  curriculum: { domain: string; standards: CurriculumStandard[]; competencies: string[]; knowledge: string; process: string; attitude: string; isLowGrade: boolean; lowGradeTheme?: string; };
+  curriculum: { domain: string; standards: CurriculumStandard[]; competencies: string[]; knowledge: string; process: string; attitude: string; isLowGrade: boolean; lowGradeTheme?: string; /** 1~2학년: 고른 활동과 가까운 즐거운 생활 기준. */ lowStandard?: LowGradeStandard };
   learningGoals: { goals: string[]; successCriteria: string[]; };
   recommendedGame: { game: LessonGameMeta; reason: string; role: string; usageTime: number; score: number; } | null;
   lessonFlow: { stage: string; time: number; activity: string; teacherActivity: string; studentActivity: string; gameUsage: string; materials: string; safety: string; evaluation: string; }[];
@@ -277,7 +280,7 @@ export function generateLessonPlan(
   const std0 = standards[0];
   return {
     overview: { gradeGroup: grade, duration, unit: unit || `${effectiveDomain} 활동`, topic: unit || `${effectiveDomain} 영역 신체활동`, domain: isLowGrade ? '즐거운 생활 연계' : effectiveDomain, activityMode: resolvedMode, studentCount, space: lessonPlaceLabel(space, recommendedGame?.game) },
-    curriculum: { domain: isLowGrade ? '통합교과(즐거운 생활) 연계 신체활동' : effectiveDomain, standards, competencies, knowledge: isLowGrade ? '신체활동의 즐거움과 기본 움직임' : std0?.knowledge ?? '', process: isLowGrade ? '다양한 놀이를 통한 신체 탐색' : std0?.process ?? '', attitude: isLowGrade ? '친구와 함께하는 즐거움' : std0?.attitude ?? '', isLowGrade, lowGradeTheme },
+    curriculum: { domain: isLowGrade ? '통합교과(즐거운 생활) 연계 신체활동' : effectiveDomain, standards, competencies, knowledge: isLowGrade ? '신체활동의 즐거움과 기본 움직임' : std0?.knowledge ?? '', process: isLowGrade ? '다양한 놀이를 통한 신체 탐색' : std0?.process ?? '', attitude: isLowGrade ? '친구와 함께하는 즐거움' : std0?.attitude ?? '', isLowGrade, lowGradeTheme, lowStandard: LOW_STANDARDS_CHECKED && isLowGrade && recommendedGame ? lowStandardOf({ type: recommendedGame.game.id, domain: recommendedGame.game.domain }) : undefined },
     learningGoals: { goals, successCriteria },
     recommendedGame,
     lessonFlow,

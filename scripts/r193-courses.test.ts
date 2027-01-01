@@ -61,7 +61,7 @@ test('활동 목록·검색·분류·설명에 이어진다',()=>{
  const group=(id:string)=>activityGroup(game(id)).id;
  assert.deepEqual(['course-out-map','course-out-target','course-folk-gonu','course-folk-eight','course-folk-tuho'].map(group),['moving','ball','thinking','reaction','ball']);
  assert.deepEqual(gearNeeds(game('course-out-tidy')),[['folk']]);assert.deepEqual(gearNeeds(game('course-folk-ddakji')),[['card']]);
- assert.equal(activityKey('course-folk-jegi'),'course-folk');
+ assert.equal(activityKey('course-folk-jegi'),'course');
 });
 test('전통놀이는 모두 자리 그림이 있고, 지점 카드와 밖에서 쓰는 기록 종이를 뽑을 수 있다',()=>{
  for(const c of coursesIn('folk'))assert.ok(layoutFor(c.id),c.id);

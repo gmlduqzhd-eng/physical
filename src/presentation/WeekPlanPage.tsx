@@ -83,6 +83,7 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
    <OfflineReady/>
    <p className="today-plan-note">{pin?'주가 바뀌면 새 계획을 짤 수 있어요. 그동안 남긴 👍/👎는 다음 계획에 반영돼요.':'‘이 계획으로 정하기’를 누르면 이번 주 동안 순서가 바뀌지 않고, 마친 차시가 표시돼요.'}</p>
   </section>
+  <p className="week-term-link"><Link to="/week/term" data-term-link>🗓️ <strong>{SCREEN.term}</strong> · 교과서 단원을 한 학기에 나눠 놓아요 →</Link></p>
   <SportSeriesCard classId={classId}/>
  </FlowShell>;
 }

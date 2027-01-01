@@ -14,6 +14,7 @@ import { FIT_PEOPLE, FIT_SPACES, FIT_TIMES, activityFit, matchesFit, parseFitPeo
 import { activitySearch, matchSports, similarSuggestions } from '../domain/activitySearch';
 import { matchShortcuts } from '../domain/featureShortcuts';
 import { activityGroup, activityIcon } from '../domain/activityGroups';
+import { safeReturnPath } from '../application/teacherLoginPrefs';
 import { SCREEN, gradeLabel } from '../domain/glossary';
 import { FAVORITES_KEY, useActivityFavorites } from '../application/useActivityFavorites';
 import { useStorageWatch } from '../application/storageSync';
@@ -21,6 +22,8 @@ import { activityDetail, finishLine } from './activityDetail';
 import { FlowShell } from './FlowShell';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
 import {QuickPicks} from './components/QuickPicks';
+import {UnitFinder} from './components/UnitFinder';
+import {PREP_NOTE,matchUnits,textbookUnit,unitLabel} from '../data/textbookUnits';
 import {SoloCourseEntry} from './components/SoloCourseEntry';
 import {QUICK_SITUATIONS,parseHubSituation} from '../domain/quickSituations';
 import {fitsSituation} from '../domain/quickPicks';
@@ -44,7 +47,7 @@ const DOMAINS=['운동','스포츠','표현'] as const;
 /** 준비물 없는 놀이를 끄면 함께 지우는 주소 값(people·time은 예전 주소에만 있다). */
 const PHONE_KEYS=['collection','category','people','time','intensity','space'] as const;
 /** '모두 지우기'가 지우는 나머지 주소 값. 보관함 보기(view)는 조건이 아니라서 남긴다. */
-const FILTER_KEYS=['q','where','who','minutes','situation','domain','purpose','grade','device','gear','fav','stage','theme','order'] as const;
+const FILTER_KEYS=['q','where','who','minutes','situation','domain','purpose','grade','device','gear','fav','unit','stage','theme','order'] as const;
 
 /** 카드 상세: 규칙 3줄 / 준비 / 안전 / 쉽게·어렵게·앉아서 순서로 늘 같은 자리에 보여 준다. */
 /** 혼자 할 때 따로 챙길 준비물(첫 번째만 짧게). 준비물 없는 놀이와 '별도 준비물 없음'·'개인 공간'만 적힌 활동은 없음(undefined). */
@@ -116,6 +119,9 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   const [thisWeek]=useState(()=>weeklyTheme(new Date()));
   // 상황 단추(?situation=five|classroom|noprep|big|rain|cold|newterm)
   const situation=solo?null:parseHubSituation(params.get('situation'));
+  // 교과서 단원(?unit=book-nature). 단원 칸을 펼쳐 둔 것(?units=1)도 주소에 남겨, 안내에서 바로 펼친 채로 열 수 있게 한다.
+  const unit=solo?undefined:textbookUnit(params.get('unit'));
+  const unitsOpen=params.get('units')==='1';
   // 가진 준비물로만: 체크한 준비물은 이 기기에 남기고, 켜고 끄기는 주소(?gear=mine)에 둔다.
   const gearOnly=!solo&&params.get('gear')==='mine';
   const readOwned=()=>new Set(parseGear(readJsonStorage(GEAR_KEY)));
@@ -126,6 +132,8 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   // 조건 안에서 하나 뽑기
   const [picked,setPicked]=useState<string|null>(null);
   const pickRef=useRef<HTMLElement>(null),headRef=useRef<HTMLDivElement>(null),foldRef=useRef<HTMLElement>(null);
+  // 검색에서 '교과서 단원으로 찾기'를 누르고 오면, 그 칸이 든 '조건'도 함께 펼친다.
+  useEffect(()=>{const fold=foldRef.current?.parentElement;if(unitsOpen&&fold instanceof HTMLDetailsElement){fold.open=true;fold.querySelector('[data-unit-finder]')?.scrollIntoView({block:'nearest'});}},[unitsOpen]);
   // 위쪽의 '하나 뽑기'를 누르면 뽑힌 활동 상자가 보이게 내려 준다.
   useEffect(()=>{if(picked)pickRef.current?.scrollIntoView?.({block:'nearest',behavior:'smooth'});},[picked]);
   const domain=choice('domain',DOMAINS)||'전체',purpose=choice('purpose',purposes),grade=choice('grade',GRADE_OPTIONS)||'전체',device=choice('device',DEVICE_OPTIONS)||'전체';
@@ -151,6 +159,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
     ...(gearOnly?[{key:'gear',label:'🎒 가진 준비물로만'}]:[]),
     ...(favOnly?[{key:'fav',label:'⭐ 즐겨찾기만'}]:[]),
     ...(themeInfo?[{key:'theme',label:`${themeInfo.emoji} ${themeInfo.label}`}]:[]),
+    ...(unit?[{key:'unit',label:`📚 ${unitLabel(unit)}`}]:[]),
     ...(order?[{key:'order',label:`정렬: ${SORTS.find(([id])=>id===order)?.[1]}`}]:[]),
     ...(stage?[{key:'stage',label:`수업 단계: ${LESSON_STAGES.find(x=>x.id===stage)?.label}`}]:[]),
     ...(purpose?[{key:'purpose',label:purpose}]:[]),
@@ -161,7 +170,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   const clearOne=(key:string)=>{if(key==='collection')togglePhone();else updateFilter(key,'');};
   const isFiltered=!!query||!!situation||chosen.some(c=>c.key!=='order');
   // 검색어나 '준비물 없는 놀이' 모음, 수업 단계, 테마, 즐겨찾기·최근에 한 것은 보관함까지 모두 찾고, 대표 게임을 앞에 둔다.
-  const view={viewAll,query,phoneOnly,stage,theme:themeInfo?.id,grade,mine:favOnly||(order==='recent'&&recent.length>0)};
+  const view={viewAll,query,phoneOnly,stage,theme:themeInfo?.id,grade,mine:favOnly||(order==='recent'&&recent.length>0),unit:unit?.id};
   const archiveIncluded = !solo && includesArchive(view);
   const pool = solo ? SOLO_ACTIVITIES : hubPool(view);
   const source = exclude ? pool.filter(g => !exclude(g)) : pool;
@@ -169,7 +178,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   const gradeQuery=splitGradeQuery(query),asked=gradeQuery.grades,gradeClash=grade!=='전체'&&asked.length>0&&!asked.some(g=>g===grade);
   const fitsQuery = activitySearch(query);
   // 즐겨찾기만 볼 때 방금 ★를 끈 카드는 남겨 둔다. 잘못 눌러도 그 자리에서 다시 켤 수 있게.
-  const fitsRest = (g:GameDef) => {const p=PHONE_PLAY_BY_ID.get(g.type);return !gradeClash&&matchesFit(g,fit)&&(!phoneOnly||!!p&&(phoneCategory==='전체'||p.category===phoneCategory)&&(intensity==='전체'||p.intensity===intensity)&&(space==='전체'||p.space===space))&&(domain === '전체' || g.domain === domain) && fitsQuery(g) && (grade === '전체' || fitsGrade(g,grade)) && (device === '전체' || g.devices.some(v => v === device)) && (!purpose || (purpose === purposes[0] ? g.playMode === '협동' : purpose === purposes[1] ? isMovementActivity(g) : g.domain === '표현')) && (!gearOnly || playableWith(g,owned)) && (!stage || fitsStage(g,stage)) && (!themeInfo || inTheme(g,themeInfo.id)) && (!favOnly || isFavorite(g.type) || g.type===touched);};
+  const fitsRest = (g:GameDef) => {const p=PHONE_PLAY_BY_ID.get(g.type);return !gradeClash&&matchesFit(g,fit)&&(!phoneOnly||!!p&&(phoneCategory==='전체'||p.category===phoneCategory)&&(intensity==='전체'||p.intensity===intensity)&&(space==='전체'||p.space===space))&&(domain === '전체' || g.domain === domain) && fitsQuery(g) && (grade === '전체' || fitsGrade(g,grade)) && (device === '전체' || g.devices.some(v => v === device)) && (!purpose || (purpose === purposes[0] ? g.playMode === '협동' : purpose === purposes[1] ? isMovementActivity(g) : g.domain === '표현')) && (!gearOnly || playableWith(g,owned)) && (!stage || fitsStage(g,stage)) && (!themeInfo || inTheme(g,themeInfo.id)) && (!unit || unit.ids.includes(g.type)) && (!favOnly || isFavorite(g.type) || g.type===touched);};
   const fits = (g:GameDef) => fitsRest(g) && (!situation || fitsSituation(g,situation));
   const matchedRaw = source.filter(fits);
   // 혼자 하기는 준비물 없이 바로 하는 활동을 먼저 보여 준다(집에서 혼자 들어온 학생이 바로 고를 수 있게).
@@ -177,7 +186,9 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   // '안 해 본 것 먼저': 같은 순서를 지키면서 해 본 활동을 뒤로 보낸다.
   const minutesOf=(g:GameDef)=>activityFit(g).minutes;
   const recentRank=(g:GameDef)=>{const at=recent.indexOf(g.type);return at<0?recent.length:at;};
-  const matched = order==='recent' ? [...ordered].sort((a,b)=>recentRank(a)-recentRank(b))
+  // 단원을 고르면 단원에 적힌 차례(꼭 맞는 것부터)를 따른다.
+  const matched = unit&&!order ? [...ordered].sort((a,b)=>unit.ids.indexOf(a.type)-unit.ids.indexOf(b.type))
+    : order==='recent' ? [...ordered].sort((a,b)=>recentRank(a)-recentRank(b))
     : freshFirst ? [...ordered].sort((a,b)=>Number(isDone(a.type))-Number(isDone(b.type)))
     : order==='short' ? [...ordered].sort((a,b)=>minutesOf(a)-minutesOf(b))
     : order==='long' ? [...ordered].sort((a,b)=>minutesOf(b)-minutesOf(a)) : ordered;
@@ -203,6 +214,9 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   const moreSports = suggestions.sports.filter(s=>!sportHits.some(e=>e.id===s.id));
   // '준비운동'·'본활동'·'정리운동'을 적으면 수업 단계로 찾은 결과를 보여 주고, 수업 단계 조건으로 바꿀 수 있게 한다.
   const stageQuery = query ? splitStageQuery(query) : null, stageHit = stageQuery?.stage ? LESSON_STAGES.find(x=>x.id===stageQuery.stage) : undefined;
+  const unitHits = !solo && query && !unit ? matchUnits(query) : [];
+  // 단원을 고르면 칸을 접고 목록 처음으로 데려간다. 검색칸의 말과, 단원과 어긋날 수 있는 학년·영역·목적 조건은 함께 지운다(장소·시간·준비물은 그대로).
+  const chooseUnit=(id:string)=>{setQuery('');changeParams(next=>{for(const k of ['q','units','grade','domain','purpose','stage','theme'])next.delete(k);next.set('unit',id);});const fold=foldRef.current?.parentElement;if(fold instanceof HTMLDetailsElement)fold.open=false;window.requestAnimationFrame(()=>{headRef.current?.focus({preventScroll:true});headRef.current?.scrollIntoView({block:'nearest'});});};
   const keepQuery=(next:URLSearchParams,rest:string)=>{setQuery(rest);if(rest)next.set('q',rest);else next.delete('q');};
   const useStageFilter=()=>{if(stageHit&&stageQuery)changeParams(next=>{next.set('stage',stageHit.id);keepQuery(next,stageQuery.rest);});};
   // '3학년'처럼 학년을 적으면 어느 학년 묶음으로 찾았는지 알리고, 학년 조건으로 바꿀 수 있게 한다. 바꿔도 결과가 줄지 않게 보관함까지 함께 켠다.
@@ -218,6 +232,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   return <>
     <label className="activity-search-top"><span className="sr-only">활동 찾기</span><input type="search" placeholder="이름 · 장소 · 종목 · 예전 이름" value={query} onChange={e => { setQuery(e.target.value);updateFilter('q',e.target.value); }}/></label>
     {(sportHits.length>0||shortcuts.length>0)&&<nav className="activity-shortcuts" aria-label="종목 교실·수업 도구·안내 바로가기" data-search-shortcuts><p>활동 목록 밖의 바로가기</p><ul>{sportHits.map(s=><li key={`sport-${s.id}`}><Link to={`/sports/${s.id}`} data-sport-hit={s.id}><b><span aria-hidden="true">{s.icon}</span> 종목 교실 · {s.name}</b><span>{s.sub} · 여섯 단계 종목 수업</span></Link></li>)}{shortcuts.map(s=><li key={s.id}><Link to={s.to} data-shortcut={s.id}><b>{s.icon} {s.title}</b><span>{s.summary}</span></Link></li>)}</ul></nav>}
+    {unitHits.length>0&&<ul className="unit-hits" aria-label="비슷한 이름의 교과서 단원" data-unit-hits>{unitHits.map(u=><li key={u.id}><button type="button" onClick={()=>chooseUnit(u.id)} data-unit-hit={u.id}><span aria-hidden="true">📚</span> {unitLabel(u)}</button></li>)}</ul>}
     {stageHit&&<p className="activity-situation-chosen" data-stage-hit={stageHit.id}><span><strong>수업 단계 · {stageHit.label}</strong> · {stageHit.note}</span>{!solo&&<button type="button" onClick={useStageFilter}>수업 단계 조건으로 고르기</button>}</p>}
     {asked.length>0&&!gradeClash&&asked.join()!==grade&&<p className="activity-situation-chosen" data-grade-hit={asked.join()}><span><strong>학년 · {askedLabel}</strong>{asked.length>1?' · 모두 함께 할 수 있는 활동이에요':' · 이 학년이 할 수 있는 활동이에요'}</span>{asked.length===1&&<button type="button" onClick={useGradeFilter}>학년 조건으로 고르기</button>}</p>}
     {!solo&&<QuickPicks chosen={situation} onChoose={id=>updateFilter('situation',id??'')} onDraw={games.length>0?drawOne:undefined}/>}
@@ -231,6 +246,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
      <label>사용 기기<select value={device} onChange={e=>updateFilter('device',e.target.value)}>{['전체',...DEVICE_OPTIONS].map(v=><option key={v}>{v}</option>)}</select></label>
      <label>정렬<select aria-label="정렬" value={order} onChange={e=>updateFilter('order',e.target.value)} data-sort>{SORTS.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
     </div>
+    {!solo&&<UnitFinder key={unit?.id??''} chosen={unit} onChoose={chooseUnit}/>}
     <div className="chips" aria-label="목적과 준비물">{purposes.filter(p=>!solo||p!==purposes[0]).map(p=><button key={p} aria-pressed={purpose===p} onClick={()=>updateFilter('purpose',p===purpose?'':p)}>{p}</button>)}<button aria-pressed={phoneOnly} onClick={togglePhone}>📱 준비물 없는 놀이만 ({solo?phoneCount:`${phoneCount} · 보관함 포함`})</button>{!solo&&<button aria-pressed={gearOnly} onClick={()=>updateFilter('gear',gearOnly?'':'mine')} data-gear-toggle>🎒 가진 준비물로만</button>}<button aria-pressed={favOnly} onClick={()=>{setTouched('');updateFilter('fav',favOnly?'':'1');}} data-fav-toggle>⭐ 즐겨찾기만</button>{!solo&&<button aria-pressed={themeInfo?.id===thisWeek.id} onClick={()=>updateFilter('theme',themeInfo?.id===thisWeek.id?'':thisWeek.id)} data-theme-toggle>{thisWeek.emoji} 이번 주 테마 · {thisWeek.label}</button>}</div>
     {gearOnly&&<fieldset className="activity-gear" data-gear-panel><legend>우리 학교에 있는 준비물</legend><p>체크한 준비물만으로 할 수 있는 활동과 준비물 없이 하는 활동만 보여 줘요. 체크한 것은 이 기기에 남아요.</p>
      <div className="activity-gear-list">{GEAR_KINDS.map(k=><label key={k.id}><input type="checkbox" checked={owned.has(k.id)} onChange={()=>toggleOwned(k.id)} data-gear={k.id}/><span aria-hidden="true">{k.emoji}</span> {k.label}</label>)}</div><SaveFailed keys={[GEAR_KEY]} what="체크한 준비물을"/></fieldset>}
@@ -241,6 +257,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
     {chosen.length>0&&<ul className="activity-filter-chosen" aria-label="고른 조건">{chosen.map(c=><li key={c.key}><button type="button" onClick={()=>{clearOne(c.key);foldRef.current?.focus();}} aria-label={`${c.label} 조건 지우기`} data-chosen={c.key}>{c.label} <span aria-hidden="true">✕</span></button></li>)}</ul>}
     {chosen.length+Number(!!query)+Number(!!situation)>1&&<button type="button" className="activity-clear-all" onClick={()=>{clearFilters();foldRef.current?.focus();}} data-clear-all>모두 지우기</button>}
     </div>
+    {unit?.prep&&<p className="activity-situation-chosen" data-unit-prep><span>{PREP_NOTE}</span></p>}
     {!solo&&!onSelect&&grade===LOW_GRADE&&<p className="activity-situation-chosen" data-low-link><span><span aria-hidden="true">🐣</span> <strong>그림만 보고 따라 하는 놀이</strong>를 모아 두었어요.</span><Link to="/hub/low">저학년 놀이터 열기 →</Link></p>}
     <div className="inline-title activity-list-title" ref={headRef} tabIndex={-1} style={{margin:'14px 0 12px'}}><h2>{solo ? '혼자 할 수 있는 활동' : !archiveIncluded ? (isFiltered ? '조건에 맞는 추천 활동' : <><span className="inline-title-long">먼저 해 보기 좋은 </span>{`추천 활동 ${source.length}개`}</>) : query ? '찾은 활동 · 추천 활동 먼저' : isFiltered ? `조건에 맞는 활동 ${matched.length}개` : `보관함까지 모든 활동 ${matched.length}개`}</h2>{games.length>0&&<span className="muted small" data-list-count role="status" aria-live="polite">{displayed.length<games.length?`${games.length}개 중 ${displayed.length}개 표시`:`${games.length}개 모두 표시`}</span>}</div>
     {order==='recent'&&!recent.length&&<p className="muted small" role="status" data-no-recent>아직 이 기기에서 연 활동이 없어요. 추천 순서로 보여 드려요.</p>}
@@ -291,9 +308,10 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
     {!solo && !includesArchive({...view,viewAll:false}) && <button type="button" className="activity-view-toggle" aria-pressed={viewAll} onClick={() => setViewAll(!viewAll)}>{viewAll ? `⭐ 추천 활동만 보기 (${FEATURED_GAMES.filter(g=>!exclude||!exclude(g)).length}개)` : <>{`🗄 보관함까지 모두 보기 (${exclude ? GAMES.filter(g => !exclude(g)).length : GAMES.length}개)`}<small className="activity-view-toggle-note">추천에서 빠진 활동까지 함께 봐요</small></>}</button>}
     </div>
     {/* 카드 앞에는 다른 화면으로 가는 링크를 두지 않는다(r178): 목록을 다 본 자리에서 이어 준다. */}
-    {!solo&&!onSelect&&grade!==LOW_GRADE&&<p className="activity-courses-link" data-courses-link><Link to="/hub/courses"><span aria-hidden="true">👣</span> <strong>{SCREEN.courses}</strong> · 15분 넘게 이어 하는 야외·전통·작전 놀이와 체력 수업 →</Link></p>}
+    {!solo&&!onSelect&&grade!==LOW_GRADE&&<p className="activity-courses-link" data-courses-link><Link to="/hub/courses"><span aria-hidden="true">👣</span> <strong>{SCREEN.courses}</strong> · 15분 넘게 이어 하는 야외·전통·작전 놀이, 새 종목, 춤과 체력 수업 →</Link></p>}
   </>;
 }
 export function ActivityLibrary({ solo = false }: { solo?: boolean }) {
-  return <FlowShell utilities back={solo?'/solo':'/'} className={solo ? 'solo-library' : ''}><section className="activity-library-head"><h1>{solo ? SCREEN.soloMore : SCREEN.hub}</h1>{solo&&<><p className="forest-lead">학생 정보 입력 없이, 혼자 할 수 있는 {SOLO_ACTIVITIES.length}개 활동이에요.</p><SoloCourseEntry/><nav className="forest-hero-actions" aria-label="활동 기록과 수업"><Link to="/records">{SCREEN.myRecords}</Link></nav></>}</section><ActivityPicker solo={solo}/></FlowShell>;
+  const [params]=useSearchParams(),from=solo?'/solo':safeReturnPath(params.get('returnTo'))??'/';
+  return <FlowShell utilities back={from} className={solo ? 'solo-library' : ''}><section className="activity-library-head"><h1>{solo ? SCREEN.soloMore : SCREEN.hub}</h1>{solo&&<><p className="forest-lead">학생 정보 입력 없이, 혼자 할 수 있는 {SOLO_ACTIVITIES.length}개 활동이에요.</p><SoloCourseEntry/><nav className="forest-hero-actions" aria-label="활동 기록과 수업"><Link to="/records">{SCREEN.myRecords}</Link></nav></>}</section><ActivityPicker solo={solo}/></FlowShell>;
 }

@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {Link} from 'react-router-dom';
 import {COURSE_PACKS,courseMinutes,type CourseDef} from '../../../domain/courses/index';
 import {courseResult,doneStages} from '../../../domain/courses/courseResult';
 import type {GameResultDetails} from '../../../domain/gameResultDetails';
+import {worksheetsFor} from '../../../domain/worksheets';
 import {recordSheet} from '../../../domain/printCatalog';
 import {useActivityPause} from '../../../application/ActivityPauseContext';
 import {useTvVoice} from '../../../application/useTvVoice';
@@ -11,10 +11,12 @@ import {sfxCheer,sfxGather,sfxSuccess,sfxTap,unlockAudio} from '../../../applica
 import {useStepFocus} from '../../../application/useStepFocus';
 import {PlayResumeCard} from '../PlayResumeCard';
 import {TvVoiceToggle} from '../TvVoiceToggle';
+import {SheetLink} from '../SheetLink';
 import {StartLabel} from '../StartLabel';
 import {LayoutDiagram} from '../LayoutDiagram';
 import {holdNext,justMoved} from '../pressGuard';
 import {useReportLessonActivity} from '../todayLessonActivity';
+import {WatchTalk} from '../WatchTalk';
 import './CoursePlay.css';
 
 type Phase='intro'|'run'|'done';
@@ -88,7 +90,7 @@ export function CoursePlay({course,onNext,onExit,enqueueAction}:Props){
  const wayText=way?course[way]:'';
  const ways=<div className="course-ways" role="group" aria-label="우리 반에 맞게">{WAYS.map(([id,icon,label])=><button key={id} type="button" aria-pressed={way===id} onClick={()=>setWay(way===id?'':id)} data-course-way={id}><span aria-hidden="true">{icon}</span> {label}</button>)}</div>;
  const wayLine=wayText&&<p className="course-way" role="status"><span aria-hidden="true">{WAYS.find(([id])=>id===way)![1]}</span> {wayText}</p>;
- const sheets=course.prints?.map(id=><Link key={id} to={`/print?set=${id}`}>🖨️ {recordSheet(id)?.title}</Link>);
+ const papers=[...(course.prints??[]).map(id=>({id,title:recordSheet(id)?.title})),...worksheetsFor(course.id)],sheets=papers.length>0&&papers.map(p=><SheetLink key={p.id} id={p.id}>🖨️ {p.title}</SheetLink>);
 
  if(phase==='intro')return <section className="course-play" data-course-play={course.id} data-phase="intro" aria-labelledby="course-title">
   <header className="course-head"><p><span aria-hidden="true">{pack.emoji}</span> {pack.label} · {courseMinutes(course)}분쯤</p><TvVoiceToggle voice={voice} className="course-voice"/></header>
@@ -119,6 +121,7 @@ export function CoursePlay({course,onNext,onExit,enqueueAction}:Props){
    <p className="course-question"><span aria-hidden="true">💬</span> {course.question}</p>
    <div className="course-controls">{onNext?<><button type="button" onClick={again} data-course-again>🔁 한 번 더</button><button type="button" className="course-next" onClick={onNext} data-lesson-next="course" data-step-next>다음 ▶</button></>
     :<><button type="button" onClick={again} data-course-again>🔁 한 번 더</button><button type="button" className="course-next" onClick={()=>{if(!justMoved())record(true);}} data-course-record data-step-next>다 했어요</button></>}</div>
+   <WatchTalk id={course.id}/>
    <p className="course-note"><strong>한 번 더 한다면</strong> {course.changes[(change+1)%course.changes.length]}</p>
    {!onNext&&onExit&&<button type="button" className="course-quiet" onClick={onExit}>기록하지 않고 나가기</button>}
   </div></section>;

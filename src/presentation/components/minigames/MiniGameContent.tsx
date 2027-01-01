@@ -6,12 +6,13 @@ import {isFlagship} from '../../../domain/flagship';
 import {EXPEDITION_BY_ID} from '../../../domain/expeditionGames';
 import {getMergedGame,getRemovedGame} from '../../../domain/gameLifecycle';
 import {COURSE_BY_ID} from '../../../domain/courses/index';
+import {THINK_BY_ID} from '../../../domain/think/index';
 import {SOLO_PLAY_BY_ID} from '../../../domain/solo/index';
 import {INVENT_ID,LOW_PLAY_BY_ID} from '../../../domain/lowPlays';
 import {isSafetyLessonId} from '../../../domain/safetyLessons';
 import { isQuestId } from '../../../domain/movementQuests';
 import type { GameRoom } from '../../../domain/types';
-import {AnimalInvent,ConsolidatedActivity,CoursePlay,ExpeditionActivity,FlagshipActivity,LegacyBombGame,LegacyQuizGame,LowPlay,MovementQuest,RetiredGameNotice,SafetyLesson,SoloPlay} from './lazyActivities';
+import {AnimalInvent,ConsolidatedActivity,CoursePlay,ExpeditionActivity,FlagshipActivity,LegacyBombGame,LegacyQuizGame,LowPlay,MovementQuest,RetiredGameNotice,SafetyLesson,SoloPlay,ThinkPlay} from './lazyActivities';
 
 export interface MiniGameContentProps {
   gameRoom: GameRoom;
@@ -34,6 +35,7 @@ export function MiniGameContent({ gameRoom, minigame, groupId, template, handleM
   const native=EXPEDITION_BY_ID.get(eventType);if(native?.kind==='B'&&!getMergedGame(eventType))return <ExpeditionActivity game={native} groupId={groupId} solo={false} enqueueAction={complete}/>;
   const merged=getMergedGame(eventType);if(merged)return <ConsolidatedActivity key={sessionKey} targetId={merged.target} selected={merged.id} solo={false} groupId={groupId} enqueueAction={complete}>{null}</ConsolidatedActivity>;
   const course=COURSE_BY_ID.get(eventType);if(course)return <CoursePlay key={sessionKey} course={course} enqueueAction={a=>complete({payload:{...a.payload,id:groupId}})} onExit={onDismiss}/>;
+  const think=THINK_BY_ID.get(eventType);if(think)return <ThinkPlay key={sessionKey} play={think} enqueueAction={a=>complete({payload:{...a.payload,id:groupId}})} onExit={onDismiss}/>;
   const solo=SOLO_PLAY_BY_ID.get(eventType);if(solo)return <SoloPlay key={sessionKey} game={solo} solo={false} pupil enqueueAction={a=>complete({payload:{...a.payload,id:groupId}})} onExit={onDismiss}/>;
   const low=LOW_PLAY_BY_ID.get(eventType);if(low?.id===INVENT_ID)return <AnimalInvent key={sessionKey} play={low} enqueueAction={a=>complete({payload:{...a.payload,id:groupId}})} onExit={onDismiss}/>;if(low)return <LowPlay key={sessionKey} play={low} enqueueAction={a=>complete({payload:{...a.payload,id:groupId}})} onExit={onDismiss}/>;
   if(isSafetyLessonId(minigame.type))return <SafetyLesson key={sessionKey} gameId={minigame.type} groupId={groupId} enqueueAction={enqueueAction}/>;

@@ -1,0 +1,36 @@
+/* 생각 놀이: 장면과 고를 것만 크게. 나머지 모양은 단계별 활동(CoursePlay.css)과 같다. */
+.think-scene{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 32px;align-items:center;padding:clamp(16px,2.2vw,32px);border-radius:26px;background:var(--forest-tint)}
+.think-scene[data-art]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.think-play .think-ask{font-size:clamp(25px,3.3vw,50px)}
+.think-emoji{font-size:clamp(56px,8vw,110px);line-height:1;text-align:center}
+.think-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:clamp(14px,2vw,26px)!important}
+.think-scene[data-art] .think-options{grid-template-columns:minmax(0,1fr)}
+.think-play .think-options button{display:flex;align-items:center;gap:14px;width:100%;height:100%;min-height:76px;text-align:left;font-size:clamp(20px,2.1vw,32px);line-height:1.3}
+.think-options b{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--forest-action);color:var(--forest-on)}
+.think-play .think-how{margin-top:12px;font-weight:700;color:var(--forest-muted)}
+.think-why{display:grid;gap:12px;margin-top:14px;font-size:clamp(20px,2vw,30px);line-height:1.45}
+.think-why>p:first-child{font-size:1.12em;color:var(--forest-action)}
+.think-move{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 18px;border-radius:18px;background:var(--forest-paper);font-weight:750}
+.think-move b{display:block;font-size:.8em;color:var(--forest-action)}
+.think-move>strong{flex:none;min-width:1.5em;font-size:1.9em;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.think-ask+.think-picture{margin-top:12px}
+.think-picture{display:block;width:100%;max-height:calc(100dvh - var(--game-stage-offset,146px) - 250px);min-height:200px;border-radius:18px}
+.think-intro .think-picture{max-height:none}
+.think-ring{transform-box:fill-box;transform-origin:center;animation:think-ring 1.4s ease-in-out infinite}
+@keyframes think-ring{50%{transform:scale(1.08)}}
+.think-board{display:block;width:100%;max-height:min(520px,60dvh)}
+.think-board text{font-size:44px;font-weight:800;text-anchor:middle;fill:currentColor}
+.think-board .think-glyph{font-size:70px}.think-board .think-goal{font-size:90px}
+.think-floor{fill:var(--forest-paper);stroke:var(--forest-line);stroke-width:6}
+.think-me circle{fill:var(--forest-action)}.think-me text{fill:var(--forest-on)}
+.think-mate circle{fill:var(--forest-paper);stroke:var(--forest-action);stroke-width:10}
+.think-foe path{fill:var(--forest-muted)}
+.think-base{fill:var(--forest-tint);stroke:var(--forest-ink);stroke-width:6}
+.think-wall{fill:var(--forest-ink)}.think-net{stroke:var(--forest-ink);stroke-width:10;stroke-dasharray:20 14}
+.think-way>path{stroke:var(--forest-ink);stroke-width:11;stroke-dasharray:24 16;fill:none}
+.think-way>.think-head{fill:var(--forest-ink);stroke:none}
+.think-way circle{fill:var(--forest-ink)}.think-way text{fill:var(--forest-paper)}
+.think-way[data-on=false]{opacity:.25}
+.think-way[data-on=true]>path{stroke-width:20;stroke-dasharray:none}
+@media(max-width:800px){.think-scene[data-art]{grid-template-columns:minmax(0,1fr)}.think-picture{min-height:0}}
+@media(prefers-reduced-motion:reduce){.think-ring{animation:none}}

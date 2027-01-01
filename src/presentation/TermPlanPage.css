@@ -1,0 +1,9 @@
+/* 학기 계획. 나머지 모양은 여러 차시 계획(WeekPlanPage.css)과 같다. */
+.term-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.term-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.term-actions>span{display:flex;gap:6px}
+.term-actions button{min-width:48px;min-height:48px;padding:8px 12px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-paper);color:inherit;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.term-actions button:disabled{opacity:.4;cursor:default}
+.term-actions button:not(:disabled):is(:hover,:focus-visible){border-color:var(--ui-action)}
+.term-questions{margin:0;padding-left:1.2em;font-size:17px;line-height:1.5}
+@media print{.term-actions,.term-spare,.term-page .export-menu,.flow.term-page #term-title{display:none}.flow.term-page .term-list{grid-template-columns:1fr 1fr;gap:5px}.flow.term-page .term-list>li{gap:2px;padding:7px 10px}.term-page .term-list p{margin:0}.term-questions{font-size:15px;line-height:1.35}}

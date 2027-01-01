@@ -3,6 +3,7 @@ import {PRINT_FOR_ACTIVITY,PRINT_SET_IDS} from './printSets';
 import {SAFETY_LESSON_IDS} from './safetyLessons';
 import {SCREEN} from './glossary';
 import {COURSES} from './courses/index';
+import {WORKSHEETS,WORKSHEET_NOTE} from './worksheets';
 
 /**
  * 손으로 적는 빈 기록 종이(A4 세로 한 장, 1~30번). 이름 칸은 두지 않는다.
@@ -44,6 +45,7 @@ export const PRINT_GROUPS:readonly PrintGroup[]=[
   sheetItem('field-record','🌳','밖에서 지점을 찾거나 걸음을 잴 때 모둠마다 한 장씩 써요.'),
   sheetItem('fitness-record','💪','5~6학년 체력 수업에서 한 명이 한 장씩, 차시마다 한 줄을 써요.'),
   page('rope','/tools?tool=rope-relay','🪢','모둠 이어 넘기 표시판','모둠마다 멈춘 횟수를 적어요. TV를 못 쓸 때 이걸로 이어 가요.','모둠 수와 인원을 고르고 아래쪽 ‘종이 표시판 인쇄’를 눌러요.')]},
+ {id:'work',title:'학생 활동지',hint:WORKSHEET_NOTE,items:WORKSHEETS.map((w):PrintItem=>({id:w.id,to:`/print?set=${w.id}`,icon:w.icon,title:`${w.title} (${w.grade})`,use:w.use,activities:AVAILABLE_GAMES.filter(g=>w.with.includes(g.type)).map(g=>({id:g.type,name:g.name}))}))},
  {id:'rules',title:'규칙·활동 카드',hint:'벽에 붙이거나 나눠 줘요',items:[
   page('signature','/print/signature-cards','🃏','대표 게임 규칙 카드 · 리모컨 안내','대표 게임마다 규칙이 한 장씩 있고, 휴대폰 리모컨 쓰는 법도 있어요. 체육관 벽에 붙여요.'),
   page('screen-rules','/hub','📋','활동 규칙 한 장','어떤 활동이든 규칙·준비물·안전 약속을 한 장으로 뽑아요.','활동 카드의 ‘자세히’에서 ‘📺 수업 화면으로 띄우기’를 누르고 ‘더보기’에서 ‘🖨 규칙 인쇄’를 눌러요.'),
@@ -56,6 +58,7 @@ export const PRINT_GROUPS:readonly PrintGroup[]=[
  {id:'plans',title:'선생님 문서',hint:'화면에서 만든 다음 뽑아요',items:[
   page('lesson-plan','/manual?tab=lesson','📝','수업 지도안','학년과 영역을 고르면 지도안이 만들어져요.','‘수업 지도안 생성’을 누른 뒤 ‘인쇄’를 눌러요.'),
   page('week','/week','📅','여러 차시 계획표','차시마다 할 활동과 챙길 것을 한 장에 모아요.','학년과 차시 수를 고르고 ‘🖨 인쇄하기’를 눌러요.'),
+  page('term-plan','/week/term','🗓️','학기 계획표','교과서 단원을 한 학기에 나눠 놓은 표예요.','학년과 학기를 고르고 ‘🖨 인쇄하기’를 눌러요.'),
   page('lessons','/lessons','📦','수업 꾸러미 안내','공간과 기기에 맞춘 수업의 시간표와 확인할 것이에요.','맨 아래 ‘수업 전 준비와 공유 주의점’을 펼쳐요.'),
   page('term','/class-progress?tab=term','📄','학기 정리','한 학기 동안 우리 반이 한 활동을 한 장으로 모아요.','이 기기에 활동 기록이 있어야 인쇄 단추가 나와요.'),
   page('tables','/tools','📊','모둠 명단 · 순위표 · 레이스 기록','모둠 나누기, 리그 대진표, 레이스 시계, 번호 뽑기의 결과표예요.','도구를 쓴 뒤 ‘내보내기’에서 ‘📕 PDF’를 누르면 인쇄 창이 열려요.')]},

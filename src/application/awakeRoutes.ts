@@ -41,7 +41,7 @@ export const AWAKE_ROUTES:Readonly<Record<string,AwakeRule>>={
  '/try':'off','/try/:kind':'off',   // 30초 체험: 계속 누르며 하므로 저절로 꺼질 틈이 없다
  '/lab/angle':'off',                // 각도 실험도 던질 때마다 누른다
  // 계획·기록·인쇄.
- '/week':'off','/class-progress':'off','/records':'off','/journey':'off','/hub/low/board':'off','/hub/low/home':'off','/print':'off','/print/signature-cards':'off',
+ '/week':'off','/week/term':'off','/class-progress':'off','/records':'off','/journey':'off','/hub/low/board':'off','/hub/low/home':'off','/print':'off','/print/signature-cards':'off',
  // 들어가기·로그인·관리: 적고 누르는 화면이라 잠깐 머문다.
  '/lobby':'off','/join':'off','/board':'off','/teacher':'off','/teacher/setup':'off','/teacher/manage':'off','/teacher/members':'off','/teacher-ai':'off','/teacher/google-callback':'off',
  // 다른 주소로 이어 주기만 하는 옛 주소와 없는 주소.
