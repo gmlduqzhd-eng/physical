@@ -16,10 +16,12 @@ const stepL=shift(p({lElbow:[24,30],lHand:[8,20],rElbow:[72,44],rHand:[86,34],lK
 const duck=p({head:[50,56],hip:[50,90],lElbow:[26,62],lHand:[34,44],rElbow:[74,62],rHand:[66,44],lKnee:[32,96],lFoot:[38,110],rKnee:[68,96],rFoot:[62,110]});
 const windup=p({rElbow:[78,18],rHand:[72,-10],lElbow:[24,44],lHand:[10,36]}),release=p({head:[48,26],rElbow:[72,50],rHand:[58,78],lElbow:[26,54],lHand:[12,64]});
 const sleepA=p({head:[46,44],hip:[50,86],lElbow:[28,76],lHand:[34,92],rElbow:[72,76],rHand:[66,92],lKnee:[32,98],lFoot:[28,110],rKnee:[68,98],rFoot:[72,110]});
+/** 무릎을 굽히고 발을 벌려 버틴다. */
+const brace=p({head:[50,34],hip:[50,80],lElbow:[16,42],lHand:[-4,54],rElbow:[84,42],rHand:[104,54],lKnee:[26,92],lFoot:[16,110],rKnee:[74,92],rFoot:[84,110]});
 const OWN:Partial<Record<DropMove,KidMove>>={
  scissors:go(p({},base),scissors,1),leanLeft:go(base,leanL,.5),leanRight:go(base,mirror(leanL),.5),
  stepLeft:go(stepL,shift(stepL,0,-8),.35),stepRight:go(mirror(stepL),shift(mirror(stepL),0,-8),.35),
- duck:go(duck,shift(duck,0,2),.5),throwDown:go(windup,release,.5),sleepy:go(sleepA,p({head:[46,48]},sleepA),1.8),
+ duck:go(duck,shift(duck,0,2),.5),throwDown:go(windup,release,.5),brace:go(brace,shift(brace,0,3),.4),sleepy:go(sleepA,p({head:[46,48]},sleepA),1.8),
 };
 export const dropMove=(move:DropMove):KidMove=>OWN[move]??KID_MOVES[move as keyof typeof KID_MOVES];
 export function dropFrames(move:DropMove):KidFrame[]{

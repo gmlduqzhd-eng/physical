@@ -57,6 +57,7 @@
 .solo-answers[data-wide]{grid-template-columns:minmax(0,1fr)}
 .solo-ask{grid-column:1/-1;font-size:clamp(20px,2.8vw,28px);font-weight:800;text-align:center}
 .solo-play .solo-answers button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;min-width:0;font-size:clamp(19px,2.6vw,27px)}
+.solo-answers[data-count="5"] button:last-child{grid-column:1/-1}
 .solo-play .solo-answers[data-count="4"]:not([data-wide]) button{flex-direction:row;gap:10px}
 .solo-answer-figure{display:block;width:100%;height:clamp(78px,14vh,130px)}
 .solo-answer-emoji{font-size:clamp(34px,8vw,60px);line-height:1.1}
@@ -70,6 +71,12 @@
 .solo-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .solo-play .solo-pad button{min-height:58px;font-size:28px;font-weight:850}
 .solo-play .solo-pad .solo-pad-again{grid-column:1/-1;font-size:20px}
+/* 종이컵 층수를 세는 단추 */
+.solo-stepper{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;gap:10px;align-items:center}
+.solo-stepper output{font-size:clamp(34px,8vw,60px);font-weight:850;text-align:center}
+.solo-play .solo-stepper button{min-height:76px;font-size:36px;font-weight:850}
+.solo-play button:disabled{opacity:.35;cursor:default}
+.solo-grew{font-size:clamp(18px,2.4vw,22px);font-weight:800;color:var(--forest-action)}
 .solo-held{position:relative;z-index:2;display:grid;gap:12px;justify-items:center;margin-bottom:12px;padding:18px;border:3px solid var(--forest-action);border-radius:24px;background:var(--forest-paper);font-size:24px;font-weight:800}
 .solo-play[data-paused] .solo-run{opacity:.45}
 

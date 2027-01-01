@@ -44,7 +44,7 @@ export function TaleGame({game,paused,still,say,finish}:SoloEngineProps){
  if(ending)return <div className="solo-run" data-solo-run={game.id} data-step="ending" data-scene={at.id}><SoloStage step={at.id} world={tale.world} pics={ending.pics} cue={ending.title}><DropFigure still={still} move={ending.move} title="기뻐하는 물방울"/></SoloStage></div>;
  return <div className="solo-run" data-solo-run={game.id} data-step={choosing?'choose':alarm?'alarm':'move'} data-scene={at.id}>
   <SoloStage step={`${at.id}-${at.part}`} world={tale.world} pics={alarm?[tale.alarm.emoji]:scene.pics} cue={choosing?'어디로 갈까요?':alarm?tale.alarm.cue:scene.cue}>
-   <DropFigure still={still} move={alarm?tale.alarm.move:choosing?'look':scene.move} hold={alarm} face={alarm?'oh':undefined} title={alarm?'멈춰 있는 물방울':`${scene.cue} 시범을 보이는 물방울`}/>
+   <DropFigure still={still} move={alarm?tale.alarm.move:choosing?'look':scene.move} hold={alarm&&tale.alarm.move!=='brace'} face={alarm?'oh':undefined} title={alarm?'멈춰 있는 물방울':`${scene.cue} 시범을 보이는 물방울`}/>
   </SoloStage>
   {choosing&&choices&&<SoloAnswers ask="" items={choices.map(c=>({id:c.to,label:c.label,emoji:c.emoji}))} onPick={id=>{sfxTap();setPath([...path,choices.find(c=>c.to===id)!.label]);go(id);}}/>}
  </div>;

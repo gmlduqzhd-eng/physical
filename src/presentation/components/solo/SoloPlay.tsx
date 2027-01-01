@@ -3,9 +3,10 @@ import {Link} from 'react-router-dom';
 import {SOLO_KIND_BY_ID} from '../../../domain/solo/index';
 import type {SoloGame,SoloOutcome} from '../../../domain/solo/types';
 import {addPlay} from '../../../domain/solo/book';
+import {growStage} from '../../../domain/solo/growth';
 import type {GameResultDetails} from '../../../domain/gameResultDetails';
 import {localDay} from '../../../domain/soloStamps';
-import {changeBook} from '../../../application/soloBookStore';
+import {changeBook,readBook} from '../../../application/soloBookStore';
 import {useActivityPause} from '../../../application/ActivityPauseContext';
 import {useTvVoice} from '../../../application/useTvVoice';
 import {useWakeLock} from '../../../application/useWakeLock';
@@ -34,7 +35,7 @@ interface Props {game:SoloGame;/** 혼자 해보기에서 열었다: '다른 놀
 export function SoloPlay({game,solo,pupil=false,onNext,onExit,onAgain,enqueueAction}:Props){
  const Engine=SOLO_ENGINES[game.id],kind=SOLO_KIND_BY_ID.get(game.kind)!;
  const [phase,setPhase]=useState<'intro'|'run'|'done'>('intro'),[round,setRound]=useState(0),[held,setHeld]=useState(false),[demo,setDemo]=useState(0);
- const [outcome,setOutcome]=useState<SoloOutcome|null>(null),[met,setMet]=useState(0),[recorded,setRecorded]=useState(false);
+ const [outcome,setOutcome]=useState<SoloOutcome|null>(null),[met,setMet]=useState(0),[grew,setGrew]=useState<string|null>(null),[recorded,setRecorded]=useState(false);
  const title=useRef<HTMLHeadingElement>(null),moved=useRef(0),since=useRef<number|null>(null),sent=useRef(false);
  const classroomPaused=useActivityPause(),paused=held||classroomPaused;
  const voice=useTvVoice({paused:phase==='run'&&paused}),{say,stop}=voice;
@@ -66,7 +67,9 @@ export function SoloPlay({game,solo,pupil=false,onNext,onExit,onAgain,enqueueAct
  },[enqueueAction]);
  const finish=useCallback((result:SoloOutcome)=>{
   if(since.current!==null){moved.current+=Date.now()-since.current;since.current=null;}
-  holdNext();setMet(changeBook(b=>addPlay(b,game.id,localDay())).cards[game.id]??1);setOutcome(result);setPhase('done');
+  holdNext();
+  const before=growStage(readBook().days.length),book=changeBook(b=>addPlay(b,game.id,localDay())),now=growStage(book.days.length);
+  setMet(book.cards[game.id]??1);setGrew(now===before?null:now.name);setOutcome(result);setPhase('done');
   sfxFanfare();say(result.say??result.headline,{after:true,long:true});
   if(!pupil)record(result);
  },[game.id,pupil,record,say]);
@@ -96,6 +99,7 @@ export function SoloPlay({game,solo,pupil=false,onNext,onExit,onAgain,enqueueAct
    <div className="solo-friend-figure"><DropFigure still={still} move={game.friend.move} look={game.friend}/></div>
    <div><p className="solo-friend-tag">{met===1?'✨ 새 친구를 만났어요!':`${met}번째 만났어요`}</p><p className="solo-friend-name">{game.friend.name}</p><p>{game.friend.line}</p></div>
   </div>
+  {grew&&<p className="solo-grew" data-solo-grew>💧 내 물방울이 ‘{grew}’로 자랐어요!</p>}
   <div className="solo-controls">
    <button type="button" onClick={start} data-solo-again>🔁 한 번 더</button>
    {onNext?<button type="button" className="solo-main" onClick={onNext} data-lesson-next="solo" data-step-next>다음 ▶</button>

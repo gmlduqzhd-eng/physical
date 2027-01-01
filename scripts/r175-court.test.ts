@@ -330,7 +330,7 @@ test('준비물 거르기: 종이컵을 따로 묻고, 전에 골라 둔 준비�
  assert.equal(GEAR_IDS.at(-1),'cup','있던 종류의 차례는 그대로 두고 맨 뒤에 더한다');
  assert.deepEqual(parseGear(['marker','ball']),parseGear('ball,marker'));assert.deepEqual(new Set(parseGear(['marker','ball','racket'])),new Set(['ball','marker','racket']));
  assert.deepEqual(parseGear(['cup','없는-것']),['cup']);assert.deepEqual(parseGear(null),[]);
- assert.deepEqual(AVAILABLE_GAMES.filter(g=>gearNeeds(g).some(n=>n.includes('cup'))).map(g=>g.type),['desk-paper-ball-gate'],'종이컵이 필요한 활동만 달라진다');
+ assert.deepEqual(AVAILABLE_GAMES.filter(g=>gearNeeds(g).some(n=>n.includes('cup'))).map(g=>g.type).sort(),['desk-paper-ball-gate','solo-record-cups'],'종이컵이 필요한 활동만 달라진다');
 });
 test('찾기: 붙여 적은 이름도 찾고, 아무 데나 이어 붙인 말에는 걸리지 않는다',()=>{
  const find=(q:string)=>AVAILABLE_GAMES.filter(g=>matchesActivitySearch(g,q)).map(g=>g.type);
