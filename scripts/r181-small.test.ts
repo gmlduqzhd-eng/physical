@@ -26,7 +26,7 @@ test('처음 화면의 안내는 한 줄이고, 지킬 수 있는 말만 한다'
  for(const f of ['UnifiedHomePage','TeacherGuidePage','Manual'])assert.doesNotMatch(read(`src/presentation/${f}.tsx`),/40분 내내|내내 아이들|\d+번 이하/,f);
  // 줄이 늘어도 입구가 첫 화면에 남도록 줄인 곳(실제 크기는 mobile-layout-smoke가 잰다).
  const css=read('src/presentation/HomeDoors.css');
- assert.match(css,/@media\(max-width:900px\) and \(max-height:900px\)\{\s*html\[data-tv-mode=on\] \.home-sky-art\{display:none\}/);
+ assert.match(css,/@media\(max-width:900px\) and \(max-height:900px\)\{\s*html\[data-tv-mode=on\] \.home-sky-art,html\[data-tv-mode=on\] \.home-door-friend\{display:none\}/);
  assert.match(css,/html\[data-tv-mode=on\] \.unified-home \.home-sky-text p\{font-size:min\(var\(--ui-text-3\),3\.4vh\)\}/);
 });
 

@@ -106,7 +106,7 @@ test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허�
  for(const p of ['/today','/guide','/print/signature-cards'])assert.ok(app.includes(`path="${p}"`),p);
  // round 179: 홈의 입구 '수업 시작'이 오늘 수업을 바로 연다. 수업 방식 고르기 화면은 없애고 주소만 이어 준다.
  const home=readFileSync('src/presentation/UnifiedHomePage.tsx','utf8');
- assert.match(home,/lesson: \{ to: NEW_LESSON_PATH, icon: Play, name: '수업 시작'/);
+ assert.match(home,/id: 'lesson', to: NEW_LESSON_PATH, icon: Play, name: '수업 시작'/);
  for(const g of TODAY_GRADES){const to=new URL(gradeLessonPath(g.id),'https://physical.test');assert.equal(to.pathname,'/today',g.id);assert.equal(to.searchParams.get('grade'),g.id);}
  assert.equal(new URL(NEW_LESSON_PATH,'https://physical.test').pathname,'/today');
  assert.ok(app.includes('<Route path="/start-lesson" element={<MovedTo to="/today"/>} />'));

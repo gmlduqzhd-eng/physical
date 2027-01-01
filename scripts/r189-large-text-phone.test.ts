@@ -26,7 +26,8 @@ test('글씨를 크게 한 휴대폰의 활동 카드는 설명을 두 줄까지
   assert.match(css, /\.catalog-card-compact h3\{[^}]*word-break:keep-all;text-wrap:balance/);
 });
 
-test('소개 영상 단추가 있어도 입구가 첫 화면에 들어온다: 휴대폰 TV 모드에서는 단추를, 아주 낮은 휴대폰에서는 단추를 배너 그림 위에 얹는다', () => {
-  assert.match(read('src/presentation/HomeDoors.css'), /@media\(max-width:700px\) and \(max-height:600px\)\{html:not\(\[data-tv-mode="on"\]\) \.unified-home \.home-sky-text \.intro-video-link\{position:absolute;left:12px;bottom:10px;z-index:1;min-height:44px/);
+test('소개 영상 단추가 있어도 입구가 첫 화면에 들어온다: 휴대폰에서는 그림을 글 옆에 두어 배너를 낮추고, TV 모드에서는 단추를 숨긴다', () => {
+  // round 200: 그림이 배너의 높이를 늘리지 않으므로, 아주 낮은 휴대폰에서 단추를 그림 위에 얹던 규칙은 없앴다(실제 크기는 mobile-layout-smoke가 잰다).
+  assert.doesNotMatch(read('src/presentation/HomeDoors.css'), /\.intro-video-link\{position:absolute/);
   assert.match(read('src/presentation/HomeDoors.css'), /@media\(max-width:700px\)\{html\[data-tv-mode="on"\] \.unified-home \.home-sky-text \.intro-video-link\{display:none\}\}/);
 });

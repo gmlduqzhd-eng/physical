@@ -50,7 +50,7 @@ test('TV 한 대 수업과 모둠 폰 수업은 서로 한 번에 오간다', as
 test('처음 화면 단추: 공용 색만 쓰고, 멀리서도 읽히는 크기에 손가락으로 누르기 쉬운 높이', () => {
   const css = read('src/presentation/HomeDoors.css');
   // 공용 토큰 이름을 쓰되 여기서 다시 정하지는 않는다. 14px보다 작은 글씨는 없다.
-  assert.match(css, /\.home-door--main\{[^}]*background:var\(--ui-action\);color:var\(--ui-on-action\)/);
+  assert.match(css, /\.home-door--lesson\{[^}]*background:var\(--ui-action\);color:var\(--ui-on-action\)/);
   for (const file of ['src/presentation/HomeDoors.css', 'src/presentation/EntryCards.css']) {
     assert.doesNotMatch(read(file), /(^|[;{\s])--ui-[a-z0-9-]+\s*:/m, file);
     assert.doesNotMatch(read(file), /font-size:(?:[0-9]|1[0-3])px/, file);
