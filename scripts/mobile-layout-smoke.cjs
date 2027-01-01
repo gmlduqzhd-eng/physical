@@ -28,7 +28,7 @@ const FIRST_SCREENS = [
 ];
 const VIEWPORTS = [[320, 568], [360, 800], [390, 844], [430, 932], [667, 375], [844, 390], [768, 1024]];
 // round 176: /start-lesson은 없앴다(오늘 수업으로 간다). 거기 있던 '세 순간'은 /guide로, 다른 준비 방법은 /today의 '바꾸기' 안으로 옮겨 그 화면들을 잰다.
-const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/solo', '/solo/more', '/solo/kind/battle', '/solo/friends', '/solo/kind/make', '/solo/play/solo-battle-rps', '/solo/play/solo-record-cups', '/manual', '/checks', '/checks?tab=sound', '/checks?tab=display', '/privacy', '/teacher'];
+const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/solo', '/solo/more', '/solo/kind/battle', '/solo/friends', '/solo/kind/make', '/solo/play/solo-battle-rps', '/solo/play/solo-record-cups', '/solo/play/solo-make-dance', '/manual', '/checks', '/checks?tab=sound', '/checks?tab=display', '/privacy', '/teacher'];
 
 (async () => {
   const channel = process.env.BROWSER_CHANNEL;

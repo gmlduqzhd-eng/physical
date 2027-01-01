@@ -32,7 +32,7 @@ test('놀이마다 진행 화면·친구·시범·안전이 있고, 규칙은 �
 });
 test('종류마다 놀이가 있고, 한 명이 빈손이나 흔한 물건으로 할 수 있다',()=>{
  assert.equal(SOLO_KINDS.length,6);
- for(const k of SOLO_KINDS)if(k.id!=='make')assert(soloPlaysIn(k.id).length>0,k.id);
+ for(const k of SOLO_KINDS)assert(soloPlaysIn(k.id).length>0,k.id);
  for(const p of SOLO_PLAYS){
   const g=AVAILABLE_GAMES.find(x=>x.type===p.id);assert(g,p.id);assert.equal(g.playMode,'개인');
   assert(SOLO_ACTIVITIES.some(x=>x.type===p.id),`${p.id}는 더 많은 놀이에도 있다`);

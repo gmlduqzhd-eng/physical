@@ -447,6 +447,19 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.getAttribute('[data-solo-met]', 'data-solo-met'), '1'); assert.equal(await p.locator('[data-solo-friend-card][data-met]').count(), 1);
       await p.goto(base + '/solo?q=' + encodeURIComponent('줄넘기'), { waitUntil: 'networkidle' }); await p.waitForURL(/\/solo\/more\?q=/);
     });
+    // round 196: 네 칸을 고르면 저절로 춤이 이어지고, 만든 춤이 이 기기의 '만들고 모으기'에 남는다.
+    await scene(browser, 'phone student alone: fill four slots, dance to the end, find the dance under make', { width: 390, height: 800 }, async p => {
+      await p.goto(base + '/solo/play/solo-make-dance', { waitUntil: 'networkidle' });
+      await p.click('[data-solo-begin]'); await p.waitForTimeout(600);
+      const card = await p.locator('[data-answer]').last().boundingBox(); assert.ok(card.y + card.height <= 800, `all move cards are in the first screen (${card.y})`);
+      for (const id of ['star', 'clap', 'star', 'wave']) await p.click(`[data-answer="${id}"]`);
+      await p.waitForSelector('[data-solo-run][data-step="dance"]'); const slot = await p.locator('.solo-slots').boundingBox(); assert.ok(slot.y + slot.height <= 800, `the four slots stay in view while dancing (${slot.y})`);
+      assert.ok(await noOverflow(p));
+      await p.locator('[data-solo-play][data-phase="done"]').waitFor({ timeout: 60000 });
+      await p.goto(base + '/solo/kind/make', { waitUntil: 'networkidle' });
+      assert.equal(await p.getAttribute('[data-solo-made]', 'data-solo-made'), '1'); assert.match(await p.textContent('[data-made="dance"]'), /별 → 손뼉 → 별 → 손 흔들기/);
+      assert.equal(await p.getAttribute('[data-solo-grow]', 'data-solo-grow'), '1');
+    });
     await scene(browser, 'phone: play intro text is 14px+, the brand link is a full tap target, mission icons fit, hub shows a card in the first screen', { width: 390, height: 800 }, async p => {
       await p.goto(base + '/solo/play/phone-play-018', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-phone-play][data-phase="intro"]');
       const small = await p.evaluate(() => [...document.querySelectorAll('[data-phone-play] *')].filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).fontSize) < 14).map(el => el.textContent.trim().slice(0, 20)));

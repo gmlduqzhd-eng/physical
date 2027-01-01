@@ -3,7 +3,7 @@ import type {LowMove} from '../lowPlays.js';
 /** 혼자 하는 놀이의 종류 여섯. 첫 화면의 그림 여섯 개와 같다. */
 export type SoloKindId='battle'|'tale'|'record'|'sound'|'riddle'|'make';
 /** 물방울만 하는 자세. 나머지는 저학년 놀이의 그림 어린이와 같은 자세를 쓴다. */
-export const DROP_POSES=['scissors','leanLeft','leanRight','stepLeft','stepRight','duck','throwDown','sleepy','brace'] as const;
+export const DROP_POSES=['scissors','leanLeft','leanRight','stepLeft','stepRight','duck','throwDown','sleepy','brace','aimLeft','aimRight','aimFront','kickLeft','kickRight','belly','pat'] as const;
 export type DropMove=LowMove|typeof DROP_POSES[number];
 
 /** 도감에 모이는 물방울 친구: 몸 빛깔, 얼굴, 머리 위나 손에 든 그림. */

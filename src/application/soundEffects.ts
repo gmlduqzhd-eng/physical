@@ -508,8 +508,8 @@ function whistleTone(length: number, delay = 0, out?: AudioNode) {
 
 // === 정해진 때에 내는 신호 ===
 
-/** tick=초읽기, start=출발, lap=한 번 마침(삐), faster=빨라져요(올라가는 두 음), step·beat=발 박자, end=끝. */
-export type TimedSignal = 'tick' | 'start' | 'lap' | 'faster' | 'step' | 'beat' | 'end';
+/** tick=초읽기, start=출발, lap=한 번 마침(삐), faster=빨라져요(올라가는 두 음), step·beat=발 박자, belly·knee=배와 무릎을 두드리는 소리, end=끝. */
+export type TimedSignal = 'tick' | 'start' | 'lap' | 'faster' | 'step' | 'beat' | 'belly' | 'knee' | 'end';
 
 /** 끝까지 같은 크기로 나는 맑은 '삐'. 사라지는 종소리보다 넓은 체육관에서 잘 들린다. */
 function beep(ctx: AudioContext, freq: number, at: number, length: number, out: AudioNode) {
@@ -547,10 +547,64 @@ export function sfxTimed(kind: TimedSignal, delayMs = 0): (() => void) | null {
       case 'lap': hold(0.35); beep(ctx, 988, at, 0.35, out); break;
       case 'faster': hold(0.62); beep(ctx, 988, at, 0.18, out); beep(ctx, 1480, at + 0.24, 0.38, out); break;
       case 'step': case 'beat': { const first = kind === 'step'; if (!clip(first ? ['drum-1', 'drum-2'] : ['hand-1', 'hand-2'], { volume: first ? 0.95 : 0.7, steady: true, delay, out })) tone(first ? 262 : 392, 0.18, { type: 'triangle', volume: first ? 0.4 : 0.24, steady: true, overtone: { ratio: 2.3, level: 0.2 }, attack: 0.003, delay, out }); break; }
+      case 'belly': tone(150, 0.2, { type: 'sine', volume: 0.5, steady: true, bend: -0.3, overtone: { ratio: 2.1, level: 0.3 }, attack: 0.004, delay, out }); noise(0.05, { volume: 0.1, filter: 'lowpass', from: 700, q: 0.7, delay, out }); break;
+      case 'knee': noise(0.07, { volume: 0.34, filter: 'bandpass', from: 950, q: 0.9, delay, out }); tone(310, 0.07, { type: 'sine', volume: 0.16, steady: true, overtone: null, attack: 0.003, delay, out }); break;
       case 'end': hold(1.15); if (!clip('stop-1', { volume: 0.7, steady: true, delay, out })) whistleTone(1.05, delay, out); break;
     }
     return () => { try { out.gain.value = 0; out.disconnect(); } catch { /* 무시 */ } signalUntil = Math.min(signalUntil, Date.now()); };
   } catch { return null; }
+}
+
+/** 소리 시계에 미리 건 소리 묶음: 돌려준 함수를 부르면 남은 소리를 거둔다. 낼 수 없으면 null. */
+function bundle(play: (out: AudioNode) => void): (() => void) | null {
+  if (!fxPrefs.on) return null;
+  const ctx = getCtx();
+  if (!ctx || !playable(ctx)) return null;
+  try {
+    const out = ctx.createGain();
+    out.gain.value = 1; out.connect(bus(ctx).fx);
+    play(out);
+    return () => { try { glideTo(out.gain, 0, ctx, 0.08); window.setTimeout(() => { try { out.disconnect(); } catch { /* 무시 */ } }, 200); } catch { /* 무시 */ } };
+  } catch { return null; }
+}
+/** 가락 한 음(MIDI 번호). */
+export const sfxNote = (midi: number, delayMs = 0): (() => void) | null => bundle(out => {
+  const delay = Math.max(0, delayMs) / 1000;
+  if (!marimba(midi, { volume: 0.8, delay, out })) tone(440 * Math.pow(2, (midi - 69) / 12), 0.5, { type: 'triangle', volume: 0.22, steady: true, delay, out });
+});
+/** 소리 탐험가의 둘레 소리를 seconds 동안 낸다. 잡음과 짧은 울림을 겹쳐 그때그때 다르게 만든다. */
+export function sfxScape(kind: 'rain' | 'snow' | 'sea' | 'wind' | 'thunder' | 'horse' | 'clock' | 'drip', seconds: number): (() => void) | null {
+  const each = (gap: number, fn: (at: number, i: number) => void) => { for (let t = 0, i = 0; t < seconds - 0.1; t += gap, i++) fn(t, i); };
+  return bundle(out => {
+    switch (kind) {
+      case 'rain':
+        each(0.9, at => { noise(1.9, { volume: 0.07, filter: 'highpass', from: 2400, q: 0.5, swell: true, delay: at, out }); noise(1.9, { volume: 0.04, filter: 'bandpass', from: 900, q: 0.5, swell: true, delay: at, out }); });
+        each(0.11, at => noise(0.025, { volume: 0.04 + random() * 0.09, filter: 'bandpass', from: 2200 + random() * 3200, q: 2, delay: at + random() * 0.09, out }));
+        break;
+      case 'snow':
+        each(0.72, at => { for (let i = 0; i < 5; i++) noise(0.05 + random() * 0.03, { volume: 0.44 - i * 0.05, filter: 'bandpass', from: 1500 + random() * 900 + i * 190, q: 2.6, delay: at + i * 0.045, out }); noise(0.14, { volume: 0.34, filter: 'lowpass', from: 420, q: 0.7, delay: at, out }); });
+        break;
+      case 'sea':
+        each(2.5, at => { noise(3.4, { volume: 0.24, filter: 'lowpass', from: 420, to: 1500, q: 0.5, swell: true, delay: at, out }); noise(2.2, { volume: 0.06, filter: 'highpass', from: 3200, q: 0.5, swell: true, delay: at + 1, out }); });
+        break;
+      case 'wind':
+        each(1.5, (at, i) => noise(2.7, { volume: 0.42, filter: 'bandpass', from: i % 2 ? 820 : 330, to: i % 2 ? 360 : 940, q: 3.2, swell: true, delay: at, out }));
+        each(2.3, at => noise(1.9, { volume: 0.12, filter: 'bandpass', from: 1300, to: 800, q: 5, swell: true, delay: at + 0.5, out }));
+        break;
+      case 'thunder':
+        each(2.9, at => { noise(0.3, { volume: 0.28, filter: 'bandpass', from: 1300, to: 420, q: 0.5, delay: at, out }); noise(2.5, { volume: 0.5, filter: 'lowpass', from: 620, to: 130, q: 0.6, delay: at + 0.06, out }); noise(1.6, { volume: 0.3, filter: 'lowpass', from: 260, q: 0.7, swell: true, delay: at + 0.7, out }); });
+        break;
+      case 'horse':
+        each(0.62, at => [0, 0.15, 0.31].forEach((d, i) => { if (!clip(['wood-1', 'wood-2', 'wood-3'], { volume: i === 2 ? 1 : 0.7, rate: i === 2 ? 0.62 : 0.74, delay: at + d, out })) tone(i === 2 ? 420 : 540, 0.07, { type: 'triangle', volume: 0.3, overtone: null, attack: 0.003, delay: at + d, out }); }));
+        break;
+      case 'clock':
+        each(0.5, (at, i) => { if (!clip('wood-1', { volume: 0.75, steady: true, rate: i % 2 ? 1.2 : 1.55, delay: at, out })) tone(i % 2 ? 900 : 1250, 0.05, { type: 'triangle', volume: 0.3, steady: true, overtone: null, attack: 0.002, delay: at, out }); });
+        break;
+      case 'drip':
+        each(0.85, at => { const d = at + random() * 0.25, f = 850 + random() * 500; tone(f, 0.11, { volume: 0.3, bend: 0.75, overtone: null, attack: 0.003, delay: d, out }); tone(f * 1.5, 0.08, { volume: 0.1, bend: 0.5, overtone: null, delay: d + 0.13, out }); });
+        break;
+    }
+  });
 }
 
 // === 햅틱(진동) 피드백 ===

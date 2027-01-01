@@ -224,6 +224,17 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["solo-record-cups", "종이컵 탑", "🥤", 1],
   ["solo-record-eraser", "손등 위 지우개", "🧽", 1],
   ["solo-record-paper", "종이 한 장 착지", "📄", 1],
+  ["solo-battle-keeper", "골키퍼 한판", "🥅", 1],
+  ["solo-battle-mistake", "물방울의 실수 찾기", "🔎", 1],
+  ["solo-sound-keep", "사라지는 박자", "🥁", 1],
+  ["solo-sound-explore", "소리 탐험가", "👂", 1],
+  ["solo-sound-slow", "느려지는 음악", "🐌", 1],
+  ["solo-sound-body", "내 몸 악기", "🎼", 1],
+  ["solo-riddle-add", "동작 더하기", "➕", 1],
+  ["solo-riddle-next", "다음은 뭘까", "❔", 1],
+  ["solo-riddle-frog", "청개구리 명령", "🐸", 1],
+  ["solo-make-move", "내 동작 발명", "💡", 1],
+  ["solo-make-dance", "네 칸 춤", "💃", 1],
   ["exp-phone-01", "사방 귀환 보급", "🧭", 0],
   ["exp-phone-02", "색깔 환승 미션", "🧭", 0],
   ["exp-phone-03", "거꾸로 옆걸음", "🧭", 1],
@@ -458,7 +469,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["desk-balloon-relay", "풍선 이어 치기", "🎈", 1],
   ["desk-paper-ball-gate", "종이공 컵 문 지키기", "🥤", 1],
 ];
-export const HOME_COUNTS = { total: 276, phone: 65, domains: { "운동": 121, "스포츠": 62, "표현": 93 } } as const;
+export const HOME_COUNTS = { total: 287, phone: 65, domains: { "운동": 123, "스포츠": 63, "표현": 101 } } as const;
 /** 합쳐진 활동 → 이어지는 활동. */
 export const HOME_MERGED: Readonly<Record<string, string>> = {
   "exp-phone-01": "zigzag",
