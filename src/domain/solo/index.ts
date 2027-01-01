@@ -1,7 +1,7 @@
 import type {GameDef} from '../gamesData.js';
 import type {LessonGameMeta} from '../../data/lessonGameCatalog.js';
 import {PENDING_CURRICULUM_CODE} from '../curriculumCode.js';
-import {SOLO_PLAYS_1} from './plays.js';
+import {SOLO_PLAYS_1,SOLO_PLAYS_2} from './plays.js';
 import type {SoloGame,SoloKindId} from './types.js';
 export type {SoloGame,SoloKindId,SoloFriend,SoloOutcome,DropMove,DropLook} from './types.js';
 
@@ -13,10 +13,10 @@ export const SOLO_KINDS:readonly SoloKind[]=[
  {id:'record',label:'내 기록에 도전',emoji:'🏁',hint:'다른 사람 말고, 지난번의 나와 겨뤄요.'},
  {id:'sound',label:'소리로 놀기',emoji:'🎧',hint:'화면을 안 봐도 돼요. 귀로 듣고 움직여요.'},
  {id:'riddle',label:'몸으로 푸는 수수께끼',emoji:'🧩',hint:'몸으로 외우고, 찾고, 맞혀요.'},
- {id:'make',label:'만들고 모으기',emoji:'🎨',hint:'물방울 친구를 모아요.'},
+ {id:'make',label:'만들고 모으기',emoji:'🎨',hint:'놀이를 마칠 때마다 물방울 친구가 모여요.'},
 ];
 export const SOLO_KIND_BY_ID:ReadonlyMap<string,SoloKind>=new Map(SOLO_KINDS.map(k=>[k.id,k]));
-export const SOLO_PLAYS:readonly SoloGame[]=[...SOLO_PLAYS_1];
+export const SOLO_PLAYS:readonly SoloGame[]=[...SOLO_PLAYS_1,...SOLO_PLAYS_2];
 export const SOLO_PLAY_BY_ID:ReadonlyMap<string,SoloGame>=new Map(SOLO_PLAYS.map(p=>[p.id,p]));
 export const isSoloPlay=(id:string)=>SOLO_PLAY_BY_ID.has(id);
 export const soloPlaysIn=(kind:SoloKindId)=>SOLO_PLAYS.filter(p=>p.kind===kind);

@@ -5,6 +5,8 @@ import {ReactGame} from './ReactGame';
 import {TaleGame} from './TaleGame';
 import {TenGame} from './TenGame';
 import {TallyGame} from './TallyGame';
+import {TowerGame} from './TowerGame';
+import {LapGame} from './LapGame';
 import {EchoGame} from './EchoGame';
 import {SpotGame} from './SpotGame';
 import {CodeGame} from './CodeGame';
@@ -13,4 +15,6 @@ import {CodeGame} from './CodeGame';
 export const SOLO_ENGINES:Readonly<Record<string,ComponentType<SoloEngineProps>>>={
  'solo-battle-rps':RpsGame,'solo-battle-feint':ReactGame,'solo-battle-dodge':ReactGame,'solo-tale-museum':TaleGame,
  'solo-record-ten':TenGame,'solo-record-sock':TallyGame,'solo-sound-echo':EchoGame,'solo-riddle-spot':SpotGame,'solo-riddle-code':CodeGame,
+ 'solo-tale-kitchen':TaleGame,'solo-tale-ship':TaleGame,'solo-tale-space':TaleGame,'solo-tale-egg':TaleGame,
+ 'solo-record-cups':TowerGame,'solo-record-eraser':LapGame,'solo-record-paper':TallyGame,
 };

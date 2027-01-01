@@ -3,7 +3,8 @@ import {Link,Navigate,useLocation,useParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {SCREEN} from '../domain/glossary';
 import {SOLO_KINDS,SOLO_KIND_BY_ID,SOLO_PLAYS,drawThree,soloPlayPath,soloPlaysIn,type SoloGame,type SoloKindId} from '../domain/solo/index';
-import {friendCount} from '../domain/solo/book';
+import {friendCount,type SoloBook} from '../domain/solo/book';
+import {daysToNext,growStage} from '../domain/solo/growth';
 import {SOLO_BOOK_KEY,clearBook,readBook} from '../application/soloBookStore';
 import {useStorageWatch} from '../application/storageSync';
 import {sfxPop,sfxTap,unlockAudio} from '../application/soundEffects';
@@ -39,6 +40,14 @@ export function SoloHome(){
   <p className="solo-to-more"><Link to="/solo/more" data-solo-more-link>{SCREEN.soloMore} →</Link></p>
  </FlowShell>;
 }
+/** 물방울 키우기: 혼자 놀이를 한 날마다 조금씩 자란다. 쉬어도 그대로 있다. */
+function GrowingDrop({book}:{book:SoloBook}){
+ const days=book.days.length,stage=growStage(days),next=daysToNext(days);
+ return <section className="solo-grow" aria-labelledby="solo-grow-title" data-solo-grow={days}>
+  <div className="solo-grow-figure"><div style={{height:`${stage.size*100}%`}}><DropFigure look={stage.look} move={stage.move} title={stage.name}/></div></div>
+  <div><h2 id="solo-grow-title">{stage.name}</h2><p>“{stage.line}”</p><p>{days===0?'혼자 놀이를 하면 내 물방울이 자라요.':next===null?`${days}일 함께 놀았어요. 다 자랐어요!`:`${days}일 함께 놀았어요. ${next}일 더 놀면 모습이 바뀌어요.`}</p></div>
+ </section>;
+}
 /** 놀이 한 종류(/solo/kind/…): 그림 카드만. 누르면 바로 놀이로 간다. */
 export function SoloKindPage(){
  const {kind}=useParams<{kind:string}>(),found=SOLO_KIND_BY_ID.get(kind??''),[book]=useState(readBook);
@@ -46,6 +55,7 @@ export function SoloKindPage(){
  const id=found.id as SoloKindId,path=`/solo/kind/${id}`;
  return <FlowShell utilities back="/solo" className="solo-home">
   <h1><span aria-hidden="true">{found.emoji}</span> {found.label}</h1><p className="solo-hint">{found.hint}</p>
+  {id==='make'&&<GrowingDrop book={book}/>}
   <ul className="solo-plays">
    {id==='make'&&<li><Link to="/solo/friends" data-solo-friends-link><span className="solo-play-figure"><DropFigure look={{color:'rose',face:'smile',hat:'📖'}} move="star" hold/></span><strong>{SCREEN.soloFriends}</strong><small>친구 {SOLO_PLAYS.length}명 중 {friendCount(book)}명을 만났어요</small></Link></li>}
    {soloPlaysIn(id).map(p=><li key={p.id}><Link to={soloPlayPath(p.id,path)} data-solo-open={p.id}><span className="solo-play-figure"><DropFigure look={p.friend} move={p.friend.move} hold/></span><strong>{p.name}</strong><small>{gearLabel(p)}{book.cards[p.id]?' · ✓ 해 봤어요':''}</small></Link></li>)}

@@ -217,6 +217,13 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["solo-sound-echo", "메아리 박자", "👏", 1],
   ["solo-riddle-spot", "달라진 한 곳", "🔍", 1],
   ["solo-riddle-code", "몸 비밀번호", "🔐", 1],
+  ["solo-tale-kitchen", "거인의 부엌", "🍯", 1],
+  ["solo-tale-ship", "폭풍 속 배", "⛵", 1],
+  ["solo-tale-space", "고장 난 우주 정거장", "🛰️", 1],
+  ["solo-tale-egg", "공룡 알 배달", "🥚", 1],
+  ["solo-record-cups", "종이컵 탑", "🥤", 1],
+  ["solo-record-eraser", "손등 위 지우개", "🧽", 1],
+  ["solo-record-paper", "종이 한 장 착지", "📄", 1],
   ["exp-phone-01", "사방 귀환 보급", "🧭", 0],
   ["exp-phone-02", "색깔 환승 미션", "🧭", 0],
   ["exp-phone-03", "거꾸로 옆걸음", "🧭", 1],
@@ -451,7 +458,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["desk-balloon-relay", "풍선 이어 치기", "🎈", 1],
   ["desk-paper-ball-gate", "종이공 컵 문 지키기", "🥤", 1],
 ];
-export const HOME_COUNTS = { total: 269, phone: 65, domains: { "운동": 117, "스포츠": 62, "표현": 90 } } as const;
+export const HOME_COUNTS = { total: 276, phone: 65, domains: { "운동": 121, "스포츠": 62, "표현": 93 } } as const;
 /** 합쳐진 활동 → 이어지는 활동. */
 export const HOME_MERGED: Readonly<Record<string, string>> = {
   "exp-phone-01": "zigzag",
