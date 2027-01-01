@@ -1,0 +1,19 @@
+/* 팔다리가 있는 물방울. 몸 빛깔만 친구마다 다르고 나머지는 같다. */
+.drop-figure{display:block;width:100%;height:100%;overflow:visible;--df-a:var(--ui-drop-light);--df-b:var(--ui-drop-deep)}
+.drop-figure[data-color=amber]{--df-a:var(--kid-face);--df-b:var(--kid-shirt)}
+.drop-figure[data-color=coral]{--df-a:var(--kid-face);--df-b:var(--kid-ball)}
+.drop-figure[data-color=rose]{--df-a:var(--kid-face);--df-b:var(--kid-balloon)}
+.drop-figure[data-color=mint]{--df-a:var(--ui-drop-light);--df-b:var(--kid-bag)}
+.drop-figure[data-color=sand]{--df-a:var(--kid-face);--df-b:var(--kid-chair)}
+.df-light{stop-color:var(--df-a)}
+.df-deep{stop-color:var(--df-b)}
+.drop-figure polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.df-ground{fill:var(--kid-shadow);opacity:.16}
+.df-limb{stroke:var(--df-b);stroke-width:8}
+.df-shoe{fill:var(--kid-shoe)}
+.df-hand{fill:white;stroke:var(--df-b);stroke-width:2.5}
+.df-shine{fill:white;opacity:.5}
+.df-ink{fill:var(--ui-drop-face)}
+.df-white{fill:white}
+.df-line{stroke:var(--ui-drop-face);stroke-width:2.8}
+.df-cheek{fill:var(--kid-cheek);opacity:.75}

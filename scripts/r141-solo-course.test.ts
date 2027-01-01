@@ -92,15 +92,15 @@ test('students without a password reach the course from the student door in one 
   const solo = nodesOf(await renderPage(createElement(Lobby), '/lobby')).filter(n => 'data-lobby-solo' in n.attrs);
   assert.deepEqual(solo.map(n => [n.attrs.href, n.text]), [['/solo/today', '비밀번호가 없어요 · 혼자 5분 코스']]);
   assert.ok(!solo[0].parents.some(p => p.tag === 'details'));
-  // 혼자 하기 목록은 5분 코스로 시작하고, 선생님의 활동 찾기에는 나오지 않는다.
+  // 혼자 하기의 '더 많은 놀이'(round 196부터 /solo/more)는 5분 코스로 시작하고, 선생님의 활동 찾기에는 나오지 않는다.
   const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
   const entries = async (path: string, solo: boolean) => { const page = nodesOf(await renderPage(createElement(ActivityLibrary, { solo }), path)); return { at: page.findIndex(n => n.attrs.href === '/solo/today'), search: page.findIndex(n => n.attrs.type === 'search') }; };
-  const list = await entries('/solo', true);
+  const list = await entries('/solo/more', true);
   assert.ok(list.at >= 0 && list.at < list.search);
   assert.equal((await entries('/hub', false)).at, -1);
   assert.match(read('src/App.tsx'), /<Route path="\/solo\/today" element=\{<SoloToday \/>\} \/>/);
   assert.match(read('vite.config.ts'), /\|PoolPrepPage\|SoloToday\|/, 'the course works offline after one visit');
-  assert.match(read('src/presentation/GamePlayPage.tsx'), /\/\^\\\/\(solo\(\?:\\\/today\)\?\|hub\|today\)/, 'the mission returns to the course');
+  assert.match(read('src/presentation/GamePlayPage.tsx'), /\/\^\\\/\(solo\(\?:\\\/\(\?:today\|more\|friends\|kind\\\/\[a-z\]\+\)\)\?\|hub\|today\)/, 'the mission returns to the course');
 });
 
 test('solo cards say 혼자 and what to bring, with gear-free ones first', () => {

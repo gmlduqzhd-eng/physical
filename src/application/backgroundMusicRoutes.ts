@@ -1,7 +1,7 @@
 import { isStudentRoute } from './audience';
 const musicPages = new Set([
   '/', '/start', '/hub', '/games', '/hub/tools', '/hub/extras', '/about', '/manual',
-  '/teacher', '/teacher/setup', '/solo', '/records',
+  '/teacher', '/teacher/setup', '/solo', '/solo/more', '/solo/friends', '/records',
 ]);
 
 // Game routes manage their own sound. Keep browsing/classroom controls audible
@@ -10,5 +10,5 @@ const musicPages = new Set([
 export function allowsBackgroundMusic(pathname: string, search = ''): boolean {
   if (isStudentRoute(pathname, search)) return false;
   const path = pathname.replace(/\/+$/, '') || '/';
-  return musicPages.has(path) || /^\/teacher\/room\/[^/]+$/.test(path);
+  return musicPages.has(path) || /^\/solo\/kind\/[^/]+$/.test(path) || /^\/teacher\/room\/[^/]+$/.test(path);
 }

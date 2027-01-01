@@ -58,8 +58,8 @@ test('screen으로 정한 화면은 스스로 useWakeLock을 부르고, 스스�
  }
  assert(own.size>=8);
  const all=(dir:string):string[]=>readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?all(`${dir}/${e.name}`):/\.tsx?$/.test(e.name)?[`${dir}/${e.name}`]:[]);
- // 휴대폰 놀이는 놀이 화면 안에서, 운동장 모드는 모둠 휴대폰 안에서 부른다.
- const inside=['src/application/useWakeLock.ts','src/application/KeepAwake.tsx','src/application/useOutdoorMode.ts','src/presentation/components/minigames/common/PhonePlayClass.tsx'];
+ // 휴대폰 놀이와 혼자 하는 놀이는 놀이 화면 안에서, 운동장 모드는 모둠 휴대폰 안에서 부른다.
+ const inside=['src/application/useWakeLock.ts','src/application/KeepAwake.tsx','src/application/useOutdoorMode.ts','src/presentation/components/minigames/common/PhonePlayClass.tsx','src/presentation/components/solo/SoloPlay.tsx'];
  assert.deepEqual(all('src').filter(f=>calls(f)&&!own.has(f)&&!inside.includes(f)),[]);
 });
 

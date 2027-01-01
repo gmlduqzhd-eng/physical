@@ -340,6 +340,8 @@ async function scene(browser, name, viewport, run) {
       assert.equal(await p.locator('[data-home-door="student"]:visible').getAttribute('href'), '/lobby');
       assert.ok(await noOverflow(p));
       await p.locator('[data-home-door="hub"]:visible').click(); await p.waitForURL(/\/hub$/); await p.fill('.activity-search-top input', '혼자 해보기'); await p.click('[data-shortcut="solo"]'); await p.waitForURL(/\/solo$/);
+      // round 196: 혼자 해보기는 뽑기와 그림 여섯 개뿐이고, 5분 코스와 예전 목록은 '더 많은 놀이'에 있다.
+      await p.waitForTimeout(600); await p.click('[data-solo-more-link]'); await p.waitForURL(/\/solo\/more$/);
       const solo = await p.locator('[data-solo-course-link]').boundingBox();
       assert.ok(solo && solo.y + solo.height < 800 && solo.height >= 44, `the course link is a full tap target in the first screen of the solo page (${solo && solo.y})`);
       assert.ok(await noOverflow(p));
@@ -369,7 +371,7 @@ async function scene(browser, name, viewport, run) {
       await p.waitForSelector('[data-solo-step="done"]'); assert.equal(await p.getAttribute('.solo-done [data-solo-stamps]', 'data-solo-stamps'), '1');
       assert.match(await p.textContent('.solo-done h2'), /한 번 더/);
       // 혼자 할 활동 목록: 맨 위 코스 입구, 카드는 '혼자'와 준비물, 준비물 없는 것부터
-      await p.goto(base + '/solo', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
+      await p.goto(base + '/solo/more', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
       assert.match(await p.textContent('[data-solo-entry] h2'), /오늘 코스를 마쳤어요/);
       const metas = await p.$$eval('[data-card-meta]', els => els.map(e => e.textContent));
       assert.ok(metas.length > 0 && metas.every(t => /혼자/.test(t) && !/반 전체/.test(t)), 'solo cards never say 반 전체');
@@ -422,6 +424,28 @@ async function scene(browser, name, viewport, run) {
       assert.ok(!kept.includes('phone-play-001'), 'solo play is not written into the class progress');
       await p.click('[data-course-return]'); await p.waitForURL(/\/solo\/today$/);
       await p.waitForSelector('[data-solo-step]');
+    });
+    // round 196: 뽑기 한 장으로 놀이를 열고, 끝내면 새 친구가 도감에 들어간다. 예전 목록 주소는 조건을 들고 '더 많은 놀이'로 간다.
+    await scene(browser, 'phone student alone: draw a card, play to the end, meet a friend, find it in the book', { width: 390, height: 800 }, async p => {
+      await p.goto(base + '/solo', { waitUntil: 'networkidle' });
+      assert.equal(await p.locator('[data-solo-card]').count(), 3); assert.equal(await p.locator('[data-solo-kind]').count(), 6);
+      const last = await p.locator('[data-solo-kind]').last().boundingBox(); assert.ok(last.y + last.height <= 800, `six kinds fit the first screen (${last.y})`);
+      assert.ok(await noOverflow(p));
+      await p.click('[data-solo-card="2"]'); const go = p.locator('[data-solo-draw-go]'); const id = await go.getAttribute('data-solo-draw-go');
+      await p.waitForTimeout(600); await go.click(); await p.waitForURL(new RegExp(`/solo/play/${id}`)); await p.waitForSelector(`[data-solo-play="${id}"][data-phase="intro"]`);
+      await p.goto(base + '/solo/play/solo-record-sock', { waitUntil: 'networkidle' });
+      const start = await p.locator('[data-solo-begin]').boundingBox(); assert.ok(start.y + start.height <= 800, `start is in the first screen (${start.y})`);
+      await p.click('[data-solo-begin]'); await p.waitForTimeout(600); await p.click('[data-answer="3"]');
+      for (let i = 0; i < 5; i++) { await p.waitForTimeout(420); await p.click(`[data-answer="${i < 2 ? 'yes' : 'no'}"]`); }
+      await p.locator('[data-solo-play][data-phase="done"] h1').waitFor(); assert.match(await p.textContent('[data-solo-play] h1'), /5번 가운데 2번/);
+      assert.ok(await p.locator('[data-solo-friend="solo-record-sock"][data-new]').isVisible(), 'a new friend is shown, not covered');
+      const other = await p.locator('[data-solo-other]').boundingBox(); assert.ok(other.y + other.height <= 800, `next button is in the first screen (${other.y})`);
+      assert.ok(await noOverflow(p));
+      await p.waitForTimeout(700); await p.click('[data-solo-again]'); await p.waitForSelector('[data-solo-play][data-phase="run"]');
+      await p.click('[data-solo-hold]'); await p.locator('.solo-held').waitFor(); await p.click('.solo-held button'); await p.waitForSelector('.solo-held', { state: 'detached' });
+      await p.goto(base + '/solo/friends', { waitUntil: 'networkidle' });
+      assert.equal(await p.getAttribute('[data-solo-met]', 'data-solo-met'), '1'); assert.equal(await p.locator('[data-solo-friend-card][data-met]').count(), 1);
+      await p.goto(base + '/solo?q=' + encodeURIComponent('줄넘기'), { waitUntil: 'networkidle' }); await p.waitForURL(/\/solo\/more\?q=/);
     });
     await scene(browser, 'phone: play intro text is 14px+, the brand link is a full tap target, mission icons fit, hub shows a card in the first screen', { width: 390, height: 800 }, async p => {
       await p.goto(base + '/solo/play/phone-play-018', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-phone-play][data-phase="intro"]');

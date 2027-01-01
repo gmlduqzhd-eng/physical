@@ -8,6 +8,7 @@ import { isQuestId, QUEST_META } from '../domain/movementQuests.js';
 import {DESK_QUEST_META,isDeskQuest} from '../domain/deskBallQuests.js';
 import {lowLessonMeta} from '../domain/lowPlays.js';
 import {courseLessonMeta} from '../domain/courses/index.js';
+import {soloLessonMeta} from '../domain/solo/index.js';
 import {isNotForLow,reviewedGrades} from '../domain/lowGradeReview.js';
 // 수업 지도안 추천용 게임 메타데이터 카탈로그
 // GameHub.tsx의 GAMES 배열에서 추출하여 수업 설계 전용 구조로 변환
@@ -40,6 +41,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
   ...FLAGSHIP_LESSONS,
   ...lowLessonMeta(),
   ...courseLessonMeta(),
+  ...soloLessonMeta(),
   ...PHONE_PLAYS.map(p=>({
     id:p.id,title:p.name,emoji:'🌱',route:'/play/'+p.id,description:p.goal,domain:p.category==='리듬·표현'?'표현' as const:'운동' as const,subCategory:p.category,achievementCode:'연계 확인 필요',
     grades:phoneGrades(p),

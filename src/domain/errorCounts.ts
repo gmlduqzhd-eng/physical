@@ -17,7 +17,7 @@ export const ERROR_SCREENS:readonly (readonly [id:string,name:string,routes:read
  ['low',SCREEN.low,['/hub/low','/hub/low/board','/hub/low/home']],
  ['courses',SCREEN.courses,['/hub/courses']],
  ['class-screen','수업 화면',['/hub/screen/:gameType']],
- ['solo',SCREEN.solo,['/solo','/solo/today']],
+ ['solo',SCREEN.solo,['/solo','/solo/more','/solo/kind/:kind','/solo/friends','/solo/today']],
  ['play','놀이 화면',['/play/:gameType','/solo/play/:gameType']],
  ['records',SCREEN.myRecords,['/records']],
  ['lessons',SCREEN.lessons,['/lessons']],
@@ -65,10 +65,10 @@ export function screenOf(pathname:string):{screen:string;activity?:string}{
  return screen==='play'?{screen,activity:raw[raw.length-1]}:{screen};
 }
 
-/** 번호로만 된 놀이는 열 개씩(phone-play-031 → phone-play-03x), 저학년 놀이와 단계별 활동은 묶음별(low-animal, course-out), 책상 놀이와 안전 수업은 한데(desk, safety) 모아 가짓수를 줄인다. */
+/** 번호로만 된 놀이는 열 개씩(phone-play-031 → phone-play-03x), 저학년 놀이·단계별 활동은 묶음별(low-animal, course-out), 책상 놀이와 안전 수업과 혼자 하는 놀이는 한데(desk, safety, solo) 모아 가짓수를 줄인다. */
 export function activityKey(id:string):string{
  const numbered=/^(phone-play|exp-phone|exp-tablet)-(\d+)\d$/.exec(id);if(numbered)return `${numbered[1]}-${numbered[2]}x`;
- return /^(?:(?:low|course)-[a-z]+|desk|safety)(?=-)/.exec(id)?.[0]??id;
+ return /^(?:(?:low|course)-[a-z]+|desk|safety|solo)(?=-)/.exec(id)?.[0]??id;
 }
 /** 활동 번호는 놀이가 멈춘 때(crash)에만 붙인다. isKnown이 모르는 번호는 other다. */
 export function errorId(kind:ErrorKind,pathname:string,isKnown:(activity:string)=>boolean):string{

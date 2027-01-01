@@ -39,6 +39,9 @@ const PrivacyPage = lazyWithRetry(() => import('./presentation/PrivacyPage'), m 
 const UnifiedHomePage = lazyWithRetry(() => import('./presentation/UnifiedHomePage'), m => m.UnifiedHomePage);
 const ActivityLibrary = lazyWithRetry(() => import('./presentation/ActivityLibrary'), m => m.ActivityLibrary);
 const PlayerRecords = lazyWithRetry(() => import('./presentation/PlayerRecords'), m => m.PlayerRecords);
+const SoloHome = lazyWithRetry(() => import('./presentation/SoloHome'), m => m.SoloHome);
+const SoloKindPage = lazyWithRetry(() => import('./presentation/SoloHome'), m => m.SoloKindPage);
+const SoloFriends = lazyWithRetry(() => import('./presentation/SoloHome'), m => m.SoloFriends);
 const SoloToday = lazyWithRetry(() => import('./presentation/SoloToday'), m => m.SoloToday);
 const FlagshipCollection=lazyWithRetry(() => import('./presentation/flagship/FlagshipCollection'), m => m.FlagshipCollection);
 const TeacherMembers=lazyWithRetry(() => import('./presentation/TeacherMembers'), m => m.TeacherMembers);
@@ -178,7 +181,10 @@ function App() {
         <Route path="/device-check" element={<MovedTo to="/checks" set={{tab:'device'}}/>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/games" element={<ActivityLibrary />} />
-        <Route path="/solo" element={<ActivityLibrary key="solo" solo />} />
+        <Route path="/solo" element={<SoloHome />} />
+        <Route path="/solo/more" element={<ActivityLibrary key="solo" solo />} />
+        <Route path="/solo/kind/:kind" element={<SoloKindPage />} />
+        <Route path="/solo/friends" element={<SoloFriends />} />
         <Route path="/solo/today" element={<SoloToday />} />
         <Route path="/records" element={<PlayerRecords />} />
         <Route path="/solo/play/:gameType" element={<PlayErrorBoundary><GamePlayPage /></PlayErrorBoundary>} />
