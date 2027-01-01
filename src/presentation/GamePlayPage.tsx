@@ -20,9 +20,10 @@ import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, us
 import {countsForStamp} from '../domain/lowStamps';
 import {LowStampBoard} from './components/low/LowStampBoard';
 import {COURSES,COURSE_BY_ID,isCourse} from '../domain/courses/index';
+import {THINK_PLAYS,THINK_BY_ID,isThinkPlay} from '../domain/think/index';
 import {SOLO_PLAYS,SOLO_PLAY_BY_ID,isSoloPlay} from '../domain/solo/index';
 import {INVENT_ID,LOW_PLAYS,LOW_PLAY_BY_ID,isLowPlay,lowPlayDomain} from '../domain/lowPlays';
-import {ActivityLoading,AnimalInvent,ConsolidatedActivity,CoursePlay,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,SoloPlay,StretchTimer} from './components/minigames/lazyActivities';
+import {ActivityLoading,AnimalInvent,ConsolidatedActivity,CoursePlay,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,SoloPlay,StretchTimer,ThinkPlay} from './components/minigames/lazyActivities';
 import { GAMES } from '../domain/gamesData';
 import { FEATURED_GAMES } from '../domain/featuredGames';
 import { MascotBadge } from './components/MascotBadge';
@@ -187,6 +188,7 @@ DESK_QUEST_IDS.forEach(id => { const {emoji,name,description,achievement}=DESK_Q
 QUEST_IDS.forEach(id => { GAME_TITLES[id] = { ...GAME_TITLES[id], name: QUEST_META[id].name, emoji: QUEST_META[id].emoji, target: QUEST_META[id].description }; });
 FLAGSHIP_GAMES.forEach(g=>{GAME_TITLES[g.type]={name:g.name,emoji:g.emoji,domain:g.domain,code:g.achievement.code,target:g.achievement.title};});
 ALL_PHONE_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:p.category==='리듬·표현'?'표현':'운동',code:'연계 확인 필요',target:p.goal};});
+THINK_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:p.domain,code:p.code??'연계 확인 필요',target:p.goal};});
 COURSES.forEach(c=>{GAME_TITLES[c.id]={name:c.name,emoji:c.emoji,domain:c.domain,code:c.code??'연계 확인 필요',target:c.goal};});
 SOLO_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:p.domain,code:'연계 확인 필요',target:p.goal};});
 LOW_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:lowPlayDomain(p),code:'연계 확인 필요',target:p.goal};});
@@ -273,7 +275,7 @@ const GamePlaySession = () => {
   const quietResult=resultDetails?.participation==='observed'||resultDetails?.participation==='rested';
   const [showDetailedResult, setShowDetailedResult] = useState(false);
   const [lastEarnedScore, setLastEarnedScore] = useState(0);
-  const ownsPreparation=isSignatureId(gameType||'')||isFlagship(gameType||'')||isPhonePlay(gameType||'')||isLowPlay(gameType||'')||isCourse(gameType||'')||isSoloPlay(gameType||'')||isQuestId(gameType||'')||isSafetyLessonId(gameType||'')||EXPEDITION_BY_ID.get(gameType||'')?.kind==='B'||['stretch','rolling-curling','emotion-thermometer','partner-robot-lab','body-rhythm-orchestrator'].includes(gameType||'');
+  const ownsPreparation=isSignatureId(gameType||'')||isFlagship(gameType||'')||isPhonePlay(gameType||'')||isLowPlay(gameType||'')||isCourse(gameType||'')||isThinkPlay(gameType||'')||isSoloPlay(gameType||'')||isQuestId(gameType||'')||isSafetyLessonId(gameType||'')||EXPEDITION_BY_ID.get(gameType||'')?.kind==='B'||['stretch','rolling-curling','emotion-thermometer','partner-robot-lab','body-rhythm-orchestrator'].includes(gameType||'');
   // 하던 판이 이 탭에 남아 있으면 준비 화면 대신 활동 화면이 '이어 하기'를 바로 묻는다.
   const [hasStarted, setHasStarted] = useState(()=>!!routeState?.activityPrepared||ownsPreparation||!!loadPlayResume(selectedVariant?.id??gameType??''));
   const [isCountingDown, setIsCountingDown] = useState(false);
@@ -329,7 +331,7 @@ const GamePlaySession = () => {
     // 표현 활동은 화면 안에서 규칙과 첫 동작을 보여 주며 3-2-1을 센다. 여기서 또 세면 시작 호루라기가 두 번 난다.
     const countsInside = EXPRESSION_GAMES.some(game => game.id === gameType);
     if (countsInside) unlockAudio();
-    setIsCountingDown(!countsInside && !hasOwnIntro && !isPhonePlay(gameType||'') && !isLowPlay(gameType||'') && !isCourse(gameType||'') && !isQuestId(gameType || '') && !isSafetyLessonId(gameType||'')&&!variantsFor(gameType||'').length);
+    setIsCountingDown(!countsInside && !hasOwnIntro && !isPhonePlay(gameType||'') && !isLowPlay(gameType||'') && !isCourse(gameType||'') && !isThinkPlay(gameType||'') && !isQuestId(gameType || '') && !isSafetyLessonId(gameType||'')&&!variantsFor(gameType||'').length);
   };
 
   const handleCountdownComplete = useCallback(() => {
@@ -525,6 +527,8 @@ const GamePlaySession = () => {
     if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':fromToday?'오늘 수업으로':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
     const course=COURSE_BY_ID.get(gameType);
     if(course)return <CoursePlay key={key} course={course} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} onNext={lessonStage?goNext:undefined}/>;
+    const think=THINK_BY_ID.get(gameType);
+    if(think)return <ThinkPlay key={key} play={think} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} onNext={lessonStage?goNext:undefined}/>;
     const solo=SOLO_PLAY_BY_ID.get(gameType);
     if(solo)return <SoloPlay key={key} game={solo} solo={soloMode} pupil={hasBattle} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} onNext={lessonStage?goNext:undefined} onAgain={resetForNextRound}/>;
     const low=LOW_PLAY_BY_ID.get(gameType);

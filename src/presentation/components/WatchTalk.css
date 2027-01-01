@@ -1,0 +1,5 @@
+.watch-talk{width:100%;text-align:left}
+.watch-talk summary{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:18px;font-weight:750;cursor:pointer}
+.watch-talk summary:focus-visible{outline:4px solid var(--ui-signal);outline-offset:2px}
+.watch-talk ul{display:grid;gap:10px;margin:8px 0 0;padding:0;list-style:none}
+.watch-talk li{padding:12px 16px;border-left:6px solid var(--forest-action);border-radius:12px;background:var(--forest-tint);color:var(--forest-ink);font-size:clamp(19px,2.1vw,30px);font-weight:700;line-height:1.45}

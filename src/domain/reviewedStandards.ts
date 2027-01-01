@@ -1,5 +1,6 @@
 import {PENDING_CURRICULUM_CODE} from './curriculumCode';
 import {COURSE_OTHER_GRADE} from './courses/index';
+import {THINK_OTHER_GRADE} from './think/index';
 import {SAFETY_LESSON_IDS} from './safetyLessons';
 
 /**
@@ -14,6 +15,7 @@ export const OTHER_GRADE_STANDARD:Readonly<Record<string,string>>={
  'badminton-drop-clear':'[6체02-06]',
  'desk-balloon-relay':'[6체02-11]',
  ...COURSE_OTHER_GRADE,
+ ...THINK_OTHER_GRADE,
 };
 /**
  * 활동 자료에 번호가 없던 추천 활동을 고시 문장과 견주어 정한 번호(r195). 학년군마다 하나이고, 맞는 것이 없는 학년군은 적지 않는다.

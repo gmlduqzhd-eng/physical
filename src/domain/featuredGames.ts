@@ -99,6 +99,6 @@ export const mergedInto=(id:string):GameDef|undefined=>{const target=MERGED_INTO
  * theme: 추천 활동만으로는 한 개뿐인 테마도 있다.
  * mine: 즐겨찾기만 보기·최근에 한 것 먼저. 내가 고르거나 한 활동은 보관함에 있어도 빠지면 안 된다.
  */
-export interface HubView{viewAll:boolean;query:string;phoneOnly:boolean;stage?:string|null;theme?:string;grade?:string;mine?:boolean}
-export const includesArchive=(view:HubView)=>view.viewAll||!!view.query.trim()||view.phoneOnly||!!view.stage||!!view.theme||view.grade===LOW_GRADE||!!view.mine;
+export interface HubView{viewAll:boolean;query:string;phoneOnly:boolean;stage?:string|null;theme?:string;grade?:string;mine?:boolean;/** 교과서 단원을 골랐을 때: 단원에 이어 둔 활동은 보관함에 있어도 빠지면 안 된다. */ unit?:string}
+export const includesArchive=(view:HubView)=>view.viewAll||!!view.query.trim()||view.phoneOnly||!!view.stage||!!view.theme||view.grade===LOW_GRADE||!!view.mine||!!view.unit;
 export const hubPool=(view:HubView):GameDef[]=>includesArchive(view)?AVAILABLE_GAMES:FEATURED_GAMES;

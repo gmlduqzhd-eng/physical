@@ -1,6 +1,7 @@
 import {AVAILABLE_GAMES,type GameDef} from './gamesData.js';
 import {getRemovedGame,liveActivityId} from './gameLifecycle.js';
 import {READY_SIGNATURE_IDS} from './signatureGames.js';
+import {THINK_PLAYS} from './think/index.js';
 
 // Catalog shelves from the 2026-11-15 lesson audit (docs/catalog-shelves-stage5-2026-11-15.md).
 // The shelves decide what a teacher sees first. Activities retired in the 2026-11 cleanup are in gameLifecycle.ts
@@ -42,6 +43,7 @@ export const UNDERSTANDING_IDS:readonly string[]=[
  'stopwatch','pulse-detective','posture-guardian','base-running-decide',
  'cpr-compression-110','aed-defibrillator-pad','water-rescue-throw','heatwave-pm25-shield','rice-treatment-firstaid',
  'safety-playground','safety-bike','safety-winter','safety-head-bump',
+ ...THINK_PLAYS.map(p=>p.id),
 ];
 /** 응급·의학 내용이 들어 있어 AI 수업 초안 자료로 쓰지 않는 안전 학습 활동. 이름이 바뀌어도 번호로 거른다. */
 export const AI_EXCLUDED_SAFETY_IDS:readonly string[]=['cpr-compression-110','aed-defibrillator-pad','water-rescue-throw','heatwave-pm25-shield','rice-treatment-firstaid','safety-head-bump'];

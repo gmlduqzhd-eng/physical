@@ -1,3 +1,4 @@
+import { LOW_STANDARD_NOTE } from '../../data/lowGradeStandards';
 import { useState, useMemo, useRef, useEffect, useId } from 'react';
 import { Search, Sparkles, ChevronDown, ChevronUp, Printer, Copy, Check, RotateCcw, ExternalLink, Play, Shield, BookOpen, Target, Heart, Download } from 'lucide-react';
 import { LESSON_GAME_CATALOG } from '../../data/lessonGameCatalog';
@@ -9,6 +10,9 @@ import { autoLessonGames, generateLessonPlan, calcGameScore, validateLessonInput
 // ══════════════════════════════════════════
 // 메인 컴포넌트
 // ══════════════════════════════════════════
+/** 번호를 보이는 계획에만 번호 안내를 붙인다. */
+const lowPlanNote = (plan: {curriculum: {lowStandard?: unknown}}) => `1~2학년은 체육 교과가 따로 없어 즐거운 생활로 이어요.${plan.curriculum.lowStandard ? ` ${LOW_STANDARD_NOTE}` : ''}`;
+
 export const LessonPlanGeneratorV2 = () => {
 
   const printRef = useRef<HTMLDivElement>(null);
@@ -185,7 +189,8 @@ export const LessonPlanGeneratorV2 = () => {
                 <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/30 rounded-xl p-4">
                   <p className="text-amber-800 dark:text-amber-300 text-sm font-bold mb-1">📌 통합교과(즐거운 생활) 연계 신체활동</p>
                   <p className="text-amber-700/90 dark:text-amber-200/80 text-sm">테마: {plan.curriculum.lowGradeTheme}</p>
-                  <p className="text-slate-500 dark:text-slate-400 text-sm mt-2">※ 1~2학년은 독립된 체육 교과가 없으므로 성취기준 코드를 별도로 제시하지 않습니다.</p>
+                  {plan.curriculum.lowStandard && <p className="text-amber-700/90 dark:text-amber-200/80 text-sm" data-low-standard>가까운 기준: {plan.curriculum.lowStandard.code} {plan.curriculum.lowStandard.text}</p>}
+                  <p className="text-slate-500 dark:text-slate-400 text-sm mt-2">※ {lowPlanNote(plan)}</p>
                 </div>
               ) : plan.curriculum.standards.length === 0 ? (
                 <p className="text-slate-600 dark:text-slate-300 text-sm" data-no-standard>※ {NO_STANDARD_NOTE}</p>
@@ -579,6 +584,8 @@ function planToText(plan: GeneratedPlan): string {
   t += `🎯 교육과정 연계\n━━━━━━━━━━━━━━━━━━━━\n`;
   if (plan.curriculum.isLowGrade) {
     t += `통합교과(즐거운 생활) 연계 신체활동\n테마: ${plan.curriculum.lowGradeTheme}\n`;
+    if (plan.curriculum.lowStandard) t += `가까운 기준: ${plan.curriculum.lowStandard.code} ${plan.curriculum.lowStandard.text}\n`;
+    t += `※ ${lowPlanNote(plan)}\n`;
   } else {
     plan.curriculum.standards.forEach(s => { t += `${s.code} ${s.text}\n`; });
     t += plan.curriculum.standards.length ? `※ ${STANDARD_CHECK_NOTE}\n` : `※ ${NO_STANDARD_NOTE}\n`;
@@ -649,7 +656,8 @@ function planToMarkdown(plan: GeneratedPlan): string {
   if (plan.curriculum.isLowGrade) {
     md += `**통합교과(즐거운 생활) 연계 신체활동**\n\n`;
     md += `- 테마: ${plan.curriculum.lowGradeTheme}\n`;
-    md += `- ※ 1~2학년은 독립된 체육 교과가 없으므로 성취기준 코드를 별도로 제시하지 않습니다.\n\n`;
+    if (plan.curriculum.lowStandard) md += `- 가까운 기준: **${plan.curriculum.lowStandard.code}** ${plan.curriculum.lowStandard.text}\n`;
+    md += `- ※ ${lowPlanNote(plan)}\n\n`;
   } else if (plan.curriculum.standards.length > 0) {
     plan.curriculum.standards.forEach(s => { md += `- **${s.code}** ${s.text}\n`; });
     md += `\n※ ${STANDARD_CHECK_NOTE}\n\n`;

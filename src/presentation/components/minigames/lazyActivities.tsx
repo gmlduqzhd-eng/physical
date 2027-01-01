@@ -29,6 +29,7 @@ export function ActivityLoading({ children }: { children?: ReactNode }) {
 export const SignaturePlay = lazyWithRetry(() => import('./signature/SignaturePlay'), m => m.SignaturePlay);
 export const LowPlay = lazyWithRetry(() => import('../low/LowPlayAny'), m => m.LowPlayAny);
 export const CoursePlay = lazyWithRetry(() => import('../course/CoursePlay'), m => m.CoursePlay);
+export const ThinkPlay = lazyWithRetry(() => import('../think/ThinkPlay'), m => m.ThinkPlay);
 export const SoloPlay = lazyWithRetry(() => import('../solo/SoloPlay'), m => m.SoloPlay);
 export const AnimalInvent = lazyWithRetry(() => import('../low/AnimalInvent'), m => m.AnimalInvent);
 export const PhonePlay = lazyWithRetry(() => import('./common/PhonePlay'), m => m.PhonePlay);

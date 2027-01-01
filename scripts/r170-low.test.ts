@@ -24,14 +24,14 @@ const everyGroup=async()=>(await Promise.all(GROUPS.map(id=>page(`#${id}`)))).jo
 const cards=(html:string)=>[...html.matchAll(/ data-low-card="([^"]+)"/g)].map(m=>m[1]);
 const packCards=(html:string,pack:string)=>cards(html.slice(html.indexOf(`data-pack="${pack}"`)).split('</section>')[0]);
 
-test('놀이터 위에는 고르기 단추가 딱 세 개이고, 처음에는 때에 맞는 놀이만 보인다. 묶음을 열면 66장이 모두 있다',async()=>{
+test('놀이터 위에는 고르기 단추가 딱 세 개이고, 처음에는 때에 맞는 놀이만 보인다. 묶음을 열면 78장이 모두 있다',async()=>{
  const html=await page(),group=html.slice(html.indexOf('low-ground-choose')).split('</div>')[0];
  assert.equal(group.match(/<button/g)!.length,3);
  for(const label of ['준비물 없이','안 해 본 놀이 먼저','하나 뽑아 주기'])assert(textOf(group).includes(label),label);
- // 70장을 한 줄로 늘어놓지 않는다: 처음에는 지금 달에 맞는 네 장뿐이고, 묶음 단추는 때 하나와 묶음 아홉이다.
- assert.equal(cards(html).length,0);assert.equal(html.match(/ data-low-time-card=/g)!.length,4);assert.equal(html.match(/ data-low-group=/g)!.length,10);
+ // 70장을 한 줄로 늘어놓지 않는다: 처음에는 지금 달에 맞는 네 장뿐이고, 묶음 단추는 때 하나와 묶음 열하나다.
+ assert.equal(cards(html).length,0);assert.equal(html.match(/ data-low-time-card=/g)!.length,4);assert.equal(html.match(/ data-low-group=/g)!.length,12);
  assert.match(html,/aria-current="true" data-low-group="now"/);assert.equal(html.match(/aria-current="true" data-low-group/g)!.length,1);
- const all=cards(await everyGroup());assert.equal(all.length,66);assert.deepEqual(all.slice(0,LOW_PLAYS.length),LOW_PLAYS.map(p=>p.id));
+ const all=cards(await everyGroup());assert.equal(all.length,78);assert.deepEqual(all.slice(0,LOW_PLAYS.length),LOW_PLAYS.map(p=>p.id));
  // 다른 화면의 바로 가기(/hub/low#ball)는 그 묶음만 열고, 모르는 묶음이면 처음 모습이다.
  assert.deepEqual(cards(await page('#ball')),LOW_PLAYS.filter(p=>p.pack==='ball').map(p=>p.id));assert.match(await page('#nope'),/aria-current="true" data-low-group="now"/);
  assert.equal(html.match(/aria-pressed="false" data-low-ground/g)!.length,2);
@@ -56,7 +56,7 @@ test('우리 반이 했거나 선생님이 표시한 놀이에 해 봤어요 도
  assert.deepEqual(packCards(html,'animal').slice(0,3),[a,b,c]);
  saveLowGround({undoneFirst:true});html=await page('#animal');
  assert.equal(packCards(html,'animal')[0],c);assert.deepEqual(packCards(html,'animal').slice(-2),[a,b]);
- assert.match(textOf(html),/안 해 본 놀이 64가지를 앞에 두었어요/);
+ assert.match(textOf(html),/안 해 본 놀이 76가지를 앞에 두었어요/);
 });
 
 test('하나 뽑기: 안 해 본 것 가운데서 뽑고, 모두 해 봤으면 그 가운데서 뽑는다. 활동 고르기와 같은 함수를 쓴다',()=>{

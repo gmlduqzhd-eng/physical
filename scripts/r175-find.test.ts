@@ -16,6 +16,7 @@ import {SAFETY_LESSON_IDS} from '../src/domain/safetyLessons';
 // 머리글의 '앱 설치' 단추가 그릴 때 읽는 브라우저 기능이다. Node에는 없어 '아니요'라고 답하게 둔다.
 (globalThis as {matchMedia?:unknown}).matchMedia??=()=>({matches:false,addEventListener(){},removeEventListener(){}});
 
+import {worksheet} from '../src/domain/worksheets';
 const read=(p:string)=>readFileSync(p,'utf8');
 const APP=read('src/App.tsx');
 const ROUTES=[...APP.matchAll(/<Route path="([^"]+)" element=\{(.*)/g)].filter(m=>m[1]!=='*').map(m=>({path:m[1],element:m[2],re:new RegExp(`^${m[1].replace(/:[^/]+/g,'[^/]+')}$`)}));
@@ -32,12 +33,14 @@ function assertOpens(to:string,label:string){
  const url=new URL(to,'https://a.test'),get=(k:string)=>url.searchParams.get(k);
  const game=url.pathname.match(/^\/(?:hub\/screen|play)\/(.+)$/)?.[1];if(game)assert.ok(isGame(game),`${label}: ${game}`);
  if(url.pathname==='/tools'&&get('tool'))assert.ok(CLASS_TOOLS.some(t=>t.id===get('tool')),label);
- if(url.pathname==='/print'&&get('set'))assert.ok(printSet(get('set'))||recordSheet(get('set')),label);
+ if(url.pathname==='/print'&&get('set'))assert.ok(printSet(get('set'))||recordSheet(get('set'))||worksheet(get('set')),label);
  if(url.pathname==='/checks'&&get('tab'))assert.match(read('src/presentation/ChecksPage.tsx'),new RegExp(`id: '${get('tab')}'`),label);
  if(url.pathname==='/manual'&&get('tab'))assert.match(read('src/presentation/Manual.tsx'),new RegExp(`=== '${get('tab')}'`),label);
  if(url.pathname==='/class-progress'&&get('tab'))assert.match(read('src/presentation/ClassProgressPage.tsx'),new RegExp(`'${get('tab')}'`),label);
  if(url.hash==='#teacher-voice-title'){assert.match(read('src/presentation/components/TeacherVoiceRecorder.tsx'),/id="teacher-voice-title"/);assert.match(read('src/presentation/SoundCheckPage.tsx'),/hash==='#teacher-voice-title'/);}
  if(url.pathname==='/manual'&&get('tab')==='lesson')assert.match(read('src/presentation/Manual.tsx'),/get\('tab'\) === 'lesson'\) requestAnimationFrame\(\(\) => document\.querySelector\('\.manual-tabs'\)/,'지도안 생성기가 바로 보이게 내려간다');
+ // round 198: 인쇄물 화면의 갈래로 바로 가는 주소
+ if(url.pathname==='/print'&&url.hash){assert.ok(PRINT_GROUPS.some(g=>url.hash===`#print-${g.id}`),label);return;}
  if(url.hash&&url.hash!=='#teacher-voice-title')assert.match(read('src/presentation/Manual.tsx'),new RegExp(`\\['${url.hash.replace('#manual-','')}'`),label);
 }
 
@@ -164,7 +167,7 @@ test('네 구역 순환 안내문은 단추와 뒤 화면 없이 한 장에 네 
 test('인쇄 단추가 있는 화면은 모두 인쇄물 화면에서 찾을 수 있다',()=>{
  // 인쇄 단추를 새로 만들면 여기와 printCatalog에 함께 적는다.
  const WHERE:Record<string,string>={
-  'PrintCards.tsx':'numbers9','SignatureCardsPrint.tsx':'signature','LowHomeCards.tsx':'low-home','PoolPrepPage.tsx':'pool','ClassScreenPage.tsx':'screen-rules','ClassTools.tsx':'rope','WeekPlanPage.tsx':'week','LessonRecipes.tsx':'lessons','SharedScreenLesson.tsx':'together',
+  'PrintCards.tsx':'numbers9','SignatureCardsPrint.tsx':'signature','LowHomeCards.tsx':'low-home','PoolPrepPage.tsx':'pool','ClassScreenPage.tsx':'screen-rules','ClassTools.tsx':'rope','WeekPlanPage.tsx':'week','TermPlanPage.tsx':'term-plan','LessonRecipes.tsx':'lessons','SharedScreenLesson.tsx':'together',
   'components/LessonPlanGeneratorV2.tsx':'lesson-plan','components/TermSummaryTab.tsx':'term','components/StationCircuitMode.tsx':'station',
   'AdminControlPanel.tsx':'room','components/ClassReportModal.tsx':'room','components/admin/QRCodePanel.tsx':'room','flagship/FlagshipControl.tsx':'room','flagship/WorkshopPanels.tsx':'room',
  };

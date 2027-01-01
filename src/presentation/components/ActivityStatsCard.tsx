@@ -27,7 +27,7 @@ function StoppedScreens({load}:{load:Load}){
   {load.status==='error'&&<p role="status" className="notice">멈춘 횟수를 불러오지 못했어요. 위에서 ‘최근 7일’을 눌렀다가 ‘최근 30일’을 다시 눌러 보세요.</p>}
   {load.status==='ready'&&(rows.length===0?<p role="status">최근 {STOPPED_DAYS}일 동안 멈췄다고 센 화면이 없어요. 😊</p>:<>
    <table className="activity-stats-table stopped-screens-table"><thead><tr><th scope="col">화면</th><th scope="col">무슨 문제</th><th scope="col">횟수</th></tr></thead>
-    <tbody>{rows.slice(0,30).map(r=>{const it=describeErrorId(r.activityId,AVAILABLE);return <tr key={r.activityId}><th scope="row">{it.screen}{it.among.length>0&&<span className="activity-stats-among">{it.among.join(' · ')}</span>}</th><td>{it.problem}</td><td>{r.plays.toLocaleString('ko-KR')}번</td></tr>;})}</tbody></table>
+    <tbody>{rows.slice(0,30).map(r=>{const it=describeErrorId(r.activityId,AVAILABLE);return <tr key={r.activityId}><th scope="row">{it.screen}{it.among.length>0&&<span className="activity-stats-among">{it.among.slice(0,12).join(' · ')}{it.among.length>12&&` 외 ${it.among.length-12}개`}</span>}</th><td>{it.problem}</td><td>{r.plays.toLocaleString('ko-KR')}번</td></tr>;})}</tbody></table>
    {rows.length>30&&<p className="small">많이 멈춘 순서로 30가지만 보여 줘요.</p>}
    <p className="small">‘화면 멈춤’과 ‘화면 파일 못 받음’은 오류 화면이 뜬 거예요. ‘화면 속 오류’와 ‘기다리던 일 오류’는 화면은 떠 있는데 안에서 문제가 난 거예요.</p>
   </>)}

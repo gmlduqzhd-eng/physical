@@ -174,7 +174,8 @@ test('활동에 적힌 번호는 고시 문장과 갈래가 맞는다',()=>{
  for(const game of AVAILABLE_GAMES){
   const sentence=standardText(game.achievement.code);if(!sentence)continue;
   for(const kind of KINDS)if(sentence.includes(`${kind} 스포츠`))assert.equal(game.sportType,kind,`${game.type}: ${sentence}`);
-  if(!game.achievement.code.startsWith('[6체03'))continue;
+  // round 198: [6체03-01]은 표현 전체를 다루는 기준이라 갈래(전통·스포츠·현대)가 없다.
+  if(!game.achievement.code.startsWith('[6체03')||game.achievement.code==='[6체03-01]')continue;
   const about=/민속|전통/.test(game.subCategory)?'전통 표현':/스포츠 표현/.test(game.subCategory)?'스포츠 표현':'현대 표현';
   assert.ok(sentence.startsWith(about),`${game.type}(${game.subCategory}): ${sentence}`);
  }

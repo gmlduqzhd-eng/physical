@@ -1,0 +1,17 @@
+/* 학생 활동지: 종이 너비 190mm, 흰 바탕과 검은 글씨 */
+.print-sheet[data-size=work]{display:flex;flex-direction:column;gap:5mm;width:190mm;min-height:262mm;margin:0 auto;padding:4mm 6mm;border:0;font-size:16px}
+.print-sheet[data-size=work] :is(h2,h3,p){margin:0;color:inherit}
+.print-sheet[data-size=work] h2{font-size:26px}.print-sheet[data-size=work] h3{margin-bottom:2mm;font-size:17px;font-weight:800}
+.ws-blank{display:flex;justify-content:space-between;font-size:17px}
+.ws-how{padding:2.5mm 4mm;border:1px solid currentColor;border-radius:3mm;line-height:1.5}
+.ws-line{height:9.5mm;border-bottom:1px solid currentColor}
+.ws-pick{display:flex;flex-wrap:wrap;gap:2mm 4mm;margin:0;padding:0;list-style:none}
+.ws-pick li{padding:1.5mm 4mm;border:1px solid currentColor;border-radius:5mm}
+.ws-box{min-height:60mm;border:1px solid currentColor;border-radius:3mm}
+.ws-boxes{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.ws-boxes figure{margin:0}.ws-boxes .ws-box{min-height:46mm}.ws-boxes figcaption{margin-top:1mm;text-align:center;font-weight:700}
+.print-sheet[data-size=work] svg{display:block;width:100%;max-height:92mm;fill:none;stroke:currentColor;stroke-width:1}
+.print-sheet[data-size=work] table{width:100%;table-layout:fixed;border-collapse:collapse}
+.print-sheet[data-size=work] :is(th,td){height:10mm;padding:1mm 2mm;border:1px solid currentColor;text-align:center;font-size:15px;white-space:pre-line;word-break:keep-all}
+.print-sheet[data-size=work] table[data-tall] tbody :is(th,td){height:25mm}
+.print-sheet[data-size=work] :is(thead,tbody) th:first-child{width:34mm}
+@media print{.print-sheet[data-size=work]{width:100%;min-height:0;padding:0;gap:4mm}.print-sheet[data-size=work] section{break-inside:avoid}}

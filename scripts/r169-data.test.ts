@@ -35,7 +35,7 @@ const {DEFAULT_TODAY}=await import('../src/domain/todayLesson');
 const {EMPTY_PROGRESS}=await import('../src/domain/classProgress');
 const {JOURNEY_TOTAL,restoreStamps,sameStamps}=await import('../src/domain/classJourney');
 
-const WEEK='physical_week_plan_v1',JOURNEY='physical_class_journey_v1';
+const TERM='physical_term_plan_v1',WEEK='physical_week_plan_v1',JOURNEY='physical_class_journey_v1';
 const pin=(now=Date.now())=>pinWeek(buildWeekPlan(DEFAULT_TODAY,3,EMPTY_PROGRESS,weekKeyOf(now)),now);
 const NOTES={'sig-boss-raid':{caution:'콘 간격을 넓게',tip:'',at:5}};
 /** 반 두 개와 모든 기록을 넣은 기기. 둘째 반의 id를 돌려준다. */
@@ -46,7 +46,7 @@ function seed():string{
  store.set(classStorageKey(JOURNEY,id),JSON.stringify([{kind:'sports',date:'2026-11-02'},{kind:'play',date:'2026-11-03'}]));
  store.set(DONE_KEY,JSON.stringify({'sig-boss-raid':true}));
  store.set(classStorageKey(DONE_KEY,id),JSON.stringify({'sig-move-bingo':true,'sig-signal-captain':false}));
- store.set(classStorageKey(WEEK,id),JSON.stringify(pin()));
+ store.set(classStorageKey(WEEK,id),JSON.stringify(pin()));store.set(classStorageKey(TERM,id),JSON.stringify({v:1,grade:5,term:2,hours:2,orders:{}}));
  store.set(classStorageKey(SERIES_BASE,id),JSON.stringify({'badminton-3':[1]}));
  store.set(NOTES_KEY,JSON.stringify(NOTES));store.set(FAVORITES_KEY,JSON.stringify(['sig-boss-raid','sig-move-bingo']));
  store.set(GEAR_KEY,JSON.stringify(['marker','ball']));store.set(MEDAL_KEY,JSON.stringify({청팀:{gold:2,silver:0,bronze:1}}));
@@ -60,11 +60,11 @@ test('보관 파일의 저장 자리 이름은 화면이 쓰는 이름과 같다
  assert.ok((roster.CLASS_DATA_KEYS as readonly string[]).includes(DONE_KEY),'반을 지우면 해 봤어요 표시도 함께 지우고 되돌린다');
 });
 
-test('파일로 보관 → 새 기기에서 가져오기: 메모·해 봤어요·즐겨찾기·준비물·이번 주 계획·메달·리그전까지 그대로 돌아온다',async()=>{
+test('파일로 보관 → 새 기기에서 가져오기: 메모·해 봤어요·즐겨찾기·준비물·이번 주 계획·학기 계획·메달·리그전까지 그대로 돌아온다',async()=>{
  const id=seed(),before=RECORDS(),text=backup.exportFileText();
  store.clear();listeners.get('physical-device-cleared')?.forEach(fn=>fn({}));
  const parsed=await backup.readBackupFile(text);assert.ok(parsed&&parsed!=='offline');
- assert.match(backupSummary(parsed),/^우리 반: 0판 · 도장 1개 · ‘해 봤어요’ 표시 1개 \/ 5학년 2반: 0판 · 도장 2개 · 연속 차시 1개 · ‘해 봤어요’ 표시 2개 · 이번 주 계획$/);
+ assert.match(backupSummary(parsed),/^우리 반: 0판 · 도장 1개 · ‘해 봤어요’ 표시 1개 \/ 5학년 2반: 0판 · 도장 2개 · 연속 차시 1개 · ‘해 봤어요’ 표시 2개 · 이번 주 계획 · 학기 계획$/);
  assert.equal(deviceSummary(parsed.extras!),'선생님 메모 1개 · 즐겨찾기 2개 · 가진 준비물 2가지 · 종목 메달 3개 · 리그전 점수 1경기');
  assert.deepEqual(keptRecords(parsed.extras!),[]);
  assert.equal(backup.applyBackup(parsed),true);
@@ -78,19 +78,19 @@ test('계정에 올리는 내용은 예전과 똑같다: 메모도 표시도 없
  seed();const now=new Date('2026-12-23T00:00:00Z'),full=backup.exportBackupText(now),payload=JSON.parse(full);
  assert.deepEqual(Object.keys(payload),['kind','version','savedAt','current','classes']);
  assert.deepEqual(payload.classes.map((c:object)=>Object.keys(c)),[['id','name','progress','journey'],['id','name','progress','journey','series']]);
- assert.doesNotMatch(full,/콘 간격|sig-boss-raid|청팀|marker|"done"|"week"|"device"/);
+ assert.doesNotMatch(full,/콘 간격|sig-boss-raid|청팀|marker|"done"|"week"|physical_term|"hours"|"device"/);
  for(const key of [NOTES_KEY,FAVORITES_KEY,GEAR_KEY,MEDAL_KEY,league.LEAGUE_KEY,DONE_KEY])store.delete(key);
- for(const c of roster.getRoster().classes)[DONE_KEY,WEEK].forEach(base=>store.delete(classStorageKey(base,c.id)));
+ for(const c of roster.getRoster().classes)[DONE_KEY,WEEK,TERM].forEach(base=>store.delete(classStorageKey(base,c.id)));
  assert.equal(backup.exportBackupText(now),full);assert.equal(contentKey(JSON.parse(backup.exportBackupText(now))),contentKey(payload));
  assert.match(read('src/application/classCloudStore.ts'),/const text=exportBackupText\(\);/);
  assert.doesNotMatch(read('src/application/classCloudStore.ts')+read('src/application/cloudAutoSync.ts'),/exportFileText|readBackupFile/);
 });
 
 test('예전 파일(덤이 없음)과 계정 기록은 그대로 읽히고, 메모·즐겨찾기·해 봤어요·계획·메달은 건드리지 않는다',async()=>{
- const id=seed(),old=backup.exportBackupText(),keep=[NOTES_KEY,FAVORITES_KEY,GEAR_KEY,MEDAL_KEY,league.LEAGUE_KEY,DONE_KEY,classStorageKey(DONE_KEY,id),classStorageKey(WEEK,id)],values=keep.map(k=>store.get(k));
+ const id=seed(),old=backup.exportBackupText(),keep=[NOTES_KEY,FAVORITES_KEY,GEAR_KEY,MEDAL_KEY,league.LEAGUE_KEY,DONE_KEY,classStorageKey(DONE_KEY,id),classStorageKey(WEEK,id),classStorageKey(TERM,id)],values=keep.map(k=>store.get(k));
  store.set(JOURNEY,'[]');
  const parsed=await backup.readBackupFile(old);assert.ok(parsed&&parsed!=='offline');
- assert.equal(keptRecords(parsed.extras!).length,7);assert.equal(deviceSummary(parsed.extras!),'');
+ assert.equal(keptRecords(parsed.extras!).length,8);assert.equal(deviceSummary(parsed.extras!),'');
  assert.equal(backup.applyBackup(parsed),true);assert.deepEqual(keep.map(k=>store.get(k)),values);assert.equal((json(JOURNEY) as unknown[]).length,1);
  // 계정에서 가져온 것(덤 칸 자체가 없다)
  assert.equal(backup.applyBackup(backup.readBackupText(old)!),true);assert.deepEqual(keep.map(k=>store.get(k)),values);

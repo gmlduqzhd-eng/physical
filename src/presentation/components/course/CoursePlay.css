@@ -27,6 +27,7 @@
 .course-plan li[data-main]{border-color:var(--forest-action);background:var(--forest-tint)}
 .course-plan span{flex:1}
 .course-plan small{font-size:17px;white-space:nowrap}
+.course-prints{display:flex;flex-wrap:wrap;gap:4px 20px}
 .course-prints a{display:inline-flex;align-items:center;min-height:48px;font-weight:700;color:inherit}
 .course-tip{margin-top:12px}
 .course-tip summary{display:flex;align-items:center;min-height:48px;font-weight:750;cursor:pointer}

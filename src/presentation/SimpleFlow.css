@@ -23,3 +23,5 @@ html body .flow.activity-tools-scope footer,html body .flow.activity-tools-scope
  html:has(.print-sheet,.home-sheet,.sig-print-page,.pool-printing,.rope-printing){color-scheme:light!important;background:white!important}
  html:has(.print-sheet,.home-sheet,.sig-print-page,.pool-printing,.rope-printing) :is(body,#root,#root>div,main){background:white!important}
 }
+/* 화면 한 장 높이를 종이에도 쓰면 빈 둘째 장이 딸려 나온다. */
+@media print{html,body,#root{height:auto}html body .flow{min-height:0}}

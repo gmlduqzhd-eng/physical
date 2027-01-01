@@ -123,7 +123,7 @@ test('반 기록 자리: 동물 자리가 들어 있고, 차례에 기대는 코
  assert.ok(keys.includes(KEY));assert.equal(new Set(keys).size,keys.length);
  // backupMarkStore는 [0]을 반응 기록으로, r148은 [2]를 이번 주 계획으로, r131은 마지막을 연속 차시로 본다.
  assert.equal(keys[0],'physical_class_progress_v1');assert.equal(keys[2],'physical_week_plan_v1');assert.equal(keys.at(-1),'physical_sport_series_v1');assert.equal(keys[4],'physical_class_twist_v1');
- assert.match(read('src/application/classBackupStore.ts'),/const \[PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,SERIES\]=CLASS_DATA_KEYS;/);
+ assert.match(read('src/application/classBackupStore.ts'),/const \[PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,TERM,SERIES\]=CLASS_DATA_KEYS;/);
  assert.equal(keys.indexOf(KEY),5);
 });
 test('반을 지우면 그 반의 동물도 함께 지우고, 되돌리면 함께 돌아온다',()=>{

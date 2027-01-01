@@ -7,7 +7,7 @@ import {BACKUP_MARK_KEY,noteBackedUp,reloadBackupMark} from './backupMarkStore';
 import {readJsonStorage,swapStorage,type RawItem} from './browserStorage';
 import {announceRecords} from './storageSync';
 
-const [PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,SERIES]=CLASS_DATA_KEYS;
+const [PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,TERM,SERIES]=CLASS_DATA_KEYS;
 /** 모든 반이 함께 쓰는 기록의 저장 자리. 보관 파일에만 담고 계정에는 올리지 않는다. */
 export const DEVICE_RECORD_KEYS:Record<keyof BackupExtras['device'],string>={notes:'physical_activity_notes_v1',favorites:'physical_favorites',gear:'physical_owned_gear_v1',medals:'physical_class_medals_v1',league:'physical_class_league_v1'};
 const readJson=(key:string):unknown=>{try{const raw=window.localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch{return null;}};
@@ -21,7 +21,7 @@ const filled=<K extends string>(name:K,value:unknown)=>value&&typeof value==='ob
 /** 보관 파일 글: 계정에 올리는 내용 + 반마다 '해 봤어요'·이번 주 계획 + 메모·즐겨찾기·준비물·메달·리그전. */
 export function exportFileText(now=new Date()):string{
  const base=JSON.parse(exportBackupText(now)) as ClassBackup,device=Object.assign({},...Object.entries(DEVICE_RECORD_KEYS).map(([name,key])=>filled(name,readJsonStorage(key))));
- return JSON.stringify({...base,classes:base.classes.map(c=>({...c,...filled('done',readJsonStorage(classStorageKey(DONE,c.id))),...filled('week',readJsonStorage(classStorageKey(WEEK,c.id)))})),...filled('device',device)});
+ return JSON.stringify({...base,classes:base.classes.map(c=>({...c,...filled('done',readJsonStorage(classStorageKey(DONE,c.id))),...filled('week',readJsonStorage(classStorageKey(WEEK,c.id))),...filled('term',readJsonStorage(classStorageKey(TERM,c.id)))})),...filled('device',device)});
 }
 export function downloadBackup(now=new Date()){
  const blob=new Blob([exportFileText(now)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -67,7 +67,7 @@ const refresh=()=>{reloadRoster();announceRecords();};
 export function importBackup(parsed:BackupContents):ImportUndo|null{
  const next=new Map<string,string|null>(),put=(key:string,value:unknown)=>{next.set(key,value===undefined?null:JSON.stringify(value));};
  // 새 파일에 '해 봤어요'나 이번 주 계획이 들어 있으면, 그 칸이 빈 반은 '없음'이다. 이 기기 반의 것이 남의 반 아래에 남지 않게 비운다.
- const extras=[...(parsed.extras?.classes.values()??[])],hasDone=extras.some(x=>x.done),hasWeek=extras.some(x=>x.week);
+ const extras=[...(parsed.extras?.classes.values()??[])],hasDone=extras.some(x=>x.done),hasWeek=extras.some(x=>x.week),hasTerm=extras.some(x=>x.term);
  // 파일에 없는 반의 기록은 지운다(반 목록과 기록이 어긋나지 않게).
  classKeys(lostClasses(parsed).map(c=>c.id)).forEach(key=>next.set(key,null));
  for(const [id,d] of parsed.data){
@@ -82,6 +82,7 @@ export function importBackup(parsed:BackupContents):ImportUndo|null{
   put(classStorageKey(ANIMALS,id),d.animals);
   if(more?.done||hasDone)put(classStorageKey(DONE,id),more?.done);
   if(more?.week||hasWeek)put(classStorageKey(WEEK,id),more?.week);
+  if(more?.term||hasTerm)put(classStorageKey(TERM,id),more?.term);
  }
  for(const [name,value] of Object.entries(parsed.extras?.device??{}))put(DEVICE_RECORD_KEYS[name as keyof BackupExtras['device']],value);
  put(CLASS_ROSTER_KEY,parseRoster(parsed.roster));

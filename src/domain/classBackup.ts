@@ -42,7 +42,7 @@ export function parseBackup(raw:unknown):{roster:ClassRoster;data:Map<string,Cla
 
 /** 파일에만 담는 덤. 걸러 낸 값이고, 파일에 없던 것은 칸 자체가 없다(가져올 때 그 자리는 건드리지 않는다). */
 export interface BackupExtras {
- classes:Map<string,{done?:Record<string,boolean>;week?:{weekKey:string;lessons:readonly unknown[]}}>;
+ classes:Map<string,{done?:Record<string,boolean>;week?:{weekKey:string;lessons:readonly unknown[]};/** 학기 계획 */term?:object}>;
  device:{notes?:Record<string,unknown>;favorites?:string[];gear?:string[];medals?:Record<string,{gold:number;silver:number;bronze:number}>;league?:{teams:number;scores:Record<string,unknown>}};
 }
 /** 모든 반이 함께 쓰는 기록의 이름. 화면 문구와 가져오기 안내가 같은 말을 쓴다. */
@@ -62,14 +62,14 @@ export function deviceSummary(extras:BackupExtras):string{
 /** 파일에 들어 있지 않아 이 기기의 것을 그대로 두는 기록의 이름. */
 export function keptRecords(extras:BackupExtras):string[]{
  const all=[...extras.classes.values()];
- return [...(all.some(c=>c.done)?[]:['‘해 봤어요’ 표시']),...(all.some(c=>c.week)?[]:['이번 주 계획']),...DEVICE_RECORDS.filter(k=>!extras.device[k]).map(k=>DEVICE_RECORD_LABEL[k])];
+ return [...(all.some(c=>c.done)?[]:['‘해 봤어요’ 표시']),...(all.some(c=>c.week)?[]:['이번 주 계획']),...(all.some(c=>c.term)?[]:['학기 계획']),...DEVICE_RECORDS.filter(k=>!extras.device[k]).map(k=>DEVICE_RECORD_LABEL[k])];
 }
 
 type Contents=NonNullable<ReturnType<typeof parseBackup>>&{extras?:BackupExtras};
 /** 한 반에 든 것 한 줄: '120판 · 도장 14개 · …'. */
-function classLine(parsed:Contents,id:string,showDone=true,showWeek=true):string{
+function classLine(parsed:Contents,id:string,showDone=true,showWeek=true,showTerm=true):string{
  const d=parsed.data.get(id)!,lessons=Object.values(d.series).reduce((a,v)=>a+v.length,0),more=parsed.extras?.classes.get(id),done=Object.keys(more?.done??{}).length;
- return `${totalPlays(d.progress)}판 · 도장 ${d.journey.length}개${lessons?` · 연속 차시 ${lessons}개`:''}${showDone&&done?` · ‘해 봤어요’ 표시 ${done}개`:''}${showWeek&&more?.week?' · 이번 주 계획':''}`;
+ return `${totalPlays(d.progress)}판 · 도장 ${d.journey.length}개${lessons?` · 연속 차시 ${lessons}개`:''}${showDone&&done?` · ‘해 봤어요’ 표시 ${done}개`:''}${showWeek&&more?.week?' · 이번 주 계획':''}${showTerm&&more?.term?' · 학기 계획':''}`;
 }
 /** 보관 파일에 든 내용 한 줄 요약(가져오기 전에 보여 준다). */
 export const backupSummary=(parsed:Contents):string=>parsed.roster.classes.map(c=>`${c.name}: ${classLine(parsed,c.id)}`).join(' / ');
@@ -78,8 +78,8 @@ export interface CompareRow {name:string;now:string;next:string;/** 가져올 �
 /** 가져오기 전에 나란히 보여 줄 줄: 반마다, 그리고 모든 반이 함께 쓰는 기록 가운데 파일에 든 것(바뀌는 것)만. */
 export function compareBackups(now:Contents,next:Contents):CompareRow[]{
  // 파일에 '해 봤어요'나 이번 주 계획이 아예 없으면 그 칸은 이 기기 것을 그대로 두므로, 사라지는 것처럼 보이지 않게 뺀다.
- const more=[...(next.extras?.classes.values()??[])],hasDone=more.some(x=>x.done),hasWeek=more.some(x=>x.week);
- const rows:CompareRow[]=next.roster.classes.map(c=>({name:c.name,now:now.data.has(c.id)?classLine(now,c.id,hasDone,hasWeek):'이 기기에 없어요',next:classLine(next,c.id)}));
+ const more=[...(next.extras?.classes.values()??[])],hasDone=more.some(x=>x.done),hasWeek=more.some(x=>x.week),hasTerm=more.some(x=>x.term);
+ const rows:CompareRow[]=next.roster.classes.map(c=>({name:c.name,now:now.data.has(c.id)?classLine(now,c.id,hasDone,hasWeek,hasTerm):'이 기기에 없어요',next:classLine(next,c.id)}));
  for(const c of now.roster.classes)if(!next.data.has(c.id))rows.push({name:c.name,now:classLine(now,c.id),next:'지워져요',lost:true});
  const extras=next.extras;
  if(!extras)return rows;

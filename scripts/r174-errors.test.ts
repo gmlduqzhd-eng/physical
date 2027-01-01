@@ -36,10 +36,12 @@ test('번호 예시와 모든 활동: 서버가 받는 모양이고, 가짓수�
  assert.equal(errorId('crash','/solo/play/sig-boss-raid',known),'err-crash-play-sig-boss-raid');
  assert.equal(errorId('load','/today',known),'err-load-today');
  assert.equal(errorId('load','/play/sig-boss-raid',known),'err-load-play','활동 번호는 놀이가 멈춘 때에만');
- assert.equal(activityKey('phone-play-031'),'phone-play-03x');
- assert.equal(activityKey('low-animal-parade'),'low-animal');
+ assert.equal(activityKey('phone-play-031'),'phone-play');
+ assert.equal(activityKey('low-animal-parade'),'low');
  // round 196: 혼자 하는 놀이가 늘어 활동 판 수의 자리를 넓혔다(240 → 210). 혼자 하는 놀이는 하나로, 예전 놀이는 첫 글자로 모은다.
- assert.equal(activityKey('solo-battle-rps'),'solo');assert.equal(activityKey('red_green'),'old-r');
+ assert.equal(activityKey('solo-battle-rps'),'solo');assert.equal(activityKey('red_green'),'set-o');
+ // round 198: 활동이 336가지로 늘어 자리를 더 넓혔다(210 → 164). 진행 화면이 같은 놀이는 한 번호로, 예전 놀이는 첫 글자 일곱 자씩 모은다.
+ assert.equal(activityKey('course-out-map'),'course');assert.equal(activityKey('think-food'),'think');
  const ids=new Set<string>();
  for(const kind of KINDS){
   for(const route of [...routes,'/no/such/page'])ids.add(errorId(kind,route.replace(/:[^/]+/g,'abc'),known));
@@ -211,8 +213,8 @@ test('세 오류 화면이 모두 알리고, 읽기 쉬운 문제 번호를 보�
 test('관리자 화면: 문제 번호는 따로 모으고, 많이 한 활동과 판 수에는 넣지 않는다',()=>{
  assert.deepEqual(describeErrorId('err-crash-play-sig-boss-raid',AVAILABLE),{screen:GAMES.find(g=>g.type==='sig-boss-raid')!.name,among:[],problem:'화면 멈춤'});
  assert.deepEqual(describeErrorId('err-load-today',AVAILABLE),{screen:'오늘 수업',among:[],problem:'화면 파일 못 받음'});
- const group=describeErrorId('err-crash-play-low-animal',AVAILABLE);
- assert.equal(group.screen,`놀이 ${group.among.length}개 중 하나`);assert.ok(group.among.length>1&&group.among.length<=10);
+ const group=describeErrorId('err-crash-play-low',AVAILABLE);
+ assert.equal(group.screen,`저학년 놀이터 ${group.among.length}개 중 하나`);assert.ok(group.among.length>1);
  assert.equal(describeErrorId('err-crash-play-other',AVAILABLE).screen,'놀이 화면');
  // 셀 수 있는 번호는 모두 우리말 이름이 있다.
  for(const game of AVAILABLE){const it=describeErrorId(errorId('crash',`/play/${game.type}`,known),AVAILABLE);assert.ok(it.screen===game.name||it.among.includes(game.name),game.type);}

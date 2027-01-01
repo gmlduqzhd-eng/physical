@@ -15,6 +15,9 @@
 .week-pinned{margin:0;padding:12px 14px;border-radius:12px;background:var(--ui-tint);font-size:16px;font-weight:700}
 .week-done{padding:4px 12px;border-radius:999px;background:var(--ui-action);color:var(--ui-on-action);font-size:14px;font-weight:700}
 .week-lesson[data-done=yes]{border-color:var(--ui-action)}
+.week-term-link{margin:16px 0 0}
+.week-term-link a{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-height:52px;padding:10px 16px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-paper);color:inherit;font-size:17px;text-decoration:none}
+.week-term-link a:is(:hover,:focus-visible){border-color:var(--ui-action)}
 /* 종목 연속 차시 */
 .week-series{margin-top:16px}
 .week-series-item{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -34,6 +37,7 @@
 /* 인쇄: 차시 계획(과 펼쳐 둔 연속 차시)만 A4에. 고르는 버튼·안내·머리말은 뺀다 */
 .week-print-meta{display:none}
 @media print{
+ .week-term-link{display:none}
  .week-page header,.week-page footer,.week-page .class-switcher,.week-page .today-quick,.week-page .today-row,.week-page .offline-ready,.week-page .today-plan-note,.week-page .week-lead,.week-page .week-pinned,.week-page .week-series-pick,.week-page .class-switcher-confirm,.week-page .today-ghost,.week-page .week-open{display:none!important}
  .week-page .week-print-meta{display:block;margin:0 0 10px}
  .week-page .week-print-meta b{display:block;font-size:22px;margin-bottom:2px}

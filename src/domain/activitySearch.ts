@@ -12,6 +12,7 @@ import {fitsGrade,splitGradeQuery} from './gradeQuery';
 import {SCREEN,placeLabels} from './glossary';
 import {LOW_PACKS,LOW_PLAY_BY_ID} from './lowPlays';
 import {COURSE_BY_ID,COURSE_PACKS} from './courses/index';
+import {THINK_BY_ID,thinkPack} from './think/index';
 import {SOLO_KIND_BY_ID,SOLO_PLAY_BY_ID} from './solo/index';
 import {getSignatureGame} from './signatureGames';
 
@@ -29,6 +30,8 @@ const signatureWords=(id:string)=>{const g=getSignatureGame(id);return g?[...g.r
 const lowWords=(id:string)=>{const p=LOW_PLAY_BY_ID.get(id);return p?['저학년 놀이터',LOW_PACKS.find(x=>x.id===p.pack)!.label,...p.steps.map(s=>s.cue)]:[];};
 /** 단계별 활동은 묶음 이름과 단계 이름으로도 찾는다. */
 const courseWords=(id:string)=>{const c=COURSE_BY_ID.get(id);return c?[SCREEN.courses,COURSE_PACKS.find(p=>p.id===c.pack)!.label,...c.stages.map(s=>s.title)]:[];};
+/** 생각 놀이는 묶음 이름으로도 찾는다. */
+const thinkWords=(id:string)=>{const p=THINK_BY_ID.get(id);return p?['생각 놀이',thinkPack(p).label]:[];};
 /** 혼자 하는 놀이는 종류 이름으로도 찾는다. */
 const soloWords=(id:string)=>{const p=SOLO_PLAY_BY_ID.get(id);return p?[SCREEN.solo,SOLO_KIND_BY_ID.get(p.kind)!.label]:[];};
 const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g,' ').trim();
@@ -59,7 +62,7 @@ function fitsQuery(game:GameDef,asked:ReadQuery):boolean {
  const phone=PHONE_PLAY_BY_ID.get(game.type);
  // 장소 낱말은 '어디서' 조건과 같은 자료(활동의 공간, 없으면 수업 자료의 공간)에서 읽어 검색과 조건이 서로 다르게 답하지 않게 한다.
  const fit=activityFit(game),spaces=game.spaces??lessonMeta(game.type)?.space??[];
- const text=normalize([...signatureWords(game.type),...lowWords(game.type),...courseWords(game.type),...soloWords(game.type),game.name,game.type,game.desc,game.subCategory,game.achievement.code,game.achievement.title,
+ const text=normalize([...signatureWords(game.type),...lowWords(game.type),...thinkWords(game.type),...courseWords(game.type),...soloWords(game.type),game.name,game.type,game.desc,game.subCategory,game.achievement.code,game.achievement.title,
   // 장소(교실·체육관·강당·운동장), 종목 유형, 활동 분류, 인원 방식, 시간, 준비물로도 찾는다.
   game.domain,game.sportType??'',activityGroup(game).label,...spaces,...placeLabels(spaces),...fit.spaces,...fit.people,timeBucket(fit.minutes),...(game.equipment??[]),...(phone?['준비물 없이 준비물 없음 스마트폰만 폰 놀이',phone.players,phone.space,phone.intensity,...phone.rules]:[]),...variantsFor(game.type).flatMap(v=>[v.name,v.id,mergedMovementMeta(v.id)?.name||'']),...(OLD_NAMES.get(game.type)??[])].join(' '));
  // '10분'처럼 분만 적으면 그 분이 든 시간 구간으로 찾는다('몇 분' 조건과 같은 답).

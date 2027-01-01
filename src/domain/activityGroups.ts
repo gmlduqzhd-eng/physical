@@ -46,8 +46,9 @@ const RULES:[RegExp,ActivityGroupId][]=[
  [/협력·소통/,'team'],
  [/이동·공간|이동 움직임|공간 만들기|전신 활동/,'moving'],
 ];
-/** 분류 낱말만으로는 틀리는 활동은 묶음을 직접 정해 둔다: 풍선 순찰은 공·도구, 모둠이 건너는 징검다리는 협력, 숨 고르기는 정리·이완. */
-const PINNED:Readonly<Record<string,ActivityGroupId>>={'exp-phone-35':'ball','exp-tablet-34':'team','breath-pacer-478':'calm'};
+/** 분류 낱말만으로는 틀리는 활동은 묶음을 직접 정해 둔다: 풍선 순찰은 공·도구, 모둠이 건너는 징검다리는 협력, 숨 고르기는 정리·이완, 이야기를 읽고 고르는 건강 놀이는 판단·기억. */
+const PINNED:Readonly<Record<string,ActivityGroupId>>={'exp-phone-35':'ball','exp-tablet-34':'team','breath-pacer-478':'calm',
+ 'think-food':'thinking','think-plan-b':'thinking','think-health-link':'thinking','think-grow':'thinking','think-differ':'thinking'};
 /** 설명 속 '성공: …'·'공간'·'공동'·'공장'·'공격'의 '공'은 진짜 공이 아니라서 빼고 읽는다. */
 const NOT_BALL=/성공|공간|공동|공장|공격/g;
 /** '몸으로 참여하는 원정 활동'·'움직임 연결과 표현'처럼 넓은 분류는 활동 이름과 설명으로 나눈다. */

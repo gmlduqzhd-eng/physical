@@ -1,0 +1,13 @@
+/* 활동 찾기의 '교과서 단원' 칸 */
+.unit-finder{display:grid;gap:12px;margin:16px 0;padding:14px 0;border-block:2px solid var(--forest-line)}
+.unit-finder section{display:grid;gap:6px}
+.flow .unit-finder :is(h3,h4){margin:0;font-size:15px;font-weight:800;color:var(--forest-ink)}
+.unit-finder .chips button{white-space:normal;text-align:left;word-break:keep-all}
+.unit-finder-note{margin:0;font-size:14px;line-height:1.6;color:var(--forest-muted)}
+.unit-hits{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.flow .unit-hits button{min-height:44px;padding:4px 14px;border:2px solid var(--forest-line);border-radius:22px;background:var(--forest-paper);color:var(--forest-ink);font-size:15px;font-weight:700}
+.teacher-guide-closing{display:grid;gap:6px;margin:0 0 4px}
+.teacher-guide-closing>div{display:grid;gap:1px}
+.teacher-guide-closing dt{font-size:14px;font-weight:800;color:var(--forest-accent)}
+.teacher-guide-closing dd{margin:0;font-size:15px;line-height:1.6}
+.teacher-guide-low{display:block}

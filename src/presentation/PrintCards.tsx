@@ -2,7 +2,10 @@ import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {printSet,type PrintSet} from '../domain/printSets';
 import {PRINT_GROUPS,recordSheet,type PrintItem,type RecordSheet} from '../domain/printCatalog';
-import {SCREEN} from '../domain/glossary';
+import {WORKSHEET_NOTE,worksheet} from '../domain/worksheets';
+import {safeReturnPath} from '../application/teacherLoginPrefs';
+import {SCREEN,screenNameFor} from '../domain/glossary';
+import {WorksheetPage} from './components/WorksheetPage';
 import './PrintCards.css';
 
 /** 인쇄물 목록의 한 줄: 이름(누르면 열림) · 쓰임새 · 뽑는 법 · 쓰는 활동. 표식·카드 묶음의 설명은 묶음 자료의 것을 그대로 쓴다. */
@@ -43,10 +46,10 @@ function RecordTable({sheet}:{sheet:RecordSheet}){
 
 /** 인쇄물 목록(/print)과 인쇄할 묶음 하나(/print?set=…). */
 export function PrintCards(){
- const [params]=useSearchParams(),id=params.get('set'),set=printSet(id),sheet=recordSheet(id),shown=set??sheet;
+ const [params]=useSearchParams(),id=params.get('set'),set=printSet(id),sheet=recordSheet(id),work=worksheet(id),shown=set??sheet??work,back=safeReturnPath(params.get('returnTo'))??'/print';
  if(!shown)return <PrintHome/>;
- return <FlowShell utilities back="/print" className="print-page"><section className="print-cards" aria-label={shown.title} data-set={shown.id}>
-  <div className="print-head"><h1>{shown.title}</h1><p>{shown.note}</p><button className="primary" onClick={()=>window.print()}>인쇄하기</button><p className="print-muted">{set?'A4 세로로 인쇄해 점선을 따라 잘라요. 바닥에 둘 때는 테이프로 붙여 미끄러지지 않게 해요.':`A4 세로 한 장에 1번부터 ${sheet!.rows}번까지 나와요. 아래는 인쇄될 모습이에요.`}</p></div>
-  {set?<CardSheet set={set}/>:<RecordTable sheet={sheet!}/>}
+ return <FlowShell utilities back={back} backLabel={screenNameFor(back)??'하던 활동'} className="print-page"><section className="print-cards" aria-label={shown.title} data-set={shown.id}>
+  <div className="print-head"><h1>{shown.title}</h1><p>{work?`${work.use} ${WORKSHEET_NOTE}`:(set??sheet)!.note}</p><button className="primary" onClick={()=>window.print()}>인쇄하기</button><p className="print-muted">{set?'A4 세로로 인쇄해 점선을 따라 잘라요. 바닥에 둘 때는 테이프로 붙여 미끄러지지 않게 해요.':work?'A4 세로 한 장이에요. 아래는 인쇄될 모습이에요.':`A4 세로 한 장에 1번부터 ${sheet!.rows}번까지 나와요. 아래는 인쇄될 모습이에요.`}</p></div>
+  {set?<CardSheet set={set}/>:work?<WorksheetPage sheet={work}/>:<RecordTable sheet={sheet!}/>}
  </section></FlowShell>;
 }

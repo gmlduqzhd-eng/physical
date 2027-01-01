@@ -7,6 +7,7 @@ import {parseGear} from '../domain/ownedGear';
 import {medalStandings,parseMedalTally} from '../domain/sportsClassroom';
 import {parseTodaySettings} from '../domain/todayLesson';
 import {parsePinnedWeek,weekKeyOf} from '../domain/weekPlan';
+import {parseTermChoice} from '../domain/termPlan';
 import type {BackupExtras} from '../domain/classBackup';
 import type {ClassRoster} from '../domain/classRoster';
 
@@ -21,9 +22,10 @@ export function parseBackupExtras(raw:unknown,roster:ClassRoster,now=Date.now())
  const classes:BackupExtras['classes']=new Map();
  for(const {id} of roster.classes){
   const row=rows.find(r=>String(r.id)===id);if(!row)continue;
+  const term=isRecord(row.term)?{v:1,...parseTermChoice(row.term)}:undefined;
   // 지난주에 정한 계획은 이미 풀린 것이라 가져오지 않는다.
   const done=some(parseDoneMarks(row.done)),week=parsePinnedWeek(row.week,weekKeyOf(now),parseTodaySettings);
-  if(done||week)classes.set(id,{...(done?{done}:{}),...(week?{week}:{})});
+  if(done||week||term)classes.set(id,{...(done?{done}:{}),...(week?{week}:{}),...(term?{term}:{})});
  }
  const notes=some(parseNotes(device.notes)),favorites=some(parseFavorites(device.favorites)),gear=some(parseGear(device.gear)),medals=parseMedalTally(device.medals),league=parseLeague(device.league);
  return {classes,device:{...(notes?{notes}:{}),...(favorites?{favorites}:{}),...(gear?{gear}:{}),...(medalStandings(medals).length?{medals}:{}),...(league&&Object.keys(league.scores).length?{league}:{})}};
