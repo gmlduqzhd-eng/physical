@@ -20,7 +20,7 @@ import {lessonMapLine} from '../domain/lessonMapMoment';
 import {loadTodayMainStep,loadTodaySettings,loadTodayShuffle,saveTodaySettings,saveTodayShuffle} from '../application/todayLessonPrefs';
 import {
  STAGE_LABEL,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,TODAY_TEAMS,
- addExtraMain,autoGear,parseTodaySettings,stepStatus,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageEmoji,stageMinute,endClockText,lessonOver,lessonPace,lessonPath,lastLessonPlayAt,lowAgain,mainEnough,oneMainOnly,restartLesson,restartText,stageSpent,paceNote,pacedStage,pacedStages,shiftLessonEnd,stageUsed,END_SHIFT_STEP,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planDesks,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
+ addExtraMain,autoGear,parseTodaySettings,courseTime,stepStatus,localDayKey,todaySeed,bindStagePlays,buildTodayPlan,formatSeconds,isStaleRun,mainCandidates,mainPath,otherMains,recordsSince,runSeconds,stageEmoji,stageMinute,endClockText,lessonOver,lessonPace,lessonPath,lastLessonPlayAt,lowAgain,mainEnough,oneMainOnly,restartLesson,restartText,stageSpent,paceNote,pacedStage,pacedStages,shiftLessonEnd,stageUsed,END_SHIFT_STEP,stageOutcomes,stagePlanText,stageTitle,mainGameLabel,startRun,stagePath,withRecordedExtras,rainCandidates,rainTargets,isShortLesson,isShortRun,isLowStage,lowRoundText,lowStageRounds,planDesks,planGear,lowRainTargets,swapLowToSpace,remainingMinutes,swapToSpace,CLASSROOM_SPACE,parsePlannedLesson,plannedLessonPath,PLANNED_KEYS,MAIN_KIND,historyBefore,mainOf,otherKindStep,stageRounds,swapMainKind,todayPlan,endRun,isPacedStage,keepRun,lastStagePlayAt,leftOverReason,pacedRounds,sameLocalDay,stageRepeat,
  type LeftOverReason,type MainKind,type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,type TodayStage,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
@@ -206,6 +206,8 @@ function StageList({plan,run,outcomes,shown,paced}:{plan:TodayPlan;run?:TodayRun
 }
 
 /** 본게임이 화면 게임인지 공·도구 활동인지 한눈에 보이는 표시. */
+/** 공·도구 활동이나 단계별 활동처럼 챙길 것이 있는 본게임인지. */
+const needsGear=(id:string|undefined)=>{const kind=mainOf(id)?.kind;return !!kind&&kind!=='screen';};
 const kindText=(kind:MainKind)=>`${MAIN_KIND[kind].icon} ${MAIN_KIND[kind].label}`;
 function MainKindTag({id}:{id:string|undefined}){
  const main=mainOf(id);
@@ -271,7 +273,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
  useEffect(()=>{const done=loadTodayRun();if(done?.finishedAt!==undefined&&!done.aside)saveTodayRun({...done,aside:true});},[]);
  const set=<K extends keyof TodaySettings>(k:K,v:TodaySettings[K])=>{
   // 공·도구 본게임을 직접 고른 것도 준비물을 쓰기로 고른 것이다.
-  const n=autoGear({...mine(),[k]:v,...(k==='mainId'&&mainOf(v as string|undefined)?.kind==='tool'?{gearAuto:undefined,noGear:undefined}:{})});if(n.mainId&&!mainCandidates(n.grade,n.space,n.noGear).some(g=>g.id===n.mainId))n.mainId=undefined;
+  const n=autoGear({...mine(),[k]:v,...(k==='mainId'&&needsGear(v as string|undefined)?{gearAuto:undefined,noGear:undefined}:{})});if(n.mainId&&!mainCandidates(n.grade,n.space,n.noGear).some(g=>g.id===n.mainId))n.mainId=undefined;
   // 계획표가 알아서 고른 본게임은 장소가 바뀌어 준비물 기본값이 달라지면 다시 고른다(교실의 화면 게임이 운동장까지 따라가지 않게).
   if(planned&&k!=='mainId'&&n.gearAuto&&!n.noGear!==!settings.noGear)n.mainId=undefined;
   setGearBefore(undefined);
@@ -296,8 +298,8 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
   * 직접 고른 본게임이나 계획한 차시였으면 거기서 벗어난다. 1~2학년은 짧은 놀이에 준비물을 쓸지만 정한다(직접 고른 본게임이 있으면 공·도구 본게임이 없으므로 단추도 없다).
   */
  const withGear={...auto,noGear:undefined},gearMain=mainOf(todayPlan(day,withGear,shuffle,step,history).stages.find(s=>s.kind==='main')?.gameId);
- const gearStep=low||!gearMain?undefined:gearMain.kind==='tool'?step:otherKindStep(day,withGear,shuffle,step,history,gearMain.id);
- const useNoGear=low?!settings.noGear:main?.kind==='tool';
+ const gearStep=low||!gearMain?undefined:gearMain.kind!=='screen'?step:otherKindStep(day,withGear,shuffle,step,history,gearMain.id);
+ const useNoGear=low?!settings.noGear:needsGear(main?.id);
  const canSwitchGear=useNoGear||low||gearStep!==undefined;
  const switchGear=()=>{
   const move=(n:number)=>{if(n!==step){saveTodayShuffle(Date.now(),shuffle,n);setStep(n);}};
@@ -341,7 +343,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
    <label className="today-select">본게임 직접 고르기
     <select value={settings.mainId??''} onChange={e=>set('mainId',e.target.value||undefined)}>
      <option value="">{settings.grade==='1~2학년'?'짧은 놀이 이어 하기':'알아서 골라 주세요'}</option>
-     {(['screen','tool'] as const).map(kind=>{const list=mains.filter(g=>g.kind===kind);return list.length>0&&<optgroup key={kind} label={MAIN_KIND[kind].label}>{list.map(g=><option key={g.id} value={g.id}>{g.emoji} {g.name}</option>)}</optgroup>;})}
+     {(['screen','tool','course'] as const).map(kind=>{const list=mains.filter(g=>g.kind===kind);return list.length>0&&<optgroup key={kind} label={MAIN_KIND[kind].label}>{list.map(g=><option key={g.id} value={g.id}>{g.emoji} {g.name}</option>)}</optgroup>;})}
     </select>
    </label>
    {main&&<section className="today-gear today-main" aria-labelledby="today-main-title" data-today-main={main.id}>
@@ -404,7 +406,7 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
  // 이 단계에서 기록한 판 수(본게임은 다른 본게임으로 한 판도 함께 센다)와 지난 시간으로, 한 판 더 할지 넘어갈지를 알려 준다.
  const others=otherMains(run);
  const recorded=stageRounds(run,progress.plays);
- const tool=stage.kind==='main'&&mainOf(stage.gameId)?.kind==='tool';
+ const stepTime=stage.kind==='main'?courseTime(stage.gameId):undefined,tool=stage.kind==='main'&&mainOf(stage.gameId)?.kind==='tool';
  // 본게임을 아직 하지 않았을 때: 준비물이 없거나 화면을 못 쓰면 다른 갈래로 바로 바꾼다. 지난 기록은 수업을 시작한 날을 기준으로 본다.
  const today=localDayKey(run.startedAt),history=historyBefore(progress.plays,today),swapped=stage.kind==='main'&&recorded===0?swapMainKind(run,history):undefined;
  // 그림 놀이는 여러 번 하고 한 번만 기록할 수 있어, 화면에서 센 횟수가 더 많으면 그 수를 쓴다.
@@ -433,7 +435,7 @@ function TodayStageView({run:stored,resumed}:{run:TodayRun;resumed:boolean}){
    :stage.kind==='main'?`시간이 남았어요. ${again} 하거나 다른 본게임으로 바꿔 봐요.`
    :repeat?`시간이 남았어요. ${again} ${repeat.fits?'하면 딱 맞아요':'해요'}.`:`시간이 남으면 ${again} 해요. 충분하면 다음 단계로 가요.`
   :stage.kind==='main'&&enough?'본게임 시간이 거의 끝났어요. 다음 단계로 가요.'
-  :`${stage.note} ${stage.kind==='main'?oneMainOnly(stage.minutes)?`남은 시간에 맞춰 약 ${stage.minutes}분 동안 한 판만 해요.`:tool?`시간을 3분이나 5분에 맞추고 한 판씩, 약 ${stage.minutes}분 동안 여러 판을 해요.`:`게임 한 판은 3~4분쯤이에요. 설명하고 점수를 나누는 시간까지 더해 약 ${stage.minutes}분 동안 여러 판을 해요.`
+  :`${stage.note} ${stage.kind==='main'?stepTime?`단계마다 할 말과 시간이 화면에 나와요. 끝까지 하면 약 ${stepTime}분이에요.${stepTime>stage.minutes?' 시간이 모자라면 단계를 일찍 넘겨요.':''}`:oneMainOnly(stage.minutes)?`남은 시간에 맞춰 약 ${stage.minutes}분 동안 한 판만 해요.`:tool?`시간을 3분이나 5분에 맞추고 한 판씩, 약 ${stage.minutes}분 동안 여러 판을 해요.`:`게임 한 판은 3~4분쯤이에요. 설명하고 점수를 나누는 시간까지 더해 약 ${stage.minutes}분 동안 여러 판을 해요.`
    :isLowStage(stage)?`${lowRoundText(stage)} · 모두 약 ${stage.minutes}분이에요.${lowStageRounds(stage)>1?' 끝나면 한 번 더 할지 물어봐요.':''}`
    :over?'한 번은 약 3분이에요. 시간이 많이 지났으니 한 번만 해요.':times>1?`한 번은 약 3분이에요. 약 ${stage.minutes}분 동안 ${times}번 해요.`:'한 번은 약 3분이에요. 한 번이면 충분해요.'}`;
  const nextButton=(cls:string)=><button type="button" className={cls} onClick={goNext} data-lesson-next="today" data-step-next={stepNext(cls)}>다음 ▶</button>;
@@ -508,7 +510,7 @@ function RainSwap({run,now}:{run:TodayRun;now:number}){
   {!open?<button type="button" className="today-secondary" onClick={()=>setOpen(true)} data-rain-open>☔ 비가 와서 {targets.length>1?'실내로':'교실로'} 바꾸기</button>
    :<>{targets.length>1&&<div className="today-choice" role="group" aria-label="어디로 옮기나요">{targets.map(t=><button key={t} type="button" aria-pressed={t===pick} onClick={()=>setSpace(t)} data-rain-space={t}>{t===CLASSROOM_SPACE?'🏫 교실로':'🏟 체육관·강당으로'}</button>)}</div>}
     <p className="today-rain-lead">{lessonOver(run,now)?'수업 시간이 끝났어요':<>남은 시간 약 {remainingMinutes(run,now)}분</>} · {pick}에서 할 본게임을 골라요. 이미 한 단계와 돌아보기는 그대로예요.</p>
-    {list.length?<ul className="today-rain-list">{list.map(g=><li key={g.id}><button type="button" onClick={()=>{recordLeftPlay(run);saveTodayRun(swapToSpace(run,g.id,pick));setOpen(false);}} data-rain-pick={g.id}><b>{g.emoji} {g.name}</b><span>{g.kind==='tool'?'챙긴 준비물로 그대로 해요.':g.oneLine}</span>{pick===CLASSROOM_SPACE&&<small>🪑 좁은 교실: {g.seatedNote}</small>}</button></li>)}</ul>
+    {list.length?<ul className="today-rain-list">{list.map(g=><li key={g.id}><button type="button" onClick={()=>{recordLeftPlay(run);saveTodayRun(swapToSpace(run,g.id,pick));setOpen(false);}} data-rain-pick={g.id}><b>{g.emoji} {g.name}</b><span>{g.kind!=='screen'?'챙긴 준비물로 그대로 해요.':g.oneLine}</span>{pick===CLASSROOM_SPACE&&<small>🪑 좁은 교실: {g.seatedNote}</small>}</button></li>)}</ul>
      :<p className="today-hint">이 학년에 맞는 {pick}용 본게임이 없어요. 다른 곳을 골라 보세요.</p>}
     <button type="button" className="today-ghost" onClick={()=>setOpen(false)}>그대로 하기</button></>}
  </div>;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {comboFull,createFunState,reduce,seededRandom,type FunHooks,type FunState} from '../src/domain/funLoop';
-import {BOSSES,WIN_TARGET,bossDamage,bossRaid,bossStatus,bossTotalHp,bossesFor,raidOdds,raidPlan,weakAt,weakCueSeconds,type Boss} from '../src/domain/signature/sig-boss-raid';
+import {BOSSES,BOSSES_PER_RAID,WIN_TARGET,bossDamage,bossRaid,bossStatus,bossTotalHp,bossesFor,raidOdds,raidPlan,weakAt,weakCueSeconds,type Boss} from '../src/domain/signature/sig-boss-raid';
 import {AGAIN,ASK_NEXT,TURNS,TURN_NAME,turnStep,turnsFor} from '../src/domain/signature/sig-boss-hidden';
 import {twistsOf} from '../src/domain/signature/twists';
 import type {SignatureCueContext} from '../src/domain/signature/types';
@@ -24,7 +24,7 @@ test('차례 규칙은 왔다 갔다·두 번씩 두 가지뿐이고, 보스마�
  for(const seed of SEEDS){
   const turns=turnsFor(seed),plan=raidPlan(seed);
   assert.deepEqual(turnsFor(seed),turns,'같은 씨앗이면 같은 차례');
-  assert.equal(turns.length,BOSSES.length);assert.ok(turns.every(t=>TURNS.includes(t)));
+  assert.equal(turns.length,BOSSES_PER_RAID);assert.ok(turns.every(t=>TURNS.includes(t)));
   assert.equal(turns[0],'swing',`seed ${seed}: 첫 보스는 왔다 갔다`);
   assert.ok(turns.includes('pair'),`seed ${seed}: 판마다 두 번씩인 보스가 하나는 있다`);
   // 판(raidPlan)의 보스에 자리대로 붙고, HP를 붙인 보스(bossesFor·bossStatus)에도 그대로 남는다.
@@ -36,7 +36,7 @@ test('차례 규칙은 왔다 갔다·두 번씩 두 가지뿐이고, 보스마�
  // 뒤의 두 보스: (두 번씩, 왔다 갔다)·(왔다 갔다, 두 번씩)·(두 번씩, 두 번씩) 세 가지가 모두 넉넉히 나온다.
  assert.deepEqual(Object.keys(combos).sort(),['swing,pair,pair','swing,pair,swing','swing,swing,pair']);
  for(const n of Object.values(combos))assert.ok(n>SEEDS.length*0.18,JSON.stringify(combos));
- // 어느 보스든(슬라임·골렘·드래곤) 두 가지 차례를 다 만난다: 차례는 보스 이름이 아니라 씨앗이 정한다.
+ // 어느 보스든(여덟 모두) 두 가지 차례를 다 만난다: 차례는 보스 이름이 아니라 씨앗이 정한다.
  for(const b of BOSSES)assert.equal(byBoss[b.id].size,2,b.name);
  // 이웃한 씨앗끼리 같은 차례만 줄지어 나오지 않는다.
  let same=0;for(let seed=1;seed<SEEDS.length;seed++)if(turnsFor(seed).join()===turnsFor(seed+1).join())same++;

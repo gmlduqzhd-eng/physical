@@ -19,6 +19,8 @@ export const RECORD_SHEETS:readonly RecordSheet[]=[
   columns:Array.from({length:6},()=>({label:'',width:29.8}))},
  {id:'field-record',title:'밖에서 쓰는 모둠 기록 종이',note:'이름 대신 모둠 번호만 써요. 다 쓴 종이는 모아서 재활용해요.',how:'모둠마다 한 장씩, 받침과 함께 들고 나가요. 걸으며 쓰지 말고 멈춰 서서 적어요.',rows:8,
   columns:[{label:'찾은 곳\n(지점·나무)',width:46},{label:'글자나 표시',width:28},{label:'걸음 수',unit:'걸음',width:26},{label:'보고 듣고 느낀 것',width:79}]},
+ {id:'fitness-record',title:'나의 체력 기록 종이',note:'이름 대신 번호만 써요. 기록은 나만 보고 친구와 견주지 않아요.',how:'한 명에 한 장씩 나눠 주고 체력 수업마다 한 줄씩 써요. 다섯 시간이 끝나면 내게 맞았던 운동에 ○표 해요.',rows:8,
+  columns:[{label:'재 본 것',width:38},{label:'처음 기록',width:28},{label:'고른 수준',width:34},{label:'다시 잰 기록',width:28},{label:'몸의 느낌 · 찾은 방법',width:51}]},
 ];
 export const recordSheet=(id:string|null|undefined):RecordSheet|undefined=>RECORD_SHEETS.find(s=>s.id===id);
 
@@ -40,6 +42,7 @@ export const PRINT_GROUPS:readonly PrintGroup[]=[
   sheetItem('paps-record','📏','체력을 측정할 때 한 반 기록을 한 장에 적어요. 두 번 재는 종목은 칸이 두 개예요.'),
   sheetItem('number-sheet','🗒️','1번부터 30번까지 번호만 있어요. 준비물 확인이나 수행 확인에 써요.'),
   sheetItem('field-record','🌳','밖에서 지점을 찾거나 걸음을 잴 때 모둠마다 한 장씩 써요.'),
+  sheetItem('fitness-record','💪','5~6학년 체력 수업에서 한 명이 한 장씩, 차시마다 한 줄을 써요.'),
   page('rope','/tools?tool=rope-relay','🪢','모둠 이어 넘기 표시판','모둠마다 멈춘 횟수를 적어요. TV를 못 쓸 때 이걸로 이어 가요.','모둠 수와 인원을 고르고 아래쪽 ‘종이 표시판 인쇄’를 눌러요.')]},
  {id:'rules',title:'규칙·활동 카드',hint:'벽에 붙이거나 나눠 줘요',items:[
   page('signature','/print/signature-cards','🃏','대표 게임 규칙 카드 · 리모컨 안내','대표 게임마다 규칙이 한 장씩 있고, 휴대폰 리모컨 쓰는 법도 있어요. 체육관 벽에 붙여요.'),

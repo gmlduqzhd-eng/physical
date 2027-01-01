@@ -84,7 +84,7 @@ test('오늘 수업은 준비물이 없다고 잘라 말하지 않고 시작하�
  let tools=0;
  for(const grade of [MID,HIGH])for(const space of TODAY_SPACES)for(const main of mainCandidates(grade,space)){
   const s=await setup(grade,space,main.id),where=`${grade} ${space} ${main.name}`;
-  if(main.kind==='tool'){
+  if(main.kind!=='screen'){
    tools++;for(const item of main.gear)assert.ok(s.front.includes(textOf(item)),`${where}: ${item}`);
    assert.ok(s.fold.includes('준비물 없는 게임으로 바꾸기'),where);assert.deepEqual(s.switches,['data-gear-switch="none"'],where);
   }else{assert.match(s.front,/챙길 것 · 따로 없어요/,where);assert.ok(s.fold.includes(`${MAIN_KIND.tool.label}으로 바꾸기`),where);assert.deepEqual(s.switches,['data-gear-switch="gear"'],where);}

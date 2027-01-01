@@ -195,6 +195,19 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["course-folk-gonu", "몸으로 하는 우물고누", "⭕", 1],
   ["course-folk-eight", "8자 놀이", "8️⃣", 1],
   ["course-folk-biseok", "단계 올리는 비석치기", "🧱", 1],
+  ["course-long-endzone", "끝 칸까지 이어 주기", "🏈", 1],
+  ["course-long-net", "한 번 튀겨 넘기기", "🏐", 1],
+  ["course-long-field", "굴려 놓고 돌아오기", "⚾", 1],
+  ["course-long-castle", "세 병 지키기", "🏰", 1],
+  ["course-long-target", "흰 공 가까이", "🎳", 1],
+  ["course-long-cross", "섬 건너기 회의", "🏝️", 1],
+  ["course-long-rope", "긴 줄 함께 넘기", "🪢", 1],
+  ["course-long-rhythm", "여덟 박자 만들기", "🥁", 1],
+  ["course-fit-cardio", "심장 박동 탐험", "💓", 1],
+  ["course-fit-strength", "힘의 사다리", "💪", 1],
+  ["course-fit-flex", "부드러운 몸 지도", "🧘", 1],
+  ["course-fit-power", "순간의 힘", "⚡", 1],
+  ["course-fit-balance", "흔들림 연구소", "🦩", 1],
   ["exp-phone-01", "사방 귀환 보급", "🧭", 0],
   ["exp-phone-02", "색깔 환승 미션", "🧭", 0],
   ["exp-phone-03", "거꾸로 옆걸음", "🧭", 1],
@@ -425,7 +438,7 @@ export const HOME_GAMES: readonly (readonly [type: string, name: string, emoji: 
   ["desk-balloon-relay", "풍선 이어 치기", "🎈", 1],
   ["desk-paper-ball-gate", "종이공 컵 문 지키기", "🥤", 1],
 ];
-export const HOME_COUNTS = { total: 243, phone: 65, domains: { "운동": 107, "스포츠": 54, "표현": 82 } } as const;
+export const HOME_COUNTS = { total: 256, phone: 65, domains: { "운동": 112, "스포츠": 61, "표현": 83 } } as const;
 /** 합쳐진 활동 → 이어지는 활동. */
 export const HOME_MERGED: Readonly<Record<string, string>> = {
   "exp-phone-01": "zigzag",

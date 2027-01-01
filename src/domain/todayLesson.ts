@@ -2,10 +2,11 @@ import {AVAILABLE_GAMES,type GameDef} from './gamesData';
 import {activityFit,FIT_SPACES,type FitSpace} from './activityFit';
 import {LOW_PLAYS,LOW_PLAY_BY_ID,lowPlayNeedsGear,lowPlaySeconds,type LowPackId,type LowPlayDef} from './lowPlays';
 import {atSeat,desksFor,type Desks} from './lowDesks';
-import {hashText,isMainId,mainCandidates,mainFits,mainOf,mainOrder,type TodayMain} from './todayMains';
+import {isCourse} from './courses/index';
+import {hashText,isMainId,mainCandidates,mainFits,mainOf,mainOrder,recommendedMains,type TodayMain} from './todayMains';
 
 import {TODAY_GRADES,type TodayGrade} from './todayGrades';
-export {MAIN_KIND,mainCandidates,mainOf,type MainKind,type TodayMain} from './todayMains';
+export {MAIN_KIND,courseTime,mainCandidates,mainOf,type MainKind,type TodayMain} from './todayMains';
 
 /**
  * '오늘 수업' 40분 묶음: 준비운동 → 본게임(화면 게임 또는 공·도구 활동) → 정리운동 → 돌아보기를 학년·공간·시간에 맞춰 한 번에 짠다.
@@ -463,6 +464,7 @@ export function stageRepeatText(stage:Pick<TodayStage,'minutes'>,r:StageRepeat):
 }
 /** 수업 순서 줄에 적는 계획 시간. 준비·정리운동은 한 번이 3분쯤이라 되풀이해야 계획 시간이 찬다는 것을 함께 알린다. */
 export function stagePlanText(stage:TodayStage):string{
+ if(stage.kind==='main'&&isCourse(stage.gameId??''))return `단계별로 · 약 ${stage.minutes}분`;
  if(stage.kind==='main')return oneMainOnly(stage.minutes)?`한 판 · 약 ${stage.minutes}분`:`여러 판 · 약 ${stage.minutes}분`;
  if(stage.kind==='reflect')return `약 ${stage.minutes}분`;
  if(isLowStage(stage))return [lowRoundText(stage),`약 ${stage.minutes}분`].filter(Boolean).join(' · ');
@@ -604,7 +606,7 @@ export const stageUsed=(run:TodayRun,now:number)=>stageSpent(run,now)>=stageBudg
 export function mainEnough(run:TodayRun,rounds:number,now:number):boolean{
  if(stageUsed(run,now)||lessonOver(run,now))return true;
  const budget=stageBudget(run);
- return oneMainOnly(budget)?rounds>0:budget*60000-stageSpent(run,now)<MAIN_LAST_MINUTES*60000;
+ return oneMainOnly(budget)||isCourse(currentStage(run)?.gameId??'')?rounds>0:budget*60000-stageSpent(run,now)<MAIN_LAST_MINUTES*60000;
 }
 /** ok: 하던 대로, wrap: 본게임(짧은 놀이는 마지막 놀이)에 쓸 시간을 다 써서 정리할 때, over: 수업 시간이 끝났다. */
 export type LessonPace='ok'|'wrap'|'over';
@@ -632,15 +634,15 @@ export function otherMains(run:TodayRun,limit=3,except=currentStage(run)?.gameId
  const stage=currentStage(run);
  if(stage?.kind!=='main')return [];
  const {grade,space,noGear}=run.plan.settings,opened=new Set(stageGameIds(run,run.index)),kit=new Set(mainOf(except)?.kit);
- const list=mainCandidates(grade,space,noGear).filter(g=>g.id!==except&&(g.kind==='screen'||g.kit.every(k=>kit.has(k)))).sort((a,b)=>Number(opened.has(a.id))-Number(opened.has(b.id)));
+ const list=recommendedMains(grade,space,noGear).filter(g=>g.id!==except&&(g.kind==='screen'||g.kit.every(k=>kit.has(k)))).sort((a,b)=>Number(opened.has(a.id))-Number(opened.has(b.id)));
  return [...list.filter(g=>g.kind==='tool').slice(0,2),...list.filter(g=>g.kind==='screen')].slice(0,limit);
 }
 /** 아직 시작하지 않은 본게임을 다른 갈래로 바꾼 수업(준비물이 없거나 화면을 못 쓸 때). 바꿀 것이 없으면 undefined. */
 export function swapMainKind(run:TodayRun,history:readonly string[]=[]):TodayRun|undefined{
  const stage=currentStage(run),{grade,space,noGear}=run.plan.settings,kind=mainOf(stage?.gameId)?.kind;
  if(stage?.kind!=='main'||!kind)return undefined;
- const back=mainCandidates(grade,space,!!noGear).find(m=>m.id===run.swapFrom&&m.kind!==kind);
- const next=back??mainOrder(grade,space,!!noGear,run.plan.seed,history).find(m=>m.kind!==kind);
+ const other=(m:TodayMain)=>(m.kind==='screen')!==(kind==='screen'),back=mainCandidates(grade,space,!!noGear).find(m=>m.id===run.swapFrom&&other(m));
+ const next=back??mainOrder(grade,space,!!noGear,run.plan.seed,history).find(other);
  return next&&{...run,swapFrom:stage.gameId,plan:{...run.plan,reflection:next.reflection,settings:{...run.plan.settings,mainId:next.id},stages:run.plan.stages.map((s,i)=>i===run.index?mainStage(next,s.minutes):s.kind==='reflect'?{...s,note:next.reflection}:s)}};
 }
 /* ── 비 오는 날: 진행 중인 수업을 실내로 ── */
@@ -696,7 +698,7 @@ export function lowExtraPlay(run:TodayRun,plays:readonly {id:string;at:number}[]
  */
 export function rainCandidates(run:TodayRun,space:FitSpace=CLASSROOM_SPACE,limit=3):TodayMain[]{
  if(!rainTargets(run).includes(space))return [];
- const {grade}=run.plan.settings,current=mainOf(run.plan.stages[mainIndexOf(run)].gameId),keep=current?.kind==='tool'&&mainFits(current,grade,space)?[current]:[];
+ const {grade}=run.plan.settings,current=mainOf(run.plan.stages[mainIndexOf(run)].gameId),keep=current&&current.kind!=='screen'&&mainFits(current,grade,space)?[current]:[];
  const list=mainCandidates(grade,space,true).filter(g=>g!==current),shift=list.length?run.plan.seed%list.length:0;
  return [...[...list.slice(shift),...list.slice(0,shift)].slice(0,limit-keep.length),...keep];
 }

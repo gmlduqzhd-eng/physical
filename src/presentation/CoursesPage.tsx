@@ -16,6 +16,6 @@ export function CoursesPage(){
    <h2 id={`courses-${p.id}`}><span aria-hidden="true">{p.emoji}</span> {p.label}</h2><p>{p.hint}</p>
    <ul>{coursesIn(p.id).map(c=><li key={c.id}><Link to={`/play/${c.id}?${RETURN}`} data-course-card={c.id}>
     <span className="courses-emoji" aria-hidden="true">{c.emoji}</span><strong>{c.name}</strong><span>{c.goal}</span>
-    <small>{courseMinutes(c)}분 · {c.people} · {placeLabels(c.spaces).join('·')}{isDone(c.id)&&' · ✓ 해 봤어요'}</small></Link></li>)}</ul></section>)}
+    <small>{courseMinutes(c)}분 · {c.grades.length===1?'5~6학년 · ':''}{c.people} · {placeLabels(c.spaces).join('·')}{isDone(c.id)&&' · ✓ 해 봤어요'}</small></Link></li>)}</ul></section>)}
  </FlowShell>;
 }

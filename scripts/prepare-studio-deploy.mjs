@@ -59,7 +59,7 @@ const files = [
   'src/domain/signature/sig-surprise-freeze.ts', 'src/domain/signature/sig-secret-law.ts',
   'src/domain/signature/types.ts', 'src/domain/signatureGames.ts', 'src/presentation/components/DisplayButtons.tsx',
   'src/presentation/components/TeacherStatusChip.tsx', 'src/presentation/components/minigames/expression/expressionClarity.ts', 'src/presentation/components/minigames/expression/expressionKidText.ts',
-  'src/domain/curriculumCode.ts', 'src/domain/courses/types.ts', 'src/domain/courses/index.ts', 'src/domain/courses/outdoor.ts', 'src/domain/courses/folk.ts',
+  'src/domain/curriculumCode.ts', 'src/domain/courses/types.ts', 'src/domain/courses/index.ts', 'src/domain/courses/outdoor.ts', 'src/domain/courses/folk.ts', 'src/domain/courses/long.ts', 'src/domain/courses/fitness.ts', 'src/domain/signature/bingoQuizMore.ts',
   'src/presentation/components/DisplayButtons.css', 'src/presentation/components/TeacherAccountForm.css',
 ];
 for (const file of files) {

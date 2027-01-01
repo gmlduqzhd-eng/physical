@@ -7,7 +7,7 @@ import {activityDetail} from '../src/presentation/activityDetail';
 import {EMPTY_PROGRESS,sportRecordId,type ClassProgress} from '../src/domain/classProgress';
 import {SPORT_EVENTS} from '../src/domain/sportsClassroom';
 import {sportForToday} from '../src/domain/todaySport';
-import {FIELD_SPACE,mainCandidates,mainOf,mainOrder} from '../src/domain/todayMains';
+import {FIELD_SPACE,mainCandidates,mainOf,mainOrder,recommendedMains} from '../src/domain/todayMains';
 import {CLASSROOM_SPACE,DEFAULT_TODAY,GYM_SPACE,TODAY_GRADES,TODAY_MINUTES,TODAY_SPACES,addExtraMain,advanceRun,buildTodayPlan,currentStage,historyBefore,isShortLesson,isStageGame,localDayKey,mainPath,otherKindStep,otherMains,parsePlannedLesson,parseRun,parseTodaySettings,planGear,rainCandidates,stageRounds,startRun,swapMainKind,swapToSpace,todayPlan,todaySeed,type TodayRun,type TodaySettings} from '../src/domain/todayLesson';
 import {buildWeekPlan,lessonPath,parsePinnedWeek,pinWeek,pinnedPlan,weekHeaders,weekRows} from '../src/domain/weekPlan';
 
@@ -42,7 +42,9 @@ test('본게임 순서는 두 갈래를 번갈아 두고, 운동장은 공·도�
   const firsts=new Set<string>();
   for(let seed=0;seed<40;seed++){
    const order=mainOrder(grade,space,false,seed);
-   assert.equal(new Set(order.map(m=>m.id)).size,mainCandidates(grade,space).length,'빠지거나 겹치는 후보가 없다');
+   // round 194: 단계별 활동은 고를 수는 있지만 앱이 권하는 차례에는 넣지 않는다.
+   assert.ok(order.every(m=>m.kind!=='course'));
+   assert.equal(new Set(order.map(m=>m.id)).size,recommendedMains(grade,space).length,'빠지거나 겹치는 후보가 없다');
    assert.notEqual(order[0].kind,order[1].kind);firsts.add(order[0].kind);
    if(space===FIELD_SPACE)assert.equal(order[0].kind,'tool');
   }

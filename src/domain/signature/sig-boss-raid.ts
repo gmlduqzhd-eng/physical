@@ -7,7 +7,7 @@ import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
 /**
  * 우리 반 보스전: 팀이 약점 동작을 해낼 때마다 선생님이 그 팀의 '공격' 버튼을 누르고, 보스 HP가 줄어든다.
  * 보스 셋을 차례로 물리치면 승리. 센서는 쓰지 않는다(선생님 판정). 보스 원정·체력 미션의 재미를 한 판으로 모았다.
- * 보스가 나오는 순서와 보스마다 쓰는 약점 둘은 판의 seed로 정한다(raidPlan): 두 번째 판이 첫 판과 같지 않게.
+ * 여덟 보스 가운데 나오는 셋과 그 순서, 보스마다 쓰는 약점 둘은 판의 seed로 정한다(raidPlan): 두 번째 판이 첫 판과 같지 않게.
  */
 /** 약점 동작 하나: 서서·앉아서 하는 동작, 자세 그림, 동작을 부르는 말. 'N초' 동작은 서서·앉아서 같은 초여야 한다(신호 길이가 같게). */
 export interface Weak {move:string;seated:string;pose:Pose;say:string;saySeated:string}
@@ -31,20 +31,48 @@ export const BOSSES:readonly BossKind[]=[
   {move:'한 팔씩 위로 쭉 뻗기 10번',seated:'한 팔씩 위로 쭉 뻗기 10번',pose:'wave',say:'한 팔씩 위로 쭉 뻗어요, 열 번!',saySeated:'한 팔씩 위로 쭉 뻗어요, 열 번!'},
   {move:'두 팔 들고 까치발 서기 5번',seated:'두 팔 들고 발끝 들기 5번',pose:'armsUp',say:'두 팔을 들고 까치발로 서요, 다섯 번!',saySeated:'두 팔을 들고 발끝을 들어요, 다섯 번!'},
  ]},
+ // round 194: 새 보스 다섯. 'N초' 동작은 넣지 않는다: 신호 길이가 늘어난 보스는 골렘·드래곤뿐이라 이길 확률 계산이 전과 같은 범위에 든다.
+ {id:'mushroom',name:'통통 버섯',emoji:'🍄',weaks:[
+  {move:'제자리에서 통통 뛰기 10번',seated:'발끝으로 바닥 톡톡 치기 10번',pose:'jump',say:'제자리에서 통통 뛰어요, 열 번!',saySeated:'발끝으로 바닥을 톡톡 쳐요, 열 번!'},
+  {move:'어깨 으쓱 올리기 10번',seated:'어깨 으쓱 올리기 10번',pose:'armsDown',say:'어깨를 으쓱 올려요, 열 번!',saySeated:'어깨를 으쓱 올려요, 열 번!'},
+  {move:'무릎 번갈아 올리기 10번',seated:'무릎 번갈아 들기 10번',pose:'run',say:'무릎을 번갈아 올려요, 열 번!',saySeated:'무릎을 번갈아 들어요, 열 번!'},
+ ]},
+ {id:'octopus',name:'먹물 문어',emoji:'🐙',weaks:[
+  {move:'두 팔로 물결 만들기 10번',seated:'두 팔로 물결 만들기 10번',pose:'wave',say:'두 팔로 물결을 만들어요, 열 번!',saySeated:'두 팔로 물결을 만들어요, 열 번!'},
+  {move:'옆으로 한 걸음씩 오가기 5번',seated:'몸을 옆으로 기울이기 5번',pose:'stepRight',say:'옆으로 한 걸음씩 오가요, 다섯 번!',saySeated:'몸을 옆으로 기울여요, 다섯 번!'},
+  {move:'두 손바닥 앞으로 밀기 10번',seated:'두 손바닥 앞으로 밀기 10번',pose:'punch',say:'두 손바닥을 앞으로 밀어요, 열 번!',saySeated:'두 손바닥을 앞으로 밀어요, 열 번!'},
+ ]},
+ {id:'snowman',name:'꽁꽁 눈사람',emoji:'⛄',weaks:[
+  {move:'두 팔로 나를 안았다 펴기 5번',seated:'두 팔로 나를 안았다 펴기 5번',pose:'armsSide',say:'두 팔로 나를 안았다 펴요, 다섯 번!',saySeated:'두 팔로 나를 안았다 펴요, 다섯 번!'},
+  {move:'발뒤꿈치 들었다 내리기 10번',seated:'발뒤꿈치 들었다 내리기 10번',pose:'armsDown',say:'발뒤꿈치를 들었다 내려요, 열 번!',saySeated:'발뒤꿈치를 들었다 내려요, 열 번!'},
+  {move:'제자리에서 씩씩하게 걷기 10번',seated:'씩씩하게 발 구르기 10번',pose:'run',say:'제자리에서 씩씩하게 걸어요, 열 번!',saySeated:'씩씩하게 발을 굴러요, 열 번!'},
+ ]},
+ {id:'robot',name:'삐걱 로봇',emoji:'🤖',weaks:[
+  {move:'로봇처럼 두 팔 접었다 펴기 10번',seated:'로봇처럼 두 팔 접었다 펴기 10번',pose:'armsSide',say:'로봇처럼 두 팔을 접었다 펴요, 열 번!',saySeated:'로봇처럼 두 팔을 접었다 펴요, 열 번!'},
+  {move:'무릎 짚고 반쯤 앉기 5번',seated:'두 손으로 무릎 두드리기 10번',pose:'squat',say:'무릎을 짚고 반쯤 앉아요, 다섯 번!',saySeated:'두 손으로 무릎을 두드려요, 열 번!'},
+  {move:'두 팔 번갈아 들기 10번',seated:'두 팔 번갈아 들기 10번',pose:'wave',say:'두 팔을 번갈아 들어요, 열 번!',saySeated:'두 팔을 번갈아 들어요, 열 번!'},
+ ]},
+ {id:'ghost',name:'졸린 유령',emoji:'👻',weaks:[
+  {move:'머리 위로 손뼉 치기 10번',seated:'머리 위로 손뼉 치기 10번',pose:'clap',say:'머리 위로 손뼉을 쳐요, 열 번!',saySeated:'머리 위로 손뼉을 쳐요, 열 번!'},
+  {move:'기지개 켜며 쭉 늘어나기 5번',seated:'기지개 켜며 쭉 늘어나기 5번',pose:'armsUp',say:'기지개를 켜며 쭉 늘어나요, 다섯 번!',saySeated:'기지개를 켜며 쭉 늘어나요, 다섯 번!'},
+  {move:'앞뒤로 한 걸음씩 오가기 5번',seated:'몸을 앞뒤로 흔들기 5번',pose:'stepLeft',say:'앞뒤로 한 걸음씩 오가요, 다섯 번!',saySeated:'몸을 앞뒤로 흔들어요, 다섯 번!'},
+ ]},
 ];
+/** 한 판에 나오는 보스 수. */
+export const BOSSES_PER_RAID=3;
 /** 자리(첫째·둘째·셋째 보스)에 붙는 HP 비율. 어느 보스가 먼저 나와도 첫 보스가 가장 약하다. */
 export const HP_RATIO:readonly number[]=[10,14,18];
 /** 기본(2팀) HP 합. 실제 HP는 팀 수·시간·그 판의 약점에 맞춰 bossesFor()가 정한다. */
 export const BOSS_TOTAL_HP=HP_RATIO.reduce((n,v)=>n+v,0);
 /**
- * 이 판의 보스 순서와 보스마다 고른 약점 둘. 같은 seed면 늘 같다(리모컨·새로고침·이어 하기에도 같은 판).
+ * 이 판에 나올 보스 셋과 순서, 보스마다 고른 약점 둘. 같은 seed면 늘 같다(리모컨·새로고침·이어 하기에도 같은 판).
  * 보스마다 약점 셋 가운데 하나를 빼고, 남은 둘의 앞뒤도 seed로 정한다.
  */
 export function raidPlan(seed:number):BossKind[]{
  const rnd=seededRandom(seed*7919+17);
- const order=BOSSES.map((_,k)=>k),turns=turnsFor(seed,BOSSES.length);
+ const order=BOSSES.map((_,k)=>k),turns=turnsFor(seed,BOSSES_PER_RAID);
  for(let k=order.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[order[k],order[j]]=[order[j],order[k]];}
- return order.map((k,at)=>{
+ return order.slice(0,BOSSES_PER_RAID).map((k,at)=>{
   const b=BOSSES[k],skip=Math.floor(rnd()*b.weaks.length),weaks=b.weaks.filter((_,i)=>i!==skip);
   if(rnd()<0.5)weaks.reverse();
   return {...b,weaks,turn:turns[at]};
@@ -228,7 +256,7 @@ export const bossRaid=defineSignatureGame({
  id:'sig-boss-raid',ready:true,
  name:'우리 반 보스전',emoji:'🐉',
  oneLine:'보스가 싫어하는 동작을 해내면 공격 성공! 반 전체가 힘을 모아 보스 셋을 물리쳐요.',
- rules:['보스가 싫어하는 동작은 판마다 달라요. 화면에 나온 동작을 팀이 함께 해내요.','해낸 팀은 선생님이 공격 버튼을 눌러 보스의 힘을 줄여요. 이어서 성공해 힘이 꽉 모이면 한 방 공격!','보스 셋을 모두 물리치거나 시간이 끝나면 결과 발표!'],
+ rules:['보스 셋과 약한 동작이 판마다 달라요. 화면에 나온 동작을 팀이 함께 해내요.','해낸 팀은 선생님이 공격 버튼을 눌러 보스의 힘을 줄여요. 이어서 성공해 힘이 꽉 모이면 한 방 공격!','보스 셋을 모두 물리치거나 시간이 끝나면 결과 발표!'],
  concept:'숨이 차도 계속 움직이는 힘',
  reflection:'숨이 가장 차오른 동작은 무엇이었나요? 쉬는 신호 때 몸은 어떻게 느껴졌나요?',
  nextChallenge:'다음에는 쉬는 신호 없이 보스 하나를 더 빨리 물리쳐 봐요.',

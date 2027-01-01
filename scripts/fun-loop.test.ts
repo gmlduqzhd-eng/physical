@@ -7,7 +7,7 @@ import {MAIN_SIGNATURE_GAMES,READY_SIGNATURE_GAMES,READY_SIGNATURE_IDS,SIGNATURE
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
 import {SIGNAL_CARDS,cardFor,signalCaptain} from '../src/domain/signature/sig-signal-captain';
-import {BOSSES,bossDamage,bossRaid,bossStatus,bossTotalHp,bossesFor,raidPlan} from '../src/domain/signature/sig-boss-raid';
+import {BOSSES_PER_RAID,bossDamage,bossRaid,bossStatus,bossTotalHp,bossesFor,raidPlan} from '../src/domain/signature/sig-boss-raid';
 import type {SignatureCueContext} from '../src/domain/signature/types';
 
 const timing={demo:10,tutorial:20,play:60,climax:20,cueSeconds:4};
@@ -162,12 +162,12 @@ test('pickCue avoids back-to-back repeats and uses the whole list',()=>{
 });
 
 test('signal captain: cards rotate with an announcement, tutorial leads with "지금", traps exist, seated text differs',()=>{
- // round 180: 네 장의 차례는 판마다 seed로 섞는다. 어느 차례든 한 판에 네 장이 여섯 신호씩 한 번 나온다.
+ // round 194: 연습에서 익힌 출동과, 나머지 열 장 가운데 세 장을 판마다 seed로 고른다. 어느 판이든 네 장이 여섯 신호씩 한 번 나온다.
  for(let seed=1;seed<=30;seed++){
   assert.equal(cardFor({phase:'tutorial',index:3,seed}).id,'dispatch');
   assert.equal(cardFor({phase:'climax',index:0,seed}).id,'opposite');
   const cards=Array.from({length:24},(_,i)=>cardFor({phase:'play',index:i,seed}).id);
-  assert.deepEqual([...new Set(cards)].sort(),SIGNAL_CARDS.slice(0,4).map(c=>c.id).sort());
+  assert.equal(new Set(cards).size,4);assert.ok(cards.includes('dispatch'));assert.ok(cards.every(id=>id!=='opposite'&&SIGNAL_CARDS.some(c=>c.id===id)));
   for(let i=0;i<24;i++)assert.equal(cards[i],cards[i-i%6],`seed ${seed}: ${i}`);
  }
  assert.match(signalCaptain.cue(ctx({index:6})).text,/카드/,'card change is announced');
@@ -180,7 +180,7 @@ test('signal captain: cards rotate with an announcement, tutorial leads with "�
  const traps=Array.from({length:240},(_,i)=>signalCaptain.cue(ctx({index:i%24,seed:i}))).filter(c=>c.move==='함정에서 멈추기');
  assert(traps.length>10,'there are trap cues');for(const c of traps){assert.match(c.reveal!.sub,/출동!”이 없었어요/);assert.equal(c.reveal!.pose,'freeze');assert.doesNotMatch(`${c.text}${c.sub}${c.say}`,/출동!”이 없|그대로 멈추/);assert.notEqual(c.pose,'freeze');}
  assert(play.every(c=>c.sub),'every cue explains the rule');
- const lightAt=[0,6,12,18].find(i=>cardFor({phase:'play',index:i,seed:3}).id==='traffic')!,traffic=signalCaptain.cue(ctx({seed:3,index:lightAt+1}));assert(['go','warn','stop'].includes(traffic.tone??''),JSON.stringify(traffic));
+ const lightAt=[0,6,12,18].find(i=>cardFor({phase:'play',index:i,seed:38}).id==='traffic')!,traffic=signalCaptain.cue(ctx({seed:38,index:lightAt+1}));assert(['go','warn','stop'].includes(traffic.tone??''),JSON.stringify(traffic));
  const seated=Array.from({length:60},(_,i)=>signalCaptain.cue(ctx({index:i,seed:i,seated:true})).text).join(' ');
  assert.doesNotMatch(seated,/한 발 들기|옆으로 한 걸음/);
  const dispatchAt=[0,6,12,18].find(i=>cardFor({phase:'play',index:i,seed:3}).id==='dispatch')!;
@@ -205,7 +205,7 @@ test('boss raid: damage counts climax double and specials, bosses fall in order,
  assert.equal(bossStatus(s).boss.id,order[2],'bosses fall in the order of this round');
  s=run(s,{type:'score',team:0,delta:1});
  assert(bossDamage(s)>=total);assert.equal(bossRaid.isComplete!(s),true);
- assert.equal(bossStatus(s).defeated,BOSSES.length);
+ assert.equal(bossStatus(s).defeated,BOSSES_PER_RAID);
  assert.match(bossRaid.resultHeadline!(s)!,/모두 물리쳤어요/);
  // 연습 판 공격은 본게임에 이어지지 않는다.
  const practice=run(createFunState({teams:2,timing:bossRaid.timing,skipDemo:true}),{type:'score',team:0,delta:5},{type:'next'});

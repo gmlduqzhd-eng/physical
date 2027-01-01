@@ -1,7 +1,9 @@
 import type {GameDef} from '../gamesData.js';
 import type {LessonGameMeta} from '../../data/lessonGameCatalog.js';
 import {PENDING_CURRICULUM_CODE} from '../curriculumCode.js';
+import {FITNESS_COURSES} from './fitness.js';
 import {FOLK_COURSES} from './folk.js';
+import {LONG_COURSES} from './long.js';
 import {OUTDOOR_COURSES} from './outdoor.js';
 import type {CourseDef,CoursePackId} from './types.js';
 export type {CourseDef,CoursePackId,CourseStage} from './types.js';
@@ -11,8 +13,10 @@ export interface CoursePack {id:CoursePackId;label:string;emoji:string;hint:stri
 export const COURSE_PACKS:readonly CoursePack[]=[
  {id:'outdoor',label:'밖에서 하는 활동',emoji:'🌳',hint:'학교 안을 걸으며 길을 찾고 자연을 만나요.'},
  {id:'folk',label:'전통놀이',emoji:'🪁',hint:'쉬운 방법부터 차례로 익혀 모둠과 겨뤄요.'},
+ {id:'long',label:'작전 세우고 다시 하기',emoji:'🧭',hint:'한 번 해 보고, 작전을 짜서 다시 해요. 본활동으로 좋아요.'},
+ {id:'fitness',label:'체력 수업 (5~6학년)',emoji:'💪',hint:'재 보고, 내 수준을 골라 운동하고, 다시 재 봐요. 친구와 견주지 않아요.'},
 ];
-export const COURSES:readonly CourseDef[]=[...OUTDOOR_COURSES,...FOLK_COURSES];
+export const COURSES:readonly CourseDef[]=[...OUTDOOR_COURSES,...FOLK_COURSES,...LONG_COURSES,...FITNESS_COURSES];
 export const COURSE_BY_ID:ReadonlyMap<string,CourseDef>=new Map(COURSES.map(c=>[c.id,c]));
 export const isCourse=(id:string)=>COURSE_BY_ID.has(id);
 export const coursesIn=(pack:CoursePackId)=>COURSES.filter(c=>c.pack===pack);
@@ -24,6 +28,8 @@ export const COURSE_OTHER_GRADE:Readonly<Record<string,string>>=Object.fromEntri
 const LOOK:Record<CoursePackId,Pick<GameDef,'color'|'border'|'glow'>>={
  outdoor:{color:'from-emerald-600 to-teal-700',border:'border-emerald-400/40',glow:'hover:shadow-emerald-500/30'},
  folk:{color:'from-amber-600 to-orange-700',border:'border-amber-400/40',glow:'hover:shadow-amber-500/30'},
+ long:{color:'from-blue-600 to-indigo-700',border:'border-blue-400/40',glow:'hover:shadow-blue-500/30'},
+ fitness:{color:'from-rose-600 to-pink-700',border:'border-rose-400/40',glow:'hover:shadow-rose-500/30'},
 };
 const sport=(c:CourseDef)=>c.sportType?{sportType:c.sportType}:{};
 export const COURSE_GAME_DEFS:GameDef[]=COURSES.map((c):GameDef=>({
