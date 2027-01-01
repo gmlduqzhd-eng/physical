@@ -55,7 +55,7 @@ test('추천 활동 수는 활동 찾기가 처음에 보여 주는 수와 같�
  const {ActivityLibrary}=await import('../src/presentation/ActivityLibrary');
  const hub=nodesOf(await renderPage(createElement(ActivityLibrary),'/hub'));
  assert.ok(hub.some(n=>n.tag==='h2'&&n.text.endsWith(`추천 활동 ${RECOMMENDED_COUNT}개`)));
- const all=has(await homeNodes(),'data-home-all');assert.deepEqual(all.map(n=>[n.text,n.attrs.href]),[[`추천 활동 ${RECOMMENDED_COUNT}개 모두 보기 →`,'/hub']]);
+ const all=has(await homeNodes(),'data-home-all');assert.deepEqual(all.map(n=>[n.text,n.attrs.href]),[['활동 찾기','/hub']]);
 });
 
 test('그림 카드는 날마다 네 장씩 바뀌고, 같은 날에는 늘 같다. 한 바퀴에 모든 카드가 한 번씩 나온다',()=>{

@@ -1,14 +1,14 @@
 import {HomeAccountTabs} from './components/HomeAccountTabs';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CircleHelp, Play, QrCode, Search, UserRound } from 'lucide-react';
+import { CircleHelp, KeyRound, Play, QrCode, Search, Smile } from 'lucide-react';
 import {ForestBrand} from './components/ForestIdentity';
 import { AccessQrDialog, type AccessQrDialogHandle } from './components/AccessQrDialog';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { IntroVideo } from './components/IntroVideo';
 import { hasSavedActivities } from '../application/savedActivityKeys';
 import { SCREEN } from '../domain/glossary';
-import { HOME_DAYS, HOME_TOOLS, RECOMMENDED_COUNT, homeCardsOn } from '../domain/homeCards';
+import { HOME_DAYS, HOME_TOOLS, homeCardsOn } from '../domain/homeCards';
 import { isMoreAnchor } from '../domain/moreLinks';
 import { QUICK_SITUATIONS } from '../domain/quickSituations';
 import { NEW_LESSON_PATH } from '../domain/todayGrades';
@@ -22,24 +22,25 @@ const HomeMine = lazy(() => import('./components/HomeMine').catch(() => ({ defau
 const NO_PICTURE = '(max-height: 500px)';
 const EMPTY_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
-/** 입구 셋. 넓은 화면(교실 PC·TV)은 수업 시작을, 좁은 화면(폰)은 학생 들어가기를 맨 앞에 두고 채운다. */
-const DOORS = {
-  lesson: { to: NEW_LESSON_PATH, icon: Play, name: '수업 시작', line: '오늘 수업을 바로 열어요' },
-  student: { to: '/lobby', icon: UserRound, name: SCREEN.join, line: '모둠 비밀번호로 들어가요' },
-  hub: { to: '/hub', icon: Search, name: SCREEN.hub, line: '마음에 드는 활동을 골라요' },
-} as const;
-const WIDE = ['lesson', 'student', 'hub'] as const, NARROW = ['student', 'lesson', 'hub'] as const;
+/**
+ * 입구 셋. 어느 기기에서나 차례와 색이 같다(선생님이 "초록 단추를 눌러요"라고 말할 수 있게).
+ * 혼자 해보기와 학생 들어가기는 둘 다 학생이 누르므로, 비밀번호가 있어야 하는지를 한 줄로 가른다.
+ */
+const DOORS = [
+  { id: 'solo', to: '/solo', icon: Smile, name: SCREEN.solo, line: '비밀번호 없이 바로 놀아요' },
+  { id: 'lesson', to: NEW_LESSON_PATH, icon: Play, name: '수업 시작', line: '오늘 수업을 바로 열어요' },
+  { id: 'student', to: '/lobby', icon: KeyRound, name: SCREEN.join, line: '받은 비밀번호로 들어가요' },
+] as const;
 
-function HomeEntrance({ order, className }: { order: typeof WIDE | typeof NARROW; className: string }) {
-  return <nav className={`${className} home-entrance`} aria-label="들어가는 곳">{order.map((id, at) => {
-    const { to, icon: Icon, name, line } = DOORS[id];
-    return <Link key={id} className={at ? 'home-door' : 'home-door home-door--main'} to={to} data-home-door={id}><Icon aria-hidden="true"/><span><strong>{name}</strong> <small>{line}</small></span></Link>;
-  })}</nav>;
+function HomeEntrance() {
+  return <nav className="home-entrance" aria-label="들어가는 곳">{DOORS.map(({ id, to, icon: Icon, name, line }) =>
+    <Link key={id} className={`home-door home-door--${id}`} to={to} data-home-door={id}><Icon aria-hidden="true"/><span><strong>{name}</strong> <small>{line}</small></span>
+      {id === 'solo' && <picture aria-hidden="true"><source media={NO_PICTURE} srcSet={EMPTY_PICTURE}/><img className="home-door-friend" src="/images/mascot-ball.webp" alt="" decoding="async"/></picture>}</Link>)}</nav>;
 }
 
 /**
  * 처음 화면: 배너 → 입구 셋 → 오늘 해 볼 활동 → 앱이 맡는 일과 이런 날엔.
- * 입구 셋은 넓은 화면과 좁은 화면(900px 이하, 눕힌 폰은 높이 500px 이하)의 차례가 달라 따로 둔다. 보이지 않는 쪽은 display:none이라 화면 낭독기와 Tab에도 나오지 않는다.
+ * 활동 찾기는 입구가 아니라 '오늘 해 볼 활동' 제목 옆의 단추다.
  *
  * 새 기능을 만들어도 여기에는 칸이나 단추를 더하지 않는다(전에는 기능마다 한 줄씩 늘어 8개가 31개가 되었다). 활동은 활동 찾기에, 도구는 수업 도구에,
  * 그 밖의 화면은 머리글 '더보기'에, 설명은 이용 안내에 둔다. scripts/r176-first-screen.test.ts가 개수를 지킨다.
@@ -69,9 +70,9 @@ export function UnifiedHomePage() {
     <main className="home-doors" aria-labelledby="home-title">
       <div className="home-sky"><span className="home-sky-art" aria-hidden="true"><picture><source media={NO_PICTURE} srcSet={EMPTY_PICTURE}/><img src="/images/home-hero-1600.webp" srcSet="/images/home-hero-900.webp 900w, /images/home-hero-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 1240px" alt="" width={1600} height={900} fetchPriority="high" decoding="async"/></picture></span>
         <div className="home-sky-text"><span className="home-sky-tag">초등 체육 수업 도우미</span><h1 id="home-title"><span>오늘 체육,</span> <span><em>바로</em> 시작해요</span></h1><p><span>TV만 켜면 40분 수업이 준비돼요.</span></p><IntroVideo label="처음이라면? 소개 영상 (1분)"/></div></div>
-      <HomeEntrance order={WIDE} className="home-wide"/><HomeEntrance order={NARROW} className="home-narrow"/>
+      <HomeEntrance/>
       <section className="home-today" aria-labelledby="home-today-title">
-        <div className="home-row"><h2 id="home-today-title">오늘 해 볼 활동</h2><Link className="home-more" to="/hub" data-home-all>추천 활동 {RECOMMENDED_COUNT}개 모두 보기 →</Link></div>
+        <div className="home-row"><h2 id="home-today-title">오늘 해 볼 활동</h2><Link className="home-more home-find" to="/hub" data-home-all><Search aria-hidden="true"/> {SCREEN.hub}</Link></div>
         <ul className="home-pictures">{cards.map(c => <li key={c.id}><Link className="home-picture" to={c.to ?? `/play/${c.id}`} data-home-card={c.id}><span className="home-picture-art" aria-hidden="true">{c.emoji}</span><span className="home-picture-text"><strong>{c.name}</strong> <span>{c.line}</span> <small>{c.grade && `${c.grade} · `}{`반\u00a0전체\u00a0·\u00a0${c.minutes}분`}{c.prep && ` · 준비물\u00a0${c.prep}`}</small></span></Link></li>)}</ul>
       </section>
       {hasMine && <Suspense fallback={<div className="home-mine" aria-hidden="true"/>}><HomeMine/></Suspense>}

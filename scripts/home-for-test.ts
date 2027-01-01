@@ -1,5 +1,5 @@
-// Test helper (round 176): renders the first screen and splits it into what a wide screen (PC·TV) and a narrow one
-// (phone·upright tablet) show. Both variants are in the DOM; HomeDoors.css hides one of them with display:none.
+// Test helper (round 176): renders the first screen. Until round 200 a wide screen (PC·TV) and a narrow one (phone·upright tablet)
+// had their own doors in the DOM; now both show the same nodes, and only HomeDoors.css lays them out differently.
 import {existsSync,readFileSync,statSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -47,12 +47,11 @@ export const linksOf=(nodes:readonly HtmlNode[])=>nodes.filter(n=>n.tag==='a'&&'
 
 export type HomeVariant='wide'|'narrow';
 export const HOME_VARIANTS=['wide','narrow'] as const;
-const HIDDEN_CLASS:Record<HomeVariant,string>={wide:'home-narrow',narrow:'home-wide'};
 /**
- * 그 폭에서 보이는 것만 남긴다: 다른 쪽 갈래와 닫힌 창(<dialog>)은 뺀다.
+ * 보이는 것만 남긴다: 닫힌 창(<dialog>)은 뺀다. 넓은 화면과 좁은 화면은 같은 것을 같은 차례로 보인다(round 200).
  * 접어 둔 것(<details>)은 빼지 않는다. 접어서 넣어도 처음 화면이 커지는 것은 같기 때문이다.
  */
-export const shownIn=(nodes:readonly HtmlNode[],variant:HomeVariant)=>nodes.filter(n=>![n,...n.parents].some(x=>x.classes.includes(HIDDEN_CLASS[variant])||x.tag==='dialog'&&!('open' in x.attrs)||'hidden' in x.attrs));
+export const shownIn=(nodes:readonly HtmlNode[],_variant:HomeVariant)=>nodes.filter(n=>![n,...n.parents].some(x=>x.tag==='dialog'&&!('open' in x.attrs)||'hidden' in x.attrs));
 /** 처음 화면(로그인하지 않은 사람이 처음 보는 모습). */
 export async function homeNodes():Promise<HtmlNode[]>{
  const {UnifiedHomePage}=await import('../src/presentation/UnifiedHomePage');

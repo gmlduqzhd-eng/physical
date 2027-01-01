@@ -332,14 +332,17 @@ async function scene(browser, name, viewport, run) {
       for (const old of ['/start-lesson', '/start-lesson?choose=1']) { await p.goto(base + old, { waitUntil: 'networkidle' }); await p.waitForURL(u => u.pathname === '/today'); await p.getByRole('button', { name: '▶ 수업 시작', exact: true }).waitFor(); }
     });
     await scene(browser, 'phone student without a password: home → solo page → 5-minute course → stamp, level follows the feeling', { width: 390, height: 800 }, async p => {
-      // 처음 화면의 학생 입구는 '학생 들어가기' 하나이고, 비밀번호 없는 학생의 5분 코스는 학생 입장 화면(/lobby)에 있다.
-      // 그 링크는 서버가 있는 빌드에서만 보여 classroom-journeys가 눌러 본다. 여기서는 서버 없이도 되는 길(활동 찾기 → '혼자 해보기' 검색)을 따라간다.
+      // round 200: 비밀번호 없는 학생은 처음 화면의 첫 입구 '혼자 해보기'로 바로 간다. 비밀번호가 있는 학생의 입구는 셋째다.
+      // 학생 입장 화면(/lobby)의 5분 코스 링크는 서버가 있는 빌드에서만 보여 classroom-journeys가 눌러 본다.
       await p.goto(base + '/', { waitUntil: 'networkidle' });
       const student = await p.locator('[data-home-door="student"]:visible').boundingBox();
       assert.ok(student && student.y + student.height < 800 && student.height >= 44, `the student button is a full tap target in the first screen (${student && student.y})`);
       assert.equal(await p.locator('[data-home-door="student"]:visible').getAttribute('href'), '/lobby');
       assert.ok(await noOverflow(p));
-      await p.locator('[data-home-door="hub"]:visible').click(); await p.waitForURL(/\/hub$/); await p.fill('.activity-search-top input', '혼자 해보기'); await p.click('[data-shortcut="solo"]'); await p.waitForURL(/\/solo$/);
+      const alone = await p.locator('[data-home-door="solo"]').boundingBox(); assert.ok(alone && alone.y < student.y && alone.height >= 100, `playing alone is the first and widest door (${JSON.stringify(alone)})`);
+      await p.click('[data-home-door="solo"]'); await p.waitForURL(/\/solo$/);
+      // 활동 찾기에서 이름으로 찾아도 같은 곳이 열린다.
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-all]'); await p.waitForURL(/\/hub$/); await p.fill('.activity-search-top input', '혼자 해보기'); await p.click('[data-shortcut="solo"]'); await p.waitForURL(/\/solo$/);
       // round 196: 혼자 해보기는 뽑기와 그림 여섯 개뿐이고, 5분 코스와 예전 목록은 '더 많은 놀이'에 있다.
       await p.waitForTimeout(600); await p.click('[data-solo-more-link]'); await p.waitForURL(/\/solo\/more$/);
       const solo = await p.locator('[data-solo-course-link]').boundingBox();
@@ -620,7 +623,7 @@ async function scene(browser, name, viewport, run) {
       const asked = []; const listen = r => asked.push(r.url()); p.on('request', listen); await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(300); p.off('request', listen);
       assert.equal(await p.locator('.home-mine').count(), 0); assert.ok(!asked.some(url => /HomeMine|homeCatalog|homeIndex/.test(url)), `a new device does not download the list (${asked.filter(url => /assets/.test(url)).length} files)`);
       await p.evaluate(() => { for (const [k, v] of Object.entries(JSON.parse(sessionStorage.getItem('keep')))) localStorage.setItem(k, v); sessionStorage.removeItem('keep'); });
-      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.locator('[data-home-door="hub"]:visible').click(); await p.waitForURL(/\/hub$/);
+      await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-all]'); await p.waitForURL(/\/hub$/);
       await p.click('[data-conditions] > summary'); await p.click('[data-fav-toggle]'); await p.waitForURL(/\/hub\?fav=1$/); await p.waitForSelector('[data-chosen="fav"]');
       assert.deepEqual(await p.$$eval('[data-game-card]', cards => cards.map(c => c.dataset.gameCard)), [starred]);
       await p.click('[data-chosen="fav"]'); await p.waitForURL(/\/hub$/); assert.equal(await p.evaluate(() => document.activeElement?.tagName), 'SUMMARY', 'focus stays by the conditions');

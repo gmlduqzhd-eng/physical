@@ -91,15 +91,15 @@ test('music stays off until asked, and the chosen brightness is remembered (firs
 });
 
 test('home keeps one clear start and does not repeat the same doors',async()=>{
- // round 179: 처음 화면은 입구 셋으로 시작한다. 넓은 화면은 수업 시작, 좁은 화면은 학생 들어가기가 맨 앞이다.
+ // round 200: 처음 화면은 입구 셋으로 시작하고, 어느 기기에서나 차례가 같다. 활동 찾기는 '오늘 해 볼 활동' 옆의 단추다.
  const home=await homeNodes();
  for(const v of HOME_VARIANTS){
   const shown=shownIn(home,v),links=linksOf(shown);
-  // 두 번 나와도 되는 곳은 둘뿐이다: 활동 찾기(입구와 그림 카드 위의 '모두 보기'), 신호 대장(그림 카드로 나오는 날의 도구 칸).
-  const twice=[...new Set(links.filter((to,i)=>links.indexOf(to)!==i))].filter(to=>to!=='/hub'&&to!=='/play/sig-signal-captain');
-  assert.deepEqual(twice,[],`${v}: 같은 곳으로 가는 단추가 두 개다`);assert.equal(links.filter(to=>to==='/hub').length,2,v);
+  // 두 번 나와도 되는 곳은 하나뿐이다: 신호 대장(그림 카드로 나오는 날의 도구 칸).
+  const twice=[...new Set(links.filter((to,i)=>links.indexOf(to)!==i))].filter(to=>to!=='/play/sig-signal-captain');
+  assert.deepEqual(twice,[],`${v}: 같은 곳으로 가는 단추가 두 개다`);assert.equal(links.filter(to=>to==='/hub').length,1,v);
   const doors=shown.filter(n=>'data-home-door' in n.attrs).map(n=>nameOf(n,home));
-  assert.deepEqual(doors,v==='wide'?['수업 시작','학생 들어가기','활동 찾기']:['학생 들어가기','수업 시작','활동 찾기']);
+  assert.deepEqual(doors,['혼자 해보기','수업 시작','학생 들어가기']);
  }
  // 추천 활동 개수는 활동 찾기의 목록 제목이 말한다.
  assert.match(read('src/presentation/ActivityLibrary.tsx'),/추천 활동 \$\{source\.length\}개/);

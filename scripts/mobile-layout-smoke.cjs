@@ -16,15 +16,15 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) throw new Error(
 const TITLE = '오늘 체육, 바로 시작해요', MAX = 28; // round 189: 소개 영상 단추를 다시 켜서 27개에서 하나 늘었다.
 /** 배너의 안내 한 줄(맑은 하늘 시안에서 세 줄을 하나로 줄였다). 무슨 앱인지 처음 온 선생님이 읽는 글이라 어느 크기에서나 배너 안에 다 보여야 한다. */
 const LINES = ['TV만 켜면 40분 수업이 준비돼요.'];
-const WIDE = { '수업 시작': '/today?new=1', '학생 들어가기': '/lobby', '활동 찾기': '/hub' };
-const NARROW = { '학생 들어가기': '/lobby', '수업 시작': '/today?new=1', '활동 찾기': '/hub' };
+// round 200: 어느 기기에서나 입구 셋의 차례가 같다. 세운 폰에서도 셋이 모두 첫 화면에 들어온다(폭 320px의 아주 작은 폰만 첫 입구까지).
+const DOORS = { '혼자 해보기': '/solo', '수업 시작': '/today?new=1', '학생 들어가기': '/lobby' };
 const FIRST_SCREENS = [
-  { width: 1920, height: 1080, doors: WIDE, inside: 3, cards: true }, { width: 1366, height: 768, doors: WIDE, inside: 3, cards: true }, { width: 1280, height: 720, doors: WIDE, inside: 3, cards: true },
-  { width: 390, height: 844, doors: NARROW, inside: 3, phone: true }, { width: 360, height: 640, doors: NARROW, inside: 2, phone: true }, { width: 320, height: 568, doors: NARROW, inside: 1, phone: true },
-  // 입구의 차례가 바뀌는 경계: 눕힌 폰은 900px보다 넓어도 낮아서 학생이 먼저이고, 900px를 막 넘은 창은 수업 시작이 먼저다.
-  { width: 915, height: 412, doors: NARROW, inside: 3, phone: true }, { width: 901, height: 700, doors: WIDE, inside: 3 }, { width: 820, height: 1180, doors: NARROW, inside: 3, cards: true, phone: true },
+  { width: 1920, height: 1080, inside: 3, cards: true }, { width: 1366, height: 768, inside: 3, cards: true }, { width: 1280, height: 720, inside: 3, cards: true },
+  { width: 390, height: 844, inside: 3, phone: true }, { width: 390, height: 664, inside: 3, phone: true }, { width: 360, height: 640, inside: 3, phone: true }, { width: 320, height: 568, inside: 1, phone: true },
+  // 모양이 바뀌는 경계: 눕힌 폰은 900px보다 넓어도 낮고, 900px를 막 넘은 창은 셋이 나란하다.
+  { width: 915, height: 412, inside: 3, phone: true }, { width: 901, height: 700, inside: 3 }, { width: 820, height: 1180, inside: 3, cards: true, phone: true },
   // 교실 TV: TV 모드에 글씨 '더 크게'까지 켜도 입구 셋이 첫 화면에 들어온다. 폰에서 TV 모드를 켜도 이름이 잘리지 않는다.
-  { width: 1366, height: 625, doors: WIDE, inside: 3, tv: true, scale: 'xlarge' }, { width: 1024, height: 768, doors: WIDE, inside: 3, tv: true, scale: 'xlarge' }, { width: 390, height: 844, doors: NARROW, inside: 3, phone: true, tv: true },
+  { width: 1366, height: 625, inside: 3, tv: true, scale: 'xlarge' }, { width: 1024, height: 768, inside: 3, tv: true, scale: 'xlarge' }, { width: 390, height: 844, inside: 3, phone: true, tv: true },
 ];
 const VIEWPORTS = [[320, 568], [360, 800], [390, 844], [430, 932], [667, 375], [844, 390], [768, 1024]];
 // round 176: /start-lesson은 없앴다(오늘 수업으로 간다). 거기 있던 '세 순간'은 /guide로, 다른 준비 방법은 /today의 '바꾸기' 안으로 옮겨 그 화면들을 잰다.
@@ -73,7 +73,7 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
     }
 
     // 처음 화면: 입구가 첫 화면에 들어오고, 모든 단추가 크고 가려지지 않으며, 누를 것이 다시 늘지 않는다.
-    for (const { width, height, doors, inside, cards = false, phone = false, tv = false, scale } of FIRST_SCREENS) {
+    for (const { width, height, inside, cards = false, phone = false, tv = false, scale } of FIRST_SCREENS) {
       const size = `${width}x${height}${tv ? ' TV 모드' : ''}${scale ? ' 더 크게' : ''}`, at = `${size} 처음 화면`;
       const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
       await context.addInitScript(({ tv, scale }) => { if (tv) localStorage.setItem('physical_tv_mode_v1', 'on'); if (scale) localStorage.setItem('physical_text_scale_v1', scale); }, { tv, scale });
@@ -111,7 +111,7 @@ const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/sol
       if (JSON.stringify(seen.lines.map(l => l.text)) !== JSON.stringify(LINES)) failures.push(`${at}: 배너의 안내가 달라요(${seen.lines.map(l => l.text).join(' / ')})`);
       for (const l of seen.lines) if (l.cut) failures.push(`${at}: 배너의 '${l.text}'가 첫 화면의 배너 밖으로 나가요`);
       const got = Object.fromEntries(seen.first.map(a => [a.name, a.to]));
-      if (JSON.stringify(got) !== JSON.stringify(doors)) failures.push(`${at}: 입구가 달라요(${JSON.stringify(got)})`);
+      if (JSON.stringify(got) !== JSON.stringify(DOORS)) failures.push(`${at}: 입구가 달라요(${JSON.stringify(got)})`);
       const missing = seen.first.slice(0, inside).filter(a => !a.inside);
       if (missing.length) failures.push(`${at}: 첫 화면에 다 들어오지 않는 입구가 있어요(${missing.map(a => a.name).join(', ')})`);
       if (cards && !(seen.art.length === 4 && seen.art.every(bottom => bottom <= height))) failures.push(`${at}: 그림 카드의 그림이 첫 화면에 다 보이지 않아요(${seen.art.join()})`);

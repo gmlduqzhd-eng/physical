@@ -53,57 +53,57 @@ test('칸은 넷뿐이다: 배너의 큰 제목 하나와 그 아래 칸 제목 
  }
 });
 
-// ── 화면 크기마다 한쪽만 ─────────────────────────────────
+// ── 어느 기기에서나 같은 입구 ─────────────────────────────────
 
 const homeCss=cssOf('src/presentation/UnifiedHomePage.tsx');
 const size=({width,height}:Screen)=>`${width}×${height}`;
 const inside=(attrOrClass:string)=>(n:HtmlNode)=>[n,...n.parents].some(x=>x.classes.includes(attrOrClass)||attrOrClass in x.attrs);
-/** 제목과 누를 것이 어느 갈래와 똑같이 보이는지. 둘이 섞이거나 빠지면 어느 쪽도 아니다. */
-function variantOn(css:ReturnType<typeof parseCss>){
- const doors=home.filter(inside('home-doors')),view=visibleIn(css,doors),told=(nodes:readonly HtmlNode[])=>nodes.filter(n=>isControl(n)||/^h[1-6]$/.test(n.tag));
- const want=HOME_VARIANTS.map(v=>[v,told(shownIn(doors,v))] as const);
- return {screens:screensAround(view.media),at:(screen:Screen)=>{const now=told(view.at(screen));return want.find(([,nodes])=>nodes.length===now.length&&nodes.every((n,i)=>n===now[i]))?.[0]??`섞임: ${now.map(n=>n.text).join(' / ')||'아무것도 없음'}`;}};
+/** 그 크기에서 보이는 제목과 누를 것이 처음 화면에 적힌 것과 모두, 같은 차례로 같은지. */
+function wholeOn(css:ReturnType<typeof parseCss>){
+ const doors=shownIn(home,'wide').filter(inside('home-doors')),view=visibleIn(css,doors),told=(nodes:readonly HtmlNode[])=>nodes.filter(n=>isControl(n)||/^h[1-6]$/.test(n.tag)),want=told(doors);
+ return {screens:screensAround(view.media),at:(screen:Screen)=>{const now=told(view.at(screen));return now.length===want.length&&now.every((n,i)=>n===want[i]);}};
 }
 
-test('어떤 크기의 화면에서도 두 갈래 가운데 정확히 하나만 보인다(900.5px 같은 틈도, 눕힌 폰도)',()=>{
- const view=variantOn(homeCss);
+test('어떤 크기의 화면에서도 입구 셋이 같은 차례로 모두 보인다: 혼자 해보기 → 수업 시작 → 학생 들어가기(round 200)',()=>{
+ const view=wholeOn(homeCss);
  assert.ok(view.screens.length>=100&&view.screens.some(s=>s.width===900.5)&&view.screens.some(s=>s.height===500.5),'재는 크기가 빠지지 않았는지');
- // 폭 900px까지, 그리고 높이 500px까지(옆으로 눕힌 폰)는 좁은 화면이다.
- for(const s of view.screens)assert.equal(view.at(s),s.width<=900||s.height<=500?'narrow':'wide',size(s));
- for(const [width,height,want] of [[1366,768,'wide'],[1920,1080,'wide'],[901,700,'wide'],[820,1180,'narrow'],[390,844,'narrow'],[360,640,'narrow'],[915,412,'narrow'],[844,390,'narrow']] as const)assert.equal(view.at({width,height}),want,size({width,height}));
- // 어느 쪽에서도 입구는 셋이고, 맨 앞만 다르다: 넓은 화면은 수업 시작, 좁은 화면은 학생 들어가기.
- const order=(v:HomeVariant)=>has(shown[v],'data-home-door').map(n=>n.attrs['data-home-door']);
- assert.deepEqual([order('wide'),order('narrow')],[['lesson','student','hub'],['student','lesson','hub']]);
- for(const v of HOME_VARIANTS)assert.equal(has(shown[v],'data-home-tools').length,1,NAME[v]);
- // 눕힌 폰은 낮으므로 입구 셋을 나란히 두고, 세운 폰은 위아래로 둔다.
- const row=styleOf(homeCss,home.find(n=>n.classes.includes('home-entrance')&&n.classes.includes('home-narrow'))!,'grid-template-columns');
- assert.match(row.at({width:915,height:412})??'',/^repeat\(3,/);assert.doesNotMatch(row.at({width:390,height:844})??'',/repeat|\s/);
- // 이 검사가 틈을 정말 잡는지: 예전 규칙(901px부터·900px까지)에서는 그 사이에서 둘 다 보인다.
- const old=variantOn(parseCss('@media(min-width:901px){.home-narrow{display:none!important}}@media(max-width:900px){.home-wide{display:none!important}}'));
- assert.deepEqual([...new Set(old.screens.filter(s=>!(HOME_VARIANTS as readonly string[]).includes(old.at(s))).map(s=>s.width))].sort(),[900.02,900.5,900.98]);
+ for(const s of view.screens)assert.ok(view.at(s),size(s));
+ assert.deepEqual(has(home,'data-home-door').map(n=>[n.attrs['data-home-door'],nameOf(n,home),n.attrs.href]),[['solo','혼자 해보기','/solo'],['lesson','수업 시작',NEW_LESSON_PATH],['student','학생 들어가기','/lobby']]);
+ // 그림으로만 차례를 바꾸지도 않는다(화면 낭독기와 Tab의 차례가 눈에 보이는 차례와 같다).
+ assert.doesNotMatch(read('src/presentation/HomeDoors.css'),/[;{]\s*order:|(?:row|column)-reverse/);
+ for(const way of ['data-home-all','data-home-tools'])assert.equal(has(home,way).length,1,way);
+ // 세운 폰: 혼자 해보기가 한 줄을 다 쓰고 둘이 나란히. 눕힌 폰과 넓은 화면: 셋이 나란히.
+ const nav=home.find(n=>n.classes.includes('home-entrance'))!,row=styleOf(homeCss,nav,'grid-template-columns'),span=styleOf(homeCss,has(home,'data-home-door')[0],'grid-column');
+ assert.match(row.at({width:390,height:844})??'',/^repeat\(2,/);assert.equal(span.at({width:390,height:844}),'1/-1');
+ assert.match(row.at({width:915,height:412})??'',/^repeat\(3,/);assert.equal(span.at({width:915,height:412}),'auto');
+ assert.match(row.at({width:1366,height:768})??'',/^minmax\(0,1\.45fr\) repeat\(2,/);
+ // 이 검사가 빠진 입구를 정말 잡는지.
+ const broken=wholeOn(parseCss('@media(max-width:900px){.home-door--student{display:none}}'));
+ assert.ok(broken.at({width:901,height:700})&&!broken.at({width:900,height:700}));
 });
 
 test('그림을 보이지 않는 화면에서는 그림 파일도 받지 않고, 보이는 화면에서는 늘 받는다',()=>{
- const picture=home.filter(n=>n.tag==='picture');assert.equal(picture.length,1);
- const inPicture=home.filter(n=>n.parents.at(-1)===picture[0]);
- assert.deepEqual(inPicture.map(n=>n.tag),['source','img'],'건너뛰는 줄이 그림보다 앞에 있어야 먼저 읽힌다');
- const [skip,img]=inPicture;
- assert.match(skip.attrs.srcSet??skip.attrs.srcset,/^data:image\/gif;base64,[\w+/]+=*$/,'건너뛸 때는 아무 주소도 부르지 않는 빈 그림');
- const view=visibleIn(homeCss,[...picture[0].parents,...home.filter(n=>n===picture[0]||n===img)]),screens=screensAround([...view.media,skip.attrs.media]);
- for(const s of screens)assert.equal(!mediaMatches(skip.attrs.media,s),view.at(s).includes(img),`${size(s)}: 그림이 보이는지와 받는지가 다르다`);
- for(const [width,height,seen] of [[390,844,true],[320,568,true],[915,412,false],[1366,500,false],[820,1180,true],[1366,768,true]] as const)assert.equal(view.at({width,height}).includes(img),seen,size({width,height}));
+ const pictures=home.filter(n=>n.tag==='picture');assert.equal(pictures.length,2,'배너와 혼자 해보기의 땀방울');
+ for(const picture of pictures){
+  const inPicture=home.filter(n=>n.parents.at(-1)===picture);
+  assert.deepEqual(inPicture.map(n=>n.tag),['source','img'],'건너뛰는 줄이 그림보다 앞에 있어야 먼저 읽힌다');
+  const [skip,img]=inPicture;
+  assert.match(skip.attrs.srcSet??skip.attrs.srcset,/^data:image\/gif;base64,[\w+/]+=*$/,'건너뛸 때는 아무 주소도 부르지 않는 빈 그림');
+  const view=visibleIn(homeCss,[...picture.parents,...home.filter(n=>n===picture||n===img)]),screens=screensAround([...view.media,skip.attrs.media]);
+  for(const s of screens)assert.equal(!mediaMatches(skip.attrs.media,s),view.at(s).includes(img),`${size(s)}: 그림이 보이는지와 받는지가 다르다`);
+  for(const [width,height,seen] of [[390,844,true],[320,568,true],[915,412,false],[1366,500,false],[820,1180,true],[1366,768,true]] as const)assert.equal(view.at({width,height}).includes(img),seen,size({width,height}));
+ }
 });
 
-test('채운 단추는 갈래마다 정확히 하나다(어디부터 누를지 한눈에)',()=>{
+test('채운 파랑은 어느 기기에서나 수업 시작 하나다(선생님이 색으로 말해 줄 수 있게)',()=>{
  for(const v of HOME_VARIANTS){
   assert.equal(shown[v].filter(n=>n.classes.some(c=>c==='primary'||c==='ui-btn--primary')).length,0,`${NAME[v]}: 다른 모양의 주 단추를 두지 않아요.`);
-  const filled=shown[v].filter(n=>n.classes.includes('home-door--main'));
-  assert.deepEqual(filled.map(n=>nameOf(n,home)),[v==='wide'?'수업 시작':'학생 들어가기'],NAME[v]);
-  assert.equal(filled[0],shown[v].filter(n=>isControl(n)&&'data-home-door' in n.attrs)[0],`${NAME[v]}: 맨 앞 입구`);
+  const blue=has(shown[v],'data-home-door').filter(n=>styleOf(homeCss,n,'background').at(v==='wide'?{width:1366,height:768}:{width:390,height:844})==='var(--ui-action)');
+  assert.deepEqual(blue.map(n=>nameOf(n,home)),['수업 시작'],NAME[v]);
  }
- // 채운 색은 맨 앞 입구(.home-door--main)에만 쓴다.
+ // 채운 색은 수업 시작(.home-door--lesson)에만 쓴다.
  for(const file of ['src/presentation/HomeDoors.css','src/presentation/UnifiedHomePage.css'])
-  for(const [,selector] of read(file).matchAll(/([^{}]+)\{[^{}]*background:var\(--ui-action(?:-press)?\)/g))assert.match(selector,/\.home-door--main/,`${file}: ${selector.trim()}`);
+  for(const [,selector] of read(file).matchAll(/([^{}]+)\{[^{}]*background:var\(--ui-action(?:-press)?\)/g))assert.match(selector,/\.home-door--lesson/,`${file}: ${selector.trim()}`);
 });
 
 // ── 누르면 열리는 곳 ────────────────────────────────────
@@ -348,7 +348,7 @@ test("'더보기' 단추의 이름은 어느 화면에서나 같다",async()=>{
 // ── 없어진 단추를 가리키는 안내가 없게 ─────────────────────
 
 /** 처음 화면의 단추는 이것뿐이다(날마다 바뀌는 그림 카드는 빼고). 다른 화면의 안내는 이 이름만 부를 수 있다. */
-const HOME_BUTTONS=['처음이라면? 소개 영상 (1분)','수업 시작','학생 들어가기','활동 찾기','수업 도구','추천 활동 48개 모두 보기','신호 대장','타이머','역할 교대','모둠 나누기','우리 반 기록','번호 뽑기','비 오는 날','준비물 없이','5분 남았어요','저학년 놀이터'];
+const HOME_BUTTONS=['처음이라면? 소개 영상 (1분)','혼자 해보기','수업 시작','학생 들어가기','활동 찾기','수업 도구','신호 대장','타이머','역할 교대','모둠 나누기','우리 반 기록','번호 뽑기','비 오는 날','준비물 없이','5분 남았어요','저학년 놀이터'];
 /** 예전 처음 화면의 단추. 따옴표 없이 불러도 찾는다. */
 const GONE=['학생이에요','선생님이에요','학년 단추','수업 시작하기','학생 참여하기','찾아보기','활동·도구 찾기','참여 QR'];
 const bare=(name:string)=>name.replace(/^[^\dA-Za-z가-힣]+/,'').trim();

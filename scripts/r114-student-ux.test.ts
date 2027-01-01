@@ -57,11 +57,13 @@ test('lobby uses plain words and a big number-only password box, and home sends 
  assert.doesNotMatch(lobby,/모둠 PIN/);
  assert.match(read('src/presentation/Lobby.css'),/input\.student-pin-input\{[^}]*font-size:2\.25rem/);
  assert.match(read('src/presentation/components/StudentNumberPad.css'),/\.snp \.snp-tools :is\(button,input\)\{scroll-margin-bottom:104px\}/);
- // round 179: 폰에서는 '학생 들어가기'가 처음 화면의 첫 입구이자 유일한 채운 단추다. 넓은 화면에서는 '수업 시작' 다음이다.
- const home=await homeNodes(),doors=(v:'wide'|'narrow')=>shownIn(home,v).filter(n=>isControl(n)&&'data-home-door' in n.attrs),main=doors('narrow');
- assert.deepEqual([nameOf(main[0],home),main[0].attrs.href],['학생 들어가기','/lobby']);
- assert.deepEqual(shownIn(home,'narrow').filter(n=>n.classes.includes('home-door--main')),[main[0]]);
- assert.deepEqual(doors('wide').filter(n=>n.attrs.href==='/lobby').map(n=>nameOf(n,home)),['학생 들어가기']);
+ // round 200: 처음 화면의 셋째 입구다. 비밀번호 없이 노는 '혼자 해보기'와 헷갈리지 않게, 비밀번호가 있어야 하는지를 두 입구의 설명이 말한다.
+ const home=await homeNodes(),doors=(v:'wide'|'narrow')=>shownIn(home,v).filter(n=>isControl(n)&&'data-home-door' in n.attrs);
+ for(const v of ['wide','narrow'] as const){
+  const [solo,,join]=doors(v);
+  assert.deepEqual([[nameOf(solo,home),solo.attrs.href],[nameOf(join,home),join.attrs.href]],[['혼자 해보기','/solo'],['학생 들어가기','/lobby']],v);
+  assert.match(solo.text,/비밀번호 없이 바로 놀아요/);assert.match(join.text,/받은 비밀번호로 들어가요/);
+ }
 });
 
 test('class progress: countdown ring, one step label, lone button spans the row',()=>{
