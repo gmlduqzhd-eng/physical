@@ -32,10 +32,13 @@
 .solo-dots li{display:grid;place-items:center;min-width:24px;height:24px;border-radius:99px;background:var(--forest-line);font-size:15px;line-height:1}
 .solo-dots li[data-state=past]{background:var(--forest-tint)}
 .solo-dots li[data-state=now]{outline:3px solid var(--forest-action);outline-offset:1px;background:var(--forest-paper)}
+/* 판이 많은 놀이도 한 줄에. */
+.solo-dots:has(li:nth-child(11)){gap:5px}
+.solo-dots:has(li:nth-child(11)) li{min-width:18px;height:18px}
 .solo-stage{position:relative;display:grid;justify-items:center;gap:4px;padding:16px 12px 10px;border-radius:28px;background:var(--forest-tint);overflow:hidden}
 .solo-stage .solo-cue{min-height:1.3em;font-size:clamp(28px,6vw,54px);text-align:center}
 .solo-figure{position:relative;width:100%;height:clamp(150px,calc(100dvh - var(--game-stage-offset,146px) - 420px),400px)}
-.solo-run:not(:has(.solo-answers,.solo-pad,.solo-beats,.solo-go)) .solo-figure{height:clamp(240px,calc(100dvh - var(--game-stage-offset,146px) - 260px),560px)}
+.solo-run:not(:has(.solo-answers,.solo-pad,.solo-beats,.solo-go,.solo-slots,.solo-trail)) .solo-figure{height:clamp(240px,calc(100dvh - var(--game-stage-offset,146px) - 260px),560px)}
 .solo-note{font-size:clamp(19px,2.6vw,28px);font-weight:750;text-align:center}
 .solo-pics{display:flex;gap:18px;font-size:clamp(40px,8vw,72px);line-height:1.15}
 .solo-hand{position:absolute;right:6%;top:4%;font-size:clamp(54px,12vw,110px);line-height:1}
@@ -45,7 +48,7 @@
 .solo-stage[data-world=kitchen]{background:linear-gradient(var(--kid-face),var(--kid-basket));color:var(--ui-drop-face)}
 .solo-stage[data-world=valley]{background:linear-gradient(var(--ui-drop-light),var(--kid-bag));color:var(--ui-drop-face)}
 .solo-run[data-step=alarm] .solo-stage{outline:8px solid var(--ui-signal);outline-offset:-8px}
-.solo-ball{position:absolute;left:50%;top:20%;font-size:clamp(90px,24vw,200px);line-height:1;transform:translate(-50%,0) scale(.12);animation:solo-fly-mid linear both;pointer-events:none}
+.solo-ball{position:absolute;left:50%;top:20%;font-size:clamp(90px,min(24vw,26vh),200px);line-height:1;transform:translate(-50%,0) scale(.12);animation:solo-fly-mid linear both;pointer-events:none}
 .solo-ball[data-lane=left]{animation-name:solo-fly-left}
 .solo-ball[data-lane=right]{animation-name:solo-fly-right}
 @keyframes solo-fly-mid{to{transform:translate(-50%,-30%) scale(1)}}
@@ -62,6 +65,28 @@
 .solo-answer-figure{display:block;width:100%;height:clamp(78px,14vh,130px)}
 .solo-answer-emoji{font-size:clamp(34px,8vw,60px);line-height:1.1}
 .solo-answers[data-count="4"] .solo-answer-emoji{font-size:clamp(24px,5vw,38px)}
+.solo-answers[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.solo-answers[data-count="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.solo-play .solo-answers:is([data-count="6"],[data-count="8"]) button{min-height:62px;padding:6px 4px;font-size:clamp(15px,2.2vw,22px);word-break:keep-all}
+.solo-answers:is([data-count="6"],[data-count="8"]) .solo-answer-figure{height:clamp(50px,11vh,130px)}
+.solo-play .solo-answers[data-count="4"]:has(.solo-answer-figure) button{flex-direction:column;gap:2px}
+.solo-play .solo-answers button[aria-pressed=true]{border-color:var(--forest-action);background:var(--forest-tint)}
+/* 차례와 고를 것이 함께 있으면 물방울을 조금 작게. */
+.solo-run:has(.solo-trail):has(.solo-answers) .solo-figure{height:clamp(110px,calc(100dvh - var(--game-stage-offset,146px) - 560px),400px)}
+@media(min-width:701px){.solo-play .solo-answers[data-count="4"]:has(.solo-answer-figure){grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 고르기만 하는 때에는 가운데 물방울 자리를 비운다. */
+.solo-play .solo-run .solo-figure:empty{display:none}
+.solo-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.solo-slots[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.solo-slots li{display:grid;justify-items:center;align-content:center;min-width:0;padding:6px 2px;border:3px solid var(--forest-line);border-radius:18px;background:var(--forest-paper);font-size:clamp(14px,2vw,20px);font-weight:800;text-align:center;word-break:keep-all}
+.solo-slots li[data-empty]{border-style:dashed;color:var(--forest-muted)}
+.solo-slots li[data-now]{border-color:var(--forest-action);background:var(--forest-tint)}
+.solo-slot-figure{display:grid;grid-template:100%/100%;place-items:center;width:100%;height:clamp(44px,8vh,96px);font-size:28px}
+.solo-trail{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:clamp(28px,7vw,48px);line-height:1.2}
+.solo-trail span{display:grid;place-items:center;min-width:1.35em;border:3px solid transparent;border-radius:14px}
+.solo-trail [data-now]{border-color:var(--forest-action);background:var(--forest-tint)}
+.solo-trail [data-hidden]{color:var(--forest-muted)}
+.solo-trail [data-last]{border-color:var(--forest-action);border-style:dashed;font-weight:850}
 .solo-beats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .solo-beats li{display:grid;justify-items:center;align-content:center;min-height:104px;border:3px solid var(--forest-line);border-radius:20px;background:var(--forest-paper);font-size:clamp(20px,3vw,30px);font-weight:850}
 .solo-beats span{font-size:clamp(34px,8vw,58px);line-height:1.15}
@@ -98,8 +123,15 @@
 }
 /* 가로로 눕힌 휴대폰: 물방울과 단추를 나란히. */
 @media(max-height:500px) and (orientation:landscape){
- .solo-run:has(.solo-answers,.solo-pad,.solo-beats,.solo-go){grid-template-columns:1fr 1fr;align-items:center}
+ .solo-run:has(.solo-answers,.solo-pad,.solo-beats,.solo-go,.solo-slots,.solo-trail){grid-template-columns:1fr 1fr;align-items:center}
  .solo-run>.solo-dots{grid-column:1/-1}
+ .solo-answer-figure,.solo-answers:is([data-count="6"],[data-count="8"]) .solo-answer-figure{height:48px}
+ /* 칸을 채우는 때: 말과 칸은 왼쪽, 고를 것은 오른쪽. */
+ .solo-run:has(>.solo-slots):has(>.solo-answers)>*{grid-column:1}
+ .solo-run:has(>.solo-slots):has(>.solo-answers)>.solo-dots{grid-column:1/-1}
+ .solo-run:has(>.solo-slots)>.solo-answers{grid-column:2;grid-row:2/4}
+ .solo-run:has(>.solo-trail)>.solo-stage{grid-row:2/4}
+ .solo-trail{font-size:26px;gap:3px}
  .solo-play .solo-figure,.solo-play .solo-run .solo-figure{height:clamp(120px,calc(100dvh - 250px),240px)}
  .solo-stage .solo-cue{font-size:clamp(22px,3.4vw,30px)}
  .solo-stage .solo-pics{font-size:34px}

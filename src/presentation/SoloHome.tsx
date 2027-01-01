@@ -5,10 +5,12 @@ import {SCREEN} from '../domain/glossary';
 import {SOLO_KINDS,SOLO_KIND_BY_ID,SOLO_PLAYS,drawThree,soloPlayPath,soloPlaysIn,type SoloGame,type SoloKindId} from '../domain/solo/index';
 import {friendCount,type SoloBook} from '../domain/solo/book';
 import {daysToNext,growStage} from '../domain/solo/growth';
+import {inventionHow,paceOf,readMade,type Made} from '../domain/solo/making';
 import {SOLO_BOOK_KEY,clearBook,readBook} from '../application/soloBookStore';
 import {useStorageWatch} from '../application/storageSync';
 import {sfxPop,sfxTap,unlockAudio} from '../application/soundEffects';
 import {DropFigure} from './components/solo/DropFigure';
+import {mixMove} from './components/solo/dropPoses';
 import {SaveFailed} from './components/SaveFailed';
 import './SoloHome.css';
 
@@ -48,6 +50,16 @@ function GrowingDrop({book}:{book:SoloBook}){
   <div><h2 id="solo-grow-title">{stage.name}</h2><p>“{stage.line}”</p><p>{days===0?'혼자 놀이를 하면 내 물방울이 자라요.':next===null?`${days}일 함께 놀았어요. 다 자랐어요!`:`${days}일 함께 놀았어요. ${next}일 더 놀면 모습이 바뀌어요.`}</p></div>
  </section>;
 }
+/** 내가 만든 동작과 춤. 이 기기에만 남는다. */
+function MadeList({book}:{book:SoloBook}){
+ const made=book.made.map(readMade).filter((m):m is Made=>m!==null);
+ return !made.length?null:<section className="solo-made" aria-labelledby="solo-made-title" data-solo-made={made.length}>
+  <h2 id="solo-made-title">내가 만든 동작과 춤</h2>
+  <ul>{made.map(m=><li key={m.code} data-made={m.kind}>{m.kind==='move'
+   ?<><span className="solo-play-figure"><DropFigure motion={mixMove(m.invention.posture,m.invention.motion)} pace={paceOf(m.invention.speed)}/></span><strong>{m.name}</strong><small>{inventionHow(m.invention)}</small></>
+   :<><span className="solo-made-dance">{m.cards.map((c,i)=><span key={i}><DropFigure move={c.move} hold/></span>)}</span><strong>네 칸 춤</strong><small>{m.name}</small></>}</li>)}</ul>
+ </section>;
+}
 /** 놀이 한 종류(/solo/kind/…): 그림 카드만. 누르면 바로 놀이로 간다. */
 export function SoloKindPage(){
  const {kind}=useParams<{kind:string}>(),found=SOLO_KIND_BY_ID.get(kind??''),[book]=useState(readBook);
@@ -60,6 +72,7 @@ export function SoloKindPage(){
    {id==='make'&&<li><Link to="/solo/friends" data-solo-friends-link><span className="solo-play-figure"><DropFigure look={{color:'rose',face:'smile',hat:'📖'}} move="star" hold/></span><strong>{SCREEN.soloFriends}</strong><small>친구 {SOLO_PLAYS.length}명 중 {friendCount(book)}명을 만났어요</small></Link></li>}
    {soloPlaysIn(id).map(p=><li key={p.id}><Link to={soloPlayPath(p.id,path)} data-solo-open={p.id}><span className="solo-play-figure"><DropFigure look={p.friend} move={p.friend.move} hold/></span><strong>{p.name}</strong><small>{gearLabel(p)}{book.cards[p.id]?' · ✓ 해 봤어요':''}</small></Link></li>)}
   </ul>
+  {id==='make'&&<MadeList book={book}/>}
  </FlowShell>;
 }
 /** 움직임 도감(/solo/friends): 마친 놀이의 물방울 친구가 모인다. 아직 못 만난 친구는 그림자로 보이고, 누르면 그 놀이로 간다. */

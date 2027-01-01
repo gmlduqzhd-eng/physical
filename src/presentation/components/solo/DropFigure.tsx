@@ -1,6 +1,6 @@
 import {useId} from 'react';
 import type {P} from '../fun/stickFigureJoints';
-import type {KidFrame,KidPose} from '../low/kidPoses';
+import type {KidFrame,KidMove,KidPose} from '../low/kidPoses';
 import type {DropLook,DropMove} from '../../../domain/solo/types';
 import {bodyPath,dropBody,dropFrames,dropMove} from './dropPoses';
 import './DropFigure.css';
@@ -13,9 +13,9 @@ const PLAIN:DropLook={color:'sky',face:'smile'};
  * 팔다리가 있는 물방울. 학생과 마주 보고 시범을 보이고 함께 겨룬다.
  * still(움직임 줄이기)이면 동작의 끝 자세로 가만히 있는다. pose를 주면 그 자세 하나만 그린다.
  */
-export function DropFigure({move='freeze',pose,look=PLAIN,still=false,hold=false,face,title}:{move?:DropMove;pose?:KidPose;look?:DropLook;still?:boolean;/** 끝 자세로 멈춘 모습. */hold?:boolean;face?:DropLook['face'];/** 없으면 꾸밈 그림(읽어 주지 않는다). */title?:string}){
- const id=useId(),m=dropMove(move),quiet=!!pose||still||hold||m.still;
- const frames:KidFrame[]=quiet?[{pose:pose??m.b,seconds:0}]:dropFrames(move);
+export function DropFigure({move='freeze',motion,pace=1,pose,look=PLAIN,still=false,hold=false,face,title}:{move?:DropMove;/** 학생이 지은 동작(move 대신). */motion?:KidMove;/** 클수록 느리다. */pace?:number;pose?:KidPose;look?:DropLook;still?:boolean;/** 끝 자세로 멈춘 모습. */hold?:boolean;face?:DropLook['face'];/** 없으면 꾸밈 그림(읽어 주지 않는다). */title?:string}){
+ const id=useId(),m=motion??dropMove(move),quiet=!!pose||still||hold||m.still;
+ const frames:KidFrame[]=quiet?[{pose:pose??m.b,seconds:0}]:(motion?[motion.a,motion.b,motion.a].map((at,i)=>({pose:at,seconds:i?motion.beat:0})):dropFrames(move)).map(f=>({...f,seconds:f.seconds*pace}));
  const all=frames.reduce((n,f)=>n+f.seconds,0);
  const tween=(attr:string,at:(k:KidPose)=>string|number)=>{
   if(quiet)return null;
