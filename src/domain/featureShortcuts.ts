@@ -71,7 +71,7 @@ const PAGES:readonly FeatureShortcut[]=[
  {id:'lessons',to:'/lessons',icon:'📦',title:SCREEN.lessons,summary:'공간과 기기에 맞춘 수업을 시간표까지 묶어 두었어요',keywords:['수업 꾸러미','꾸러미']},
  {id:'expeditions',to:'/expeditions',icon:'🧭',title:SCREEN.expeditions,summary:'비밀지도, 바디루프, 학급 보스를 모둠이 힘을 모아 풀어요',keywords:['대표 원정','원정 모음'],exact:['원정']},
  {id:'together',to:'/together',icon:'🖥️',title:SCREEN.together,summary:'학생 기기와 로그인 없이 화면 하나를 보고 함께 움직여요',keywords:['공용 화면','공용 화면 수업','함께 보는 화면']},
- {id:'solo',to:'/solo',icon:'🙂',title:SCREEN.solo,summary:'모둠 비밀번호 없이 혼자 바로 하는 활동이에요',keywords:['혼자 하기','혼자 해보기','5분 코스']},
+ {id:'solo',to:'/solo',icon:'🙂',title:SCREEN.solo,summary:'카드를 뽑아 물방울과 겨루고, 모험하고, 수수께끼를 풀어요',keywords:['혼자 하기','혼자 해보기','5분 코스','혼자 놀이','오늘의 뽑기','도감']},
  {id:'angle',to:'/lab/angle',icon:'📐',title:'각도 실험',summary:'몇 도로 던져야 가장 멀리 가는지 화면에서 실험해요',keywords:['각도 실험','각도']},
  {id:'demo',to:'/demo',icon:'👋',title:'예시 수업 체험',summary:'로그인 없이 수업방 과정을 미리 눌러 봐요',keywords:['예시 수업','체험 수업','미리 해 보기']},
  {id:'privacy',to:'/privacy',icon:'🔒',title:'개인정보 안내 · 기기 정보 지우기',summary:'이 기기에 남은 기록을 확인하고 지워요',keywords:['개인정보','기기 정보 지우기','기록 지우기','공용 기기']},

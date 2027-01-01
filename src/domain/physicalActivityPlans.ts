@@ -106,6 +106,8 @@ export function getPhysicalActivityPlan(gameType: string, isExpressionGame = fal
   if(low)return {idea:0,title:low.name,activity:low.goal,alternative:low.seated,setup:low.equipment.join(' · '),safety:low.safety.join(' '),secondsPerTurn:Math.max(...low.steps.map(s=>s.seconds))};
   const course=COURSE_BY_ID.get(gameType);
   if(course)return {idea:0,title:course.name,activity:course.goal,alternative:course.seated,setup:course.equipment.join(' · '),safety:course.safety.join(' '),secondsPerTurn:60};
+  const solo=SOLO_PLAY_BY_ID.get(gameType);
+  if(solo)return {idea:0,title:solo.name,activity:solo.goal,alternative:solo.seated,setup:solo.gear?.equipment.join(' · ')??'별도 준비물 없음',safety:solo.safety.join(' '),secondsPerTurn:60};
   const variant=getMergedGame(gameType)&&mergedMovementMeta(gameType);
   if(variant)return {idea:0,title:variant.name,activity:variant.description,alternative:variant.alternative,setup:variant.setup,safety:'기기는 거치하고 개인 통로에서 걷거나 앉아서 참여해요. 통증이 있으면 쉬어요.',secondsPerTurn:20};
   if(isSafetyLessonId(gameType)){
@@ -126,4 +128,5 @@ export function getPhysicalActivityPlan(gameType: string, isExpressionGame = fal
 export const PHYSICAL_ACTIVITY_PLANS = plans;
 import {LOW_PLAY_BY_ID} from './lowPlays';
 import {COURSE_BY_ID} from './courses/index';
+import {SOLO_PLAY_BY_ID} from './solo/index';
 import {PHONE_PLAY_BY_ID,phoneSetup} from './phonePlayCatalog';

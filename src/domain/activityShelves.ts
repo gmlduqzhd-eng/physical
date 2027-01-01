@@ -57,7 +57,9 @@ export const CORE_ACTIVITIES:GameDef[]=CORE_ACTIVITY_IDS.map(id=>{const game=AVA
 export const shelfLabel=(id:string)=>{const shelf=activityShelf(id);return shelf==='understanding'?'이해·정리 활동 · 움직이는 시간은 짧아요':shelf==='similar'?`비슷한 활동: ${similarRepresentative(id)?.name??''}`:'';};
 /** "혼자 해보기" lists only activities one person can really do alone: no partner, group or second device. */
 export const isSoloActivity=(game:Pick<GameDef,'activityType'>)=>game.activityType==='개인';
-export const SOLO_ACTIVITIES:GameDef[]=AVAILABLE_GAMES.filter(isSoloActivity);
+/** '개인' 활동이지만 혼자서는 할 수 없는 것: 친구 그림자, 시간을 재 줄 사람, 공을 던져 줄 사람, 함께 설 줄이 있어야 한다. 활동 찾기에는 그대로 있다. */
+export const NOT_ALONE_IDS:ReadonlySet<string>=new Set(['low-street-shadow','stopwatch','base-running-decide','low-habit-line']);
+export const SOLO_ACTIVITIES:GameDef[]=AVAILABLE_GAMES.filter(g=>isSoloActivity(g)&&!NOT_ALONE_IDS.has(g.type));
 
 /** 추천 목록을 지금 쓰는 활동과 지금 이름으로 바꾸고, 겹치는 것은 하나만 남긴다. */
 export function liveRecommendations(list:readonly {name:string;type:string}[]):{name:string;type:string}[]{

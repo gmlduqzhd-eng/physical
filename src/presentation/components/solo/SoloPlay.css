@@ -1,0 +1,105 @@
+/* 혼자 하는 놀이: 휴대폰 한 화면 안에 물방울·짧은 말·큰 단추만. */
+.solo-play{box-sizing:border-box;max-width:980px;margin:0 auto;padding:10px clamp(12px,3vw,28px) 24px;color:var(--forest-ink);font-size:18px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.solo-play *{box-sizing:border-box}
+.solo-play :is(h1,p){margin:0}
+.solo-play h1{font-weight:850;line-height:1.3;color:inherit}
+.solo-play h1:focus{outline:none}
+.solo-play :is(ol,ul){list-style:none;margin:0;padding:0}
+.solo-play button{min-height:52px;padding:10px 16px;border:2px solid var(--forest-line);border-radius:18px;background:var(--forest-paper);color:var(--forest-ink);font:inherit;font-weight:750;cursor:pointer}
+.solo-play :is(button,summary,a):focus-visible{outline:4px solid var(--ui-signal);outline-offset:2px}
+.solo-play :is(.solo-go,.solo-main){border-color:var(--forest-action);background:var(--forest-action);color:var(--forest-on)}
+.solo-play .solo-go{display:block;width:100%;min-height:76px;font-size:clamp(23px,3.2vw,32px)}
+.solo-head{display:flex;align-items:center;gap:8px 12px;min-height:52px;margin-bottom:8px;font-weight:750;color:var(--forest-muted)}
+.solo-head>p{flex:1;min-width:0}
+.solo-head[data-run]{justify-content:flex-end}
+.solo-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px;align-items:center}
+.solo-hello{height:clamp(200px,calc(100dvh - var(--game-stage-offset,146px) - 400px),440px);padding:10px;border-radius:28px;background:var(--forest-tint)}
+.solo-intro h1{font-size:clamp(28px,4.4vw,46px)}
+.solo-start-side{display:grid;gap:12px}
+.solo-aim{font-size:clamp(18px,2.2vw,23px);font-weight:650}
+.solo-gear{justify-self:start;padding:6px 16px;border-radius:99px;background:var(--forest-tint);font-weight:750}
+.solo-play .solo-quiet{background:transparent;border-color:transparent;color:var(--forest-muted)}
+.solo-more summary{display:flex;align-items:center;min-height:48px;font-weight:750;cursor:pointer}
+.solo-more summary::before{content:'＋';margin-right:8px}
+.solo-more[open] summary::before{content:'－'}
+.solo-more p,.solo-more li{margin:4px 0 8px}
+.solo-more ol{counter-reset:n}
+.solo-more li{display:flex;gap:10px;counter-increment:n}
+.solo-more li::before{content:counter(n);flex:none;font-weight:850;color:var(--forest-action)}
+
+.solo-run{display:grid;gap:12px}
+.solo-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.solo-dots li{display:grid;place-items:center;min-width:24px;height:24px;border-radius:99px;background:var(--forest-line);font-size:15px;line-height:1}
+.solo-dots li[data-state=past]{background:var(--forest-tint)}
+.solo-dots li[data-state=now]{outline:3px solid var(--forest-action);outline-offset:1px;background:var(--forest-paper)}
+.solo-stage{position:relative;display:grid;justify-items:center;gap:4px;padding:16px 12px 10px;border-radius:28px;background:var(--forest-tint);overflow:hidden}
+.solo-stage .solo-cue{min-height:1.3em;font-size:clamp(28px,6vw,54px);text-align:center}
+.solo-figure{position:relative;width:100%;height:clamp(150px,calc(100dvh - var(--game-stage-offset,146px) - 420px),400px)}
+.solo-run:not(:has(.solo-answers,.solo-pad,.solo-beats,.solo-go)) .solo-figure{height:clamp(240px,calc(100dvh - var(--game-stage-offset,146px) - 260px),560px)}
+.solo-note{font-size:clamp(19px,2.6vw,28px);font-weight:750;text-align:center}
+.solo-pics{display:flex;gap:18px;font-size:clamp(40px,8vw,72px);line-height:1.15}
+.solo-hand{position:absolute;right:6%;top:4%;font-size:clamp(54px,12vw,110px);line-height:1}
+/* 밤과 우주 장면만 어두운 바탕을 쓴다. */
+.solo-stage[data-world=night],.solo-stage[data-world=space]{background:linear-gradient(var(--ui-stage),var(--kid-pants));color:white}
+.solo-stage[data-world=sea]{background:linear-gradient(var(--ui-drop-light),var(--kid-umbrella));color:var(--ui-drop-face)}
+.solo-stage[data-world=kitchen]{background:linear-gradient(var(--kid-face),var(--kid-basket));color:var(--ui-drop-face)}
+.solo-stage[data-world=valley]{background:linear-gradient(var(--ui-drop-light),var(--kid-bag));color:var(--ui-drop-face)}
+.solo-run[data-step=alarm] .solo-stage{outline:8px solid var(--ui-signal);outline-offset:-8px}
+.solo-ball{position:absolute;left:50%;top:20%;font-size:clamp(90px,24vw,200px);line-height:1;transform:translate(-50%,0) scale(.12);animation:solo-fly-mid linear both;pointer-events:none}
+.solo-ball[data-lane=left]{animation-name:solo-fly-left}
+.solo-ball[data-lane=right]{animation-name:solo-fly-right}
+@keyframes solo-fly-mid{to{transform:translate(-50%,-30%) scale(1)}}
+@keyframes solo-fly-left{to{transform:translate(-165%,10%) scale(1)}}
+@keyframes solo-fly-right{to{transform:translate(65%,10%) scale(1)}}
+.solo-curtain{display:grid;place-items:center;height:100%;font-size:clamp(110px,30vw,220px);line-height:1}
+.solo-answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.solo-answers[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.solo-answers[data-wide]{grid-template-columns:minmax(0,1fr)}
+.solo-ask{grid-column:1/-1;font-size:clamp(20px,2.8vw,28px);font-weight:800;text-align:center}
+.solo-play .solo-answers button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;min-width:0;font-size:clamp(19px,2.6vw,27px)}
+.solo-play .solo-answers[data-count="4"]:not([data-wide]) button{flex-direction:row;gap:10px}
+.solo-answer-figure{display:block;width:100%;height:clamp(78px,14vh,130px)}
+.solo-answer-emoji{font-size:clamp(34px,8vw,60px);line-height:1.1}
+.solo-answers[data-count="4"] .solo-answer-emoji{font-size:clamp(24px,5vw,38px)}
+.solo-beats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.solo-beats li{display:grid;justify-items:center;align-content:center;min-height:104px;border:3px solid var(--forest-line);border-radius:20px;background:var(--forest-paper);font-size:clamp(20px,3vw,30px);font-weight:850}
+.solo-beats span{font-size:clamp(34px,8vw,58px);line-height:1.15}
+.solo-beats li[data-now]{border-color:var(--forest-action);background:var(--forest-tint)}
+.solo-typed{display:flex;justify-content:center;align-items:center;gap:14px;height:100%}
+.solo-typed span{display:grid;place-items:center;width:clamp(64px,16vw,110px);aspect-ratio:1;border:4px solid var(--forest-action);border-radius:22px;background:var(--forest-paper);font-size:clamp(40px,10vw,70px);font-weight:850}
+.solo-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.solo-play .solo-pad button{min-height:58px;font-size:28px;font-weight:850}
+.solo-play .solo-pad .solo-pad-again{grid-column:1/-1;font-size:20px}
+.solo-held{position:relative;z-index:2;display:grid;gap:12px;justify-items:center;margin-bottom:12px;padding:18px;border:3px solid var(--forest-action);border-radius:24px;background:var(--forest-paper);font-size:24px;font-weight:800}
+.solo-play[data-paused] .solo-run{opacity:.45}
+
+.solo-end{display:grid;justify-items:center;gap:14px;max-width:680px;margin:0 auto;padding:8px 0;text-align:center}
+.solo-end h1{font-size:clamp(28px,5vw,48px)}
+.solo-result-note{font-size:clamp(18px,2.4vw,24px);font-weight:700}
+.solo-friend{display:grid;grid-template-columns:minmax(110px,2fr) 3fr;gap:12px;align-items:center;width:100%;padding:14px;border:3px solid var(--forest-line);border-radius:28px;background:var(--forest-tint);text-align:left}
+.solo-friend[data-new]{border-color:var(--ui-signal)}
+.solo-friend-figure{height:clamp(150px,26vh,230px)}
+.solo-friend-tag{font-weight:800;color:var(--forest-action)}
+.solo-friend-name{font-size:clamp(22px,3.4vw,32px);font-weight:850}
+.solo-controls{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;width:100%}
+.solo-play .solo-controls button{min-height:68px;font-size:clamp(20px,2.6vw,26px)}
+.solo-book-link{display:inline-flex;align-items:center;min-height:48px;font-weight:750;color:inherit}
+.solo-question{color:var(--forest-muted);font-weight:650}
+@media(max-width:700px){
+ .solo-intro{grid-template-columns:minmax(0,1fr)}
+ .solo-hello{height:clamp(130px,calc(100dvh - var(--game-stage-offset,146px) - 430px),300px)}
+}
+/* 가로로 눕힌 휴대폰: 물방울과 단추를 나란히. */
+@media(max-height:500px) and (orientation:landscape){
+ .solo-run:has(.solo-answers,.solo-pad,.solo-beats,.solo-go){grid-template-columns:1fr 1fr;align-items:center}
+ .solo-run>.solo-dots{grid-column:1/-1}
+ .solo-play .solo-figure,.solo-play .solo-run .solo-figure{height:clamp(120px,calc(100dvh - 250px),240px)}
+ .solo-stage .solo-cue{font-size:clamp(22px,3.4vw,30px)}
+ .solo-stage .solo-pics{font-size:34px}
+ .solo-hello{height:clamp(130px,calc(100dvh - 190px),240px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .solo-ball{animation:none;transform:translate(-50%,-10%) scale(.8)}
+ .solo-ball[data-lane=left]{transform:translate(-150%,10%) scale(.8)}
+ .solo-ball[data-lane=right]{transform:translate(50%,10%) scale(.8)}
+}

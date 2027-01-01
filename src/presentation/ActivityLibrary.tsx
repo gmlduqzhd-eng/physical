@@ -295,5 +295,5 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
   </>;
 }
 export function ActivityLibrary({ solo = false }: { solo?: boolean }) {
-  return <FlowShell utilities className={solo ? 'solo-library' : ''}><section className="activity-library-head"><h1>{solo ? SCREEN.solo : SCREEN.hub}</h1>{solo&&<><p className="forest-lead">학생 정보 입력 없이, 혼자 할 수 있는 {SOLO_ACTIVITIES.length}개 활동이에요.</p><SoloCourseEntry/><nav className="forest-hero-actions" aria-label="활동 기록과 수업"><Link to="/records">{SCREEN.myRecords}</Link></nav></>}</section><ActivityPicker solo={solo}/></FlowShell>;
+  return <FlowShell utilities back={solo?'/solo':'/'} className={solo ? 'solo-library' : ''}><section className="activity-library-head"><h1>{solo ? SCREEN.soloMore : SCREEN.hub}</h1>{solo&&<><p className="forest-lead">학생 정보 입력 없이, 혼자 할 수 있는 {SOLO_ACTIVITIES.length}개 활동이에요.</p><SoloCourseEntry/><nav className="forest-hero-actions" aria-label="활동 기록과 수업"><Link to="/records">{SCREEN.myRecords}</Link></nav></>}</section><ActivityPicker solo={solo}/></FlowShell>;
 }

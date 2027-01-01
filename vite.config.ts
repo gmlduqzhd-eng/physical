@@ -14,7 +14,7 @@ import { screenChunks } from './vite.chunks'
 // 미리 받는 화면: 학생이 들어오는 곳과 선생님이 수업 중에 자주 여는 곳(오늘 수업·활동 찾기·수업 도구).
 // 교실 와이파이가 끊겨도 처음 여는 이 화면들이 바로 떠야 한다. 기록 화면(주간 계획·원정 지도·우리 반 기록)과 놀이 화면도
 // 기록이 모두 기기 안에 있으므로 함께 받아 둔다. 체육관에서 여는 종목 교실(연속 차시)과 안전 교실·수영장 가기 전도 받아 둔다.
-export const PRECACHE_ROUTES = /\/src\/presentation\/(?:UnifiedHomePage|Lobby|QuickJoin|MobileMissionView|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|LowPlayground|components\/(?:TodayLessonBar|HomeMine))\.tsx$/
+export const PRECACHE_ROUTES = /\/src\/presentation\/(?:UnifiedHomePage|Lobby|QuickJoin|MobileMissionView|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|SoloHome|LowPlayground|components\/(?:TodayLessonBar|HomeMine))\.tsx$/
 /** 효과음 녹음(src/assets/sfx). 메뉴 음악은 크기가 커서 넣지 않는다. */
 export const SOUND_ASSET = /^assets\/sfx-[^/]+\.mp3$/
 /** public 폴더의 모든 파일(이름순). 글꼴·그림·안내 화면도 배포가 바뀐 것으로 친다. */

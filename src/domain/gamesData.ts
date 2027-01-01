@@ -4,6 +4,7 @@ import {SIGNATURE_GAME_DEFS} from './signatureGames.js';
 import {PHONE_GAME_DEFS} from './phonePlayCatalog.js';
 import {LOW_GAME_DEFS} from './lowPlays.js';
 import {COURSE_GAME_DEFS} from './courses/index.js';
+import {SOLO_GAME_DEFS} from './solo/index.js';
 import {isNotForLow,reviewedGrades} from './lowGradeReview.js';
 import {isSafetyLessonId,SAFETY_LESSONS} from './safetyLessons.js';
 import { EXPEDITION_B_GAME_DEFS } from './expeditionCatalog.js';
@@ -60,6 +61,7 @@ const BASE_GAMES: GameDef[] = [
   ...PHONE_GAME_DEFS,
   ...LOW_GAME_DEFS,
   ...COURSE_GAME_DEFS,
+  ...SOLO_GAME_DEFS,
   ...EXPEDITION_B_GAME_DEFS,
   // ─── 2022 개정 교육과정 연계 고도화 신규 게임 ───
   {

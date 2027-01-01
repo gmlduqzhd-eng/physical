@@ -7,6 +7,7 @@ import {lessonMeta} from '../domain/activityFit';
 import {EXPRESSION_GAMES} from './components/minigames/expression/expressionGamesData';
 import {INVENT_ID,LOW_PLAY_BY_ID,lowPlayMinutes,lowPlaySeconds} from '../domain/lowPlays';
 import {COURSE_BY_ID,courseMinutes} from '../domain/courses/index';
+import {SOLO_PLAY_BY_ID} from '../domain/solo/index';
 import {WRONG_ROUNDS} from '../domain/lowWrong';
 import {BEAR_WAKES} from '../domain/lowBear';
 import {getSignatureGame} from '../domain/signatureGames';
@@ -36,6 +37,8 @@ export function finishLine(game:GameDef):string{
  if(low)return `그림을 보며 동작 ${low.steps.length}가지를 따라 하면 끝나요. 첫 동작: ${low.steps[0].cue}`;
  const course=COURSE_BY_ID.get(game.type);
  if(course)return `${course.stages.length}단계(${course.stages.map(s=>s.title).join(' → ')})를 차례로 마치면 끝나요. ${courseMinutes(course)}분쯤 걸려요.`;
+ const solo=SOLO_PLAY_BY_ID.get(game.type);
+ if(solo)return `한 판에 ${solo.minutes}분쯤 걸려요. 결과를 보고 물방울 친구를 만나면 끝나요.`;
  if(phone)return `과제 ${phone.rounds.length}개를 차례로 마치면 끝나요. 첫 과제: ${phone.rounds[0]}`;
  if(isQuestId(game.type))return '작전 3개를 차례로 마치면 끝나요.';
  if(game.type==='partner-robot-lab')return '역할을 바꿔 가며 로봇 미션 4개를 해내면 끝나요.';
@@ -54,17 +57,19 @@ export function activityDetail(game:GameDef):ActivityDetail{
  const sig=getSignatureGame(game.type);
  const low=LOW_PLAY_BY_ID.get(game.type);
  const course=COURSE_BY_ID.get(game.type);
- const rules=low?.rules.slice()??course?.rules.slice()??sig?.rules
+ const solo=SOLO_PLAY_BY_ID.get(game.type);
+ const rules=low?.rules.slice()??course?.rules.slice()??solo?.rules.slice()??sig?.rules
   ??phone?.rules
   ??quest?.rules
   ??(expression?expression.steps.map(s=>`${s.stepNum}단계 · ${s.title}`):undefined)
   ??(exp?.expressionSteps?.length?exp.expressionSteps.map((s,i)=>`${i+1}단계 · ${s.title}`):undefined)
   ??(safetyLesson?safetyLesson.scenarios.map((s,i)=>`상황 ${i+1} · ${s.title}`):undefined)
   ??sentences(game.desc);
- const seated=low?.seated??course?.seated??sig?.seatedNote??phone?.seated??quest?.alternative??exp?.alternative;
+ const seated=low?.seated??course?.seated??solo?.seated??sig?.seatedNote??phone?.seated??quest?.alternative??exp?.alternative;
  const adapt:ActivityDetail['adapt']=[
   ...(low?[{label:'쉽게' as const,text:low.easy},{label:'어렵게' as const,text:low.hard}]:[]),
   ...(course?[{label:'쉽게' as const,text:course.easy},{label:'어렵게' as const,text:course.hard}]:[]),
+  ...(solo?[{label:'쉽게' as const,text:solo.easy},{label:'어렵게' as const,text:solo.hard}]:[]),
   ...(phone?[{label:'쉽게' as const,text:phone.easy},{label:'어렵게' as const,text:phone.hard}]:[]),
   ...(seated?[{label:'앉아서' as const,text:seated}]:[]),
  ];

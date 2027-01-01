@@ -4,6 +4,7 @@
 import {EXPEDITION_BY_ID} from '../domain/expeditionGames';
 import {PHONE_PLAY_BY_ID} from '../domain/phonePlayCatalog';
 import {LOW_PLAY_BY_ID} from '../domain/lowPlays';
+import {SOLO_PLAY_BY_ID} from '../domain/solo/index';
 import {EXPRESSION_GAMES} from './components/minigames/expression/expressionGamesData';
 
 /** 스스로 박자·음악을 내거나, 소리를 귀 기울여 듣거나, 숨·맥박에 집중하는 활동. */
@@ -19,7 +20,9 @@ const OWN_SOUND:ReadonlySet<string>=new Set([
  // 박자를 스스로 만드는 신체 놀이(리듬·표현 갈래 밖)와 응원 박자 맞추기
  'phone-play-003','phone-play-058','low-season-cheer',
 ]);
-const ownSound=(id:string)=>OWN_SOUND.has(id)
+/** 물방울의 말과 박자를 귀로 듣는 놀이. 겨루기와 다섯 번 던지기에만 놀이 음악을 튼다. */
+const listens=(id:string)=>{const p=SOLO_PLAY_BY_ID.get(id);return !!p&&p.kind!=='battle'&&id!=='solo-record-sock';};
+const ownSound=(id:string)=>OWN_SOUND.has(id)||listens(id)
  ||EXPEDITION_BY_ID.get(id)?.family==='rhythm'
  ||PHONE_PLAY_BY_ID.get(id)?.category==='리듬·표현'
  ||LOW_PLAY_BY_ID.get(id)?.pack==='calm'

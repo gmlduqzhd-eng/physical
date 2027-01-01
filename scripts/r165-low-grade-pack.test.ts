@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {isSoloPlay} from '../src/domain/solo/index';
 import assert from 'node:assert/strict';
 import {AVAILABLE_GAMES,GAMES} from '../src/domain/gamesData';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
@@ -55,7 +56,8 @@ test('기존 활동 점검: 어려운 활동은 1~2학년 표시만 빠지고 3�
  assert(GAMES.every(g=>g.grades.length>0));
 });
 test('남긴 활동에는 모두 1~2학년용 짧은 규칙 세 줄이 있다',()=>{
- for(const g of low)if(!LOW_PLAY_BY_ID.has(g.type)){const rules=LOW_RULES[g.type];assert(rules,`${g.type} ${g.name}`);for(const r of rules)assert(r.length<=18,`${g.type} ${r}`);}
+ // 혼자 하는 놀이(solo-)는 저학년 놀이처럼 제 규칙이 이미 짧은 문장이다(r196에서 길이를 본다).
+ for(const g of low)if(!LOW_PLAY_BY_ID.has(g.type)&&!isSoloPlay(g.type)){const rules=LOW_RULES[g.type];assert(rules,`${g.type} ${g.name}`);for(const r of rules)assert(r.length<=18,`${g.type} ${r}`);}
  for(const id of Object.keys(LOW_RULES))assert(low.some(g=>g.type===id),`쓰이지 않는 규칙 ${id}`);
 });
 test("'오늘 수업'은 1~2학년도 장소마다 준비운동·본게임을 고를 수 있다",()=>{

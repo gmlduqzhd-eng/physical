@@ -14,7 +14,7 @@ const shard = readShard(options.filter(value => value !== '--list'));
 if (!listOnly) fs.mkdirSync(work, { recursive: true });
 const base = baseArgument || 'http://127.0.0.1:5173';
 const playPrefix = process.env.CATALOG_SOLO === '1' ? '/solo/play/' : '/play/';
-const hubPath = process.env.CATALOG_SOLO === '1' ? '/solo' : '/hub';
+const hubPath = process.env.CATALOG_SOLO === '1' ? '/solo/more' : '/hub';
 const testSubset = subsetArgument ? subsetArgument.split(',') : null;
 const engine = process.env.BROWSER_ENGINE || 'chromium';
 if (!['chromium', 'webkit'].includes(engine)) throw new Error('BROWSER_ENGINE must be chromium or webkit');

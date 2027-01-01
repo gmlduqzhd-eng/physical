@@ -114,6 +114,6 @@ test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허�
  assert.match(readFileSync('src/presentation/TodayLesson.tsx','utf8'),/to="\/teacher\/setup" state=\{\{from\}\} data-today-room>📱 모둠 폰으로 하기</);
  assert.match(readFileSync('src/presentation/GuidedClassroom.tsx','utf8'),/back=\{today\?\?'\/today'\}/);
  assert.match(readFileSync('src/presentation/Manual.tsx','utf8'),/to="\/guide"/);
- assert.match(readFileSync('src/presentation/GamePlayPage.tsx','utf8'),/solo\(\?:\\\/today\)\?\|hub\|today/);
+ assert.match(readFileSync('src/presentation/GamePlayPage.tsx','utf8'),/\|kind\\\/\[a-z\]\+\)\)\?\|hub\|today\)/);
  assert.match(readFileSync('src/presentation/components/minigames/signature/SignaturePlay.tsx','utf8'),/get\('teams'\)/);
 });
