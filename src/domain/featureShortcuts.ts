@@ -61,7 +61,7 @@ const PAGES:readonly FeatureShortcut[]=[
  {id:'courses',to:'/hub/courses',icon:'👣',title:SCREEN.courses,summary:'단계를 밟으며 15분 넘게 이어 하는 야외 활동·전통놀이·작전 놀이·체력 수업',keywords:['단계별','작전','체력 수업','본활동','야외','밖에서','야외 활동','생태','전통놀이','민속놀이']},
  {id:'low',to:'/hub/low',icon:'🐣',title:SCREEN.low,summary:'1~2학년이 그림만 보고 따라 하는 놀이',keywords:['저학년','1~2학년','1학년','2학년','동물 걸음','이야기 놀이']},
  {id:'pool-prep',to:'/safety/pool',icon:'🏊',title:'수영장 가기 전',summary:'생존수영 사전 안내 · TV 확인 질문 · 참관 과제 인쇄',keywords:['수영','생존수영','수영장','물놀이','참관']},
- {id:'safety',to:'/safety',icon:'🛟',title:SCREEN.safety,summary:'사람이 많은 곳의 안전과 응급·건강 안전 수업이에요',keywords:['안전교육','안전 교육','할로윈','현장체험학습','수학여행','체육대회'],exact:['안전','안전 교실']},
+ {id:'safety',to:'/safety',icon:'🛟',title:SCREEN.safety,summary:'사람이 많은 곳, 놀이 기구·자전거·겨울길, 응급 안전 수업이에요',keywords:['안전교육','놀이 기구 안전','자전거 안전','킥보드','빙판','머리 부딪힘','안전 교육','할로윈','현장체험학습','수학여행','체육대회'],exact:['안전','안전 교실']},
  {id:'sports',to:'/sports',icon:'🏅',title:SCREEN.sports,summary:'아시안게임 종목을 쉽게 바꾼 경기예요. 종목마다 점수판과 시상이 있어요',keywords:['종목 교실','아시안게임','메달','시상','종목별 점수판'],exact:['종목','스포츠']},
  {id:'tools',to:'/tools',icon:'🧰',title:SCREEN.tools,summary:'시계, 뽑기, 모둠 나누기, 대진표를 모아 두었어요',keywords:['수업 도구','도구 모음'],exact:['도구']},
  {id:'guide',to:'/guide',icon:'❓',title:'처음 쓰는 선생님 1분 안내',summary:'TV에 띄우고 오늘 수업을 시작하는 방법을 세 단계로 알려 줘요',keywords:['처음 안내','1분 안내','사용법','사용 방법','쓰는 법','도움말','처음 쓰는 선생님'],exact:['처음']},

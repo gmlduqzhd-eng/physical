@@ -29,7 +29,7 @@ export interface PrintItem {id:string;to:string;icon:string;title:string;use:str
 export interface PrintGroup {id:string;title:string;hint:string;items:readonly PrintItem[]}
 
 const usedBy=(set:string)=>AVAILABLE_GAMES.filter(g=>PRINT_FOR_ACTIVITY[g.type]===set).map(g=>({id:g.type,name:g.name}));
-const ICON:Record<string,string>={points6:'🗺️',shapes4:'🔷',spots6:'⭐','cpr-compression-110':'🫀','aed-defibrillator-pad':'⚡','water-rescue-throw':'🛟','heatwave-pm25-shield':'🌡️','rice-treatment-firstaid':'🩹'};
+const ICON:Record<string,string>={points6:'🗺️',shapes4:'🔷',spots6:'⭐','cpr-compression-110':'🫀','aed-defibrillator-pad':'⚡','water-rescue-throw':'🛟','heatwave-pm25-shield':'🌡️','rice-treatment-firstaid':'🩹','safety-playground':'🛝','safety-bike':'🚲','safety-winter':'🧤','safety-head-bump':'🤕'};
 /** 표식·안전 카드 묶음: 제목과 쓰임새는 printSets의 것을 그대로 쓴다(두 곳에 따로 적지 않게). */
 const setItem=(set:string):PrintItem=>({id:set,set,to:`/print?set=${set}`,icon:ICON[set]??'🔢',title:'',use:'',activities:usedBy(set)});
 const sheetItem=(id:string,icon:string,use:string):PrintItem=>({id,to:`/print?set=${id}`,icon,title:recordSheet(id)!.title,use,activities:COURSES.filter(c=>c.prints?.includes(id)).map(c=>({id:c.id,name:c.name}))});

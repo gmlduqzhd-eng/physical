@@ -116,5 +116,9 @@ export const LOW_RULES:Readonly<Record<string,LowRules>>={
  'breath-pacer-478':['의자에 편하게 앉아요.','원이 커지면 숨을 마셔요.','작아지면 내쉬어요.'],
  'shuttle-run-beep':['“삑” 소리를 기다려요.','건너편까지 걸어가요.','세 번 왔다 갔다 해요.'],
  'heatwave-pm25-shield':['더우면 그늘에서 쉬어요.','공기가 나쁘면 안에서 해요.','어지러우면 선생님께 말해요.'],
+ 'safety-playground':['가방은 내려놓아요.','한 사람씩 차례로 해요.','꼭 잡고 한 발씩 내려와요.'],
+ 'safety-bike':['안전모를 써요.','횡단보도에서는 내려요.','내리막은 걸어가요.'],
+ 'safety-winter':['손을 빼고 걸어요.','좁은 걸음으로 걸어요.','언 길은 돌아가요.'],
+ 'safety-head-bump':['머리를 부딪히면 멈춰요.','선생님께 바로 말해요.','오늘은 쉬어요.'],
 };
 export const lowRules=(id:string):LowRules|undefined=>LOW_RULES[id];

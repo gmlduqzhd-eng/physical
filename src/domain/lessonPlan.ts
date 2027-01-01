@@ -7,6 +7,7 @@ import { LESSON_GAME_CATALOG, type LessonGameMeta } from '../data/lessonGameCata
 import { getSignatureGame, isSignatureId } from './signatureGames';
 import { findStandards, LOW_GRADE_THEMES, CORE_COMPETENCIES, type CurriculumStandard } from '../data/curriculumStandards';
 import { reviewedCodes } from './reviewedStandards';
+import { activityEvaluation, evaluationLevels } from './featuredEvaluation';
 
 // ─── 타입 ───
 export type GradeGroup = '1~2학년 · 즐거운 생활 연계' | '3~4학년군' | '5~6학년군';
@@ -48,7 +49,8 @@ export interface GeneratedPlan {
   lessonFlow: { stage: string; time: number; activity: string; teacherActivity: string; studentActivity: string; gameUsage: string; materials: string; safety: string; evaluation: string; }[];
   gameDetail: { preparation: string; arrangement: string; procedure: string[]; rotation: string; variation: string[]; difficulty: string; deviceOps: string; } | null;
   safety: string[];
-  evaluation: { elements: string[]; methods: string[]; checklist: string[]; };
+  /** levels: 추천 활동에만 있는 잘함·보통·도움 필요 관찰 문장. */
+  evaluation: { elements: string[]; methods: string[]; checklist: string[]; levels?: [string, string][]; };
   selfEval: { items: string[]; };
   levelAdjust: { needHelp: string[]; general: string[]; challenge: string[]; };
   inclusion: string[];
@@ -192,7 +194,9 @@ export function generateLessonPlan(
     const sc = calcGameScore(selectedGame, grade, domain, actMode, space, device, focuses);
     recommendedGame = { game: selectedGame, reason: generateGameReason(selectedGame, effectiveDomain, gradeKey), role: generateGameRole(selectedGame, effectiveDomain), usageTime: Math.round(duration * 0.3), score: sc };
   } else if (gameMode === 'auto') {
-    const scored = autoLessonGames().filter(g => !(isStudentDevice(device) && teacherScreenOnly(g))).map(g => ({ game: g, score: calcGameScore(g, grade, domain, actMode, space, device, focuses) })).sort((a, b) => b.score - a.score);
+    // 앱이 고를 때는 이 학년군·영역에 맞는 번호가 있는(또는 아직 견주어 보지 않은) 활동에서 고른다. 성취기준 칸이 빈 지도안을 먼저 내밀지 않게.
+    const hasStandard = (g: LessonGameMeta) => { const codes = isLowGrade ? undefined : reviewedCodes(g.id, g.achievementCode); return !codes || findStandards(grade as '3~4학년군' | '5~6학년군', domain === '자동' ? undefined : effectiveDomain).some(s => codes.includes(s.code)); };
+    const scored = autoLessonGames().filter(g => hasStandard(g) && !(isStudentDevice(device) && teacherScreenOnly(g))).map(g => ({ game: g, score: calcGameScore(g, grade, domain, actMode, space, device, focuses) })).sort((a, b) => b.score - a.score);
     const best = scored[0];
     if (best) {
       recommendedGame = { game: best.game, reason: generateGameReason(best.game, effectiveDomain, gradeKey), role: generateGameRole(best.game, effectiveDomain), usageTime: Math.round(duration * 0.3), score: best.score };
@@ -200,16 +204,19 @@ export function generateLessonPlan(
   }
 
   // 영역을 '자동'으로 두면 지도안의 영역·목표도 고른 활동의 영역을 따른다(스포츠 놀이에 운동 영역 목표가 적히지 않게).
-  if (!isLowGrade && domain === '자동' && recommendedGame && recommendedGame.game.domain !== effectiveDomain) {
-    effectiveDomain = recommendedGame.game.domain;
+  // 사람이 정한 번호의 영역이 활동의 영역 이름표와 다르면 번호의 영역을 따른다(지도안의 영역과 성취기준이 어긋나지 않게).
+  const reviewed = recommendedGame ? reviewedCodes(recommendedGame.game.id, recommendedGame.game.achievementCode) : undefined;
+  const reviewedStandards = !isLowGrade && reviewed ? findStandards(grade as '3~4학년군' | '5~6학년군').filter(s => reviewed.includes(s.code)) : [];
+  const gameDomain = reviewedStandards[0]?.domain ?? recommendedGame?.game.domain;
+  if (!isLowGrade && domain === '자동' && recommendedGame && gameDomain && gameDomain !== effectiveDomain) {
+    effectiveDomain = gameDomain;
     recommendedGame = { ...recommendedGame, reason: generateGameReason(recommendedGame.game, effectiveDomain, gradeKey), role: generateGameRole(recommendedGame.game, effectiveDomain) };
   }
   // 성취기준은 추천(선택)된 활동에 맞춰 고른다. 영역을 '자동'으로 두면 활동의 영역을 따른다.
   if (!isLowGrade) {
-    const standardDomain = domain === '자동' && recommendedGame ? recommendedGame.game.domain : effectiveDomain as '운동' | '스포츠' | '표현';
-    standards = pickStandards(findStandards(grade as '3~4학년군' | '5~6학년군', standardDomain), recommendedGame?.game);
+    standards = pickStandards(findStandards(grade as '3~4학년군' | '5~6학년군', effectiveDomain), recommendedGame?.game);
     // 고른 영역에는 없지만 이 학년군에 활동의 번호가 있으면 그 번호를 쓴다('번호를 찾지 못했어요'라고 잘못 적지 않게).
-    if (!standards.length && recommendedGame && recommendedGame.game.domain !== standardDomain) standards = pickStandards(findStandards(grade as '3~4학년군' | '5~6학년군', recommendedGame.game.domain), recommendedGame.game).filter(s => reviewedCodes(recommendedGame!.game.id, recommendedGame!.game.achievementCode)?.includes(s.code));
+    if (!standards.length) standards = reviewedStandards;
   }
 
   const gameName = recommendedGame?.game.title || '';
@@ -235,10 +242,11 @@ export function generateLessonPlan(
   const safety = generateSafety(recommendedGame?.game, space, isLowGrade);
 
   // Step 7: 평가
-  const evaluation = generateEvaluation(effectiveDomain, gameName, isLowGrade, focuses);
+  const evaluation = generateEvaluation(effectiveDomain, recommendedGame?.game.id, isLowGrade);
 
   // Step 8: 자기평가
-  const selfEval = { items: ['오늘 적극적으로 몸을 움직였다.', '친구와 함께 규칙을 지키며 활동했다.', '안전 약속을 잘 지켰다.'] };
+  const ownEvaluation = recommendedGame ? activityEvaluation(recommendedGame.game.id) : undefined;
+  const selfEval = { items: ownEvaluation ? [...ownEvaluation.self, '안전 약속을 잘 지켰나요?'] : ['오늘 적극적으로 몸을 움직였다.', '친구와 함께 규칙을 지키며 활동했다.', '안전 약속을 잘 지켰다.'] };
 
   // Step 9: 수준별 조정
   const levelAdjust = generateLevelAdjust(recommendedGame?.game, effectiveDomain);
@@ -461,7 +469,13 @@ function generateSafety(game: LessonGameMeta | undefined, space: string, isLow: 
   return s;
 }
 
-function generateEvaluation(domain: string, _gameName: string, isLow: boolean, _focuses: FocusArea[]): GeneratedPlan['evaluation'] {
+function generateEvaluation(domain: string, gameId: string | undefined, isLow: boolean): GeneratedPlan['evaluation'] {
+  const common = commonEvaluation(domain, isLow);
+  const own = gameId ? activityEvaluation(gameId) : undefined;
+  // 추천 활동은 그 활동에서 볼 것을 맨 앞에 두고, 첫 줄의 일반 문장은 뺀다(같은 뜻을 두 번 적지 않게).
+  return own ? { ...common, checklist: [`${own.look.replace(/는가$/, '는지')} 살펴본다.`, ...common.checklist.slice(1)], levels: evaluationLevels(own) } : common;
+}
+function commonEvaluation(domain: string, isLow: boolean): GeneratedPlan['evaluation'] {
   if (isLow) return { elements: ['신체활동 참여도', '놀이 규칙 준수', '친구와 어울림'], methods: ['관찰 평가', '자기평가'], checklist: ['즐겁게 몸을 움직인다.', '놀이 규칙을 지킨다.', '친구와 함께 활동한다.', '안전 약속을 지킨다.'] };
   return {
     elements: [`${domain} 움직임 수행 능력`, '활동 참여 태도', '규칙 및 안전 준수'],
