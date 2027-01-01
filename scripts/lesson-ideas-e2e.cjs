@@ -441,7 +441,7 @@ async function scene(browser, name, viewport, run) {
       assert.ok(await p.locator('[data-solo-friend="solo-record-sock"][data-new]').isVisible(), 'a new friend is shown, not covered');
       const other = await p.locator('[data-solo-other]').boundingBox(); assert.ok(other.y + other.height <= 800, `next button is in the first screen (${other.y})`);
       assert.ok(await noOverflow(p));
-      await p.waitForTimeout(700); await p.click('[data-solo-again]'); await p.waitForSelector('[data-solo-play][data-phase="run"]');
+      await p.waitForTimeout(1000); await p.click('[data-solo-again]'); await p.waitForSelector('[data-solo-play][data-phase="run"]');
       await p.click('[data-solo-hold]'); await p.locator('.solo-held').waitFor(); await p.click('.solo-held button'); await p.waitForSelector('.solo-held', { state: 'detached' });
       await p.goto(base + '/solo/friends', { waitUntil: 'networkidle' });
       assert.equal(await p.getAttribute('[data-solo-met]', 'data-solo-met'), '1'); assert.equal(await p.locator('[data-solo-friend-card][data-met]').count(), 1);

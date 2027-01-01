@@ -38,6 +38,8 @@ test('번호 예시와 모든 활동: 서버가 받는 모양이고, 가짓수�
  assert.equal(errorId('load','/play/sig-boss-raid',known),'err-load-play','활동 번호는 놀이가 멈춘 때에만');
  assert.equal(activityKey('phone-play-031'),'phone-play-03x');
  assert.equal(activityKey('low-animal-parade'),'low-animal');
+ // round 196: 혼자 하는 놀이가 늘어 활동 판 수의 자리를 넓혔다(240 → 210). 혼자 하는 놀이는 하나로, 예전 놀이는 첫 글자로 모은다.
+ assert.equal(activityKey('solo-battle-rps'),'solo');assert.equal(activityKey('red_green'),'old-r');
  const ids=new Set<string>();
  for(const kind of KINDS){
   for(const route of [...routes,'/no/such/page'])ids.add(errorId(kind,route.replace(/:[^/]+/g,'abc'),known));
