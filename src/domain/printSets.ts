@@ -13,6 +13,7 @@ const BASE_SETS:PrintSet[]=[
  {id:'numbers4',title:'번호 자리 1~4',note:'콘 순서 맞추기의 번호 자리에 써요.',cards:numbers(4),size:'big'},
  {id:'shapes4',title:'색·모양 표식 4개',note:'기억의 발자국·모양 순서 기억해 걷기·색과 글자 갈림길에 써요.',cards:[{big:'●',label:'빨강',color:MARK_COLOR.빨강},{big:'▲',label:'파랑',color:MARK_COLOR.파랑},{big:'■',label:'노랑',color:MARK_COLOR.노랑},{big:'◆',label:'초록',color:MARK_COLOR.초록}],size:'big'},
  {id:'spots6',title:'우리 자리 찾기 표식 6개',note:'2줄 × 3칸, 1.5m씩 띄워 놓아요.',cards:[{big:'●',label:'빨강',color:MARK_COLOR.빨강},{big:'▲',label:'파랑',color:MARK_COLOR.파랑},{big:'■',label:'노랑',color:MARK_COLOR.노랑},{big:'◆',label:'초록',color:MARK_COLOR.초록},{big:'★',label:'보라',color:MARK_COLOR.보라},{big:'♥',label:'주황',color:MARK_COLOR.주황}],size:'big'},
+ {id:'points6',title:'지점 카드 6장 · 학교 지도 보고 지점 찾기용',note:'지점마다 눈높이에 한 장씩 붙여요. 여섯 글자를 모두 모아 순서를 맞추면 낱말이 돼요.',cards:[...'원땀대방정울'].map((big,i)=>({big,label:`${i+1}번 지점`})),size:'big'},
 ];
 const PICTURES:Record<string,PrintCard[]>={
  'aed-defibrillator-pad':[{big:'⚡',label:'AED(자동심장충격기)'},{big:'🔘',label:'전원 버튼'},{big:'🩹',label:'패드 붙이기'},{big:'✋',label:'모두 손 떼기'},{big:'📞',label:'119 신고'}],
@@ -32,7 +33,7 @@ export const PRINT_SET_IDS=BASE_SETS.map(s=>s.id);
 /** 활동마다 필요한 인쇄물. 준비 안내 옆에 링크로 보여 준다. */
 export const PRINT_FOR_ACTIVITY:Record<string,string>={
  zigzag:'numbers9','exp-tablet-07':'numbers8','exp-phone-06':'numbers6','space-occupier':'numbers6','exp-tablet-35':'numbers4',
- 'exp-phone-05':'shapes4',memory:'shapes4','exp-tablet-06':'shapes4','exp-tablet-01':'spots6',
+ 'course-out-map':'points6','exp-phone-05':'shapes4',memory:'shapes4','exp-tablet-06':'shapes4','exp-tablet-01':'spots6',
  'cpr-compression-110':'cpr-compression-110','aed-defibrillator-pad':'aed-defibrillator-pad','water-rescue-throw':'water-rescue-throw','heatwave-pm25-shield':'heatwave-pm25-shield','rice-treatment-firstaid':'rice-treatment-firstaid',
 };
 export const printHref=(activity:string)=>PRINT_FOR_ACTIVITY[activity]?`/print?set=${PRINT_FOR_ACTIVITY[activity]}`:null;

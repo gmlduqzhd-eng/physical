@@ -19,8 +19,9 @@ import { Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, us
 // 활동 화면은 지금 여는 것 하나만 받는다(놀이 화면 첫 묶음을 가볍게).
 import {countsForStamp} from '../domain/lowStamps';
 import {LowStampBoard} from './components/low/LowStampBoard';
+import {COURSES,COURSE_BY_ID,isCourse} from '../domain/courses/index';
 import {INVENT_ID,LOW_PLAYS,LOW_PLAY_BY_ID,isLowPlay,lowPlayDomain} from '../domain/lowPlays';
-import {ActivityLoading,AnimalInvent,ConsolidatedActivity,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
+import {ActivityLoading,AnimalInvent,ConsolidatedActivity,CoursePlay,EmotionThermometer,ExpeditionActivity,ExpressionGameViewer,FlagshipActivity,LowPlay,MovementQuest,PartnerRobotLab,PhonePlay,PhonePlayAgain,RetiredGameNotice,SafetyLesson,SignaturePlay,StretchTimer} from './components/minigames/lazyActivities';
 import { GAMES } from '../domain/gamesData';
 import { FEATURED_GAMES } from '../domain/featuredGames';
 import { MascotBadge } from './components/MascotBadge';
@@ -185,6 +186,7 @@ DESK_QUEST_IDS.forEach(id => { const {emoji,name,description,achievement}=DESK_Q
 QUEST_IDS.forEach(id => { GAME_TITLES[id] = { ...GAME_TITLES[id], name: QUEST_META[id].name, emoji: QUEST_META[id].emoji, target: QUEST_META[id].description }; });
 FLAGSHIP_GAMES.forEach(g=>{GAME_TITLES[g.type]={name:g.name,emoji:g.emoji,domain:g.domain,code:g.achievement.code,target:g.achievement.title};});
 ALL_PHONE_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:p.category==='리듬·표현'?'표현':'운동',code:'연계 확인 필요',target:p.goal};});
+COURSES.forEach(c=>{GAME_TITLES[c.id]={name:c.name,emoji:c.emoji,domain:c.domain,code:c.code??'연계 확인 필요',target:c.goal};});
 LOW_PLAYS.forEach(p=>{GAME_TITLES[p.id]={name:p.name,emoji:p.emoji,domain:lowPlayDomain(p),code:'연계 확인 필요',target:p.goal};});
 
 SAFETY_LESSON_IDS.forEach(id=>{GAME_TITLES[id]={...GAME_TITLES[id],name:SAFETY_LESSONS[id].name,emoji:SAFETY_LESSONS[id].emoji,target:'안전 상황 판단과 교실 역할 표현',code:'연계 확인 필요'};});
@@ -243,7 +245,7 @@ const GamePlaySession = () => {
   const lastPhone=useRef<PlayResume|null>(null);
   // 1~2학년만 하는 놀이는 점수 대신 우리 반 도장판을 보여 준다.
   const stampPlay=!soloMode&&!hasBattle&&countsForStamp(gameType||'');
-  const safeCatalogReturn=catalogReturn&&(/^\/(solo(?:\/today)?|hub|today)(\?[^#]*)?$/.test(catalogReturn)||catalogReturn==='/hub/low')?catalogReturn:null;
+  const safeCatalogReturn=catalogReturn&&(/^\/(solo(?:\/today)?|hub|today)(\?[^#]*)?$/.test(catalogReturn)||catalogReturn==='/hub/low'||catalogReturn==='/hub/courses')?catalogReturn:null;
   const hubPath = (guidedRequested || !!missionId) && hasBattle ? `/mobile/${battleRoomId}/${battleGroupId}` : hasBattle ? '/hub/tools?battle=1' : safeCatalogReturn||(soloMode?'/solo':'/hub');
   // 수업방 미션에서 온 학생은 모둠 화면으로 돌아간다(이름도 그렇게 부른다).
   // 오늘의 5분 코스에서 연 미션: 끝 화면을 짧게 하고(힘든 정도는 코스 끝에서 묻는다) 코스로 돌아가게 한다.
@@ -251,7 +253,7 @@ const GamePlaySession = () => {
   // 오늘 수업에서 연 활동은 나가면 오늘 수업으로 간다. 이름도 그렇게 부른다(전에는 '활동 목록으로 돌아가기'였다).
   const fromToday = !soloMode && !hasBattle && !!safeCatalogReturn?.startsWith('/today');
   const backLabel = hubPath.startsWith('/mobile/') ? '우리 모둠으로' : fromCourse ? '코스로 돌아가기' : fromToday ? '오늘 수업으로' : '활동 목록으로';
-  const returnLabel = hubPath === '/hub/low' ? '저학년 놀이터로' : backLabel;
+  const returnLabel = hubPath === '/hub/low' ? '저학년 놀이터로' : hubPath === '/hub/courses' ? '단계별 활동으로' : backLabel;
   const { enqueueAction: enqueueClassroomScore, queueLength, isOnline, storageAvailable, syncWarning } = useSyncQueue(hasBattle);
   const guidedSubmission = useGuidedSubmission(guidedMode ? battleRoomId : null, guidedMode ? battleGroupId : null, guidedMode ? missionId : null);
   const enqueueGuidedCompletion = guidedSubmission.enqueueCompletion;
@@ -269,7 +271,7 @@ const GamePlaySession = () => {
   const quietResult=resultDetails?.participation==='observed'||resultDetails?.participation==='rested';
   const [showDetailedResult, setShowDetailedResult] = useState(false);
   const [lastEarnedScore, setLastEarnedScore] = useState(0);
-  const ownsPreparation=isSignatureId(gameType||'')||isFlagship(gameType||'')||isPhonePlay(gameType||'')||isLowPlay(gameType||'')||isQuestId(gameType||'')||isSafetyLessonId(gameType||'')||EXPEDITION_BY_ID.get(gameType||'')?.kind==='B'||['stretch','rolling-curling','emotion-thermometer','partner-robot-lab','body-rhythm-orchestrator'].includes(gameType||'');
+  const ownsPreparation=isSignatureId(gameType||'')||isFlagship(gameType||'')||isPhonePlay(gameType||'')||isLowPlay(gameType||'')||isCourse(gameType||'')||isQuestId(gameType||'')||isSafetyLessonId(gameType||'')||EXPEDITION_BY_ID.get(gameType||'')?.kind==='B'||['stretch','rolling-curling','emotion-thermometer','partner-robot-lab','body-rhythm-orchestrator'].includes(gameType||'');
   // 하던 판이 이 탭에 남아 있으면 준비 화면 대신 활동 화면이 '이어 하기'를 바로 묻는다.
   const [hasStarted, setHasStarted] = useState(()=>!!routeState?.activityPrepared||ownsPreparation||!!loadPlayResume(selectedVariant?.id??gameType??''));
   const [isCountingDown, setIsCountingDown] = useState(false);
@@ -325,7 +327,7 @@ const GamePlaySession = () => {
     // 표현 활동은 화면 안에서 규칙과 첫 동작을 보여 주며 3-2-1을 센다. 여기서 또 세면 시작 호루라기가 두 번 난다.
     const countsInside = EXPRESSION_GAMES.some(game => game.id === gameType);
     if (countsInside) unlockAudio();
-    setIsCountingDown(!countsInside && !hasOwnIntro && !isPhonePlay(gameType||'') && !isLowPlay(gameType||'') && !isQuestId(gameType || '') && !isSafetyLessonId(gameType||'')&&!variantsFor(gameType||'').length);
+    setIsCountingDown(!countsInside && !hasOwnIntro && !isPhonePlay(gameType||'') && !isLowPlay(gameType||'') && !isCourse(gameType||'') && !isQuestId(gameType || '') && !isSafetyLessonId(gameType||'')&&!variantsFor(gameType||'').length);
   };
 
   const handleCountdownComplete = useCallback(() => {
@@ -517,6 +519,8 @@ const GamePlaySession = () => {
     const phone=PHONE_PLAY_BY_ID.get(gameType);
     if(phone&&again?.phone)return <PhonePlayAgain key={key} play={phone} last={again.phone} enqueueAction={localEnqueueAction} onLeave={()=>setAgain(null)}/>;
     if(phone)return <PhonePlay key={key} {...commonProps} play={phone} solo={soloMode} exitLabel={fromCourse?'코스로 돌아가기':fromToday?'오늘 수업으로':undefined} skipIntro={fromCourse} onExit={handleReturnToCatalog}/>;
+    const course=COURSE_BY_ID.get(gameType);
+    if(course)return <CoursePlay key={key} course={course} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} onNext={lessonStage?goNext:undefined}/>;
     const low=LOW_PLAY_BY_ID.get(gameType);
     if(low?.id===INVENT_ID)return <AnimalInvent key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} lesson={lowLesson} stamp={stampPlay} onNext={lessonStage?goNext:undefined}/>;
     if(low)return <LowPlay key={key} play={low} enqueueAction={localEnqueueAction} onExit={handleReturnToCatalog} lesson={lowLesson} stamp={stampPlay} onNext={lessonStage?goNext:undefined}/>;

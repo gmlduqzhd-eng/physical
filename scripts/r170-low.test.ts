@@ -93,6 +93,6 @@ test('놀이에서 돌아오면 연 카드를 알고, 새로 들어오면 맨 �
 test('놀이 끝 화면: 저학년 놀이터로 가는 단추는 이름도 저학년 놀이터로이고, 연 카드를 함께 알려 준다',()=>{
  const play=read('src/presentation/GamePlayPage.tsx');
  // round 177: 선생님 화면은 어디서 열었든 돌아갈 곳의 이름(returnLabel)을 그대로 쓴다('저학년 놀이터로'·'활동 목록으로').
- assert.match(play,/\{teacherView \? returnLabel : soloMode \? '활동 목록으로' : guidedRequested \? '모둠으로' : '홈으로'\}/);assert.match(play,/returnLabel = hubPath === '\/hub\/low' \? '저학년 놀이터로' : backLabel;/);
+ assert.match(play,/\{teacherView \? returnLabel : soloMode \? '활동 목록으로' : guidedRequested \? '모둠으로' : '홈으로'\}/);assert.match(play,/returnLabel = hubPath === '\/hub\/low' \? '저학년 놀이터로' : hubPath === '\/hub\/courses' \? '단계별 활동으로' : backLabel;/);
  assert.match(play,/navigate\(hubPath, hubPath === '\/hub\/low' \? \{ state: \{ lowCard: gameType \} \} : undefined\)/);
 });

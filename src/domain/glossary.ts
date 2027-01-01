@@ -19,7 +19,7 @@ export const placeLabels=(places:readonly string[])=>[...new Set(places.map(plac
 export const SCREEN={
  home:'처음 화면',today:'오늘 수업',hub:'활동 찾기',tools:'수업 도구',
  teacher:'모둠 폰 수업',teacherAi:'수업 준비실',lessons:'수업 꾸러미',join:'학생 들어가기',
- records:'우리 반 기록',journey:'수업 도장 지도',week:'여러 차시 계획',sports:'종목 교실',safety:'안전 교실',low:'저학년 놀이터',
+ records:'우리 반 기록',journey:'수업 도장 지도',week:'여러 차시 계획',sports:'종목 교실',safety:'안전 교실',low:'저학년 놀이터',courses:'단계별 활동',
  expeditions:'대표 원정',together:'공용 화면 수업',print:'인쇄물',checks:'수업 전 확인',more:'쉬는 시간·다른 앱',
  board:'TV 점수판',remote:'모둠 수업 리모컨',funRemote:'휴대폰 리모컨',kiosk:'공용 패드 화면',
  mobile:'모둠 기기',admin:'교사 제어 패널',manual:'이용 안내',
@@ -27,7 +27,7 @@ export const SCREEN={
 } as const;
 const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/':SCREEN.home,'/start':SCREEN.home,'/today':SCREEN.today,'/hub':SCREEN.hub,'/games':SCREEN.hub,
- '/hub/low':SCREEN.low,'/tools':SCREEN.tools,'/teacher':SCREEN.teacher,'/teacher/setup':SCREEN.teacher,'/teacher-ai':SCREEN.teacherAi,'/lessons':SCREEN.lessons,
+ '/hub/low':SCREEN.low,'/hub/courses':SCREEN.courses,'/tools':SCREEN.tools,'/teacher':SCREEN.teacher,'/teacher/setup':SCREEN.teacher,'/teacher-ai':SCREEN.teacherAi,'/lessons':SCREEN.lessons,
  '/class-progress':SCREEN.records,'/journey':SCREEN.journey,'/week':SCREEN.week,'/sports':SCREEN.sports,'/safety':SCREEN.safety,
  '/expeditions':SCREEN.expeditions,'/together':SCREEN.together,'/print':SCREEN.print,'/checks':SCREEN.checks,'/more':SCREEN.more,
  '/lobby':SCREEN.join,'/join':SCREEN.join,'/fun-remote':SCREEN.funRemote,'/remote':SCREEN.remote,

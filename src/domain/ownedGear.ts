@@ -14,9 +14,10 @@ export const GEAR_KINDS: readonly GearKind[] = [
   { id: 'beanbag', label: '콩주머니', emoji: '🫘', pattern: /콩주머니/ },
   { id: 'hoop', label: '훌라후프·바구니', emoji: '⭕', pattern: /후프|바구니/ },
   { id: 'cloth', label: '스카프·수건·끈', emoji: '🧣', pattern: /스카프|수건|보자기|리본|끈|천/ },
-  { id: 'card', label: '카드·종이(인쇄)', emoji: '🃏', pattern: /카드|QR|그림/ },
+  { id: 'card', label: '카드·종이(인쇄)', emoji: '🃏', pattern: /카드|QR|그림|기록 종이|접을 (?:두꺼운 )?종이|신문지를 말아|지도/ },
   { id: 'furniture', label: '의자·책상·벽', emoji: '🪑', pattern: /의자|탁자|책상|벽(?! 앞| 테이프)/ },
   { id: 'racket', label: '라켓·셔틀', emoji: '🏸', pattern: /라켓|셔틀/ },
+  { id: 'folk', label: '제기·장갑·집게', emoji: '🧤', pattern: /제기|장갑|집게/ },
   { id: 'cup', label: '종이컵', emoji: '🥤', pattern: /종이컵/ },
 ];
 export const GEAR_IDS = GEAR_KINDS.map(kind => kind.id);

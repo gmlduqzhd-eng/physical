@@ -290,6 +290,8 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
     {displayed.length < games.length && <button onClick={() => setLimit(displayed.length + PAGE)}>활동 더 보기</button>}
     {!solo && !includesArchive({...view,viewAll:false}) && <button type="button" className="activity-view-toggle" aria-pressed={viewAll} onClick={() => setViewAll(!viewAll)}>{viewAll ? `⭐ 추천 활동만 보기 (${FEATURED_GAMES.filter(g=>!exclude||!exclude(g)).length}개)` : <>{`🗄 보관함까지 모두 보기 (${exclude ? GAMES.filter(g => !exclude(g)).length : GAMES.length}개)`}<small className="activity-view-toggle-note">추천에서 빠진 활동까지 함께 봐요</small></>}</button>}
     </div>
+    {/* 카드 앞에는 다른 화면으로 가는 링크를 두지 않는다(r178): 목록을 다 본 자리에서 이어 준다. */}
+    {!solo&&!onSelect&&grade!==LOW_GRADE&&<p className="activity-courses-link" data-courses-link><Link to="/hub/courses"><span aria-hidden="true">👣</span> <strong>{SCREEN.courses}</strong> · 15분 넘게 이어 하는 야외 활동과 전통놀이 →</Link></p>}
   </>;
 }
 export function ActivityLibrary({ solo = false }: { solo?: boolean }) {

@@ -1,0 +1,41 @@
+import type {GameDef} from '../gamesData.js';
+import type {LessonGameMeta} from '../../data/lessonGameCatalog.js';
+import {PENDING_CURRICULUM_CODE} from '../curriculumCode.js';
+import {FOLK_COURSES} from './folk.js';
+import {OUTDOOR_COURSES} from './outdoor.js';
+import type {CourseDef,CoursePackId} from './types.js';
+export type {CourseDef,CoursePackId,CourseStage} from './types.js';
+
+export interface CoursePack {id:CoursePackId;label:string;emoji:string;hint:string}
+/** 묶음과 보이는 차례. */
+export const COURSE_PACKS:readonly CoursePack[]=[
+ {id:'outdoor',label:'밖에서 하는 활동',emoji:'🌳',hint:'학교 안을 걸으며 길을 찾고 자연을 만나요.'},
+ {id:'folk',label:'전통놀이',emoji:'🪁',hint:'쉬운 방법부터 차례로 익혀 모둠과 겨뤄요.'},
+];
+export const COURSES:readonly CourseDef[]=[...OUTDOOR_COURSES,...FOLK_COURSES];
+export const COURSE_BY_ID:ReadonlyMap<string,CourseDef>=new Map(COURSES.map(c=>[c.id,c]));
+export const isCourse=(id:string)=>COURSE_BY_ID.has(id);
+export const coursesIn=(pack:CoursePackId)=>COURSES.filter(c=>c.pack===pack);
+/** 단계 시간을 모두 더한 분. */
+export const courseMinutes=(c:CourseDef)=>c.stages.reduce((n,s)=>n+s.minutes,0);
+/** 5~6학년군 번호(reviewedStandards가 함께 쓴다). */
+export const COURSE_OTHER_GRADE:Readonly<Record<string,string>>=Object.fromEntries(COURSES.flatMap(c=>c.code6?[[c.id,c.code6]]:[]));
+
+const LOOK:Record<CoursePackId,Pick<GameDef,'color'|'border'|'glow'>>={
+ outdoor:{color:'from-emerald-600 to-teal-700',border:'border-emerald-400/40',glow:'hover:shadow-emerald-500/30'},
+ folk:{color:'from-amber-600 to-orange-700',border:'border-amber-400/40',glow:'hover:shadow-amber-500/30'},
+};
+const sport=(c:CourseDef)=>c.sportType?{sportType:c.sportType}:{};
+export const COURSE_GAME_DEFS:GameDef[]=COURSES.map((c):GameDef=>({
+ type:c.id,name:c.name,emoji:c.emoji,desc:c.goal,...LOOK[c.pack],difficulty:2,domain:c.domain,...sport(c),subCategory:c.subCategory,
+ achievement:{code:c.code??PENDING_CURRICULUM_CODE,title:c.name,desc:c.goal},
+ grades:[...c.grades],durationMinutes:courseMinutes(c),equipment:[...c.equipment],safetyTips:[...c.safety],spaces:[...c.spaces],
+ physicalActivity:true,recommendedDevice:c.pack==='outdoor'?'스마트폰':'데스크톱 PC',devices:['데스크톱 PC','태블릿 PC','스마트폰'],playMode:'협동',activityType:c.people,
+}));
+/** 수업 자료 목록에 넣을 모양. */
+export const courseLessonMeta=():LessonGameMeta[]=>COURSES.map(c=>({
+ id:c.id,title:c.name,emoji:c.emoji,route:`/play/${c.id}`,description:c.goal,domain:c.domain,...sport(c),subCategory:c.subCategory,
+ achievementCode:c.code??PENDING_CURRICULUM_CODE,grades:[...c.grades],activityModes:[c.people,'학급 전체'],space:[...c.spaces],deviceMode:['교사용 1대'],
+ recommendedPlayers:{...c.players},intensity:'보통',movementSkills:[...c.skills],learningKeywords:[COURSE_PACKS.find(p=>p.id===c.pack)!.label,...c.skills],
+ safetyNotes:[...c.safety],teachingTips:[c.tip,`쉽게: ${c.easy}`,`어렵게: ${c.hard}`],noDeviceAlternative:c.noDevice,
+}));
