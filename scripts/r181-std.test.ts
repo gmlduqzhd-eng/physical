@@ -85,7 +85,8 @@ test('이번에 견주어 고친 번호',()=>{
  const code=(id:string)=>GAME.get(id)!.achievement.code;
  // 재지 않는 활동에 '측정' 번호를, 한 번 하는 활동에 '끈기 있게 규칙적으로' 번호를 붙이지 않는다.
  for(const id of ['squat','plank','one_leg','fitness','shuttle-run-beep'])assert.equal(code(id),'[4체01-02]',id);
- for(const game of AVAILABLE_GAMES)assert.notEqual(game.achievement.code,'[6체01-02]',`${game.type}: 체력을 재는 활동이 아니다`);
+ // round 194: 기록을 재고 다시 재 보는 5~6학년 체력 수업(course-fit-)만 '체력을 측정' 번호를 쓴다.
+ for(const game of AVAILABLE_GAMES)if(!game.type.startsWith('course-fit-'))assert.notEqual(game.achievement.code,'[6체01-02]',`${game.type}: 체력을 재는 활동이 아니다`);
  // 신호등 걷고 멈추기는 민속놀이(생태형)가 아니라 빠르기를 바꾸는 기본 움직임이다.
  assert.equal(code('red_green'),'[4체02-03]');
  // 시간 어림·순서 기억·신체 느낌 살피기에는 맞는 번호가 없다.

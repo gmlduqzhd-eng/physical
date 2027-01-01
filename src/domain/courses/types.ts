@@ -5,7 +5,7 @@ import type {GameDef} from '../gamesData.js';
  * 화면은 지금 할 단계의 말과 시계만 크게 보여 주고, 넘기는 때는 선생님이 정한다(밖에서도 하니 저절로 넘어가지 않는다).
  * 글은 모두 이 앱에서 새로 썼다.
  */
-export type CoursePackId='outdoor'|'folk';
+export type CoursePackId='outdoor'|'folk'|'long'|'fitness';
 export interface CourseStage {title:string;minutes:number;/** 아이들이 읽거나 듣는 말. 한 줄에 한 가지만. */lines:readonly string[];/** 선생님이 이 단계에서 지켜볼 것 한 가지. */watch?:string}
 export interface CourseDef {
  id:string;pack:CoursePackId;name:string;emoji:string;goal:string;

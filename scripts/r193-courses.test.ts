@@ -44,9 +44,11 @@ test('위험하거나 이 앱에서 쓰지 않는 말이 없다',()=>{
 });
 test('성취기준: 적힌 번호는 고시 문장에 있고 학년군이 맞으며, 없는 것은 확인 필요로 둔다',()=>{
  for(const c of COURSES){
-  for(const [code,grade] of [[c.code,'3~4학년군'],[c.code6,'5~6학년군']] as const)if(code)assert.equal(ALL_STANDARDS.find(s=>s.code===code)?.gradeGroup,grade,`${c.id} ${code}`);
-  assert.equal(!!c.code,!!c.code6,c.id);assert.equal(game(c.id).achievement.code,c.code??PENDING_CURRICULUM_CODE);
-  assert.deepEqual(reviewedCodes(c.id,game(c.id).achievement.code),c.code?[c.code,c.code6]:undefined);
+  // 학년군이 하나뿐인 활동은 번호도 하나(code), 둘이면 학년군마다 하나씩(code·code6) 적거나 둘 다 비운다.
+  const codes=[c.code,c.code6].filter((x):x is string=>!!x);
+  for(const code of codes){const found=ALL_STANDARDS.find(s=>s.code===code);assert.ok(found,`${c.id} ${code}`);assert.ok((c.grades as readonly string[]).includes(found.gradeGroup),`${c.id} ${code}`);}
+  assert.ok(codes.length===0||codes.length===c.grades.length,c.id);assert.equal(game(c.id).achievement.code,c.code??PENDING_CURRICULUM_CODE);
+  assert.deepEqual(reviewedCodes(c.id,game(c.id).achievement.code),codes.length?codes:undefined);
  }
 });
 test('활동 목록·검색·분류·설명에 이어진다',()=>{

@@ -52,7 +52,7 @@ const screenName=(id:string)=>NAMES.get(id)??'다른 화면';
  * 서버는 하루에 번호를 500가지까지만 세고, 그 자리를 활동 판 수(활동마다 하나)와 나눠 쓴다.
  * 그래서 문제 번호는 모두 합쳐도 이 수를 넘지 않게 한다(scripts/r174-errors.test.ts가 실제 가짓수를 센다).
  */
-export const MAX_ERROR_IDS=250;
+export const MAX_ERROR_IDS=240;
 
 const matches=(route:string,path:readonly string[])=>{const parts=route.split('/').filter(Boolean);return parts.length===path.length&&parts.every((part,i)=>part.startsWith(':')||part===path[i]);};
 /**
@@ -65,10 +65,10 @@ export function screenOf(pathname:string):{screen:string;activity?:string}{
  return screen==='play'?{screen,activity:raw[raw.length-1]}:{screen};
 }
 
-/** 번호로만 된 놀이는 열 개씩(phone-play-031 → phone-play-03x), 저학년 놀이와 단계별 활동은 묶음별(low-animal, course-out)로 모아 가짓수를 줄인다. */
+/** 번호로만 된 놀이는 열 개씩(phone-play-031 → phone-play-03x), 저학년 놀이와 단계별 활동은 묶음별(low-animal, course-out), 책상 놀이와 안전 수업은 한데(desk, safety) 모아 가짓수를 줄인다. */
 export function activityKey(id:string):string{
  const numbered=/^(phone-play|exp-phone|exp-tablet)-(\d+)\d$/.exec(id);if(numbered)return `${numbered[1]}-${numbered[2]}x`;
- return /^(?:low|course)-[a-z]+(?=-)/.exec(id)?.[0]??id;
+ return /^(?:(?:low|course)-[a-z]+|desk|safety)(?=-)/.exec(id)?.[0]??id;
 }
 /** 활동 번호는 놀이가 멈춘 때(crash)에만 붙인다. isKnown이 모르는 번호는 other다. */
 export function errorId(kind:ErrorKind,pathname:string,isKnown:(activity:string)=>boolean):string{

@@ -378,7 +378,7 @@ test('1~2학년에서 본게임을 직접 고르면 준비물 단추가 없다: 
  }
  assert.ok(checked>=12,`${checked}`);
  // 3~6학년은 직접 골랐어도 단추가 있고, 누르면 직접 고른 것에서 벗어난다.
- for(const grade of [MID,HIGH])for(const space of TODAY_SPACES)for(const g of mainCandidates(grade,space)){const a=await app(`/today?main=${g.id}`,{saved:remembered({grade,space})}),s=a.show();assert.equal(mainId(s),g.id);assert.equal(s.one('data-gear-switch')!.props['data-gear-switch'],g.kind==='tool'?'none':'gear');assert.notEqual(mainOf(mainId(a.click('data-gear-switch')))!.kind,g.kind,`${grade} ${space} ${g.id}`);}
+ for(const grade of [MID,HIGH])for(const space of TODAY_SPACES)for(const g of mainCandidates(grade,space)){const a=await app(`/today?main=${g.id}`,{saved:remembered({grade,space})}),s=a.show();assert.equal(mainId(s),g.id);assert.equal(s.one('data-gear-switch')!.props['data-gear-switch'],g.kind!=='screen'?'none':'gear');assert.notEqual(mainOf(mainId(a.click('data-gear-switch')))!.kind,g.kind,`${grade} ${space} ${g.id}`);}
 });
 
 // ── 시작 ─────────────────────────────────

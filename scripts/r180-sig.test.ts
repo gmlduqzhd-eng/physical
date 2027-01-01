@@ -94,10 +94,11 @@ test('답이 열린 때는 신호가 바뀌면 지워지고, 새로고침에도 
 });
 
 /* ── [2] 카드 순서 ── */
-test('본게임 카드 네 장의 차례는 판마다 섞이고, 한 판 더는 늘 다른 차례다',()=>{
- const first:Record<string,number>={},orders=new Set<string>();
- for(let seed=1;seed<=400;seed++){const o=playCards(seed);assert.equal(new Set(o.map(c=>c.id)).size,4);assert.ok(!o.some(c=>c.id==='opposite'));first[o[0].id]=(first[o[0].id]??0)+1;orders.add(signalCaptain.orderKey!(seed));for(let i=0;i<4;i++)assert.equal(cardFor({phase:'play',index:i*CARD_EVERY+3,seed}).id,o[i].id);}
- assert.equal(orders.size,24,'스물네 가지가 모두 나온다');for(const n of Object.values(first))assert.ok(n>60&&n<140,JSON.stringify(first));
+test('본게임 카드 네 장과 그 차례는 판마다 달라지고(출동은 늘 들어간다), 한 판 더는 늘 다른 차례다',()=>{
+ const first:Record<string,number>={},orders=new Set<string>(),seen=new Set<string>();
+ for(let seed=1;seed<=400;seed++){const o=playCards(seed);assert.equal(new Set(o.map(c=>c.id)).size,4);assert.ok(!o.some(c=>c.id==='opposite'));assert.ok(o.some(c=>c.id==='dispatch'));for(const c of o)seen.add(c.id);first[o[0].id]=(first[o[0].id]??0)+1;orders.add(signalCaptain.orderKey!(seed));for(let i=0;i<4;i++)assert.equal(cardFor({phase:'play',index:i*CARD_EVERY+3,seed}).id,o[i].id);}
+ // round 194: 나머지 열 장 가운데 세 장을 고른다 → 나올 수 있는 판이 2880가지라 400판이 거의 다 다르다. 어느 카드나 나오고, 출동이 첫 카드인 판은 넷 가운데 하나쯤이다.
+ assert.ok(orders.size>340,`${orders.size}`);assert.equal(seen.size,SIGNAL_CARDS.length-1);assert.ok(first.dispatch>60&&first.dispatch<140,JSON.stringify(first));for(const [id,n] of Object.entries(first))if(id!=='dispatch')assert.ok(n>10&&n<60,JSON.stringify(first));
  // 다시 뽑아도 앞 판과 같은 차례만 나오는 일은 없다. 차례가 없는 놀이는 한 번만 뽑는다.
  const seeds=[7,7,7,8,9,10,11,12,13];let i=0;const next=roundSeed(signalCaptain,7,()=>(seeds[Math.min(i++,seeds.length-1)]+.5)/1e9);assert.notEqual(signalCaptain.orderKey!(next),signalCaptain.orderKey!(7));
  for(let k=0;k<200;k++){const last=Math.floor(Math.random()*1e9);assert.notEqual(signalCaptain.orderKey!(roundSeed(signalCaptain,last)),signalCaptain.orderKey!(last));}

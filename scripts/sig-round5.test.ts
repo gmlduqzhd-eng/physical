@@ -106,21 +106,21 @@ test('bingo: 3–4 teams play on a 4×4 board where three in a row is a bingo, a
 });
 
 test('signal captain: number and traffic-light cards block the surprise reverse; a scheduled reverse waits for a card where it means something',()=>{
- const s=createFunState({teams:2,timing:signalCaptain.timing,seed:1,skipDemo:true});
- const cueAt=(index:number)=>signalCaptainCue(ctxOf(signalCaptain,{...s,phase:'play'},1,'play',index));
- // round 180: 본게임 카드 차례는 seed로 섞는다 → 카드 이름으로 찾는다.
- const order=playCards(1).map(c=>c.id),startOf=(id:string)=>{const i=order.indexOf(id);assert.ok(i>=0,id);return i*CARD_EVERY;};
+ const s=createFunState({teams:2,timing:signalCaptain.timing,seed:38,skipDemo:true});
+ const cueAt=(index:number)=>signalCaptainCue(ctxOf(signalCaptain,{...s,phase:'play'},38,'play',index));
+ // round 194: 카드는 판마다 다르다 → 출동·새와 나무·신호등·숫자가 함께 나오는 38번 판에서 카드 이름으로 찾는다.
+ const order=playCards(38).map(c=>c.id),startOf=(id:string)=>{const i=order.indexOf(id);assert.ok(i>=0,id);return i*CARD_EVERY;};
  assert.deepEqual(cueAt(startOf('traffic')+1).blockEvents,['reverse'],'traffic light');
  assert.deepEqual(cueAt(startOf('number')+1).blockEvents,['reverse'],'number');
  assert.deepEqual(cueAt(startOf('number')).blockEvents,['reverse'],'the number card announcement too');
  assert.equal(cueAt(startOf('dispatch')+1).blockEvents,undefined,'dispatch card allows reverse');
  assert.equal(cueAt(startOf('bird-tree')+1).blockEvents,undefined,'bird and tree card allows reverse');
  // a reversed number cue does not say "반대로"
- const rev=signalCaptainCue({...ctxOf(signalCaptain,{...s,phase:'play'},1,'play',startOf('number')+1),reversed:true});
+ const rev=signalCaptainCue({...ctxOf(signalCaptain,{...s,phase:'play'},38,'play',startOf('number')+1),reversed:true});
  assert.doesNotMatch(rev.sub??'',/거꾸로/);
  // engine: a reverse scheduled during a traffic card waits until a card where it means something (or never comes)
  let waited=0;
- for(let seed=1;seed<=20;seed++){
+ for(const seed of Array.from({length:400},(_,i)=>i+1).filter(x=>playCards(x).some(c=>c.id==='traffic')).slice(0,20)){
   let p=reduce(reduce(createFunState({teams:2,timing:signalCaptain.timing,seed,surprises:{play:['reverse'],climax:[]}}),{type:'next'}),{type:'next'});
   const at=playCards(seed).findIndex(c=>c.id==='traffic'),hooks=hooksFor(signalCaptain,seed);
   // 앞에 숫자 카드(신호 8초)가 있으면 신호등 카드가 그만큼 늦게 온다.

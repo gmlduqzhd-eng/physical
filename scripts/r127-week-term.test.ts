@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EMPTY_PROGRESS, type ClassProgress } from '../src/domain/classProgress';
-import { DEFAULT_TODAY, mainCandidates } from '../src/domain/todayLesson';
+import { DEFAULT_TODAY } from '../src/domain/todayLesson';
+import { recommendedMains } from '../src/domain/todayMains';
 import { buildWeekPlan, weekKeyOf, weekRows, WEEK_HEADERS } from '../src/domain/weekPlan';
 import { buildTermSummary, termMeta, termRows } from '../src/domain/termSummary';
 
-const mains = mainCandidates(DEFAULT_TODAY.grade, DEFAULT_TODAY.space).map(g => g.id);
+const mains = recommendedMains(DEFAULT_TODAY.grade, DEFAULT_TODAY.space).map(g => g.id);
 const at = (day: number) => new Date(2026, 10, day, 10).getTime();
 function progress(plays: [string, number][], votes: [string, 'up' | 'down', number][]): ClassProgress {
   return { version: 2, plays: plays.map(([id, d], i) => ({ id, at: at(d), play: `p${i}` })), votes: votes.map(([id, vote, d], i) => ({ id, vote, at: at(d), play: `v${i}` })), reasons: [] };

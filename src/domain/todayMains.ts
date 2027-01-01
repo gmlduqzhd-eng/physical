@@ -1,5 +1,6 @@
 import {AVAILABLE_GAMES,type GameDef} from './gamesData';
 import {activityFit,FIT_SPACES,type FitSpace} from './activityFit';
+import {COURSES,COURSE_BY_ID,courseMinutes} from './courses/index';
 import {MAIN_SIGNATURE_GAMES} from './signatureGames';
 
 /**
@@ -8,9 +9,11 @@ import {MAIN_SIGNATURE_GAMES} from './signatureGames';
  * - tool(공·도구 활동): 이미 있는 공·콩주머니·천 활동 가운데, 화면 신호 없이 규칙만 듣고 모둠마다 동시에 할 수 있어
  *   한 반이 20~25분을 채울 수 있는 것만 골랐다. 화면이 부르는 색·번호를 따라야 하는 활동은 뺐다.
  *   풍선은 밖에서는 바람에 날리지만 교실에서는 괜찮아서, 책상에 앉아 하는 활동(desk-*)과 함께 교실에만 권한다.
+ * - course(단계별 활동): 연습 → 작전 회의 → 다시 하기처럼 단계를 밟아 15~20분 이어 하는 활동. 한 가지로 본활동을 다 채우고 챙길 것도 많아
+ *   앱이 먼저 권하지 않는다(mainOrder에 없다). 선생님이 목록에서 고르거나 활동에서 '이 활동으로 수업하기'를 눌렀을 때만 쓴다.
  */
-export type MainKind='screen'|'tool';
-export const MAIN_KIND:Record<MainKind,{icon:string;label:string}>={screen:{icon:'📺',label:'화면 게임'},tool:{icon:'🎒',label:'공·도구 활동'}};
+export type MainKind='screen'|'tool'|'course';
+export const MAIN_KIND:Record<MainKind,{icon:string;label:string}>={screen:{icon:'📺',label:'화면 게임'},tool:{icon:'🎒',label:'공·도구 활동'},course:{icon:'👣',label:'단계별 활동'}};
 export interface TodayMain {id:string;name:string;emoji:string;kind:MainKind;oneLine:string;reflection:string;
  /** 자리가 좁거나 앉아서 할 때. */ seatedNote:string;
  /** 챙길 것. 활동 자료의 준비물 글을 쓰고, 반 전체로 할 때 양이 모자라게 읽히는 활동만 따로 적는다. 화면 게임은 비어 있다. */ gear:readonly string[];
@@ -57,8 +60,10 @@ const GAME_BY_ID=new Map(AVAILABLE_GAMES.map(g=>[g.type,g]));
 const SCREEN_MAINS:readonly TodayMain[]=MAIN_SIGNATURE_GAMES.map(g=>({id:g.id,name:g.name,emoji:g.emoji,kind:'screen',oneLine:g.oneLine,reflection:g.reflection,seatedNote:g.seatedNote,gear:[],kit:[],rounds:[]}));
 // 정리되어 목록에서 빠진 활동은 후보에서도 저절로 빠진다.
 const TOOL_MAINS:readonly TodayMain[]=TOOL_PICKS.flatMap(t=>{const g=GAME_BY_ID.get(t.id);return g?[{id:t.id,name:g.name,emoji:g.emoji,kind:'tool' as const,oneLine:g.desc,reflection:t.reflection,seatedNote:t.seated,gear:t.gear??g.equipment??[],how:t.how,...(t.rules?{rules:t.rules}:{}),...(t.scores?{scores:true}:{}),kit:t.kit,rounds:t.rounds}]:[];});
+/** 미리 지점 카드를 붙여 두어야 하는 지도 찾기는 수업 직전에 고를 수 없어 뺀다. */
+const COURSE_MAINS:readonly TodayMain[]=COURSES.filter(c=>c.id!=='course-out-map'&&GAME_BY_ID.has(c.id)).map(c=>({id:c.id,name:c.name,emoji:c.emoji,kind:'course',oneLine:c.goal,reflection:c.question,seatedNote:c.seated,gear:c.equipment,rules:c.rules,kit:[],rounds:[]}));
 const ONLY=new Map(TOOL_PICKS.flatMap(t=>t.only?[[t.id,t.only] as const]:[]));
-const MAIN_BY_ID=new Map([...SCREEN_MAINS,...TOOL_MAINS].map(m=>[m.id,m]));
+const MAIN_BY_ID=new Map([...SCREEN_MAINS,...TOOL_MAINS,...COURSE_MAINS].map(m=>[m.id,m]));
 export const mainOf=(id:string|undefined):TodayMain|undefined=>id===undefined?undefined:MAIN_BY_ID.get(id);
 /** 적어 둔 방법을 다 쓴 뒤에 권할 말. */
 export const ROUND_IDEA_FREE='지금까지 한 방법 가운데 하나를 함께 골라요.';
@@ -76,8 +81,13 @@ export function mainFits(m:TodayMain,grade:string,space:FitSpace):boolean{
  const g:GameDef|undefined=GAME_BY_ID.get(m.id);
  return !!g&&grade!=='1~2학년'&&(!g.grades?.length||(g.grades as readonly string[]).includes(grade))&&activityFit(g).spaces.includes(space)&&(ONLY.get(m.id)??space)===space;
 }
-/** 본게임 후보: 학년과 공간이 맞는 화면 게임과 공·도구 활동. noGear면 따로 챙길 것이 없는 화면 게임만. */
-export const mainCandidates=(grade:string,space:FitSpace,noGear=false):TodayMain[]=>[...SCREEN_MAINS,...(noGear?[]:TOOL_MAINS)].filter(m=>mainFits(m,grade,space));
+/** 본게임 후보: 학년과 공간이 맞는 화면 게임과 공·도구 활동. noGear면 따로 챙길 것이 없는 화면 게임만. 단계별 활동은 고를 수 있지만 앱이 권하는 차례(recommendedMains)에는 없다. */
+export const mainCandidates=(grade:string,space:FitSpace,noGear=false):TodayMain[]=>[...SCREEN_MAINS,...(noGear?[]:[...TOOL_MAINS,...COURSE_MAINS])].filter(m=>mainFits(m,grade,space));
+
+/** 단계별 활동을 끝까지 하는 데 걸리는 시간(분). 단계별 활동이 아니면 undefined. */
+export const courseTime=(id:string|undefined):number|undefined=>{const c=id?COURSE_BY_ID.get(id):undefined;return c&&courseMinutes(c);};
+/** 앱이 먼저 권해도 되는 후보: 준비가 가볍고 한 판이 짧아 시간이 달라져도 맞출 수 있는 것. */
+export const recommendedMains=(grade:string,space:FitSpace,noGear=false):TodayMain[]=>mainCandidates(grade,space,noGear).filter(m=>m.kind!=='course');
 
 export const hashText=(text:string)=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 /** 최근에 한 본게임을 몇 개까지 뒤로 미룰지. */
@@ -90,7 +100,7 @@ const RECENT_MAINS=3;
 export function mainOrder(grade:string,space:FitSpace,noGear:boolean,seed:number,history:readonly string[]=[]):TodayMain[]{
  const done=history.filter(isMainId),last=mainOf(done[0]);
  const late=(id:string)=>{const i=done.indexOf(id);return i<0||i>=RECENT_MAINS?0:RECENT_MAINS-i;};
- const sorted=mainCandidates(grade,space,noGear).map(m=>({m,late:late(m.id),tie:hashText(`${seed}|${m.id}`)})).sort((a,b)=>a.late-b.late||a.tie-b.tie).map(x=>x.m);
+ const sorted=recommendedMains(grade,space,noGear).map(m=>({m,late:late(m.id),tie:hashText(`${seed}|${m.id}`)})).sort((a,b)=>a.late-b.late||a.tie-b.tie).map(x=>x.m);
  const first:MainKind=space===FIELD_SPACE?'tool':last?(last.kind==='tool'?'screen':'tool'):hashText(`${seed}`)%2?'tool':'screen';
  const a=sorted.filter(m=>m.kind===first&&m!==last),b=sorted.filter(m=>m.kind!==first&&m!==last);
  const order:TodayMain[]=[];

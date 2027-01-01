@@ -1,5 +1,6 @@
 import {seededRandom,TEAM_NAMES,type FunCommand,type FunState} from '../funLoop.js';
 import {EXAMPLE_QUESTIONS} from '../peQuizBingo.js';
+import {MORE_BINGO_QUIZ} from './bingoQuizMore.js';
 import {defineSignatureGame} from './define.js';
 import type {Pose,SignatureCue,SignatureCueContext} from './types.js';
 
@@ -27,7 +28,7 @@ export const BINGO_MOVES:readonly BingoMove[]=[
  {label:'두 팔 위로 쭉 뻗고 5초',seated:'두 팔 위로 쭉 뻗고 5초',pose:'armsUp',say:'두 팔을 위로 쭉 뻗고 5초 버텨요!'},
 ];
 /** 체육 지식 칸에 쓰는 문제(객관식만: 손을 들어 보기 중 하나를 골라요). */
-export const BINGO_QUIZ=EXAMPLE_QUESTIONS.filter(q=>q.wrong.length>=2);
+export const BINGO_QUIZ=[...EXAMPLE_QUESTIONS,...MORE_BINGO_QUIZ].filter(q=>q.wrong.length>=2);
 export const BOARD_CELLS=9,QUIZ_CELLS=3,BINGO_BONUS=2;
 /**
  * 판 크기: 2팀은 3×3, 3~4팀은 4×4.

@@ -1,4 +1,5 @@
 import {reactionRows,type ClassProgress} from './classProgress';
+import {recommendedMains} from './todayMains';
 import {STAGE_LABEL,buildTodayPlan,isShortLesson,localDayKey,mainCandidates,planGear,plannedLessonPath,stagePlanText,type TodayPlan,type TodaySettings,type TodayStageKind} from './todayLesson';
 import {FIELD_SPACE} from './todayMains';
 import {LOW_PLAY_BY_ID,lowPlayNeedsGear} from './lowPlays';
@@ -94,7 +95,7 @@ export function buildWeekPlan(input:TodaySettings,count:number,progress:ClassPro
  const reason=(id:string)=>{const r=rows.get(id);return reasonOf(r?.plays??0,r?.up??0,r?.down??0);};
  const base=hash(`${weekKey}|${settings.grade}|${settings.space}|${settings.minutes}|${shuffle}`);
  if(isShortLesson(settings))return {settings,weekKey,lessons:markRepeats(shortLessons(settings,count,base,reason))};
- const ranked=mainCandidates(settings.grade,settings.space,settings.noGear).map(g=>({id:g.id,kind:g.kind,reason:reason(g.id),tie:hash(`${base}|${g.id}`)}))
+ const ranked=recommendedMains(settings.grade,settings.space,settings.noGear).map(g=>({id:g.id,kind:g.kind,reason:reason(g.id),tie:hash(`${base}|${g.id}`)}))
   .sort((a,b)=>RANK[a.reason]-RANK[b.reason]||a.tie-b.tie);
  // 반응이 같은 것끼리는 앞 차시와 다른 갈래를 먼저 고른다(운동장은 늘 공·도구 활동 먼저).
  for(let i=0;i<ranked.length;i++){

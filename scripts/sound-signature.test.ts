@@ -72,7 +72,8 @@ test('the engine source: no removed sounds, music held while paused or frozen',(
 // ── 말하기 문장 ──
 const cuesOf=(g:SignatureGameDef,seated:boolean):{where:string;cue:SignatureCue}[]=>{
  const out:{where:string;cue:SignatureCue}[]=[];
- for(const seed of [1,2,3,4,5])for(const teams of [Math.max(2,g.teamsMin),4])for(const phase of ['tutorial','play','climax'] as const)for(let index=0;index<30;index++)for(const reversed of [false,true]){
+ // round 194: 신호 대장은 카드가 열두 장이라 한 판에 다섯 장만 나온다. 모든 카드가 나오도록 옛 네 장이 함께 나오는 판(38)과 7번 판까지 본다.
+ for(const seed of g.id==='sig-signal-captain'?[1,2,3,4,5,7,38]:[1,2,3,4,5])for(const teams of [Math.max(2,g.teamsMin),4])for(const phase of ['tutorial','play','climax'] as const)for(let index=0;index<30;index++)for(const reversed of [false,true]){
   const state={...start(g,teams,seed),phase} as FunState;
   out.push({where:`${g.id} ${phase}:${index} seated=${seated}`,cue:g.cue({phase,index,seed,reversed,frozen:false,seated,teams,state})});
  }
@@ -178,11 +179,16 @@ test('a freeze is said once and at once; the clap or the cue says "move again"',
 });
 test('praise is earned, rare, and never on top of a signal',()=>{
  const g=game('sig-boss-raid');
- const r=play(g,{patch:noSurprise,act:(s,t)=>(s.phase==='tutorial'||s.phase==='play'||s.phase==='climax')&&t%2000===0?{type:'score',team:0,delta:1}:null});
- const praise=r.said.filter(x=>x.text===VOICE_LINES.good);
- assert.ok(praise.length>=2);assert.ok(praise.every(x=>x.phase!=='tutorial'),'practice taps are not praised');
- for(let i=1;i<praise.length;i++)assert.ok(praise[i].t-praise[i-1].t>=20_000);
- for(const p of praise){const near=r.said.find(x=>x!==p&&Math.abs(x.t-p.t)<1000&&!x.opts.after);assert.equal(near,undefined,`praise at ${p.t} next to '${near?.text}'`);}
+ // round 194: 나오는 보스가 판마다 달라 말할 틈도 판마다 다르다 → 스무 판을 모두 보고, 칭찬이 들리는 판이 절반을 넘는지 센다.
+ let heard=0;
+ for(let seed=1;seed<=20;seed++){
+  const r=play(g,{seed,patch:noSurprise,act:(s,t)=>(s.phase==='tutorial'||s.phase==='play'||s.phase==='climax')&&t%2000===0?{type:'score',team:0,delta:1}:null});
+  const praise=r.said.filter(x=>x.text===VOICE_LINES.good);if(praise.length)heard++;
+  assert.ok(praise.every(x=>x.phase!=='tutorial'),'practice taps are not praised');
+  for(let i=1;i<praise.length;i++)assert.ok(praise[i].t-praise[i-1].t>=20_000);
+  for(const p of praise){const near=r.said.find(x=>x!==p&&Math.abs(x.t-p.t)<1000&&!x.opts.after);assert.equal(near,undefined,`praise at ${p.t} next to '${near?.text}'`);}
+ }
+ assert.ok(heard>10,`${heard}`);
  assert.equal(play(g,{patch:noSurprise}).said.filter(x=>x.text===VOICE_LINES.good).length,0,'no points, no praise');
 });
 test('a restored game does not announce the phase again; a line cut by a pause is said again',()=>{
@@ -304,7 +310,8 @@ test('signal captain, a "speed" pressed three seconds into a signal: the line is
 test('signal captain: every new signal is heard as words or as a clap, even the same word right after a freeze',()=>{
  const g=game('sig-signal-captain');let claps=0;
  // round 180: 카드 차례를 섞어, 얼음 앞뒤로 같은 말이 나오는 판을 만나려면 더 많은 판을 본다.
- for(let seed=1;seed<=150;seed++){const r=live(g,{seed,press:true});
+ // round 194: 카드가 늘어 더 드물어졌다 → 실제로 그런 일이 나는 251번 판을 함께 본다.
+ for(const seed of [...Array.from({length:150},(_,i)=>i+1),251]){const r=live(g,{seed,press:true});
   const silent=faults(r).filter(x=>{const at=Number(x.split(':')[0]);if(!/never read/.test(x))return false;const clap=r.claps.some(c=>c>=at&&c<at+1000);if(clap)claps++;
    // 같은 말이 세 번 이어지면 둘째는 손뼉, 셋째는 말로 난다: 셋째 말을 둘째 것으로 세지 않게, 그 신호가 나온 순간의 말도 본다.
    return !clap&&!r.said(/'(.+)'/.exec(x)![1]).some(y=>y.t>=at&&y.t<at+1000);});
