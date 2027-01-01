@@ -112,9 +112,10 @@ jobs:
           timeout --foreground 10m npm run test:lesson-ideas
       - name: Teacher and student classroom journey (isolated API fixtures)
         # Supabase and /api/teacher are answered by in-script fixtures; nothing reaches a real database.
+        # The 4173 preview is still running, so the second one needs --bypass-lock (Vite 8.4 allows one per project by default).
         run: |
           VITE_SUPABASE_URL=https://fixture.supabase.co VITE_SUPABASE_ANON_KEY=fixture-anon npx vite build --outDir dist-journeys
-          npx vite preview --outDir dist-journeys --host 127.0.0.1 --port 4174 --strictPort > preview-journeys.log 2>&1 &
+          npx vite preview --outDir dist-journeys --host 127.0.0.1 --port 4174 --strictPort --bypass-lock > preview-journeys.log 2>&1 &
           for attempt in $(seq 1 30); do curl --silent --fail --output /dev/null http://127.0.0.1:4174/ && break; sleep 1; done
           timeout --foreground 3m npm run test:journeys -- http://127.0.0.1:4174
           timeout --foreground 3m npm run test:records:account -- http://127.0.0.1:4174
