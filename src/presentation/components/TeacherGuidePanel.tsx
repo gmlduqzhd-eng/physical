@@ -1,10 +1,11 @@
 import type {GameDef} from '../../domain/gamesData';
 import {teacherGuide} from '../../domain/teacherGuide';
 import {NO_STANDARD_NOTE} from '../../domain/reviewedStandards';
+import {activityEvaluation,evaluationLevels} from '../../domain/featuredEvaluation';
 
 /** 활동 카드의 '선생님 안내': 발문, 활용 팁, 교육과정 연결. 추천 기준은 접어 두고 '원문 확인' 안내를 한 번만 적는다. */
 export function TeacherGuidePanel({game}:{game:GameDef}){
- const guide=teacherGuide(game);
+ const guide=teacherGuide(game),evaluation=activityEvaluation(game.type);
  const fromData=guide.standards.filter(s=>s.source==='data'),suggested=guide.standards.filter(s=>s.source==='suggested'),none=guide.standards.filter(s=>s.source==='none');
  return <section className="teacher-guide" aria-label={`${game.name} 선생님 안내`}>
   <h3>📘 선생님 안내</h3>
@@ -17,6 +18,10 @@ export function TeacherGuidePanel({game}:{game:GameDef}){
    {fromData.map(s=><li key={s.grade}><strong>{s.grade}</strong> · {s.standards.map(x=>`${x.code} ${x.text}`).join(' ')} <small>{suggested.length?'(활동 자료)':'(활동 자료 · 수업 전 원문 확인)'}</small></li>)}
    {none.length>0&&<li><strong>{none.map(s=>s.grade).join(' · ')}</strong> · {NO_STANDARD_NOTE}</li>}
   </ul>
+  {evaluation&&<details className="teacher-guide-suggested teacher-guide-evaluation"><summary>평가 문장 보기 · 본 모습에 맞게 고쳐 쓰기</summary>
+   <p><strong>볼 것</strong> · {evaluation.look}</p>
+   <ul>{evaluationLevels(evaluation).map(([name,text])=><li key={name}><strong>{name}</strong> · {text}</li>)}</ul>
+   <p><strong>학생이 스스로 답하기</strong></p><ul>{evaluation.self.map(q=><li key={q}>{q}</li>)}</ul></details>}
   {suggested.length>0&&<details className="teacher-guide-suggested"><summary>추천 성취기준 보기 · 수업 전 원문 확인</summary><ul>{suggested.map(s=><li key={s.grade}><strong>{s.grade}</strong> · {s.standards.map(x=>`${x.code} ${x.text}`).join(' ')}</li>)}</ul></details>}
  </section>;
 }

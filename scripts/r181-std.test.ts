@@ -11,7 +11,7 @@ import {AVAILABLE_GAMES,GAMES} from '../src/domain/gamesData';
 import {ALL_LESSON_GAME_CATALOG,LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
 import {ALL_STANDARDS,findStandards} from '../src/data/curriculumStandards';
 import {PENDING_CURRICULUM_CODE} from '../src/domain/curriculumCode';
-import {NO_STANDARD_ACTIVITIES,NO_STANDARD_NOTE,OTHER_GRADE_STANDARD,reviewedCodes} from '../src/domain/reviewedStandards';
+import {NO_STANDARD_ACTIVITIES,NO_STANDARD_NOTE,OTHER_GRADE_STANDARD,REVIEWED_STANDARDS,reviewedCodes} from '../src/domain/reviewedStandards';
 import {generateLessonPlan,pickStandards} from '../src/domain/lessonPlan';
 import {teacherGuide} from '../src/domain/teacherGuide';
 import {EXPRESSION_GAMES} from '../src/presentation/components/minigames/expression/expressionGamesData';
@@ -120,10 +120,11 @@ test('견주어 본 활동에는 정한 번호만 쓰고, 낱말로 비슷한 �
    const want=reviewed.filter(code=>gradeOf(code)===grade);
    assert.deepEqual(entry!.standards.map(s=>s.code),want,`${game.type} ${grade}`);assert.ok(want.length<=1,game.type);
    assert.equal(entry!.source,want.length?'data':'none',`${game.type} ${grade}`);
-   assert.deepEqual(pickStandards(findStandards(grade,game.domain),lesson).map(s=>s.code),want,`${game.type} ${grade}: 지도안도 같다`);
+   // 활동의 영역 이름표와 번호의 영역이 다를 수 있어(r195), 지도안을 실제로 만들어 견준다.
+   assert.deepEqual(generateLessonPlan(grade,40,'자동','','자동 추천',24,'체육관','교사용 1대',[],lesson,'manual' as never).curriculum.standards.map(s=>s.code),want,`${game.type} ${grade}: 지도안도 같다`);
   }
  }
- assert.equal(reviewedCount,49+COURSES.filter(c=>c.code).length,'견주어 본 살아 있는 활동 수');
+ assert.equal(reviewedCount,49+COURSES.filter(c=>c.code).length+Object.keys(REVIEWED_STANDARDS).length+2,'견주어 본 살아 있는 활동 수');
  // 활동을 고르지 않은 지도안은 전처럼 영역 기본 번호 두 개를 준다.
  for(const grade of GRADES)for(const domain of ['운동','스포츠','표현'] as const)assert.equal(pickStandards(findStandards(grade,domain)).length,2);
 });

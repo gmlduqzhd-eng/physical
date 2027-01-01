@@ -3,7 +3,7 @@ export interface CurriculumGameMeta {
   name: string;
   emoji: string;
   domain: '운동' | '스포츠' | '표현' | '안전';
-  /** 고시에 있는 번호만 적는다. 초등 체육과에는 '안전' 영역 번호가 없어 '연계 확인 필요'로 둔다. */
+  /** 고시에 있는 번호만 적는다. '안전' 활동은 5~6학년군 번호만 맞아 여기서는 '연계 확인 필요'로 두고, 번호는 reviewedStandards에 적는다. */
   code: string;
   target: string;
   duration: number;
@@ -238,6 +238,42 @@ export const CURRICULUM_GAMES_META: Record<string, CurriculumGameMeta> = {
     domain: '안전',
     code: '연계 확인 필요',
     target: '염좌 RICE 응급처치 순서',
+    duration: 20,
+  },
+  'safety-playground': {
+    id: 'safety-playground',
+    name: '놀이 기구 안전하게 쓰기',
+    emoji: '🛝',
+    domain: '안전',
+    code: '연계 확인 필요',
+    target: '놀이 기구를 쓰기 전과 내려올 때의 안전',
+    duration: 20,
+  },
+  'safety-bike': {
+    id: 'safety-bike',
+    name: '자전거·킥보드 타기 전에',
+    emoji: '🚲',
+    domain: '안전',
+    code: '연계 확인 필요',
+    target: '안전모·브레이크·횡단보도 약속',
+    duration: 20,
+  },
+  'safety-winter': {
+    id: 'safety-winter',
+    name: '미끄러운 날 걷기',
+    emoji: '🧤',
+    domain: '안전',
+    code: '연계 확인 필요',
+    target: '눈길과 언 길에서 걷는 방법',
+    duration: 20,
+  },
+  'safety-head-bump': {
+    id: 'safety-head-bump',
+    name: '머리를 부딪혔을 때',
+    emoji: '🤕',
+    domain: '안전',
+    code: '연계 확인 필요',
+    target: '멈추고 알리고 그날은 쉬기',
     duration: 20,
   },
   'step-mania-4lane': {

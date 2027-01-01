@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {AVAILABLE_GAMES} from '../src/domain/gamesData';
 import {ALL_STANDARDS} from '../src/data/curriculumStandards';
 import {teacherGuide} from '../src/domain/teacherGuide';
-import {OTHER_GRADE_STANDARD,reviewedCodes} from '../src/domain/reviewedStandards';
+import {OTHER_GRADE_STANDARD,REVIEWED_STANDARDS,reviewedCodes} from '../src/domain/reviewedStandards';
 
 const known=new Set(ALL_STANDARDS.map(s=>s.code));
 
@@ -15,9 +15,12 @@ test('every live activity has a teacher guide with real standards, three questio
   for(const s of guide.standards){
    // r181: 사람이 견주어 맞는 번호가 없다고 정한 학년군만 비어 있다('none').
    if(s.source==='none'){assert.equal(s.standards.length,0,g.type);assert(reviewedCodes(g.type,g.achievement.code),g.type);}else assert(s.standards.length>=1,g.type);
-   for(const st of s.standards){assert(known.has(st.code),`${g.type} ${st.code}`);assert.equal(st.gradeGroup,s.grade,g.type);assert.equal(st.domain,g.domain,g.type);}
+   for(const st of s.standards){assert(known.has(st.code),`${g.type} ${st.code}`);assert.equal(st.gradeGroup,s.grade,g.type);if(!REVIEWED_STANDARDS[g.type])assert.equal(st.domain,g.domain,g.type);}
    // r181: '활동 자료' 번호는 활동에 적힌 번호이거나, 다른 학년군용으로 따로 정해 둔 번호다.
-   if(s.source==='data'){const own=ALL_STANDARDS.find(x=>x.code===g.achievement.code)!;assert.equal(s.standards.length,1,g.type);assert.equal(s.standards[0].code,own.gradeGroup===s.grade?own.code:OTHER_GRADE_STANDARD[g.type],g.type);}
+   if(s.source==='data'){assert.equal(s.standards.length,1,g.type);
+    // r195: 활동 자료에 번호가 없던 추천 활동은 고시 문장과 견주어 따로 정해 둔 번호다.
+    if(REVIEWED_STANDARDS[g.type]){assert(REVIEWED_STANDARDS[g.type].includes(s.standards[0].code),g.type);continue;}
+    const own=ALL_STANDARDS.find(x=>x.code===g.achievement.code)!;assert.equal(s.standards[0].code,own.gradeGroup===s.grade?own.code:OTHER_GRADE_STANDARD[g.type],g.type);}
   }
   assert.equal(guide.standards.length,(['3~4학년군','5~6학년군'] as const).filter(x=>g.grades.includes(x)).length,g.type);
   if(g.grades.includes('1~2학년'))assert(guide.lowGradeTheme,g.type);else assert.equal(guide.lowGradeTheme,null,g.type);
@@ -32,7 +35,11 @@ test('codes written in the activity data are kept, and missing ones are marked a
  const net=teacherGuide(AVAILABLE_GAMES.find(g=>g.type==='badminton-drop-clear')!).standards.find(s=>s.grade==='5~6학년군')!;
  assert.equal(net.source,'data');assert.equal(net.standards.length,1);assert(net.standards.every(s=>s.subArea.includes('전략형')));
  const fox=teacherGuide(AVAILABLE_GAMES.find(g=>g.type==='phone-play-102')!);
- assert(fox.standards.every(s=>s.source==='suggested'));assert.match(fox.questions[0],/밥 먹을 시간/);
+ assert.match(fox.questions[0],/밥 먹을 시간/);
+ // r195: 견주어 정한 학년군은 그 번호만 쓰고 나머지는 비운다. 아직 견주어 보지 않은 활동만 추천으로 표시한다.
+ assert.deepEqual(fox.standards.map(s=>[s.grade,s.source]),[['3~4학년군','data'],['5~6학년군','none']]);
+ const unchecked=AVAILABLE_GAMES.find(g=>!reviewedCodes(g.type,g.achievement.code)&&g.grades.includes('3~4학년군'))!;
+ assert(teacherGuide(unchecked).standards.every(s=>s.source==='suggested'),unchecked.type);
 });
 
 test('the activity library shows the guide to teachers only',async()=>{

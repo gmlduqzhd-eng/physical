@@ -35,6 +35,6 @@ test('only performed expression steps receive partial assessment criteria',()=>{
 test('observation can skip private feelings but must acknowledge the comparison process',()=>{
  const p=PHONE_PLAY_BY_ID.get('phone-play-017')!,r={round:0,outcome:'complete' as const,elapsedMs:p.seconds*1000,count:0,answer:[],participants:[1,2]};assert(!phoneRecordValid(p,r,2));for(const comparison of ['compared','uncertain','skip'] as const)assert(phoneRecordValid(p,{...r,comparison},2));
 });
-test('all five alternative safety sets keep the reviewed choices and reasons',()=>{
+test('all alternative safety sets keep the reviewed choices and reasons',()=>{
  for(const id of SAFETY_LESSON_IDS){const variants=safetyScenarios(id,'alternate');assert.equal(variants.length,3);for(let i=0;i<3;i++){assert.notEqual(variants[i].situation,SAFETY_LESSONS[id].scenarios[i].situation);assert.deepEqual(variants[i].choices,SAFETY_LESSONS[id].scenarios[i].choices);assert.equal(variants[i].explanation,SAFETY_LESSONS[id].scenarios[i].explanation);}const result=safetyLessonResult(id,variants.map((s,i)=>({scenario:i,answer:s.answer,mode:'read' as const})),10,'alternate')!;assert.equal(result.details.participation,'observed');assert.deepEqual(normalizeGameResultDetails(result.details)?.learning,{confirmed:3,total:3,source:'safety'});assert.equal(classroomResultScore(result.amount,result.details),0);}
 });

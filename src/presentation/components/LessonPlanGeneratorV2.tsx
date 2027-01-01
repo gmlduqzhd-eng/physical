@@ -294,6 +294,7 @@ export const LessonPlanGeneratorV2 = () => {
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">{plan.evaluation.elements.map(e => <span key={e} className="px-2 py-1 bg-cyan-900/30 border border-cyan-700/40 rounded-lg text-sm font-bold text-cyan-300">{e}</span>)}</div>
               <div><p className="text-sm text-slate-400 font-bold mb-2">관찰 체크리스트</p>{plan.evaluation.checklist.map((c, i) => <div key={i} className="text-sm text-slate-300 flex items-start gap-2 mb-1"><span className="text-cyan-400 mt-0.5">☐</span>{c}</div>)}</div>
+              {plan.evaluation.levels && <div data-evaluation-levels><p className="text-sm text-slate-400 font-bold mb-2">관찰 문장 · 본 모습에 맞게 고쳐 쓰세요</p><ul className="space-y-1.5">{plan.evaluation.levels.map(([name, text]) => <li key={name} className="text-sm text-slate-300"><strong className="text-cyan-300">{name}</strong> · {text}</li>)}</ul></div>}
             </div>
           </SectionCard>
 
@@ -613,6 +614,7 @@ function planToText(plan: GeneratedPlan): string {
 
   t += `🔍 평가 체크리스트\n━━━━━━━━━━━━━━━━━━━━\n`;
   plan.evaluation.checklist.forEach(c => { t += `☐ ${c}\n`; });
+  plan.evaluation.levels?.forEach(([name, text]) => { t += `${name}: ${text}\n`; });
   t += '\n';
 
   t += `💡 교사 TIP\n━━━━━━━━━━━━━━━━━━━━\n`;
@@ -709,6 +711,7 @@ function planToMarkdown(plan: GeneratedPlan): string {
   md += `**평가 요소:** ${plan.evaluation.elements.join(', ')}\n\n`;
   md += `### 관찰 체크리스트\n\n`;
   plan.evaluation.checklist.forEach(c => { md += `- [ ] ${c}\n`; });
+  if (plan.evaluation.levels) md += `\n### 관찰 문장(본 모습에 맞게 고쳐 쓰세요)\n\n${plan.evaluation.levels.map(([name, text]) => `- **${name}**: ${text}\n`).join('')}`;
   md += '\n';
 
   // 자기평가
