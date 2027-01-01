@@ -31,6 +31,8 @@ const beforeNextCue = async (page, selector) => {
   const text = () => page.locator(selector).first().innerText().catch(() => ''), change = async () => { const now = await text(), from = Date.now(); while (await text() === now && Date.now() - from < 20_000) await wait(100); return Date.now(); };
   const first = await change(), second = await change(); await wait(Math.max(0, second - first - 3000));
 };
+/** 누를 것이 없는 장면에서는 커서가 글자를 가리지 않게 화면 구석으로 치운다. */
+const park = page => page.mouse.move(1262, 704);
 const startGame = async page => { await button(page, /시작/).click(); await wait(500); };
 
 /**
@@ -39,12 +41,12 @@ const startGame = async page => { await button(page, /시작/).click(); await wa
  */
 const SCENES = [
   { id: 'title', sec: 4, card: ['땀방울 원정대', '초등 체육, 바로 시작해요'] },
-  { id: 'home', sec: 6, say: '교실 TV나 컴퓨터에서 열고 ‘수업 시작’을 눌러요', path: '/', act: async page => { await wait(1500); await tap(page, page.locator('a:visible', { hasText: '수업 시작' }).first(), 1300); } },
+  { id: 'home', sec: 6, say: '교실 TV나 컴퓨터에서 열고 ‘수업 시작’을 눌러요', path: '/', act: async page => { await wait(2600); await tap(page, page.locator('a:visible', { hasText: '수업 시작' }).first(), 1300); } },
   { id: 'today', sec: 8, say: '학년과 장소를 고르면 오늘 할 활동이 정해져요', path: '/today', act: async page => { await wait(900); await tap(page, button(page, /^5~6학년$/), 900); await wait(800); await tap(page, button(page, /^체육관/), 700); await wait(1100); await glide(page, button(page, /수업 시작/), 800); } },
   { id: 'rules', sec: 7, say: '놀이마다 규칙을 그림과 짧은 글로 보여 줘요', path: '/play/sig-signal-captain', act: async page => { await wait(4200); await tap(page, button(page, /시작/), 1000); } },
-  { id: 'signal', sec: 8, say: '화면의 신호를 보고 몸으로 움직여요', path: '/play/sig-signal-captain', ready: async page => { await startGame(page); await button(page, /본게임 시작/).click(); await wait(3000); await beforeNextCue(page, '.fun-signal'); }, act: async () => {} },
+  { id: 'signal', sec: 8, say: '화면의 신호를 보고 몸으로 움직여요', path: '/play/sig-signal-captain', ready: async page => { await startGame(page); await button(page, /본게임 시작/).click(); await wait(3000); await park(page); await beforeNextCue(page, '.fun-signal'); }, act: async () => {} },
   { id: 'boss', sec: 8, say: '동작을 해낸 모둠의 점수를 누르면 보스가 물러나요', path: '/play/sig-boss-raid', ready: async page => { await startGame(page); await button(page, /본게임 시작/).click(); await wait(6000); }, act: async page => { const plus = page.locator('.fun-plus:visible'); for (const i of [0, 1, 0, 1]) { await wait(700); await tap(page, plus.nth(i), 600); } } },
-  { id: 'low', sec: 7, say: '1~2학년은 그림과 소리를 따라 놀아요', path: '/play/low-animal-freeze', ready: async page => { await startGame(page); await wait(4500); }, act: async () => {} },
+  { id: 'low', sec: 7, say: '1~2학년은 그림과 소리를 따라 놀아요', path: '/play/low-animal-freeze', ready: async page => { await startGame(page); await park(page); await wait(4500); }, act: async () => {} },
   { id: 'find', sec: 7, say: '장소와 인원, 시간에 맞는 활동을 찾아요', path: '/hub', act: async page => { await wait(900); await tap(page, button(page, /교실에서/), 1000); await wait(1200); for (let i = 0; i < 24; i++) { await page.mouse.wheel(0, 12); await wait(60); } } },
   { id: 'end', sec: 6, card: ['설치하지 않고 바로 열어요', 'physical-pi.vercel.app'] },
 ];
