@@ -31,7 +31,7 @@ const CardSheet=({set}:{set:PrintSet})=><div className="print-sheet" data-size={
 /** 손으로 적는 기록 종이. 화면에서는 옆으로 밀어 보고, 인쇄하면 A4 세로 한 장에 다 들어간다. */
 function RecordTable({sheet}:{sheet:RecordSheet}){
  const tries=(n=1)=>Array.from({length:n},(_,i)=>i),twice=sheet.columns.some(c=>c.tries);
- return <div className="print-scroll" role="region" aria-label={`${sheet.title} 미리 보기`} tabIndex={0}><div className="print-sheet" data-size="table">
+ return <div className="print-scroll" role="region" aria-label={`${sheet.title} 미리 보기`} tabIndex={0}><div className="print-sheet" data-size="table" data-tall={sheet.rows<15||undefined}>
   <h2>{sheet.title}</h2><p className="print-blank">____학년 ____반 <span>날짜 ____월 ____일</span></p>
   <table><colgroup><col style={{width:'11mm'}}/>{sheet.columns.map((c,i)=>tries(c.tries).map(t=><col key={`${i}-${t}`} style={{width:`${c.width/(c.tries??1)}mm`}}/>))}</colgroup>
    <thead><tr><th scope="col" rowSpan={twice?2:1}>번호</th>{sheet.columns.map((c,i)=><th key={i} scope={c.tries?'colgroup':'col'} colSpan={c.tries} rowSpan={twice&&!c.tries?2:1}>{c.label}{c.unit&&<small>({c.unit})</small>}</th>)}</tr>
@@ -46,7 +46,7 @@ export function PrintCards(){
  const [params]=useSearchParams(),id=params.get('set'),set=printSet(id),sheet=recordSheet(id),shown=set??sheet;
  if(!shown)return <PrintHome/>;
  return <FlowShell utilities back="/print" className="print-page"><section className="print-cards" aria-label={shown.title} data-set={shown.id}>
-  <div className="print-head"><h1>{shown.title}</h1><p>{shown.note}</p><button className="primary" onClick={()=>window.print()}>인쇄하기</button><p className="print-muted">{set?'A4 세로로 인쇄해 점선을 따라 잘라요. 바닥에 둘 때는 테이프로 붙여 미끄러지지 않게 해요.':'A4 세로 한 장에 1번부터 30번까지 나와요. 아래는 인쇄될 모습이에요.'}</p></div>
+  <div className="print-head"><h1>{shown.title}</h1><p>{shown.note}</p><button className="primary" onClick={()=>window.print()}>인쇄하기</button><p className="print-muted">{set?'A4 세로로 인쇄해 점선을 따라 잘라요. 바닥에 둘 때는 테이프로 붙여 미끄러지지 않게 해요.':`A4 세로 한 장에 1번부터 ${sheet!.rows}번까지 나와요. 아래는 인쇄될 모습이에요.`}</p></div>
   {set?<CardSheet set={set}/>:<RecordTable sheet={sheet!}/>}
  </section></FlowShell>;
 }

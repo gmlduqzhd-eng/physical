@@ -86,3 +86,9 @@ export function parseLowResume({step,data:d}:PlayResume,steps:number,run=steps):
  if(step>=run||!Array.isArray(d.done)||!isCount(d.round,99)||(step===0&&d.round===0)||!isCount(d.movedMs,7200000))return null;
  return {step,done:[...new Set(d.done.filter((n):n is number=>isCount(n,steps-1)))],round:d.round,hard:d.hard===true,seated:d.seated===true,slow:d.slow===true,movedMs:d.movedMs,...(isCount(d.seed,2**32-1)?{seed:d.seed}:{})};
 }
+/** 단계별 활동: 몇 번째 단계였는지, 그 단계와 앞 단계마다 지난 시간(초). way는 고른 방법(쉽게·어렵게·앉아서). */
+export type CourseResume={step:number;seconds:number[];way:string};
+export function parseCourseResume({step,data:d}:PlayResume,steps:number):CourseResume|null{
+ if(step>=steps||!Array.isArray(d.seconds)||d.seconds.length>steps||typeof d.way!=='string'||d.way.length>10)return null;
+ return {step,seconds:Array.from({length:steps},(_,i)=>isCount((d.seconds as unknown[])[i],36000)?(d.seconds as number[])[i]:0),way:d.way};
+}

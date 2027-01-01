@@ -2,6 +2,7 @@ import {AVAILABLE_GAMES} from './gamesData';
 import {PRINT_FOR_ACTIVITY,PRINT_SET_IDS} from './printSets';
 import {SAFETY_LESSON_IDS} from './safetyLessons';
 import {SCREEN} from './glossary';
+import {COURSES} from './courses/index';
 
 /**
  * 손으로 적는 빈 기록 종이(A4 세로 한 장, 1~30번). 이름 칸은 두지 않는다.
@@ -16,6 +17,8 @@ export const RECORD_SHEETS:readonly RecordSheet[]=[
   {label:'악력\n왼손',unit:'kg',tries:2,width:25},{label:'악력\n오른손',unit:'kg',tries:2,width:25},{label:'윗몸\n말아올리기',unit:'회',width:20},{label:'메모',width:29}]},
  {id:'number-sheet',title:'번호만 있는 빈 기록 종이',note:NO_NAMES,how:'맨 윗줄 빈칸에 측정하거나 확인할 것을 적고 써요.',rows:30,
   columns:Array.from({length:6},()=>({label:'',width:29.8}))},
+ {id:'field-record',title:'밖에서 쓰는 모둠 기록 종이',note:'이름 대신 모둠 번호만 써요. 다 쓴 종이는 모아서 재활용해요.',how:'모둠마다 한 장씩, 받침과 함께 들고 나가요. 걸으며 쓰지 말고 멈춰 서서 적어요.',rows:8,
+  columns:[{label:'찾은 곳\n(지점·나무)',width:46},{label:'글자나 표시',width:28},{label:'걸음 수',unit:'걸음',width:26},{label:'보고 듣고 느낀 것',width:79}]},
 ];
 export const recordSheet=(id:string|null|undefined):RecordSheet|undefined=>RECORD_SHEETS.find(s=>s.id===id);
 
@@ -24,10 +27,10 @@ export interface PrintItem {id:string;to:string;icon:string;title:string;use:str
 export interface PrintGroup {id:string;title:string;hint:string;items:readonly PrintItem[]}
 
 const usedBy=(set:string)=>AVAILABLE_GAMES.filter(g=>PRINT_FOR_ACTIVITY[g.type]===set).map(g=>({id:g.type,name:g.name}));
-const ICON:Record<string,string>={shapes4:'🔷',spots6:'⭐','cpr-compression-110':'🫀','aed-defibrillator-pad':'⚡','water-rescue-throw':'🛟','heatwave-pm25-shield':'🌡️','rice-treatment-firstaid':'🩹'};
+const ICON:Record<string,string>={points6:'🗺️',shapes4:'🔷',spots6:'⭐','cpr-compression-110':'🫀','aed-defibrillator-pad':'⚡','water-rescue-throw':'🛟','heatwave-pm25-shield':'🌡️','rice-treatment-firstaid':'🩹'};
 /** 표식·안전 카드 묶음: 제목과 쓰임새는 printSets의 것을 그대로 쓴다(두 곳에 따로 적지 않게). */
 const setItem=(set:string):PrintItem=>({id:set,set,to:`/print?set=${set}`,icon:ICON[set]??'🔢',title:'',use:'',activities:usedBy(set)});
-const sheetItem=(id:string,icon:string,use:string):PrintItem=>({id,to:`/print?set=${id}`,icon,title:recordSheet(id)!.title,use,activities:[]});
+const sheetItem=(id:string,icon:string,use:string):PrintItem=>({id,to:`/print?set=${id}`,icon,title:recordSheet(id)!.title,use,activities:COURSES.filter(c=>c.prints?.includes(id)).map(c=>({id:c.id,name:c.name}))});
 const page=(id:string,to:string,icon:string,title:string,use:string,how?:string):PrintItem=>({id,to,icon,title,use,how,activities:[]});
 
 /** 인쇄물(/print). 앱에서 뽑을 수 있는 것은 모두 여기에 한 줄씩 둔다. 새 인쇄 화면을 만들면 여기에도 더한다. */
@@ -36,6 +39,7 @@ export const PRINT_GROUPS:readonly PrintGroup[]=[
  {id:'sheets',title:'손으로 적는 종이',hint:'이름 칸 없이 번호로 적어요',items:[
   sheetItem('paps-record','📏','체력을 측정할 때 한 반 기록을 한 장에 적어요. 두 번 재는 종목은 칸이 두 개예요.'),
   sheetItem('number-sheet','🗒️','1번부터 30번까지 번호만 있어요. 준비물 확인이나 수행 확인에 써요.'),
+  sheetItem('field-record','🌳','밖에서 지점을 찾거나 걸음을 잴 때 모둠마다 한 장씩 써요.'),
   page('rope','/tools?tool=rope-relay','🪢','모둠 이어 넘기 표시판','모둠마다 멈춘 횟수를 적어요. TV를 못 쓸 때 이걸로 이어 가요.','모둠 수와 인원을 고르고 아래쪽 ‘종이 표시판 인쇄’를 눌러요.')]},
  {id:'rules',title:'규칙·활동 카드',hint:'벽에 붙이거나 나눠 줘요',items:[
   page('signature','/print/signature-cards','🃏','대표 게임 규칙 카드 · 리모컨 안내','대표 게임마다 규칙이 한 장씩 있고, 휴대폰 리모컨 쓰는 법도 있어요. 체육관 벽에 붙여요.'),

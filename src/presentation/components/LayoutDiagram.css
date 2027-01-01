@@ -13,3 +13,6 @@
 .ld-room-desk rect{fill:var(--forest-tint,#dae5f8);stroke:var(--forest-accent,#2a68d6);stroke-width:2}.ld-room-desk .ld-chair{fill:var(--forest-paper,#ffffff)}
 .ld-child{fill:var(--ui-action,var(--forest-accent,#2a68d6))}
 .ld-floor{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:5 5;opacity:.7}
+/* 단계별 활동의 자리 그림: 고누판 길, 8자 길과 끊긴 다리 */
+.ld-path{fill:none;stroke:currentColor;stroke-width:3}.ld-spot{fill:var(--forest-paper,#ffffff);stroke:currentColor;stroke-width:3}
+.ld-track{fill:none;stroke:var(--forest-accent,#2a68d6);stroke-width:26;opacity:.45}.ld-gap{fill:var(--forest-paper,#ffffff)}

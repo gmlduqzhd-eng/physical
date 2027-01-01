@@ -37,7 +37,7 @@ export const AWAKE_ROUTES:Readonly<Record<string,AwakeRule>>={
  '/sports/:sportId/deep':'off',     // 용어·기술 읽기와 퀴즈
  '/checks':'off',
  // 활동 찾기 목록.
- '/hub':'off','/games':'off','/solo':'off','/hub/low':'off','/expeditions':'off','/lessons':'off','/sports':'off','/safety':'off',
+ '/hub':'off','/games':'off','/solo':'off','/hub/low':'off','/hub/courses':'off','/expeditions':'off','/lessons':'off','/sports':'off','/safety':'off',
  '/try':'off','/try/:kind':'off',   // 30초 체험: 계속 누르며 하므로 저절로 꺼질 틈이 없다
  '/lab/angle':'off',                // 각도 실험도 던질 때마다 누른다
  // 계획·기록·인쇄.

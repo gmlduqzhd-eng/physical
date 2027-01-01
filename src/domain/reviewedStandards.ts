@@ -1,4 +1,5 @@
 import {PENDING_CURRICULUM_CODE} from './curriculumCode';
+import {COURSE_OTHER_GRADE} from './courses/index';
 
 /**
  * 활동 내용과 고시 문장을 사람이 견주어 정한 성취기준 번호(r181).
@@ -11,6 +12,7 @@ export const OTHER_GRADE_STANDARD:Readonly<Record<string,string>>={
  'pass-gate-rescue':'[6체02-05]','dribble-rhythm':'[6체02-05]','desk-balloon-volley':'[6체02-05]',
  'badminton-drop-clear':'[6체02-06]',
  'desk-balloon-relay':'[6체02-11]',
+ ...COURSE_OTHER_GRADE,
 };
 /** 견주어 보았지만 어느 학년군에도 맞는 번호가 없던 활동. 추천 번호도 붙이지 않는다. */
 export const NO_STANDARD_ACTIVITIES:ReadonlySet<string>=new Set(['stopwatch','memory','pulse-detective','sig-secret-law']);

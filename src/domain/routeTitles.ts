@@ -10,6 +10,7 @@ const TITLES:readonly (readonly [RegExp,string])[]=[
  [/^\/hub\/low\/home/,'집에서 한 가지 카드'],
  [/^\/hub\/low\/board/,'우리 반 도장판'],
  [/^\/hub\/low/,SCREEN.low],
+ [/^\/hub\/courses/,SCREEN.courses],
  [/^\/checks/,SCREEN.checks],
  [/^\/(hub|games)/,SCREEN.hub],
  [/^\/solo$/,SCREEN.solo],

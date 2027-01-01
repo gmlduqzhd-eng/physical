@@ -37,8 +37,8 @@ test('rain: a field lesson can move to the gym or the classroom, a gym lesson to
   assert.match(read('src/presentation/TodayLesson.tsx'), /비가 와서 \{run\.plan\.settings\.space\} 수업으로 바꿨어요/);
 });
 
-test('three sport series follow the sports-classroom lessons they open', () => {
-  assert.deepEqual(SPORT_SERIES.map(s => s.id), ['badminton-3', 'volleyball-3', 'teeball-3']);
+test('the sport series follow the sports-classroom lessons they open', () => {
+  assert.deepEqual(SPORT_SERIES.map(s => s.id), ['badminton-3', 'volleyball-3', 'teeball-3', 'soccer-3', 'basketball-3', 'gymnastics-3', 'longjump-3']);
   for (const s of SPORT_SERIES) {
     assert.ok(SPORT_BY_ID.get(s.sport), `${s.sport} exists in the sports classroom`);
     assert.deepEqual(s.lessons.map(l => l.no), [1, 2, 3]);

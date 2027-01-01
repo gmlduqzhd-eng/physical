@@ -24,6 +24,7 @@
 .print-sheet[data-size=table] :is(th,td){border:1px solid currentColor;padding:0;height:7.2mm;text-align:center;font-size:15px}
 .print-sheet[data-size=table] thead th{height:7mm;padding:3px 1px;font-size:14px;line-height:1.2;white-space:pre-line;word-break:keep-all}/* 머리글이 한 줄뿐인 빈 종이는 그 칸에 손으로 적게 넉넉히 둔다. */
 .print-sheet[data-size=table] thead tr:only-child th{height:14mm}
+.print-sheet[data-tall] tbody :is(th,td){height:22mm}
 .print-sheet[data-size=table] small{display:block;font-size:14px;font-weight:400}
 /* 다섯 줄마다 굵은 줄을 넣어 번호를 잘못 짚지 않게 한다. */
 .print-sheet[data-size=table] tbody tr:nth-child(5n)>*{border-bottom-width:2px}
@@ -35,6 +36,6 @@
  .print-page .print-sheet{border:0}.print-scroll{overflow:visible}
  .print-sheet[data-size=big] .print-card strong{font-size:150px}
  .print-sheet[data-size=big] .print-card{min-height:31vh}.print-sheet[data-size=big][data-rows="2"] .print-card{min-height:47vh}.print-sheet[data-size=card] .print-card{min-height:22vh;padding:8px 14px}
- .print-sheet[data-size=table]{width:100%}.print-sheet[data-size=table] tbody :is(th,td){height:2.6vh}
+ .print-sheet[data-size=table]{width:100%}.print-sheet[data-size=table] tbody :is(th,td){height:2.6vh}.print-sheet[data-tall] tbody :is(th,td){height:9vh}
  .print-toc{display:none}.print-list>li{break-inside:avoid}
 }

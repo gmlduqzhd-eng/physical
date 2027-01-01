@@ -185,6 +185,8 @@ html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .flow.activity-too
 /* 검색어에서 알아들은 수업 단계·학년, 저학년 놀이터 안내 */
 .activity-situation-chosen{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:10px 14px;border-radius:14px;background:var(--forest-tint);color:var(--forest-ink);font-size:15px}
 .activity-situation-chosen button{min-height:44px}
+.activity-courses-link{margin:16px 0 0;text-align:center}
+.activity-courses-link a{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-height:44px;color:var(--forest-ink)}
 .activity-picked{margin:0 0 16px;padding:16px 18px;border:2px solid var(--forest-accent);border-radius:18px;background:var(--forest-paper)}
 .activity-picked-label{margin:0;font-weight:700;font-size:15px}
 .activity-picked h3{margin:6px 0;font-size:clamp(20px,2.4vw,26px)}

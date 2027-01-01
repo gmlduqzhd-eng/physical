@@ -25,6 +25,11 @@ const BY_ID=new Map<string,ActivityGroup>(ACTIVITY_GROUPS.map(g=>[g.id,g]));
 const RULES:[RegExp,ActivityGroupId][]=[
  [/대표 협동 원정/,'expedition'],
  [/안전/,'safety'],
+ // 단계별 활동(야외·전통놀이).
+ [/야외 표적|야외 던지기|제기차기|투호|딱지치기|비석치기/,'ball'],
+ [/^야외/,'moving'],
+ [/고누/,'thinking'],
+ [/길 위 술래잡기/,'reaction'],
  [/정리·이완|유연성/,'calm'],
  [/리듬·표현|표현|무용|안무|탈춤|원무|뮤지컬|치어리딩|플래시몹|모방|움직임 공간 요소|움직임 요소 결합|에어로빅|줄넘기/,'rhythm'],
  [/반응·민첩|민속놀이/,'reaction'],

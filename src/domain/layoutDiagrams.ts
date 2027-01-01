@@ -1,7 +1,7 @@
 import {MARK_COLOR} from './printSets.js';
 import type {Desks} from './lowDesks.js';
 // 위에서 본 배치 그림의 틀과 활동별 설정. 준비물 목록만으로는 알기 어려운 자리·거리를 그림으로 보여 준다.
-export type LayoutKind='row'|'grid'|'cross'|'star'|'targets'|'wall'|'lanes'|'pair'|'zones'|'carry'|'desk'|'rings'|'keep'|'push';
+export type LayoutKind='row'|'grid'|'cross'|'star'|'targets'|'wall'|'lanes'|'pair'|'zones'|'carry'|'desk'|'rings'|'keep'|'push'|'route'|'compass'|'circle'|'duel'|'gonu'|'eight'|'stones';
 export interface LayoutSpec {kind:LayoutKind;labels:string[];caption:string;distance?:string;note?:string;cols?:number;
  /** 표적을 같은 거리에 나란히 그린다(없으면 뒤로 갈수록 먼 자리). */ level?:boolean;
  /** 이름표마다 표식 두 개로 문을 그린다. 책상 그림에서는 양쪽 끝에 컵 문을 그린다. */ gates?:boolean;
@@ -61,6 +61,15 @@ export const LAYOUTS:Record<string,LayoutSpec>={
  'desk-beanbag-curling':L('rings',[],'미는 선에서 세 걸음 앞에 테이프 과녁을 만들어요',{distance:'세 걸음',note:'미는 선 · 앞에 사람 없음'}),
  'desk-balloon-relay':L('star',NUM(5),'4~6명이 둥글게 앉고, 치는 차례를 정해요',{note:'풍선'}),
  'desk-paper-ball-gate':L('desk',['나'],'책상 양쪽 끝에 컵을 두 개씩 세워 문을 만들어요',{gates:true,note:'종이공은 책상 위로만'}),
+ 'course-out-map':L('route',NUM(6),'선생님이 선 자리에서 여섯 지점이 모두 보이게 카드를 붙여요',{note:'출발'}),
+ 'course-out-target':L('targets',['1점','3점'],'훌라후프 하나는 세 걸음, 하나는 여섯 걸음 앞에 놓아요'),
+ 'course-out-compass':L('compass',['북','동','남','서'],'북쪽을 보고 서면 오른쪽이 동쪽, 왼쪽이 서쪽이에요'),
+ 'course-folk-jegi':L('circle',[],'두 걸음 넘게 떨어져 둥글게 서요. 두 명이 제기 하나를 번갈아 써요',{note:'두 걸음'}),
+ 'course-folk-tuho':L('targets',['통'],'던지는 선에서 세 걸음 앞에 통을 놓아요. 다음 사람은 선 뒤에서 기다려요',{level:true}),
+ 'course-folk-ddakji':L('duel',[],'짝과 마주 서고, 옆 짝과는 팔을 휘둘러도 닿지 않게 떨어져요',{note:'딱지'}),
+ 'course-folk-gonu':L('gonu',['가','나'],'왼쪽은 가 편, 오른쪽은 나 편. 아래쪽 우물에는 길이 없어요',{note:'우물'}),
+ 'course-folk-eight':L('eight',[],'두 팔 너비로 8자 길을 그리고, 두 곳을 끊어 다리로 써요',{note:'다리'}),
+ 'course-folk-biseok':L('stones',[],'네 걸음 떨어진 두 선. 한쪽 선에 비석을 두 걸음씩 띄워 세워요',{distance:'네 걸음'}),
  squat:L('row',['바닥','의자','벽'],'높이가 다른 자리 3곳',{distance:'가까이'}),
 };
 /** 1~2학년 교실 수업에서 책상을 두는 두 가지. 활동 하나의 그림이 아니라 그날 수업에 한 장만 쓴다. */
