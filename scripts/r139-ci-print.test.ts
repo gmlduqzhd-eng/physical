@@ -10,9 +10,9 @@ test('browser checks run as two jobs, and every command has its own time limit',
   const catalog = job('catalog'), screens = job('screens');
   assert.match(catalog, /test:catalog:ci/); assert.match(catalog, /test:signature:e2e/);
   assert.doesNotMatch(catalog, /test:lesson-ideas|test:journeys/);
-  for (const name of ['test:mobile:ci', 'test:records:e2e', 'test:lesson-ideas', 'test:journeys', 'test:records:account']) assert.match(screens, new RegExp(name), name);
+  for (const name of ['test:mobile:ci', 'test:records:e2e', 'test:lesson-ideas', 'test:journeys', 'test:records:account', 'test:play-screens']) assert.match(screens, new RegExp(name), name);
   const commands = [...yml.matchAll(/^ +(.*npm run test:[\w:-]+.*)$/gm)].map(m => m[1]);
-  assert.equal(commands.length, 7);
+  assert.equal(commands.length, 8);
   for (const c of commands) assert.match(c, /^timeout --foreground \d+m npm run test:/, c);
   // 작업 제한이 '설치 제한 + 빌드 여유 + 명령 제한 합'보다 길어야, 멈췄을 때 작업 전체가 아니라 그 명령이 이름과 함께 실패한다.
   const minutes = (text: string) => [...text.matchAll(/timeout --foreground (\d+)m/g)].reduce((a, m) => a + Number(m[1]), 0);

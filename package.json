@@ -67,6 +67,7 @@
     "verify:deploy": "node scripts/verify-deploy.mjs main",
     "verify:studio-deploy": "node scripts/verify-deploy.mjs studio",
     "test:deploy-gate": "tsx --test scripts/deployment-gate.test.ts && node --test scripts/physical-budget.test.mjs",
+    "test:play-screens": "node scripts/play-screens-smoke.cjs",
     "test:journeys": "tsx scripts/classroom-journeys.ts",
     "test:journeys:local": "node scripts/journeys-local.cjs",
     "test:records:e2e": "node scripts/records-e2e.cjs",
