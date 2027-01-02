@@ -14,7 +14,7 @@ export function ExpeditionDemo({steps,roles=[]}:{steps:string[];roles?:string[]}
   },[playing,count]);
   const active=step%Math.max(1,count);
   return <section className="expedition-demo" aria-label="이렇게 진행해요">
-    <h3>이렇게 진행해요</h3>
+    <h2>이렇게 진행해요</h2>
     <ol>{steps.map((cue,i)=><li key={i} aria-current={active===i?'step':undefined}><span aria-hidden="true">{active===i?'▶':i+1}</span>{cue}</li>)}</ol>
     {roles.length>1&&<p className="expedition-demo-roles">{roles.join(' · ')}</p>}
     <button onClick={()=>setPlaying(v=>!v)}>{playing?'시범 멈추기':'시범 다시 보기'}</button>

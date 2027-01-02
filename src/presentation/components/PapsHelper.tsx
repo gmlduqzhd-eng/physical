@@ -115,8 +115,8 @@ export function PapsHelper(){
    <p className="sports-muted">{PAPS_NOTES.distance}</p>
    <p className="paps-note" data-paps-practice>{PAPS_NOTES.practice}</p>
    <p className="paps-flow">몸풀기 <GameLink id={PAPS_WARMUP}/> <span aria-hidden="true">→</span> 연습 신호 <span aria-hidden="true">→</span> 정리 <GameLink id={PAPS_COOLDOWN}/></p>
-   <h3>세는 법</h3><ul className="paps-list">{SHUTTLE_RULES.map(r=><li key={r}>{r}</li>)}</ul>
-   <h3>안전하게</h3><ul className="paps-list">{SHUTTLE_CARE.map(r=><li key={r}>{r}</li>)}<li>처음 하거나 숨이 많이 차는 반은 3단계까지만 해요.</li></ul>
+   <h2>세는 법</h2><ul className="paps-list">{SHUTTLE_RULES.map(r=><li key={r}>{r}</li>)}</ul>
+   <h2>안전하게</h2><ul className="paps-list">{SHUTTLE_CARE.map(r=><li key={r}>{r}</li>)}<li>처음 하거나 숨이 많이 차는 반은 3단계까지만 해요.</li></ul>
   </>}
   {tab==='curl'&&<>
    <div className="paps-picks">{pick('몇 번까지 할까요',options.count,CURL_COUNTS.map(n=>({value:n as number,text:`${n}번`,sub:n*CURL_MS<60_000?`${n*CURL_MS/1000}초`:`${n*CURL_MS/60_000}분`})),count=>change({count}))}</div>

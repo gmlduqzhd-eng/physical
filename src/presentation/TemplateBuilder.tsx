@@ -159,21 +159,25 @@ export const TemplateBuilder = ({ initialTemplate, onBack, onSuccess }: Template
                 <div className="absolute top-4 right-4 flex gap-2">
                   <div className="flex bg-white rounded overflow-hidden border border-slate-200">
                     <button 
-                      onClick={() => moveButton(i, 'up')} 
+                      type="button"
+                      aria-label={`${i + 1}번째 버튼 위로 옮기기`}
+                      onClick={() => moveButton(i, 'up')}
                       disabled={i === 0}
                       className="px-2 py-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed border-r border-slate-200"
                     >
                       <LucideIcons.ChevronUp className="w-4 h-4" />
                     </button>
                     <button 
-                      onClick={() => moveButton(i, 'down')} 
+                      type="button"
+                      aria-label={`${i + 1}번째 버튼 아래로 옮기기`}
+                      onClick={() => moveButton(i, 'down')}
                       disabled={i === buttons.length - 1}
                       className="px-2 py-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <LucideIcons.ChevronDown className="w-4 h-4" />
                     </button>
                   </div>
-                  <button onClick={() => removeButton(i)} className="text-slate-500 hover:text-red-500 font-bold text-xs bg-white border border-slate-200 px-2 py-1 rounded">
+                  <button type="button" aria-label={`${i + 1}번째 버튼 삭제`} onClick={() => removeButton(i)} className="text-slate-500 hover:text-red-500 font-bold text-xs bg-white border border-slate-200 px-2 py-1 rounded">
                     삭제
                   </button>
                 </div>

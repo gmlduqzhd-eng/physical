@@ -144,7 +144,7 @@ test('다른 날 하던 수업은 앞 수업으로 또 묻지 않고, 이어 하
 async function todayScreen(run:TodayRun|null,now:number,cls='a',search=''){
  const env={run,now,went:[] as unknown[]},cells:unknown[]=[],back:Fn[]=[];let cursor=0,mounted=false,dirty=true,view:Node;
  const React={useState:(init:unknown)=>{const i=cursor++;if(!(i in cells))cells[i]=typeof init==='function'?(init as Fn)():init;return [cells[i],(n:unknown)=>{const v=typeof n==='function'?(n as Fn)(cells[i]):n;if(!Object.is(v,cells[i])){cells[i]=v;dirty=true;}}];},useEffect:(fn:Fn)=>{if(!mounted)fn();}};
- const store={loadTodayRun:()=>env.run,useStoredTodayRun:()=>env.run,saveTodayRun:(next:TodayRun|null)=>{env.run=next;dirty=true;}};
+ const store={loadTodayRun:()=>env.run,useStoredTodayRun:()=>env.run,closedTodayRun:()=>null,saveTodayRun:(next:TodayRun|null)=>{env.run=next;dirty=true;}};
  const file=resolve(import.meta.dirname,'../src/presentation/TodayLesson.tsx'),source=readFileSync(file,'utf8'),domain=new Map<string,unknown>();
  for(const [,name] of source.matchAll(/from '(\.\.\/domain\/\w+)'/g))domain.set(name,await import(`../src/${name.slice(3)}`));
  const jsx=(type:unknown,props:unknown)=>({type,props}),nothing=new Proxy({},{get:()=>()=>null}),exports:Record<string,unknown>={};

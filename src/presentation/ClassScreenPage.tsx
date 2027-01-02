@@ -7,7 +7,7 @@ import {activityDetail} from './activityDetail';
 import {FlowShell} from './FlowShell';
 import {safeReturnPath} from '../application/teacherLoginPrefs';
 import {readJsonStorage,writeStorage} from '../application/browserStorage';
-import {CLOCK_KEY,NARROW_SCREEN,SCORE_KEY,SCREEN_MINUTES,asksForBoard,boardOpened,clockLeft,clockState,finishClock,newClock,parseScreenScores,pauseClock,reopenClock,resetClock,screenOrder,splitHow,startClock,worthRecording,type ScreenClock} from '../domain/classScreen';
+import {CLOCK_KEY,NARROW_SCREEN,SCORE_KEY,SCREEN_MINUTES,asksForBoard,boardOpened,clockLeft,clockState,finishClock,newClock,parseScreenScores,pauseClock,reopenClock,resetClock,scoreOwner,screenOrder,splitHow,startClock,worthRecording,type ScreenClock} from '../domain/classScreen';
 import {sfxCoin,sfxGo,sfxStop,sfxTimerTick,unlockAudio} from '../application/soundEffects';
 import {useMediaQuery} from '../application/useMediaQuery';
 import {useDoneActivities} from '../application/doneActivities';
@@ -20,6 +20,8 @@ import {mainOf} from '../domain/todayMains';
 import {QUEST_META,isQuestId} from '../domain/movementQuests';
 import {currentStage,isStageGame} from '../domain/todayLesson';
 import {useTodayRun} from '../application/todayLessonStore';
+import {currentClassId} from '../application/classRosterStore';
+import {localDate} from '../domain/classJourney';
 import {printHref} from '../domain/printSets';
 import {ActivityNoteView} from './components/ActivityNote';
 import {softDisabled} from './softDisabled';
@@ -84,15 +86,19 @@ function ScreenSide({id,board,perRound,children}:{id:string;board:boolean;/** �
  // 누르던 단추가 사라졌으면 초점을 끝 소식이나 시계로 옮긴다: '▶ 시작'에 두면 Enter를 이어 누를 때 하지 않은 판이 시작된다.
  useEffect(()=>{if(document.activeElement&&document.activeElement!==document.body)return;
   if(over&&!(stage&&run))said.current?.focus({preventScroll:true});else if(!over&&againAt.current>0)face.current?.focus({preventScroll:true});},[over,stage,run]);
- const saved=()=>readJsonStorage(SCORE_KEY,'session');
- const [scores,setScores]=useState<[number,number]>(()=>parseScreenScores(saved(),id,stage)),[opened,setOpened]=useState(()=>boardOpened(saved(),id,stage));
+ // 수업 밖에서 점수판만 쓰면 반과 날짜에 묶는다. 다음 시간에 다른 반으로 바꾸고 열면 0부터 센다.
+ // 띄워 둔 채 날이 바뀌거나 다른 탭에서 반을 바꿨으면, 화면으로 돌아왔을 때 0부터 센다. 그 전까지의 점수는 처음 주인 것으로만 적는다.
+ const saved=()=>readJsonStorage(SCORE_KEY,'session'),whose=()=>scoreOwner(currentClassId(),localDate()),[owner,setOwner]=useState(whose);
+ const [scores,setScores]=useState<[number,number]>(()=>parseScreenScores(saved(),id,stage,owner)),[opened,setOpened]=useState(()=>boardOpened(saved(),id,stage,owner));
+ useEffect(()=>{if(stage)return;const again=()=>{const now=whose();if(document.visibilityState==='hidden'||now===owner)return;setOwner(now);setScores([0,0]);setOpened(false);setConfirm(false);};
+  document.addEventListener('visibilitychange',again);window.addEventListener('focus',again);return()=>{document.removeEventListener('visibilitychange',again);window.removeEventListener('focus',again);};},[stage,owner]);
  const scored=scores.some(Boolean);
  // 판을 끝내지 않고 '다음 ▶'을 누르면 한 만큼 했을 때만 한 판으로 남긴다. 남긴 판은 시계도 비워, 돌아와도 다시 기록하지 않는다.
  const record=()=>{const now=live.current;if(!worthRecording(now,Date.now(),readProgress().plays.some(x=>x.id===id&&x.at>=stage),scored))return;recordPlay(id,Date.now(),now.play??newPlayId());put(resetClock(now));};
  // 확인 창이 떠 있는 동안에는 소리 없이 멈췄다가 그대로 이어 간다. 시계를 켜지 않아도 점수를 매기기 시작했으면 하는 중이다.
  useReportLessonActivity(stage?{gameId:id,phase:over?'recorded':fresh&&!scored?'ready':'playing',ownsNext:over,record,hold:stop,release:()=>{if(clockState(live.current)==='paused')put(startClock(live.current,Date.now(),newPlayId()));}}:null);
 
- const keep=(next:[number,number],open:boolean)=>{setScores(next);setOpened(open);writeStorage(SCORE_KEY,JSON.stringify({type:id,stage,scores:next,open}),'session');};
+ const keep=(next:[number,number],open:boolean)=>{setScores(next);setOpened(open);writeStorage(SCORE_KEY,JSON.stringify({type:id,stage,owner,scores:next,open}),'session');};
  // 점수를 얻을 때만 소리가 난다. 잘못 눌러 빼거나 0으로 돌릴 때는 조용하다.
  const add=(team:0|1,amount:number)=>{if(amount>0){unlockAudio();sfxCoin();}const next:[number,number]=[...scores];next[team]=Math.min(999,Math.max(0,next[team]+amount));keep(next,opened);};
  const newRound=()=>{if(perRound&&scored)keep([0,0],opened);};

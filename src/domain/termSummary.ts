@@ -18,6 +18,28 @@ export interface TermSummary {
 }
 const day=(at:number)=>{const d=new Date(at);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 
+/**
+ * 학기: 3월부터 8월 15일까지를 1학기, 8월 16일부터 이듬해 2월까지를 2학기로 본다. 2학기 개학날은 학교마다 달라
+ * 여름 방학 한가운데에서 나눈다(개학이 가장 이른 학교도 8월 중순이라 수업한 날이 다른 학기로 가는 일이 거의 없다).
+ */
+export interface SchoolTerm {id:string;label:string}
+export const TERM_NOTE='1학기는 8월 15일까지, 2학기는 8월 16일부터 이듬해 2월까지로 나눠요.';
+export function termOfDay(date:string):SchoolTerm{
+ const [y,m,d]=date.split('-').map(Number),first=m>=3&&(m<8||(m===8&&d<=15)),year=m<3?y-1:y,half=first?1:2;
+ return {id:`${year}-${half}`,label:`${year}학년도 ${half}학기`};
+}
+const termId=(at:number)=>termOfDay(day(at)).id;
+/** 기록이 있는 학기(가장 가까운 학기부터). */
+export function termsIn(progress:ClassProgress,stamps:readonly JourneyStamp[]):SchoolTerm[]{
+ const dates=[...progress.plays,...progress.votes].filter(x=>Number.isFinite(x.at)&&x.at>0).map(x=>day(x.at)).concat(stamps.map(s=>s.date));
+ return [...new Map(dates.map(d=>{const t=termOfDay(d);return [t.id,t] as const;})).values()].sort((a,b)=>b.id.localeCompare(a.id));
+}
+/** 한 학기의 판·반응·도장만. 반응은 그 반응을 남긴 날로 센다. */
+export const inTerm=(progress:ClassProgress,stamps:readonly JourneyStamp[],id:string):{progress:ClassProgress;stamps:JourneyStamp[]}=>({
+ progress:{...progress,plays:progress.plays.filter(p=>termId(p.at)===id),votes:progress.votes.filter(v=>termId(v.at)===id),reasons:progress.reasons.filter(r=>termId(r.at)===id)},
+ stamps:stamps.filter(s=>termOfDay(s.date).id===id),
+});
+
 export function buildTermSummary(progress:ClassProgress,stamps:readonly JourneyStamp[],domainOf:(id:string)=>string|undefined):TermSummary{
  const times=[...progress.plays.map(p=>p.at),...progress.votes.map(v=>v.at)].filter(t=>Number.isFinite(t)&&t>0).sort((a,b)=>a-b);
  const rows=reactionRows(progress);
@@ -40,13 +62,13 @@ export function termRows(summary:TermSummary,nameOf:(id:string)=>string,domainOf
  return summary.activities.map(a=>[nameOf(a.id),domainOf(a.id)??'그 밖',a.plays,a.up,a.down]);
 }
 /** 제목 아래 요약 줄([항목, 값]). */
-/** series: 종목 연속 차시 진행 한 줄(없으면 그 줄을 넣지 않는다). */
-export function termMeta(summary:TermSummary,className:string,nameOf:(id:string)=>string,series=''):[string,string][]{
- const rows:[string,string][]=[['반',className],['기간',summary.from?`${summary.from} ~ ${summary.to}`:'기록 없음'],['수업한 날',`${summary.days}일`],['한 판 수',`${summary.plays}판`],
+/** series: 종목 연속 차시 진행 한 줄(없으면 그 줄을 넣지 않는다). term: 한 학기만 골랐을 때 그 이름(연속 차시는 날짜가 없어 지금까지의 것이라고 적는다). */
+export function termMeta(summary:TermSummary,className:string,nameOf:(id:string)=>string,series='',term=''):[string,string][]{
+ const rows:[string,string][]=[['반',className],...(term?[['학기',term] as [string,string]]:[]),['기간',summary.from?`${summary.from} ~ ${summary.to}`:'기록 없음'],['수업한 날',`${summary.days}일`],['한 판 수',`${summary.plays}판`],
   ['영역별',summary.domains.length?summary.domains.map(d=>`${d.name} ${d.plays}판`).join(' · '):'-'],
   ['반응이 좋았던 활동',summary.loved.length?summary.loved.map(a=>nameOf(a.id)).join(', '):'-'],
   [`${SCREEN.journey} 도장`,summary.stamps?`${summary.stamps}개 (${summary.stampKinds.map(k=>`${k.label} ${k.count}`).join(', ')})`:'0개']];
- if(series)rows.push(['종목 연속 차시',series]);
+ if(series)rows.push([term?'종목 연속 차시(지금까지)':'종목 연속 차시',series]);
  return rows;
 }
 

@@ -64,7 +64,7 @@ export async function app(path='/today',{run=null,now=T0,cls='a',saved=bag()}:{r
    :n.endsWith('/doublePress')?{screenChanged:()=>void env.changed++}:n.endsWith('/useNow')?{useNow:()=>env.now}:n.endsWith('/lowRounds')?{loadLowRounds:()=>env.low,saveLowRounds:(_id:string,_from:number,v:typeof env.low)=>{env.low=v;}}:n.endsWith('/useModalDialog')?{useModalDialog:()=>({current:null})}
    :n.endsWith('/FlowShell')?{FlowShell:'main'}:n.endsWith('/todayLessonActivity')?{useLessonActivity:()=>env.activity,getLessonActivity:()=>env.activity,setLessonConfirming(){}}
    :n.includes('/domain/')?domain.get(n.split('/').at(-1)!)??blank:real.test(n)?load(['.ts','.tsx'].map(x=>resolve(dirname(file),n)+x).find(existsSync)!):n.endsWith('.css')?{}:blank;};
-  vm.runInNewContext(compile(file),{exports,require,URLSearchParams,performance:{now:()=>env.now},sessionStorage,document,window,Date:class extends Date{static now(){return env.now;}}},{filename:file});
+  vm.runInNewContext(compile(file),{exports,require,URLSearchParams,performance:{now:()=>env.now},sessionStorage,localStorage:saved,document,window,Date:class extends Date{static now(){return env.now;}}},{filename:file});
   return exports;
  };
  const get=(name:string)=>load(resolve(import.meta.dirname,`../src/presentation/${name}.tsx`))[name.split('/').at(-1)!] as Fn;

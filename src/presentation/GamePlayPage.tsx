@@ -505,7 +505,7 @@ const GamePlaySession = () => {
 
   if (!gameType || !gameInfo) {
     return (
-      <div className="warm-game min-h-[100dvh] bg-slate-950 text-white flex flex-col items-center justify-center p-6 font-sans">
+      <div role="main" className="warm-game min-h-[100dvh] bg-slate-950 text-white flex flex-col items-center justify-center p-6 font-sans">
         {/* 주소가 틀렸거나 정리된 활동: 막다른 화면 대신 찾는 길과 추천 활동을 바로 보여 준다. */}
         <MascotBadge name="main" className="mb-4"/>
         <h1 className="text-3xl font-black mb-3 text-center" data-game-not-found>이 활동을 찾을 수 없어요</h1>
@@ -597,7 +597,7 @@ const GamePlaySession = () => {
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
       <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined} more={soloMode?undefined:false}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><BackLabel name={returnLabel}/></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate(soloMode?'/manual/student':'/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
       <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause} {...(classroomActivity.status==='finished'&&hasUnsentScore(queueLength,syncWarning)?{detail:SYNC_WARNING.unsent}:{})}>
-    <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
+    <div role="main" className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
       {!hasStarted && !gameFinished && (
         <div className="game-prepare fixed inset-0 z-[10002] overflow-y-auto p-4"><div className="game-prepare-inner">

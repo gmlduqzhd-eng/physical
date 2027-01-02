@@ -7,7 +7,7 @@ import {SCREEN} from '../domain/glossary';
 import {ClassFeedbackSlot,LessonVote,ProgressSaveFailed} from './components/ClassFeedbackSlot';
 import {JUST_MOVED_MS,holdNext,recordLeftPlay,useLessonNext} from './components/lessonNext';
 import {TeacherQuickGuide} from './components/TeacherQuickGuide';
-import {loadTodayRun,saveTodayRun,useStoredTodayRun} from '../application/todayLessonStore';
+import {closedTodayRun,loadTodayRun,saveTodayRun,useStoredTodayRun} from '../application/todayLessonStore';
 import {restartTodayRun} from '../application/todayLessonRestart';
 import {forgetDroppedRun,rememberDroppedRun,restoreDroppedRun,useDroppedRun} from '../application/todayLessonUndo';
 import {loadLowRounds} from '../application/lowRounds';
@@ -65,11 +65,15 @@ export function TodayLesson(){
  // 앞 시간에 하던 수업이 남았는지는 이 화면을 열 때와 다시 돌아왔을 때만 본다(수업을 띄워 둔 채로 있는데 물음이 끼어들지 않게).
  // 돌아올 때마다 다시 그려, 그사이 날짜가 바뀌었으면 위의 stale도 다시 보게 한다.
  const [left,setLeft]=useState(findLeftOver),[,setLookedAt]=useState(0);
+ // 탭이 닫히거나 브라우저가 꺼져 이 탭에는 없는 오늘 수업. 저절로 이어 가지 않고 이어 할지 묻는다.
+ const [closed,setClosed]=useState(()=>closedTodayRun()),lost=run?null:closed;
+ // 묻는 사이 다른 탭에서 마쳤거나 더 나아갔을 수 있다. 누를 때 다시 읽어 그 수업이 아직 있을 때만 이어 하고, 없으면 지금 있는 것으로 다시 묻는다.
+ const latest=()=>{const now=closedTodayRun();if(now&&lost&&recordsSince(now)===recordsSince(lost))return now;setClosed(now);return null;};
  // 처음 화면의 '수업 시작'을 눌렀는데 하던 수업이 이어서 나오면 언제 시작한 몇 학년 수업인지 맨 위에 적는다(앞 반 수업을 우리 반 수업인 줄 알고 이어 하지 않게). 물어본 뒤에 이어 하기를 골랐으면 이미 알고 있으므로 적지 않는다.
  // '지금부터 다시 세기'를 눌러도 남아 있게 recordsSince로 견준다(줄이 사라지며 아래 단추가 손가락 밑으로 올라오지 않게).
  const [resumed]=useState(()=>!planned&&!stale&&!left&&params.get('new')==='1'&&run&&run.finishedAt===undefined?recordsSince(run):undefined);
  useEffect(()=>{
-  const again=()=>{if(document.visibilityState!=='hidden'){setLeft(findLeftOver());setLookedAt(Date.now());}};
+  const again=()=>{if(document.visibilityState!=='hidden'){setLeft(findLeftOver());setClosed(c=>c&&closedTodayRun());setLookedAt(Date.now());}};
   document.addEventListener('visibilitychange',again);window.addEventListener('focus',again);
   return ()=>{document.removeEventListener('visibilitychange',again);window.removeEventListener('focus',again);};
  },[]);
@@ -78,10 +82,11 @@ export function TodayLesson(){
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 이 화면을 열 때 한 번만 본다. 시작하거나 이어 하기를 누른 뒤에 하면 활동으로 넘어가는 주소를 덮어쓴다.
  },[]);
  // '방금 마친 수업 다시 보기'는 그 수업을 한 반을 고르고 있을 때만 보인다(다른 반의 반응으로 저장되지 않게).
- const kind=!run||(run.finishedAt!==undefined&&(stale||other||fresh))?'setup':stale?'stale':(left||otherGrade)&&run.finishedAt===undefined?'left':other?'planned':run.finishedAt!==undefined?'summary':'stage';
+ const kind=lost?'closed':!run||(run.finishedAt!==undefined&&(stale||other||fresh))?'setup':stale?'stale':(left||otherGrade)&&run.finishedAt===undefined?'left':other?'planned':run.finishedAt!==undefined?'summary':'stage';
  // 주소는 그대로인데 화면이 바뀌었다: 두 번 누른 둘째 누름이 새 화면의 단추를 누르지 않게 한다.
  useEffect(()=>{screenChanged();},[kind]);
- const view=!run||kind==='setup'?<TodaySetup openGuide={openGuide} onBack={()=>setLeft(findLeftOver())} finished={!!run&&!stale&&fresh&&(run.cls===undefined||run.cls===cls)}/>
+ const view=lost?<LeftOverPrompt run={lost} reason={leftReason(lost)??(asked&&lost.plan.settings.grade!==asked?'grade':'closed')} latest={latest} onDone={()=>setClosed(null)}/>
+  :!run||kind==='setup'?<TodaySetup openGuide={openGuide} onBack={()=>setLeft(findLeftOver())} finished={!!run&&!stale&&fresh&&(run.cls===undefined||run.cls===cls)}/>
   :kind==='stale'?<StalePrompt run={run}/>
   :kind==='left'?<LeftOverPrompt run={run} reason={left??'grade'} onDone={()=>setLeft(null)}/>
   :kind==='planned'&&planned?<PlannedPrompt run={run} planned={planned}/>
@@ -104,7 +109,7 @@ const focusTitle=(titleId:string)=>{window.requestAnimationFrame(()=>document.ge
 const showFromTop=(titleId:string)=>{window.scrollTo(0,0);focusTitle(titleId);};
 
 /** 하던 수업을 치우고 새로 짜러 간다. 잘못 눌렀을 때 되돌릴 수 있게 잠깐 기억해 둔다. */
-function dropRun(run:TodayRun){rememberDroppedRun(run);saveTodayRun(null);}
+function dropRun(run:TodayRun){rememberDroppedRun(run);saveTodayRun(null,run);}
 /** 방금 치운 수업 되돌리기. 새 수업을 시작했거나 반을 바꿨거나 시간이 지났으면 보이지 않는다. */
 function DroppedRunNotice({onBack}:{onBack:()=>void}){
  const dropped=useDroppedRun(),cls=useClassRoster().current;
@@ -124,29 +129,34 @@ function DroppedRunUndo({at,onBack}:{at:number;onBack:()=>void}){
 /** 오늘 안에 남은 앞 수업인지: 다른 반을 골랐거나, 계획한 시간이 지난 뒤 한참 아무 일도 없었을 때. */
 function findLeftOver():LeftOverReason|null{
  const run=loadTodayRun();
- return run&&leftOverReason(run,{now:Date.now(),cls:currentClassId(),lastPlayAt:lastStagePlayAt(run,readProgress().plays)});
+ return run&&leftReason(run);
 }
+const leftReason=(run:TodayRun)=>leftOverReason(run,{now:Date.now(),cls:currentClassId(),lastPlayAt:lastStagePlayAt(run,readProgress().plays)});
 /** 그 수업을 시작한 시각. '지금부터 다시 세기'를 눌렀어도 같은 날이면 처음 시작한 때로 적는다. */
 const startedText=(run:TodayRun)=>{const since=recordsSince(run);return new Date(sameLocalDay(since,run.startedAt)?since:run.startedAt).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});};
-/** 종이 울려 마치지 못한 앞 수업이 남아 있을 때: 새 수업을 권하고, 하던 수업이면 이어 할 수 있게 둔다. */
-function LeftOverPrompt({run,reason,onDone}:{run:TodayRun;reason:LeftOverReason|'grade';onDone:()=>void}){
+/**
+ * 종이 울려 마치지 못한 앞 수업이 남아 있을 때: 새 수업을 권하고, 하던 수업이면 이어 할 수 있게 둔다.
+ * closed: 수업 시간 안에 화면이 닫혔다 다시 열린 것이라 이어 하기를 먼저 권한다.
+ */
+function LeftOverPrompt({run,reason,latest,onDone}:{run:TodayRun;reason:LeftOverReason|'grade'|'closed';/** 이어 하기 직전에 다시 읽은 그 수업. 사라졌으면 null. */latest?:()=>TodayRun|null;onDone:()=>void}){
  const navigate=useNavigate(),[params]=useSearchParams();
  const roster=useClassRoster(),nameOf=(id:string|undefined)=>roster.classes.length>1?roster.classes.find(c=>c.id===id)?.name:undefined;
  const name=nameOf(run.cls),now=reason==='class'?nameOf(roster.current):undefined;
- const from=startedText(run);
+ const from=startedText(run),closed=reason==='closed';
+ const restart=()=>{dropRun(run);onDone();};
  const resume=()=>{
-  const at=Date.now();
-  saveTodayRun(keepRun(run,{now:at,cls:currentClassId(),lastPlayAt:lastStagePlayAt(run,readProgress().plays)}));
+  const at=Date.now(),now=latest?latest():run;if(!now)return;
+  saveTodayRun(keepRun(now,{now:at,cls:currentClassId(),lastPlayAt:lastStagePlayAt(now,readProgress().plays)}));
   onDone();
   // 계획표의 다른 차시나 다른 학년 주소로 들어왔으면 주소를 비운다(이어 하기를 골랐는데 또 묻지 않게).
   if(cameToPlan(params))navigate('/today',{replace:true});
  };
  return <section className="today-card" aria-labelledby="today-left-title" data-left-over={reason}>
   <p className="eyebrow">오늘 수업</p>
-  <h1 id="today-left-title">앞 수업이 남아 있어요</h1>
-  <p className="today-lead">{name?`${name} · `:''}{from}에 시작한 {reason==='grade'?`${TODAY_GRADES.find(g=>g.id===run.plan.settings.grade)?.label} `:''}수업이에요. 새 수업을 시작해도 남긴 기록은 그대로 있어요.{now?` 이어 하면 이제부터의 기록은 ${now}에 쌓여요.`:''}</p>
-  <button type="button" className="primary today-primary today-big" onClick={()=>{dropRun(run);onDone();}} autoFocus>✨ 새 수업 시작</button>
-  <div className="today-row"><button type="button" className="today-secondary" onClick={resume}>이어 하기</button></div>
+  <h1 id="today-left-title">{closed?'하던 수업이 있어요':'앞 수업이 남아 있어요'}</h1>
+  <p className="today-lead">{name?`${name} · `:''}{from}에 시작한 {reason==='grade'?`${TODAY_GRADES.find(g=>g.id===run.plan.settings.grade)?.label} `:''}수업이에요.{closed?' 하던 데서 이어 할 수 있어요.':''} 새 수업을 시작해도 남긴 기록은 그대로 있어요.{now?` 이어 하면 이제부터의 기록은 ${now}에 쌓여요.`:''}</p>
+  <button type="button" className="primary today-primary today-big" onClick={closed?resume:restart} autoFocus>{closed?'이어 하기':'✨ 새 수업 시작'}</button>
+  <div className="today-row"><button type="button" className="today-secondary" onClick={closed?restart:resume}>{closed?'✨ 새 수업 시작':'이어 하기'}</button></div>
   <StageList plan={run.plan} run={run}/>
  </section>;
 }

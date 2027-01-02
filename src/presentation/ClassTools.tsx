@@ -71,7 +71,7 @@ function LeagueBoard(){
   {confirm&&<Confirm message="대진표의 경기 기록을 모두 지울까요?" yes="모두 지우기" onNo={()=>setConfirm(false)} onYes={()=>{save({teams:state.teams,scores:{}});setHistory([]);setConfirm(false);}}/>}
   {pendingTeams!==null&&<Confirm message={`팀 수를 ${pendingTeams}팀으로 바꾸면 기록한 ${played}경기가 모두 지워져요. 바꿀까요?`} yes="지우고 바꾸기" onNo={()=>setPendingTeams(null)} onYes={()=>{save({teams:pendingTeams,scores:{}});setHistory([]);setPendingTeams(null);}}/>}
   <SaveFailed keys={[leagueKey()]} what="경기 점수를"/>
-  <div className="tools-rounds">{rounds.map(round=><section key={round.round} className="tools-round" aria-label={`${round.round}라운드`}><h3>{round.round}라운드{round.rest!==null&&<small> · {name(round.rest)} 쉼(심판·기록)</small>}</h3>
+  <div className="tools-rounds">{rounds.map(round=><section key={round.round} className="tools-round" aria-label={`${round.round}라운드`}><h2>{round.round}라운드{round.rest!==null&&<small> · {name(round.rest)} 쉼(심판·기록)</small>}</h2>
    {round.matches.map(m=>{const s=scoreOf(m);return <div key={matchKey(m)} className="tools-match" data-played={s?'yes':'no'}>
     {([0,1] as const).map(side=>{const team=side?m.away:m.home;return <div key={side} className="tools-side"><strong>{name(team)}</strong>
      <button aria-label={`${name(team)} 1점 줄이기`} {...softDisabled(!s||s[side]===0,()=>bump(m,side,-1))}>−</button><output aria-label={`${name(team)} 점수`}>{s?s[side]:'·'}</output><button className="primary" aria-label={`${name(team)} 1점 더하기`} onClick={()=>bump(m,side,1)}>+</button></div>;})}

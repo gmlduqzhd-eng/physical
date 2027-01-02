@@ -14,7 +14,7 @@ export function QuickExperience({kind}:{kind:ExperienceId}){
 function MapExperience(){
  const [role,setRole]=useState(0),[seed,setSeed]=useState(8),[station,setStation]=useState<Station|null>(null),[gesture,setGesture]=useState<MapGesture|null>(null),[result,setResult]=useState<string>(''),[won,setWon]=useState(false);
  const brief=mapBrief(role,3,seed);
- return <><h3>세 모둠의 힌트를 모아 첫 문을 열어요</h3><p>아래 모둠을 하나씩 눌러, 모둠마다 다른 힌트를 읽어 봐요.</p><div className="flagship-row">{['첫 길 모둠','마지막 길 모둠','몸짓 약속 모둠'].map((name,i)=><button key={name} aria-pressed={role===i} onClick={()=>setRole(i)}>{name}</button>)}</div><p className="map-secret" role="status">{brief.text}</p>
+ return <><h2>세 모둠의 힌트를 모아 첫 문을 열어요</h2><p>아래 모둠을 하나씩 눌러, 모둠마다 다른 힌트를 읽어 봐요.</p><div className="flagship-row">{['첫 길 모둠','마지막 길 모둠','몸짓 약속 모둠'].map((name,i)=><button key={name} aria-pressed={role===i} onClick={()=>setRole(i)}>{name}</button>)}</div><p className="map-secret" role="status">{brief.text}</p>
   <fieldset><legend>첫 길</legend><div className="flagship-row">{STATIONS.map(s=><button key={s} aria-pressed={station===s} disabled={won} onClick={()=>setStation(s)}>{STATION_NAMES[s]}</button>)}</div></fieldset>
   <fieldset><legend>첫 문의 몸짓 약속</legend><div className="flagship-row">{MAP_GESTURES.map(g=><button key={g.id} aria-pressed={gesture===g.id} disabled={won} onClick={()=>setGesture(g.id)}><span aria-hidden="true">{g.icon}</span>{g.label}</button>)}</div></fieldset>
   <button className="primary" disabled={!station||!gesture||won} onClick={()=>{const ok=mapAgreement(station!,gesture!,0,seed);setWon(ok);setResult(ok?'길과 몸짓 약속이 맞았어요. 첫 문이 열렸어요!':'아직 힌트와 맞지 않아요. 첫 길과 첫 문의 몸짓 약속을 다시 물어봐요.');}}>두 힌트를 모아 문 열기</button>
@@ -31,7 +31,7 @@ function LoopExperience(){
   const own=Array.from({length:8},(_,i)=>taps.some(t=>Math.round(t/600)===i)),begin=performance.now();let last=-1;
   const tick=()=>{const now=Math.floor((performance.now()-begin)/600);if(now>=8){stop();return;}if(now===last)return;last=now;if(own[now])sfxBeat(now===0);if(other[now])sfxPop();};
   tick();player.current=setInterval(tick,40);};
- return <><h3>내 입력과 가상 모둠의 박자를 합쳐 들어요</h3><p>●에서 작은 손뼉·팔 동작을 해 보고 박자 버튼을 눌러요. 동작은 자동 측정하지 않아요.</p><div className="flagship-beats">{pattern.map((v,i)=><span key={i} className={`${v?'on':''} ${recording&&Math.floor(elapsed/600)===i?'current':''}`}>{i+1} {v?'●':'·'}</span>)}</div>
+ return <><h2>내 입력과 가상 모둠의 박자를 합쳐 들어요</h2><p>●에서 작은 손뼉·팔 동작을 해 보고 박자 버튼을 눌러요. 동작은 자동 측정하지 않아요.</p><div className="flagship-beats">{pattern.map((v,i)=><span key={i} className={`${v?'on':''} ${recording&&Math.floor(elapsed/600)===i?'current':''}`}>{i+1} {v?'●':'·'}</span>)}</div>
   <button className="primary" disabled={recording} onClick={()=>{stop();setTaps([]);start.current=performance.now()+2400;setElapsed(-2400);setRecording(true);}}>4박 준비 후 8박 체험</button><p role="status">{recording?elapsed<0?`준비 ${Math.ceil(-elapsed/600)}`:`입력 ${Math.min(8,Math.floor(elapsed/600)+1)}/8`:taps.length?`입력 맞음 ${score.hits}/${score.expected} · 입력 정확도 ${score.accuracy}%`:'가상 모둠은 내 박자 사이에 다른 박자를 넣어요.'}</p>
   <button className="flagship-tap" disabled={!recording||elapsed<0} onClick={()=>{const t=performance.now()-start.current;if(t>=0&&t<4800)setTaps(a=>a.length<24?[...a,t]:a);}}>내 박자 입력</button>
   {!recording&&taps.length>0&&<><p>북소리: 내 입력 · 실로폰 소리: 가상 모둠</p><button onClick={()=>{if(listening)stop();else play();}}>{listening?'합주 멈추기':'두 모둠의 합주 듣기'}</button></>}<p role="status">{audioError}</p>

@@ -179,7 +179,7 @@ export const GameHub = () => {
                   ) : (
                     <>
                       <span className="font-black text-white text-sm truncate">{profile!.nickname}</span>
-                      <button onClick={() => { setNicknameInput(profile!.nickname); setEditingNickname(true); }} className="text-slate-500 hover:text-cyan-400 transition-colors shrink-0">
+                      <button type="button" aria-label="별명 바꾸기" onClick={() => { setNicknameInput(profile!.nickname); setEditingNickname(true); }} className="text-slate-500 hover:text-cyan-400 transition-colors shrink-0">
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
                     </>
