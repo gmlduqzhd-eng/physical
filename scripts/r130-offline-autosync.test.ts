@@ -47,7 +47,8 @@ test('the service worker fetches every screen on request, reports progress, and 
   });
   const run = async (name: string) => { let task: Promise<unknown> | undefined; listeners[name]({ waitUntil(p: Promise<unknown>) { task = p; } }); await task; };
   await run('install'); await run('activate');
-  assert.ok(!fetched.includes(origin + '/sw-all.json'), 'the whole app is not fetched unless asked');
+  // round 205: install reads the list of names (activating must not drop files of this deployment), but fetches none of those files.
+  for (const file of all) assert.ok(!fetched.includes(origin + file) && !store.has(origin + file), `the whole app is not fetched unless asked: ${file}`);
   const ask = async () => {
     const replies: { type: string; done?: number; total?: number; failed?: number }[] = [];
     let task: Promise<unknown> | undefined;

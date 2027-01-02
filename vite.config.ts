@@ -20,8 +20,10 @@ export const PRECACHE_ROUTES = /\/src\/presentation\/(?:UnifiedHomePage|Lobby|Qu
  * 서비스워커가 뒤에서 받아 둔다(/sw-plays.json, 압축하면 약 300KB). 수업 중에 와이파이가 끊겨도 처음 여는 활동이 열린다.
  * 카메라로 몸을 비추거나 QR을 읽는 부품은 크고, 인터넷 없이는 쓸 일이 없어 넣지 않는다.
  */
-export const PLAY_PARTS = /\/src\/presentation\/(?:CoursesPage|flagship\/FlagshipActivity|components\/(?:minigames|low|course|think|solo|common)\/.+|components\/PlayResumeCard)\.tsx?$/
+export const PLAY_PARTS = /\/src\/presentation\/(?:CoursesPage|ClassScreenPage|LowHomeCards|flagship\/FlagshipActivity|components\/(?:minigames|low|course|think|solo|common)\/.+|components\/PlayResumeCard)\.tsx?$/
 export const HEAVY_PARTS = /\/(?:PoseControls|CameraQrPanel|poseRuntime|StationScanner)\.tsx?$/
+/** 수업방 점수를 보내는 부품. 활동 중에 와이파이가 끊겨도 다시 이어졌을 때 바로 보낼 수 있게 미리 받아 둔다. */
+export const PRECACHE_DATA = /\/src\/data\/(?:scoreRepository|supabase)\.ts$/
 /** 효과음 녹음(src/assets/sfx). 메뉴 음악은 크기가 커서 넣지 않는다. */
 export const SOUND_ASSET = /^assets\/sfx-[^/]+\.mp3$/
 /** public 폴더의 모든 파일(이름순). 글꼴·그림·안내 화면도 배포가 바뀐 것으로 친다. */
@@ -128,7 +130,7 @@ function swPrecacheList(): Plugin {
         chunk.viteMetadata?.importedCss.forEach(css => { if (css in bundle) files.add(css) })
         chunk.imports.forEach(visit)
       }
-      for (const chunk of chunks.values()) if (chunk.isEntry || (chunk.facadeModuleId && PRECACHE_ROUTES.test(chunk.facadeModuleId))) visit(chunk.fileName)
+      for (const chunk of chunks.values()) if (chunk.isEntry || (chunk.facadeModuleId && (PRECACHE_ROUTES.test(chunk.facadeModuleId) || PRECACHE_DATA.test(chunk.facadeModuleId)))) visit(chunk.fileName)
       // 효과음 녹음(모두 합쳐 약 200KB)도 미리 받아 둔다. 인터넷이 끊긴 체육관에서도 같은 소리가 나야 한다.
       const sounds = Object.keys(bundle).filter(name => SOUND_ASSET.test(name))
       sounds.forEach(name => files.add(name))

@@ -3,7 +3,7 @@ import {PlayErrorBoundary} from './components/PlayErrorBoundary';
 import {ClassroomErrorBoundary} from './components/ClassroomErrorBoundary';
 import {lazyWithRetry} from './application/lazyWithRetry';
 import { cleanClassroomStorage } from './application/storageRetention';
-import { prepareActivities, wantsActivities } from './application/offlineReady';
+import { keepActivities, wantsActivities } from './application/offlineReady';
 import { screenChanged, watchDoublePress } from './application/doublePress';
 import { todayFrom } from './presentation/todayFrom';
 import { SCREEN, screenNameFor } from './domain/glossary';
@@ -114,9 +114,7 @@ function RouteScrollReset() {
 function KeepActivities() {
   const { pathname } = useLocation();
   useEffect(() => {
-    if (!wantsActivities(pathname)) return;
-    const timer = window.setTimeout(() => void prepareActivities(), 2500);
-    return () => window.clearTimeout(timer);
+    if (wantsActivities(pathname)) return keepActivities();
   }, [pathname]);
   return null;
 }

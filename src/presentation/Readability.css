@@ -23,27 +23,36 @@
 
 /* 1-3) 활동 시작 화면(규칙·그림·▶ 시작)도 교실 TV를 채운다. 글이 짧은 화면은 많이, 준비물·안전까지 적힌 화면은 조금 키워
         ▶ 시작이 첫 화면 안에 남게 한다. 세로가 짧은 창(주소 줄이 보이는 브라우저)에서는 덜 키운다.
-        '글씨 크게'는 감싸는 칸에서 이미 키우므로(--play-zoom) 그만큼 나눠 두 번 커지지 않게 한다. */
+        '글씨 크게'는 감싸는 칸에서 이미 키우므로(--play-zoom) 그만큼 나눠 두 번 커지지 않게 하고,
+        고른 글씨 크기보다 작아지지는 않게 한다(둘 가운데 큰 쪽). */
 @media (min-width:1600px) and (min-height:900px){
-  html body :is(.low-play[data-phase=intro],.solo-play[data-phase=intro],.course-play[data-phase=intro],.expedition-activity[data-phase=ready],.movement-quest[data-phase=intro],.stretch[data-stretch=ready],.activity-intro,.game-prepare-inner){zoom:calc(var(--start-zoom,1)/var(--play-zoom,1))}
-  .low-play,.movement-quest,.activity-intro{--start-zoom:1.35}
+  html body :is(.low-play[data-phase=intro],.solo-play[data-phase=intro],.course-play[data-phase=intro],.expedition-activity[data-phase=ready],.movement-quest[data-phase=intro],.stretch[data-stretch=ready],.activity-intro){zoom:calc(max(var(--start-zoom,1),var(--play-zoom,1))/var(--play-zoom,1))}
+  /* 준비 화면은 감싸는 칸이 아니라 자기가 직접 커진다. */
+  html body #root .game-prepare-inner{zoom:max(var(--start-zoom,1),var(--play-zoom,1))}
+  .low-play,.movement-quest{--start-zoom:1.35}
+  .activity-intro{--start-zoom:1.35}
   .expedition-activity{--start-zoom:1.5}
   .solo-play{--start-zoom:1.5}
-  .course-play,.stretch{--start-zoom:1.2}
+  .stretch{--start-zoom:1.2}
+  .course-play{--start-zoom:1.1}
   .movement-quest.safety-lesson,.game-prepare-inner{--start-zoom:1.1}
   body:has(.today-bar) :is(.course-play,.game-prepare-inner){--start-zoom:1}
 }
 @media (min-width:1600px) and (min-height:1000px){
   /* TV 모드의 대표 게임 안내는 벌써 화면을 가득 채워 그대로 둔다. */
-  html:not([data-tv-mode="on"]) body .fun-intro.fun-intro{zoom:calc(1.6/var(--play-zoom,1))}
-  .low-play,.movement-quest,.activity-intro{--start-zoom:1.5}
+  html:not([data-tv-mode="on"]) body .fun-intro.fun-intro{zoom:calc(max(1.6,var(--play-zoom,1))/var(--play-zoom,1))}
+  .low-play,.movement-quest{--start-zoom:1.5}
+  .activity-intro{--start-zoom:1.5}
   .expedition-activity{--start-zoom:1.7}
   .solo-play{--start-zoom:1.7}
-  .course-play,.stretch{--start-zoom:1.4}
-  .movement-quest.safety-lesson,.game-prepare-inner{--start-zoom:1.25}
+  .stretch{--start-zoom:1.4}
+  .course-play{--start-zoom:1.25}
+  .movement-quest.safety-lesson{--start-zoom:1.25}
+  .game-prepare-inner{--start-zoom:1.15}
   /* 수업 진행 막대가 한 줄을 차지하는 동안 */
-  body:has(.today-bar) .game-prepare-inner{--start-zoom:1.1}
+  body:has(.today-bar) :is(.course-play,.game-prepare-inner){--start-zoom:1.1}
 }
+@media (min-width:1600px) and (min-height:1060px){body:not(:has(.today-bar)) .game-prepare-inner{--start-zoom:1.25}}
 /* 높이를 화면만큼 잡아 둔 칸은 키운 만큼 길어져 쓸데없이 스크롤된다. 내용만큼만 잡는다. */
 @media (min-width:1600px) and (min-height:900px){
   .movement-quest:is([data-phase=intro],[data-stretch=ready]){min-height:0}

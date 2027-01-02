@@ -13,11 +13,14 @@ const ALL_LIST_URL = '/sw-all.json';
 // The activity screens. Fetched in the background once the teacher opens today's lesson or an activity list,
 // so an activity opened for the first time still starts when the gym Wi-Fi drops.
 const PLAYS_LIST_URL = '/sw-plays.json';
-// Marks that this device keeps the activity screens. A new deployment then fetches its own on install.
+// Marks that this device keeps the activity screens, and names the files it kept. A new deployment then fetches its own on install.
 const OFFLINE_PLAYS_URL = '/__sw-offline-plays';
 // Marks that the teacher asked for every screen. A new deployment then fetches its whole list on install,
 // so the gym keeps working offline after an update.
 const OFFLINE_ALL_URL = '/__sw-offline-all';
+// Every file name of the deployment this worker belongs to. Activating never removes these, whoever fetched them:
+// the previous worker may still be fetching the new activity screens for a page while this one installs.
+const DEPLOYED_URL = '/__sw-deployed.json';
 // Font pieces carry a content hash in their name, so a cached copy never goes stale.
 const HASHED_FONT = /^\/fonts\/[^/]+\.[0-9a-f]{8}\.woff2$/;
 // The rare-letter pieces (-rest, -ks) are fetched only when a page draws one of their letters.
@@ -35,6 +38,8 @@ const assetDependencies = (source, parentUrl) => {
   return references.map(reference => new URL(reference.startsWith('assets/') ? `/${reference}` : reference, parentUrl))
     .filter(url => url.origin === self.location.origin && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/images/')));
 };
+
+const jsonResponse = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -79,9 +84,15 @@ self.addEventListener('install', (event) => {
         if (list.ok && list.headers.get('Content-Type')?.includes('json')) {
           const files = (await list.json()).filter(file => typeof file === 'string').map(file => new URL(file, self.location.origin));
           for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(url => cacheAsset(url).catch(() => {})));
+          if (kept === PLAYS_LIST_URL) await cache.put(OFFLINE_PLAYS_URL, jsonResponse(files.map(url => url.pathname)));
         }
       } catch { /* The teacher can press the button again. */ }
     }
+    try {
+      const list = await fetch(ALL_LIST_URL, { cache: 'no-cache' });
+      if (list.ok && list.headers.get('Content-Type')?.includes('json')) await cache.put(DEPLOYED_URL, jsonResponse(await list.json()));
+      else await cache.delete(DEPLOYED_URL);
+    } catch { await cache.delete(DEPLOYED_URL); /* Activating then keeps only what this worker fetched. */ }
     await cache.put(MANIFEST_URL, new Response(JSON.stringify([...visited]), { headers: { 'Content-Type': 'application/json' } }));
     await cache.put(FONTS_URL, new Response(JSON.stringify([...fonts]), { headers: { 'Content-Type': 'application/json' } }));
     // The new first screen goes in last: until its files are here, the previous one keeps working offline.
@@ -95,6 +106,8 @@ async function pruneOldAssets() {
   const manifest = await cache.match(MANIFEST_URL);
   if (!manifest || typeof cache.keys !== 'function') return;
   const current = new Set(await manifest.json());
+  const deployed = await cache.match(DEPLOYED_URL);
+  for (const file of deployed ? await deployed.json() : []) if (typeof file === 'string') current.add(new URL(file, self.location.origin).href);
   const fontList = await cache.match(FONTS_URL);
   const fonts = fontList ? new Set(await fontList.json()) : null;
   const requests = await cache.keys();
@@ -121,6 +134,8 @@ self.addEventListener('activate', (event) => {
 // "인터넷 없이 쓰기 준비": fetch every screen of this deployment and report progress to the page that asked.
 // The same work with the shorter list keeps only the activity screens ("cache-plays").
 async function cacheEverything(reply, listUrl = ALL_LIST_URL, markUrl = OFFLINE_ALL_URL, name = 'cache-all') {
+  // The page waits only briefly for this first word: a worker of an older version does not know this request.
+  reply({ type: `${name}-start` });
   const cache = await caches.open(CACHE_NAME);
   const list = await fetch(listUrl, { cache: 'no-cache' });
   if (!list.ok || !list.headers.get('Content-Type')?.includes('json')) throw new Error('No list');
@@ -143,7 +158,7 @@ async function cacheEverything(reply, listUrl = ALL_LIST_URL, markUrl = OFFLINE_
   };
   for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(one));
   await cache.put(MANIFEST_URL, new Response(JSON.stringify([...known]), { headers: { 'Content-Type': 'application/json' } }));
-  if (!failed) await cache.put(markUrl, new Response(new Date().toISOString(), { headers: { 'Content-Type': 'text/plain' } }));
+  if (!failed) await cache.put(markUrl, jsonResponse(files));
   reply({ type: `${name}-done`, total: files.length, failed });
 }
 
@@ -183,10 +198,10 @@ self.addEventListener('message', (event) => {
 
 // The entry script names the build an HTML page belongs to.
 const entryScript = html => /<script[^>]+src=["']([^"']+)["']/.exec(html)?.[1] ?? '';
-// With every screen prepared, the cached first screen and its files belong together. The page of a newer
+// With the screens prepared, the cached first screen and its files belong together. The page of a newer
 // deployment must not replace it before the new worker has fetched that deployment's files.
 async function rememberShell(cache, response) {
-  const cached = await cache.match(OFFLINE_ALL_URL) ? await cache.match(SHELL_URL) : undefined;
+  const cached = await cache.match(OFFLINE_ALL_URL) || await cache.match(OFFLINE_PLAYS_URL) ? await cache.match(SHELL_URL) : undefined;
   if (cached && entryScript(await cached.text()) !== entryScript(await response.clone().text())) return;
   await cache.put(SHELL_URL, response);
 }
