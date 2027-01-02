@@ -93,9 +93,9 @@ export const Manual = () => {
           <div className="entry-scope entry-moments" data-guide-moments>
             <p>수업 내내 쓰지 않아도 돼요.</p>
             <ol>
-              <li data-moment="start"><b>🔔 시작 5분</b><span>TV가 준비운동 신호를 대신 외쳐요. 선생님은 돌아다니며 자세를 봐요.</span><Link to="/play/sig-surprise-freeze">깜짝 얼음 열기 →</Link></li>
-              <li data-moment="swap"><b>🔄 모둠이 자주 바뀌는 경기</b><span>교대 순서·시간·점수는 앱이 세요. 기다리는 모둠도 할 일이 화면에 보여요.</span><Link to="/tools?tool=role-swap">역할 교대 열기 →</Link></li>
-              <li data-moment="end"><b>📝 끝 30초</b><span>끝 화면에서 👍·👎만 눌러도 쌓여서, 학기말에 정리 한 장이 돼요.</span><Link to="/class-progress?tab=term&sample=1" data-guide-term-sample>학기 정리 예시 보기 →</Link></li>
+              <li data-moment="start"><b>🔔 시작 5분</b><span>TV가 준비운동 신호를 대신 외쳐요. 선생님은 돌아다니며 자세를 봐요.</span><Link to="/play/sig-surprise-freeze">깜짝 얼음 열기&nbsp;→</Link></li>
+              <li data-moment="swap"><b>🔄 모둠이 자주 바뀌는 경기</b><span>교대 순서·시간·점수는 앱이 세요. 기다리는 모둠도 할 일이 화면에 보여요.</span><Link to="/tools?tool=role-swap">역할 교대 열기&nbsp;→</Link></li>
+              <li data-moment="end"><b>📝 끝 30초</b><span>끝 화면에서 👍·👎만 눌러도 쌓여서, 학기말에 정리 한 장이 돼요.</span><Link to="/class-progress?tab=term&sample=1" data-guide-term-sample>학기 정리 예시 보기&nbsp;→</Link></li>
             </ol>
           </div>
           </ManualFold>
@@ -139,7 +139,7 @@ export const Manual = () => {
                   자신의 체력 수준을 이해하고 건강 체력(근력, 유연성, 심폐지구력) 및 운동 체력(순발력, 민첩성, 평형성)을 기르는 활동
                 </p>
                 <div className="mt-2 text-sm text-slate-400">
-                  대표: {representatives('운동').map(game => game.name).join(', ')} 등
+                  대표: {representatives('운동').map(game => game.name).join(', ')}&nbsp;등
                 </div>
               </div>
 
@@ -152,7 +152,7 @@ export const Manual = () => {
                   기술형(표적·기록·투기), 전략형(영역·필드·네트), 생태형(민속·놀이) 스포츠 기능과 공간 전술, 규칙과 협동심 실천
                 </p>
                 <div className="mt-2 text-sm text-slate-400">
-                  대표: {representatives('스포츠').map(game => game.name).join(', ')} 등
+                  대표: {representatives('스포츠').map(game => game.name).join(', ')}&nbsp;등
                 </div>
               </div>
 
@@ -165,7 +165,7 @@ export const Manual = () => {
                   신체 움직임을 통해 생각과 정서를 창의적으로 나타내고, 유튜브 영상 연계 댄스·탈춤·치어리딩 및 심미적 가치를 감상하는 활동
                 </p>
                 <div className="mt-2 text-sm text-slate-400">
-                  대표: {representatives('표현').map(game => game.name).join(', ')} 등
+                  대표: {representatives('표현').map(game => game.name).join(', ')}&nbsp;등
                 </div>
               </div>
             </div>
@@ -268,7 +268,7 @@ export const Manual = () => {
                 </div>
               ))}
             </div>
-            <button type="button" className="text-sm font-bold text-cyan-300 underline" onClick={() => navigate('/hub')}>{SCREEN.hub} →</button>
+            <button type="button" className="text-sm font-bold text-cyan-300 underline" onClick={() => navigate('/hub')}>{SCREEN.hub}&nbsp;→</button>
           </section>
           </ManualFold>
 
@@ -322,7 +322,7 @@ export const Manual = () => {
                   <div key={grade} className="p-3.5 bg-slate-900 rounded-xl border border-purple-500/20 text-sm space-y-1">
                     <div className="font-black text-purple-300">{label} · {list.length}종</div>
                     <p className="text-slate-300 leading-relaxed">{list.slice(0, 10).map(game => `${game.emoji} ${game.name}`).join(' · ')}{list.length > 10 ? ' 외' : ''}</p>
-                    <button type="button" className="font-bold text-cyan-300 underline" onClick={() => navigate(`/hub?domain=${encodeURIComponent('표현')}&grade=${encodeURIComponent(grade)}`)}>{label} 표현 활동 모두 보기 →</button>
+                    <button type="button" className="font-bold text-cyan-300 underline" onClick={() => navigate(`/hub?domain=${encodeURIComponent('표현')}&grade=${encodeURIComponent(grade)}`)}>{label} 표현 활동 모두 보기&nbsp;→</button>
                   </div>
                 );
               })}

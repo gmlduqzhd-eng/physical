@@ -1,3 +1,4 @@
+import {KeepTogether} from './KeepTogether';
 import {Link} from 'react-router-dom';
 import {colorMark,layoutFor,type LayoutSpec} from '../../domain/layoutDiagrams';
 import {printHref} from '../../domain/printSets';
@@ -12,7 +13,7 @@ export function LayoutDiagram({activity='',spec=layoutFor(activity)}:{activity?:
  const marks=[...(spec?.labels??[]),...(spec?.pile??[])].filter(l=>colorMark(l));
  return <figure className="layout-diagram" data-layout={spec?.kind??'print'}>
   {spec&&<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`배치 그림: ${spec.caption}${marks.length?` (${marks.join(', ')})`:''}`}><Shapes spec={spec}/></svg>}
-  <figcaption>{spec&&<span>{spec.caption}</span>}{print&&<Link to={print} className="layout-print">🖨️ 인쇄용 표식·카드</Link>}</figcaption>
+  <figcaption>{spec&&<span><KeepTogether>{spec.caption}</KeepTogether></span>}{print&&<Link to={print} className="layout-print">🖨️ 인쇄용 표식·카드</Link>}</figcaption>
  </figure>;
 }
 /** 색 표식: 칠한 색 위에 화면과 같은 모양을 넣고 이름을 곁에 쓴다. 이름 자리는 거리 글과 겹치지 않게 그림마다 고른다. */

@@ -69,7 +69,9 @@ body:has(.today-bar) .low-play{--low-top:calc(var(--game-stage-offset,146px) + v
 @media(max-width:760px){
  .low-intro{grid-template-columns:minmax(0,1fr)}
  .low-preview{gap:8px}
- .low-preview li{font-size:14px}
+ .low-preview li{font-size:14px;text-wrap:balance}
+ /* 그림 글자는 늘 윗줄에, 말은 그 아래에: '⚡우르르 / 쾅'처럼 끊기지 않는다. */
+ .low-preview li>span>span{display:block}
  .low-preview li>div{height:86px}
  .low-play{padding-top:6px}
  .low-play[data-low-step] .low-eyebrow{display:none}

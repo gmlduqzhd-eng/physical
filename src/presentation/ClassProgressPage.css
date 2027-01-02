@@ -46,7 +46,18 @@
 .cp-rules{padding:10px 14px;border-radius:14px;border:1px solid rgba(148,163,184,.5)}
 .cp-rules summary{cursor:pointer;font-weight:800;min-height:44px;padding-block:10px;box-sizing:border-box}
 .cp-rules ul{margin:6px 0 0;padding-left:1.2em;line-height:1.6}
-@media (max-width:480px){.cp-table thead th:not(:first-child),.cp-table td{width:3.6em;padding:8px 4px}}
+/* 휴대폰: 숫자 칸이 너비를 다 차지해 활동 이름이 한두 글자씩 끊기므로, 이름 한 줄 아래에 숫자를 모은다. */
+@media screen and (max-width:640px){
+ .cp-count-table,.cp-count-table tbody{display:block}
+ .cp-count-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .cp-count-table tbody tr{display:flex;flex-wrap:wrap;gap:2px 16px;padding:10px 0;border-bottom:1px solid rgba(148,163,184,.4)}
+ .cp-count-table tbody :is(th,td){border:0;padding:0}
+ .cp-count-table tbody th{flex:1 0 100%;min-width:0;font-size:1.05em;text-wrap:balance}
+ .cp-count-table tbody th small{white-space:nowrap}
+ .cp-count-table tbody td,.cp-count-table tbody td:last-child{width:auto;text-align:left;font-weight:700;white-space:nowrap}
+ .cp-count-table tbody td::before{content:attr(data-label) ' ';font-weight:500;opacity:.8}
+ .cp-count-table tbody td[data-none]{display:none}
+}
 .cp-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 14px}
 .cp-share-btn{min-height:44px;padding:8px 16px;border-radius:12px;font-weight:800}
 .cp-problems{margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid var(--border, rgba(148,163,184,.4))}
@@ -94,6 +105,8 @@ html .class-progress .cp-tabs button:not([aria-current]){background:transparent}
 .cp-term-facts div{padding:12px 14px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-paper)}
 .cp-term-facts dt{font-size:14px;color:var(--ui-muted)}
 .cp-term-facts dd{margin:2px 0 0;font-size:20px;font-weight:900}
+.cp-term-facts dd span{white-space:nowrap}
+@media (max-width:640px){.cp-term-facts [data-range]{grid-column:1/-1}}
 .cp-term-line{margin:8px 0;font-size:16px;line-height:1.6}
 .cp-term-line strong{margin-right:8px}
 @media print{.class-progress .cp-tabs,.class-progress .class-switcher,.class-progress .cp-share,.class-progress .cp-reset,.flow header,.flow footer{display:none!important}}

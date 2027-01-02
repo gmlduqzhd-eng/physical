@@ -3,4 +3,6 @@
 .export-menu button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--forest-control-line,#bac7db);background:var(--forest-paper,#fff);color:var(--forest-ink,#182944);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 .export-menu button:disabled{opacity:.5;cursor:not-allowed}
 .export-menu-status{flex-basis:100%;margin:0;font-size:13px;color:var(--forest-muted,#4f5d75);min-height:1em}
+/* 휴대폰: PDF만 다음 줄에 남지 않게 두 칸씩 나란히 둔다. */
+@media (max-width:560px){.export-menu{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.export-menu :is(.export-menu-label,.export-menu-status){grid-column:1/-1}.export-menu button{width:100%;padding-inline:8px}}
 @media print{.export-menu{display:none}}

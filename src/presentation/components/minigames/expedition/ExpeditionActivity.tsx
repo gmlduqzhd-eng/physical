@@ -1,3 +1,4 @@
+import {KeepTogether} from '../../KeepTogether';
 import {LayoutDiagram} from '../../LayoutDiagram';
 import {StartRules} from '../../StartRules';
 import {ActivityCueControls} from '../common/ActivityCueControls';
@@ -192,13 +193,13 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
 
   return <section ref={sectionRef} className="expedition-activity" aria-label={game.name} data-expedition={game.spec} data-phase={phase} data-revamped={revamped} data-practice={practicing}>
     <p className="sr-only" role="status">{announce}</p>
-    <div className="expedition-heading"><h1 ref={phase==='record'||phase==='tutorial'?undefined:title} tabIndex={-1} data-play-title aria-label={running?`${game.name} · ${practicing?'점수 없는 연습':`${round+1}라운드`}`:undefined}>🧭 {game.name}</h1><small>{phase==='ready'?'준비':`${round+1}/${game.rounds} 라운드`}</small></div>
+    <div className="expedition-heading"><h1 ref={phase==='record'||phase==='tutorial'?undefined:title} tabIndex={-1} data-play-title aria-label={running?`${game.name} · ${practicing?'점수 없는 연습':`${round+1}라운드`}`:undefined}>🧭&nbsp;<KeepTogether>{game.name}</KeepTogether></h1><small>{phase==='ready'?'준비':`${round+1}/${game.rounds} 라운드`}</small></div>
     {phase==='record'&&<ActivityProgress steps={plans.map(p=>p.title)} current={round} results={records.map((r,i)=>r.outcome==='rest'?'rest':r.outcome==='observe'?'observe':r.outcome==='partial'?'partial':r.correct&&r.counts.every((n,j)=>n>=(plans[i]?.targets[j]?.goal??0))&&plans[i]?.checks.every(c=>r.checks.includes(c))?'complete':'partial')}/>}
     {phase==='ready'?<>
       {saved&&!resumeAvailable&&<PlayResumeCard label={`${saved.records.length+1}번째 라운드`} note={`라운드 ${saved.records.length}개는 기록했어요`} onResume={resumeSaved} onRestart={()=>{clearPlayResume(game.id);setSaved(null);}}/>}
       <StartRules className="expedition-rules" rules={[rules.what,`성공: ${rules.success}`,'라운드가 끝나면 한 일을 기록해요.']}/>
       {resumeAvailable?<section className="activity-brief"><p>{records.length}개 기록을 그대로 두고, 지금 라운드부터 참여 방법을 바꿀 수 있어요.</p><button className="expedition-primary" onClick={()=>{const updated=buildFrom(round);setResumeAvailable(false);beginRound(round,updated);}}>기록 유지 · 지금 라운드 이어 하기</button><label><input type="checkbox" checked={resetRequested} onChange={e=>setResetRequested(e.target.checked)}/>기록을 지우고 처음부터 새 원정을 시작할게요.</label><button disabled={!resetRequested} onClick={start}>기존 진행 지우고 새 원정</button></section>:<button className={saved?'play-resume-start':'expedition-primary'} onClick={start}><StartLabel sub="원정"/></button>}
-      <p className="expedition-note expedition-gear"><strong>준비물</strong> {game.equipment.join(' · ')}</p>
+      <p className="expedition-note expedition-gear"><strong>준비물</strong> <KeepTogether>{game.equipment.join(' · ')}</KeepTogether></p>
       {!compact&&<ExpeditionDemo steps={demo.steps.map(s=>s.title)} roles={demo.roles}/>}
       {!solo&&<label>참여 인원<select disabled={resumeAvailable} aria-label="참여 인원" value={players} onChange={e=>setPlayers(Number(e.target.value))}>{Array.from({length:(game.spec[0]==='T'?4:game.players)-expeditionMinimumPlayers(game)+1},(_,i)=>i+expeditionMinimumPlayers(game)).map(n=><option key={n} value={n}>{n}명</option>)}</select></label>}
       {solo&&players>1&&<p className="expedition-note">혼자 해보기에서는 여러 역할의 진행을 미리 겪어 봐요. 번호 확인은 실제로 모둠 친구가 참여했다는 자동 확인이 아니에요.</p>}
@@ -212,12 +213,12 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
       <button className="expedition-primary" onClick={()=>beginRound(0,[practicePlan!])}>점수 없는 연습 시작</button><button onClick={()=>{setPracticing(false);beginRound(0,plans);}}>연습 없이 첫 라운드로</button>
     </div>:<>
       {phase==='preview'&&<div className="expedition-signal expedition-now"><h3 className="expedition-now-label">이 순서를 기억해요 · {seconds}초 뒤 가려져요</h3><ol className="expedition-pattern">{plan.secret!.map((item,i)=><li key={i}>{i+1}. {item}</li>)}</ol><p>기기는 두고 실제 표식으로 걸어가요.</p></div>}
-      {phase==='countdown'&&<div className="expedition-signal expedition-now"><h3>{plan.steps[0]?.title??plan.title}</h3><p>주변을 보고 준비해요</p><strong className="expedition-timer">{seconds}</strong></div>}
+      {phase==='countdown'&&<div className="expedition-signal expedition-now"><h3><KeepTogether>{plan.steps[0]?.title??plan.title}</KeepTogether></h3><p>주변을 보고 준비해요</p><strong className="expedition-timer">{seconds}</strong></div>}
       {phase==='active'&&<>
         {plan.wordCue&&<div className="expedition-signal expedition-now expedition-word"><p className="expedition-word-rule">이번 규칙: <b>{plan.wordCue.rule}</b></p><strong className="game-word-cue" data-game-color="expedition-word" style={{color:plan.wordCue.color}}>{plan.wordCue.text}</strong></div>}
         <div className="expedition-signal expedition-now">
           {!paused&&!plan.wordCue&&!alternative&&<ActivityMoveFigure text={current.beats?current.beats[beat]:current.title} size={compact?84:110} className="expedition-move-figure"/>}
-          {current.beats?<strong className="expedition-beat expedition-big">{current.beats[beat]}{alternative&&' (쉬운 동작: 양팔 번갈아)'}</strong>:plan.wordCue?null:<h3 className="expedition-big">{current.title}</h3>}
+          {current.beats?<strong className="expedition-beat expedition-big">{current.beats[beat]}{alternative&&' (쉬운 동작: 양팔 번갈아)'}</strong>:plan.wordCue?null:<h3 className="expedition-big"><KeepTogether>{current.title}</KeepTogether></h3>}
           {revealNow&&<strong className="expedition-big expedition-reveal">{current.reveal!.text}</strong>}
           <p>{current.hint??current.instruction}</p>{alternative&&<small>쉬운 동작: {game.alternative}</small>}
           {current.beats&&<div className="expedition-beats" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i} className={i===beat?'selected':''}>{i+1}</span>)}</div>}

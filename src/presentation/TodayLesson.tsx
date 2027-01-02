@@ -219,7 +219,7 @@ function MainKindTag({id}:{id:string|undefined}){
 /** 본게임 아래에 두는 종목 수업 링크 하나. 하던 수업은 그대로 남고, 위쪽 막대로 돌아온다. */
 function SportLink({settings,day,history}:{settings:TodaySettings;day:string;history:readonly string[]}){
  const sport=sportForToday(settings.grade,settings.space,day,history);
- return sport?<p className="today-sport">🏅 이 학년·장소에 맞는 종목 수업 <Link to={`/sports/${sport.id}`} data-sport-link={sport.id}>{sport.name} 보기 →</Link></p>:null;
+ return sport?<p className="today-sport">🏅 이 학년·장소에 맞는 종목 수업 <Link to={`/sports/${sport.id}`} data-sport-link={sport.id}>{sport.name} 보기&nbsp;→</Link></p>:null;
 }
 
 function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>void;finished:boolean}){
@@ -365,7 +365,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
     <Link to="/print/signature-cards"><span aria-hidden="true">🖨</span> 규칙 카드·QR 안내 인쇄</Link>
    </nav>
    <OfflineReady compact/>
-   <p className="today-more">도움말 · <button type="button" className="today-link today-guide-again" onClick={openGuide}>❓ 1분 안내 다시 보기</button> · <Link to="/manual">{SCREEN.manual}</Link></p>
+   <p className="today-more today-help"><span>도움말</span> <button type="button" className="today-link today-guide-again" onClick={openGuide}>❓ 1분 안내 다시 보기</button> <Link to="/manual">{SCREEN.manual}</Link></p>
   </details>
   {finished&&<p className="today-more today-last"><Link to="/today" replace onClick={showFinished} data-last-lesson>방금 마친 수업 다시 보기</Link></p>}
  </section>;

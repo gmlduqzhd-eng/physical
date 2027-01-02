@@ -52,7 +52,7 @@ export function LowStampPage(){
   <section className="low-ground-head"><h1><span aria-hidden="true">🎨</span> 우리 반 도장판</h1><p>놀이를 하나 마칠 때마다 그림이 한 조각씩 나타나요. 다 함께 채워요.</p></section>
   <ClassSwitcher manage={false}/>
   <LowStampBoard big/>
-  <p className="low-ground-more"><Link to="/hub/low">놀이 고르기 →</Link></p>
+  <p className="low-ground-more"><Link to="/hub/low">놀이 고르기&nbsp;→</Link></p>
   {gallery.length>0&&<section className="low-ground-pack" aria-labelledby="stamp-gallery"><h2 id="stamp-gallery">다 채운 그림 <small>{gallery.length}장</small></h2>
    <ul className="stamp-gallery">{gallery.map(no=>{const board=STAMP_BOARDS[(no-1)%STAMP_BOARDS.length];return <li key={no}><StampPicture view={{...v,board,no,filled:STAMPS_PER_BOARD,fresh:[],complete:true}}/><p>{board.name}</p></li>;})}</ul></section>}
  </FlowShell>;
@@ -146,6 +146,6 @@ export function LowPlayground(){
   </section>:<TimePicks first={back.card?.from.startsWith('time:')?back.card.from.slice(5):undefined} rules={rules}/>}
   </div>
   <div className="low-ground-quick"><Link to={TODAY} data-low-today><span aria-hidden="true">📋</span> <span><strong>1~2학년 {SCREEN.today}</strong><small>짧은 놀이를 이어서 한 번에</small></span></Link><StampLink/><Link to="/hub/low/home" data-low-home><span aria-hidden="true">🏠</span> <span><strong>집에서 한 가지 카드</strong><small>골라서 인쇄해 나눠 줘요</small></span></Link></div>
-  <p className="low-ground-more"><Link to={`/hub?grade=${encodeURIComponent(LOW_GRADE)}`}>1~2학년이 할 수 있는 활동 {LOW_GAMES.length}개 모두 보기 →</Link></p>
+  <p className="low-ground-more"><Link to={`/hub?grade=${encodeURIComponent(LOW_GRADE)}`}>1~2학년이 할 수 있는 활동 {LOW_GAMES.length}개 모두 보기&nbsp;→</Link></p>
  </FlowShell>;
 }

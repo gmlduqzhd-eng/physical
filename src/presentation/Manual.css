@@ -75,3 +75,10 @@ html[data-design=forest] .flow.manual-page button.lesson-game-option,
 .manual-check-links a{display:flex;align-items:center;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--ui-line);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none}
 .manual-room ol{display:grid;gap:10px;margin:12px 0;padding-left:1.4em;list-style:decimal}
 .manual-room li>b{display:block}
+/* 휴대폰: 상자 안의 상자마다 여백이 겹쳐 글이 한 줄에 대여섯 글자씩 끊겼다. 바깥 상자는 벗기고 안쪽 여백은 줄인다. */
+@media screen and (max-width:700px){
+html .flow.manual-page .manual-content>.shadow-2xl.shadow-2xl{padding:0!important;border:0;border-radius:0;background:none!important;box-shadow:none!important}
+ .manual-fold-body{padding:4px 12px 14px}
+ .manual-fold-body section:is(.p-5,.p-6){padding:0;border:0;border-radius:0;box-shadow:none!important}
+ .manual-fold-body section :is(.p-3,.p-3\.5,.p-4){padding:12px}
+}

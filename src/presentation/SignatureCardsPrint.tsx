@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {Link} from 'react-router-dom';
 import {READY_SIGNATURE_GAMES} from '../domain/signatureGames';
 import {TeacherQuickGuideBody} from './components/TeacherQuickGuide';
@@ -12,7 +13,7 @@ import './SignatureCardsPrint.css';
 export function SignatureCardsPrint(){
  return <FlowShell utilities className="sig-print-page">
   <div className="sig-print-tools no-print">
-   <h1 className="sky-head">대표 게임 규칙 카드 · 리모컨 안내 인쇄</h1>
+   <h1 className="sky-head"><span><span className="keep-together">대표 게임</span> <span className="keep-together">규칙 카드 ·</span> <span className="keep-together">리모컨 안내 인쇄</span></span></h1>
    <p>A4로 인쇄해 체육관 벽이나 칠판에 붙여 두세요. 카드는 한 장에 두 개씩 나와요.</p>
    <div className="sig-print-actions"><button type="button" className="primary today-primary" onClick={()=>window.print()}>🖨 인쇄하기</button><Link to="/today">오늘 수업으로</Link></div>
   </div>
@@ -34,7 +35,7 @@ export function SignatureCardsPrint(){
    <p className="sig-card-eyebrow">{g.warmupOnly?'준비운동':'대표 게임'} · 약 {g.minutes}분</p>
    <h2><span aria-hidden="true">{g.emoji}</span> {g.name}</h2>
    <p className="sig-card-one">{g.oneLine}</p>
-   <dl>{g.rules.slice(0,3).map((r,i)=><div key={i}><dt>{['무엇을','어떻게','언제 끝나요'][i]??`${i+1}`}</dt><dd>{r}</dd></div>)}</dl>
+   <dl>{g.rules.slice(0,3).map((r,i)=><div key={i}><dt>{['무엇을','어떻게','언제 끝나요'][i]??`${i+1}`}</dt><dd><KeepTogether>{r}</KeepTogether></dd></div>)}</dl>
    <p className="sig-card-concept">오늘 연습: {g.concept}</p>
   </article>)}
  </FlowShell>;

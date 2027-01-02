@@ -25,7 +25,7 @@
 .map-flow li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:2px solid var(--forest-line, #b6c4da);border-radius:16px;background:var(--forest-tint, #f2f5eb);text-align:center}
 .map-flow li>span{font-size:40px;line-height:1.1}.map-flow strong{font-size:17px}.map-flow small{font-size:14px;line-height:1.5}
 .loop-rule{font-size:19px}.loop-rule b{font-size:24px}
-@media(max-width:480px){.map-flow{grid-template-columns:1fr}.map-flow li{flex-direction:row;text-align:left}.map-flow li>span{font-size:30px}}
+@media(max-width:480px){.map-flow{grid-template-columns:1fr}.map-flow li{flex-direction:row;text-align:left}.map-flow li>span{font-size:30px}.map-flow li:has(>small){flex-wrap:wrap}.map-flow li:has(>small)>strong{flex:1 1 0}.map-flow li>small{flex:1 1 100%}}
 /* 처음 화면: 흐름 + 큰 시작 버튼을 맨 위에. */
 .flagship-start{margin:8px 0 18px;padding:16px;border:2px solid var(--forest-line,#b6c4da);border-radius:18px;background:var(--forest-bg,#f7f5ed)}
 .flagship-start-promise{font-size:17px;margin:8px 0}

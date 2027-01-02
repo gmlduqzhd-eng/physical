@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {FAVORITES_KEY,useActivityFavorites} from '../application/useActivityFavorites';
 import {SaveFailed} from './components/SaveFailed';
 import {FEATURED_GAMES} from '../domain/featuredGames';
@@ -321,7 +322,7 @@ export const GameHub = () => {
                 <div className="flex items-start gap-3.5">
                   <GameMotionIcon gameType={game.type} domain={game.domain} size="md" showBadge={true} />
                   <div className="flex-1 min-w-0 pt-0.5">
-                    <h3 className="font-black text-base text-white">{game.name}</h3>
+                    <h3 className="font-black text-base text-white"><KeepTogether>{game.name}</KeepTogether></h3>
                     <p className="text-slate-400 text-xs font-medium mt-1">{game.desc}</p>
                   </div>
                 </div>

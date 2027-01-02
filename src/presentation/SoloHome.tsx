@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {useState} from 'react';
 import {Link,Navigate,useLocation,useParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
@@ -39,7 +40,7 @@ export function SoloHome(){
   <h1>{SCREEN.solo}</h1>
   <SoloDraw/>
   <nav className="solo-kinds" aria-label="놀이 종류"><ul>{SOLO_KINDS.map(k=><li key={k.id}><Link to={`/solo/kind/${k.id}`} data-solo-kind={k.id}><span aria-hidden="true">{k.emoji}</span><strong>{k.label}</strong></Link></li>)}</ul></nav>
-  <p className="solo-to-more"><Link to="/solo/more" data-solo-more-link>{SCREEN.soloMore} →</Link></p>
+  <p className="solo-to-more"><Link to="/solo/more" data-solo-more-link>{SCREEN.soloMore}&nbsp;→</Link></p>
  </FlowShell>;
 }
 /** 물방울 키우기: 혼자 놀이를 한 날마다 조금씩 자란다. 쉬어도 그대로 있다. */
@@ -70,7 +71,7 @@ export function SoloKindPage(){
   {id==='make'&&<GrowingDrop book={book}/>}
   <ul className="solo-plays">
    {id==='make'&&<li><Link to="/solo/friends" data-solo-friends-link><span className="solo-play-figure"><DropFigure look={{color:'rose',face:'smile',hat:'📖'}} move="star" hold/></span><strong>{SCREEN.soloFriends}</strong><small>친구 {SOLO_PLAYS.length}명 중 {friendCount(book)}명을 만났어요</small></Link></li>}
-   {soloPlaysIn(id).map(p=><li key={p.id}><Link to={soloPlayPath(p.id,path)} data-solo-open={p.id}><span className="solo-play-figure"><DropFigure look={p.friend} move={p.friend.move} hold/></span><strong>{p.name}</strong><small>{gearLabel(p)}{book.cards[p.id]?' · ✓ 해 봤어요':''}</small></Link></li>)}
+   {soloPlaysIn(id).map(p=><li key={p.id}><Link to={soloPlayPath(p.id,path)} data-solo-open={p.id}><span className="solo-play-figure"><DropFigure look={p.friend} move={p.friend.move} hold/></span><strong><KeepTogether>{p.name}</KeepTogether></strong><small>{gearLabel(p)}{book.cards[p.id]?' · ✓ 해 봤어요':''}</small></Link></li>)}
   </ul>
   {id==='make'&&<MadeList book={book}/>}
  </FlowShell>;

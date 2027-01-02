@@ -162,7 +162,7 @@ export function GuidedClassroom() {
       {accessMissing && <section className="card guided-reconnect" aria-label="수업방 재접속 안내"><h1>수업방 다시 연결하기</h1><p>수업을 만든 탭이 열려 있다면 그 탭에서 새로고침해 주세요. 새 탭이나 다른 기기에서는 교사 인증만으로 이전 수업방을 가져올 수 없습니다.</p><p>원래 탭을 닫았다면 미리 보관한 수업 PIN과 교사 복구키로 복구할 수 있습니다. 복구키가 없다면 원래 탭을 먼저 확인해 주세요.</p><Link to="/teacher/setup?resume=1">이 탭에서 만든 수업 목록 보기</Link><RecoverClassroom onRecovered={id=>navigate('/teacher/room/'+id,{replace:true})}/></section>}
     </> : <>
       {setupNotice&&<p role="alert" className="notice">{setupNotice}</p>}<div className="guided-intro"><p className="eyebrow">{status}</p><h1>{room.name}</h1><p>모둠의 참여와 활동 시간을 한눈에 살펴보세요.</p></div>
-      {closed && <div className="notice" data-auto-closed><p>{closed.text}</p>{closed.renew && <Link className="guided-text-link" to="/teacher/setup">새 수업방 만들기 →</Link>}</div>}
+      {closed && <div className="notice" data-auto-closed><p>{closed.text}</p>{closed.renew && <Link className="guided-text-link" to="/teacher/setup">새 수업방 만들기&nbsp;→</Link>}</div>}
       {room.status === 'waiting' && joinPanel}
       <div className="grid guided-overview">
         <section className="card guided-action-card">
@@ -176,7 +176,7 @@ export function GuidedClassroom() {
             {room.status !== 'finished' && timeLeft <= 0 && <button disabled={busy} onClick={() => void mutate({ global_time_modifier: extendedTimeModifier(room, 300, Date.now() + timeOffset) })}>+5분</button>}
           </div>
         </section>
-        <section className="card guided-time-card"><h2>남은 활동 시간</h2><p className="big-number" aria-live="off">{mins}:{secs}</p>{room.status !== 'finished' && timeLeft <= 0 && <p role="status"><strong>시간이 끝났어요.</strong> +1분이나 +5분을 누르면 지금부터 더해요.</p>}<p>{activities.length>1?`${activities.length}번째 활동 · `:'현재 활동: '}{game?.name || current?.mission.title || '선택한 활동 참여'}</p><Link className="guided-text-link" to={game ? `/play/${game.type}` : '/hub'}>활동 규칙 확인 →</Link></section>
+        <section className="card guided-time-card"><h2>남은 활동 시간</h2><p className="big-number" aria-live="off">{mins}:{secs}</p>{room.status !== 'finished' && timeLeft <= 0 && <p role="status"><strong>시간이 끝났어요.</strong> +1분이나 +5분을 누르면 지금부터 더해요.</p>}<p>{activities.length>1?`${activities.length}번째 활동 · `:'현재 활동: '}{game?.name || current?.mission.title || '선택한 활동 참여'}</p><Link className="guided-text-link" to={game ? `/play/${game.type}` : '/hub'}>활동 규칙 확인&nbsp;→</Link></section>
       </div>
 
       {room.status !== 'finished' && <NumberRelease roomId={room.id} groups={scores}/>}

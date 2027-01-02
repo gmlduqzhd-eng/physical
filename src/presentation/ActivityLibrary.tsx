@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {TeacherGuidePanel} from './components/TeacherGuidePanel';
 import { ActivityReviewRecord } from './components/ActivityReviewRecord';
 import {variantsFor} from '../domain/gameLifecycle';
@@ -66,16 +67,16 @@ function ActivityDetails({game:g,solo}:{game:GameDef;solo:boolean}){
  return <details onToggle={e=>{if(e.currentTarget.open)setOpened(true);}}><summary>규칙·안전·교육과정 보기</summary>
   <section className="activity-detail" aria-label={`${g.name} 규칙과 준비`}>
    {merged&&<p className="activity-merged" data-merged-into={merged.type}>이 놀이는 <Link to={`${solo?'/solo/play/':'/play/'}${merged.type}`}>{merged.emoji} {merged.name}</Link>의 규칙 카드로도 할 수 있어요.</p>}
-   <h4>규칙</h4><ol>{d.rules.map(r=><li key={r}>{r}</li>)}</ol>
+   <h4>규칙</h4><ol>{d.rules.map(r=><li key={r}><KeepTogether>{r}</KeepTogether></li>)}</ol>
    {kid&&<><h4>🐣 1~2학년은 이렇게</h4><ol data-low-rules>{kid.map(r=><li key={r}>{r}</li>)}</ol></>}
-   <h4>준비</h4>{d.prepare.length?<ul>{d.prepare.map(p=><li key={p}>{p}</li>)}</ul>:<p>따로 준비할 것이 없어요.</p>}
-   <h4>안전</h4>{d.safety.length?<ul>{d.safety.map(s=><li key={s}>{s}</li>)}</ul>:<p>실제 공간과 기기를 선생님과 확인해요.</p>}
-   {d.adapt.length>0&&<><h4>쉽게 · 어렵게 · 앉아서</h4><dl className="activity-adapt">{d.adapt.map(a=><div key={a.label}><dt>{a.label}</dt><dd>{a.text}</dd></div>)}</dl></>}
+   <h4>준비</h4>{d.prepare.length?<ul>{d.prepare.map(p=><li key={p}><KeepTogether>{p}</KeepTogether></li>)}</ul>:<p>따로 준비할 것이 없어요.</p>}
+   <h4>안전</h4>{d.safety.length?<ul>{d.safety.map(s=><li key={s}><KeepTogether>{s}</KeepTogether></li>)}</ul>:<p>실제 공간과 기기를 선생님과 확인해요.</p>}
+   {d.adapt.length>0&&<><h4>쉽게 · 어렵게 · 앉아서</h4><dl className="activity-adapt">{d.adapt.map(a=><div key={a.label}><dt><KeepTogether>{a.label}</KeepTogether></dt><dd><KeepTogether>{a.text}</KeepTogether></dd></div>)}</dl></>}
    {/* 학년·상황에 맞게 바꿔 하기: 활동에 따로 적은 쉽게·어렵게가 있으면 인원·공간 도움말만 더한다. */}
-   <h4>학년·상황에 맞게 바꿔 하기</h4><dl className="activity-adapt activity-variations" data-variations>{activityVariations(g,d.adapt.some(a=>a.label==='쉽게')).map(v=><div key={v.label}><dt>{v.label}</dt><dd>{v.text}</dd></div>)}</dl>
+   <h4>학년·상황에 맞게 바꿔 하기</h4><dl className="activity-adapt activity-variations" data-variations>{activityVariations(g,d.adapt.some(a=>a.label==='쉽게')).map(v=><div key={v.label}><dt><KeepTogether>{v.label}</KeepTogether></dt><dd><KeepTogether>{v.text}</KeepTogether></dd></div>)}</dl>
   </section>
   {!solo&&<TeacherGuidePanel game={g}/>}
-  <p className="small">{g.grades.map(gradeLabel).join(' · ')} / {g.devices.join(' · ')}</p>
+  <p className="small"><KeepTogether>{`${g.grades.map(gradeLabel).join(' · ')} / ${g.devices.join(' · ')}`}</KeepTogether></p>
   {opened&&<ActivityReviewRecord game={g}/>}
  </details>;
 }
@@ -258,7 +259,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
     {chosen.length+Number(!!query)+Number(!!situation)>1&&<button type="button" className="activity-clear-all" onClick={()=>{clearFilters();foldRef.current?.focus();}} data-clear-all>모두 지우기</button>}
     </div>
     {unit?.prep&&<p className="activity-situation-chosen" data-unit-prep><span>{PREP_NOTE}</span></p>}
-    {!solo&&!onSelect&&grade===LOW_GRADE&&<p className="activity-situation-chosen" data-low-link><span><span aria-hidden="true">🐣</span> <strong>그림만 보고 따라 하는 놀이</strong>를 모아 두었어요.</span><Link to="/hub/low">저학년 놀이터 열기 →</Link></p>}
+    {!solo&&!onSelect&&grade===LOW_GRADE&&<p className="activity-situation-chosen" data-low-link><span><span aria-hidden="true">🐣</span> <strong>그림만 보고 따라 하는 놀이</strong>를 모아 두었어요.</span><Link to="/hub/low">저학년 놀이터 열기&nbsp;→</Link></p>}
     <div className="inline-title activity-list-title" ref={headRef} tabIndex={-1} style={{margin:'14px 0 12px'}}><h2>{solo ? '혼자 할 수 있는 활동' : !archiveIncluded ? (isFiltered ? '조건에 맞는 추천 활동' : <><span className="inline-title-long">먼저 해 보기 좋은 </span>{`추천 활동 ${source.length}개`}</>) : query ? '찾은 활동 · 추천 활동 먼저' : isFiltered ? `조건에 맞는 활동 ${matched.length}개` : `보관함까지 모든 활동 ${matched.length}개`}</h2>{games.length>0&&<span className="muted small" data-list-count role="status" aria-live="polite">{displayed.length<games.length?`${games.length}개 중 ${displayed.length}개 표시`:`${games.length}개 모두 표시`}</span>}</div>
     {order==='recent'&&!recent.length&&<p className="muted small" role="status" data-no-recent>아직 이 기기에서 연 활동이 없어요. 추천 순서로 보여 드려요.</p>}
     {!solo&&pickedGame&&<section ref={pickRef} className="activity-picked" aria-labelledby="activity-picked-title" data-picked={pickedGame.type}>
@@ -273,15 +274,15 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
       {/* 카드는 이름 · 한 줄 규칙 · 인원·시간만. TV 첫 화면에 두 줄이 보이게 하고, 나머지는 '자세히'에 접는다. */}
       <div className="activity-card-top"><span className="activity-card-icon" aria-hidden="true">{PHONE_PLAY_BY_ID.has(g.type)?<PhonePlayIcon gameType={g.type}/>:activityIcon(g)}</span>
        {/* 이름을 눌러도 열린다. */}
-       <h3>{onSelect?g.name:<Link className="activity-name-link" to={playHref(g.type)}>{g.name}</Link>}</h3>
+       <h3>{onSelect?g.name:<Link className="activity-name-link" to={playHref(g.type)}><KeepTogether>{g.name}</KeepTogether></Link>}</h3>
        <button type="button" className="activity-fav" aria-pressed={isFavorite(g.type)} aria-label={`${g.name} 즐겨찾기`} onClick={()=>{toggleFavorite(g.type);setTouched(g.type);}}>{isFavorite(g.type)?'★':'☆'}</button></div>
       {touched===g.type&&<SaveFailed keys={[FAVORITES_KEY]} what="즐겨찾기를"/>}
-      <p className="activity-oneline" data-card-rule>{g.desc}</p>
+      <p className="activity-oneline" data-card-rule><KeepTogether>{g.desc}</KeepTogether></p>
       <p className="activity-meta" data-card-meta>{solo?<><span data-solo-who><span aria-hidden="true">👤</span><span className="sr-only">인원 </span> 혼자</span><span data-solo-gear><span aria-hidden="true">{soloGear(g)?'🎒':'🙌'}</span><span className="sr-only">준비물 </span> {soloGear(g)??'준비물 없음'}</span></>:<span><span aria-hidden="true">👥</span><span className="sr-only">인원 </span> {cardFit.wholeClass?'반 전체':cardFit.people.join(' · ')||'모둠'}</span>}<span><span aria-hidden="true">⏱</span><span className="sr-only">시간 </span> {cardFit.minutes}분</span>{isLowOnly(g)&&<span data-low-only><span aria-hidden="true">🐣</span> 1~2학년</span>}{!solo&&!isFeatured(g.type)&&!isLowOnly(g)&&<span className="activity-meta-archive" data-archive>🗄 보관함</span>}{!solo&&isFeatured(g.type)&&archiveIncluded&&<span className="activity-meta-featured" data-featured>⭐ 추천 활동</span>}{tracksDone&&isDone(g.type)&&<span className="activity-done-badge" data-done>✅ 해 봤어요</span>}</p>
       <div className="activity-card-foot"><div className="card-action">{onSelect ? <button className="secondary button-wide" onClick={() => onSelect(g)}>이 활동 선택</button> : <Link className="secondary button-wide card-open" to={playHref(g.type)}>{solo ? '체험하기' : '활동 열기'}</Link>}</div>
       <details className="activity-card-more" data-card-more><summary aria-label={`${g.name} 자세히`}>자세히</summary>
       <p className="activity-situation" data-situation>{situationBadges(g,fit).map(b=><span key={b}>{b}</span>)}</p>
-      <p className="activity-finish"><strong>이렇게 하면 끝나요</strong> · {finishLine(g)}</p>
+      <p className="activity-finish"><strong>이렇게 하면 끝나요</strong> · <KeepTogether>{finishLine(g)}</KeepTogether></p>
       <p className="activity-tags"><span className="pill">{group.icon} {group.label}</span>{isQuestId(g.type) && <span className="pill">연습부터 차근차근</span>}{!solo&&shelfLabel(g.type)&&<span className="pill" data-shelf-note>{shelfLabel(g.type)}</span>}{variantsFor(g.type).length>0&&<span className="pill">다른 놀이 방법 {variantsFor(g.type).length}개</span>}</p>
       {g.recommendedDevice&&<p className="small">{cardFit.wholeClass?'화면: TV·전자칠판 1대에 띄워 반 전체가 봐요(없으면 '+g.recommendedDevice+' 1대를 모두가 보이게 세워 둬요)':`기기: ${g.recommendedDevice} 1대를 세워 두고 해요`}</p>}
       {!solo&&<div className="activity-card-extra">{!onSelect&&<Link className="secondary" to={screenHref(g.type)} data-screen-link>📺 수업 화면으로 띄우기</Link>}<button type="button" aria-pressed={isDone(g.type)} onClick={()=>{toggleDone(g.type);setTouched(g.type);}} data-done-toggle>{isDone(g.type)?'✅ 해 봤어요 (끄기)':'해 봤어요 표시'}</button></div>}
@@ -308,7 +309,7 @@ export function ActivityPicker({ onSelect, solo = false, exclude: never, narrow 
     {!solo && !includesArchive({...view,viewAll:false}) && <button type="button" className="activity-view-toggle" aria-pressed={viewAll} onClick={() => setViewAll(!viewAll)}>{viewAll ? `⭐ 추천 활동만 보기 (${FEATURED_GAMES.filter(g=>!exclude||!exclude(g)).length}개)` : <>{`🗄 보관함까지 모두 보기 (${exclude ? GAMES.filter(g => !exclude(g)).length : GAMES.length}개)`}<small className="activity-view-toggle-note">추천에서 빠진 활동까지 함께 봐요</small></>}</button>}
     </div>
     {/* 카드 앞에는 다른 화면으로 가는 링크를 두지 않는다(r178): 목록을 다 본 자리에서 이어 준다. */}
-    {!solo&&!onSelect&&grade!==LOW_GRADE&&<p className="activity-courses-link" data-courses-link><Link to="/hub/courses"><span aria-hidden="true">👣</span> <strong>{SCREEN.courses}</strong> · 15분 넘게 이어 하는 야외·전통·작전 놀이, 새 종목, 춤과 체력 수업 →</Link></p>}
+    {!solo&&!onSelect&&grade!==LOW_GRADE&&<p className="activity-courses-link" data-courses-link><Link to="/hub/courses"><span aria-hidden="true">👣</span> <strong>{SCREEN.courses}</strong> · 15분 넘게 이어 하는 야외·전통·작전 놀이, 새 종목, 춤과 체력 수업&nbsp;→</Link></p>}
   </>;
 }
 export function ActivityLibrary({ solo = false }: { solo?: boolean }) {

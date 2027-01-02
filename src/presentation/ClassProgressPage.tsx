@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {KeepTogether} from './components/KeepTogether';
 import {ExportMenu} from './components/ExportMenu';
 import {clearProgress,progressSaveFailed,restoreProgress,useClassProgress,type ProgressSnapshot} from '../application/classProgressStore';
 import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
@@ -90,7 +91,7 @@ export function ClassProgressPage(){
      {/* 좁은 화면에서는 줄마다 카드로 보인다(CSS). 칸마다 data-label로 머리글을 단다. */}
      <div className="cp-table-wrap"><table className="cp-table cp-reason-table">
       <thead><tr><th scope="col">활동</th><th scope="col">👍 비율</th><th scope="col">고른 이유 (판 수)</th><th scope="col">다음 할 일</th><th scope="col">최근 메모</th></tr></thead>
-      <tbody>{reasons.map(r=>{const picked=REASONS.filter(x=>r.counts[x.id]);return <tr key={r.id}><th scope="row">{nameOf(r.id)}{kindOf(r.id)==='보관함'&&<small> · 보관함</small>}</th><td data-label="👍 비율">{r.ratio===null?'반응 없음':`${Math.round(r.ratio*100)}%`}</td><td data-label="고른 이유" className="cp-reason-cell">{picked.length?<ul>{picked.map(x=><li key={x.id} data-vote={x.vote}>{x.vote==='up'?'👍':'👎'} {x.label} <b>{r.counts[x.id]}</b></li>)}</ul>:'메모만 있어요'}</td><td data-label="다음 할 일" className="cp-hint-cell">{r.hint??'-'}</td><td data-label="최근 메모" className="cp-notes">{r.notes.length?<>{r.notes.slice(0,NOTES_SHOWN).map(n=><span key={`${n.play}-${n.at}`}>“{n.note}”</span>)}{r.notes.length>NOTES_SHOWN&&<small>외 {r.notes.length-NOTES_SHOWN}개 · 내보내기 파일에 모두 있어요</small>}</>:'-'}</td></tr>;})}</tbody>
+      <tbody>{reasons.map(r=>{const picked=REASONS.filter(x=>r.counts[x.id]);return <tr key={r.id}><th scope="row"><KeepTogether>{nameOf(r.id)}</KeepTogether>{kindOf(r.id)==='보관함'&&<small> · 보관함</small>}</th><td data-label="👍 비율">{r.ratio===null?'반응 없음':`${Math.round(r.ratio*100)}%`}</td><td data-label="고른 이유" className="cp-reason-cell">{picked.length?<ul>{picked.map(x=><li key={x.id} data-vote={x.vote}>{x.vote==='up'?'👍':'👎'} {x.label} <b>{r.counts[x.id]}</b></li>)}</ul>:'메모만 있어요'}</td><td data-label="다음 할 일" className="cp-hint-cell">{r.hint??'-'}</td><td data-label="최근 메모" className="cp-notes">{r.notes.length?<>{r.notes.slice(0,NOTES_SHOWN).map(n=><span key={`${n.play}-${n.at}`}>“{n.note}”</span>)}{r.notes.length>NOTES_SHOWN&&<small>외 {r.notes.length-NOTES_SHOWN}개 · 내보내기 파일에 모두 있어요</small>}</>:'-'}</td></tr>;})}</tbody>
      </table></div>
      <details className="cp-rules"><summary>다음 할 일은 이렇게 골라요</summary><ul>
       {REASON_HINTS.map(h=><li key={h.reason}>{REASONS.find(r=>r.id===h.reason)?.label} {MIN_REASON_COUNT}번 이상 → {h.hint}</li>)}
@@ -100,7 +101,7 @@ export function ClassProgressPage(){
      <ExportMenu table={reasonTable}/>
     </>}
    </section>:tab==='reactions'?<>
-    {!rows.length?<p className="cp-empty">아직 기록이 없어요. 오늘 수업을 마치면 끝 화면에서 👍/👎를 눌러 보세요. <Link to="/hub">활동 찾기 →</Link></p>:<>
+    {!rows.length?<p className="cp-empty">아직 기록이 없어요. 오늘 수업을 마치면 끝 화면에서 👍/👎를 눌러 보세요. <Link to="/hub">활동 찾기&nbsp;→</Link></p>:<>
      <div className="cp-cards">
       <article><h2>🗄 보관함으로 보낼 후보</h2><p className="cp-hint" data-rule="archive">{SUGGESTION_RULES.archive}</p>
        {archive.length?<ul>{archive.map(r=><li key={r.id}>{nameOf(r.id)} <span>{r.plays}판 · 👍 {pct(r)}</span></li>)}</ul>:<p>아직 없어요.</p>}</article>
@@ -115,9 +116,10 @@ export function ClassProgressPage(){
       <li>{SUGGESTION_RULES.note}</li>
      </ul></details>
      <h2 className="cp-h2">많이 한 활동</h2>
-     <div className="cp-table-wrap"><table className="cp-table">
+     {/* 휴대폰에서는 활동마다 이름 한 줄, 숫자 한 줄로 보인다(CSS). 칸마다 data-label로 머리글을 단다. */}
+     <div className="cp-table-wrap"><table className="cp-table cp-count-table">
       <thead><tr><th scope="col">활동</th><th scope="col">기록한 판</th><th scope="col">👍</th><th scope="col">👎</th><th scope="col">👍 비율</th><th scope="col" title="결과를 기록하지 않은 판에 남긴 반응">기록 안 한 판 반응</th></tr></thead>
-      <tbody>{rows.map(r=><tr key={r.id}><th scope="row">{nameOf(r.id)}{kindOf(r.id)==='보관함'&&<small> · 보관함</small>}</th><td>{r.plays}</td><td>{r.up}</td><td>{r.down}</td><td>{pct(r)}</td><td>{r.unrecorded||'-'}</td></tr>)}</tbody>
+      <tbody>{rows.map(r=><tr key={r.id}><th scope="row"><KeepTogether>{nameOf(r.id)}</KeepTogether>{kindOf(r.id)==='보관함'&&<small> · 보관함</small>}</th><td data-label="기록한 판">{r.plays}</td><td data-label="👍">{r.up}</td><td data-label="👎">{r.down}</td><td data-label="👍 비율">{pct(r)}</td><td data-label="기록 안 한 판 반응" data-none={!r.unrecorded||undefined}>{r.unrecorded||'-'}</td></tr>)}</tbody>
      </table></div>
      <ExportMenu table={table}/>
     </>}
@@ -130,7 +132,7 @@ export function ClassProgressPage(){
      {map.tiles.map(t=><li key={t.index} data-open={t.open||undefined} title={`${t.index+1}칸 · ${t.region}`}><span aria-hidden="true">{t.open?t.icon:'·'}</span><span className="sr-only">{t.index+1}칸 {t.region} {t.open?'열림':'잠김'}</span></li>)}
     </ol>
     <h2 className="cp-h2">반 배지</h2>
-    <ul className="cp-badges">{badges.map(b=><li key={b.id} data-earned={b.earned||undefined}><span aria-hidden="true">{b.earned?b.icon:'🔒'}</span><b>{b.name}</b><small>{b.desc}{b.earned?' · 받았어요':''}</small></li>)}</ul>
+    <ul className="cp-badges">{badges.map(b=><li key={b.id} data-earned={b.earned||undefined}><span aria-hidden="true">{b.earned?b.icon:'🔒'}</span><b>{b.name}</b><small>{b.desc}{b.earned&&<span className="keep-together"> · 받았어요</span>}</small></li>)}</ul>
    </>}
    <div className="cp-reset">
     {!confirm?<button type="button" onClick={()=>setConfirm(true)} disabled={!progress.plays.length&&!progress.votes.length}>기록 처음으로</button>

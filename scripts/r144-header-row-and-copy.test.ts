@@ -24,7 +24,7 @@ test('a page whose back button already goes to the guide has no second "이용 �
 test('logo links and text links are 44px tall', () => {
   assert.match(read('src/presentation/ForestTheme.css'), /:is\(\.brand,\.activity-brand,\.lesson-brand\)\{[^}]*min-height:44px\}/);
   assert.match(read('src/presentation/flagship/flagship.css'), /\.flagship-collection \.flagship-more-link\{display:inline-flex;align-items:center;min-height:44px\}/);
-  assert.match(read('src/presentation/flagship/FlagshipCollection.tsx'), /<Link className="flagship-more-link" to="\/hub">다른 활동 더 보기 →<\/Link>/);
+  assert.match(read('src/presentation/flagship/FlagshipCollection.tsx'), /<Link className="flagship-more-link" to="\/hub">다른 활동 더 보기&nbsp;→<\/Link>/);
 });
 
 test('the first question is spaced from the header line', async () => {

@@ -52,7 +52,7 @@ function TermPlanOf({classId,className}:{classId:string;className:string}){
     <div className="week-lesson-head"><strong>{weeksText(r.weeks)}</strong><span className="week-reason">{r.lessons}시간</span>{r.unit&&choice.grade>2&&<span>{r.unit.group}</span>}</div>
     <p className="week-main">{rowTitle(r)}</p>
     {r.unit&&<><p className="week-sub">{unitGameNames(r.unit).join(' · ')}</p>{r.unit.prep&&<p className="week-sub">{PREP_NOTE}</p>}
-     <div className="term-actions"><Link className="today-secondary week-open" to={`/hub?unit=${r.unit.id}&returnTo=%2Fweek%2Fterm`}>활동 모두 보기 →</Link>
+     <div className="term-actions"><Link className="today-secondary week-open" to={`/hub?unit=${r.unit.id}&returnTo=%2Fweek%2Fterm`}>활동 모두 보기&nbsp;→</Link>
       <span><button type="button" disabled={at<=0} aria-label={`${r.unit.name} 앞으로 옮기기`} data-term-act="up" onClick={()=>move(r.unit!,at,-1)}>▲</button><button type="button" disabled={at>=ids.length-1} aria-label={`${r.unit.name} 뒤로 옮기기`} data-term-act="down" onClick={()=>move(r.unit!,at,1)}>▼</button><button type="button" aria-label={`${r.unit.name} 빼기`} data-term-act="drop" onClick={()=>drop(r.unit!,at)}>빼기</button></span></div></>}
     {r.kind==='end'&&<ul className="term-questions" aria-label="학기 말에 다시 볼 질문">{questions.map(q=><li key={q}>{q}</li>)}</ul>}
    </li>;})}</ol>

@@ -1,3 +1,4 @@
+import {KeepTogether} from '../../KeepTogether';
 import {LayoutDiagram} from '../../LayoutDiagram';
 import {StartRules} from '../../StartRules';
 import {layoutFor} from '../../../../domain/layoutDiagrams';
@@ -205,7 +206,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
   const map=focus&&phase!=='preview'?questMapView(gameId,round,plan,phase==='active'?cueIndex:-1,!!variantId):null;
   const bigSpot=map?.spot&&cueMain!==map.spot?map.spot:'';
   return <section className="movement-quest" data-quest={gameId} data-movement-variant={variantId} data-phase={phase} data-focus={focus||undefined} data-active-ms={Math.floor(activeMs)} aria-label={meta.name}>
-    {!focus&&<header className="mq-heading"><span aria-hidden="true">{meta.emoji}</span><div><p>몸으로 하는 미션</p><h1 ref={phase==='intro'?title:undefined} tabIndex={-1} data-play-title>{meta.name}</h1></div></header>}
+    {!focus&&<header className="mq-heading"><span aria-hidden="true">{meta.emoji}</span><div><p>몸으로 하는 미션</p><h1 ref={phase==='intro'?title:undefined} tabIndex={-1} data-play-title><KeepTogether>{meta.name}</KeepTogether></h1></div></header>}
     {!focus&&phase!=='intro'&&phase!=='done'&&<ActivityProgress steps={[0,1,2].map(n=>(variantId?makeMergedMovementRound(variantId,n,settings):makeQuestRound(gameId,n,settings)).title)} current={round} results={records.map(r=>r.outcome)}/>}
     {phase === 'intro' && <>
       {resume&&<PlayResumeCard label={`${resume.records.length+1}번째 작전`} note={`작전 ${resume.records.length}개는 기록했어요`} onResume={resumeRun} onRestart={()=>{clearPlayResume(resumeId);setResume(null);}}/>}

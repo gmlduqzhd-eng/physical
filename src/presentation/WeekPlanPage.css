@@ -18,6 +18,8 @@
 .week-lesson[data-done=yes]{border-color:var(--ui-action)}
 .week-term-link{margin:16px 0 0}
 .week-term-link a{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-height:52px;padding:10px 16px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-paper);color:inherit;font-size:17px;text-decoration:none}
+.week-term-link strong{white-space:nowrap}
+@media (max-width:640px){.week-term-link a{display:block;line-height:1.9}}
 .week-term-link a:is(:hover,:focus-visible){border-color:var(--ui-action)}
 /* 종목 연속 차시 */
 .week-series{margin-top:16px}
@@ -28,6 +30,8 @@
 /* 종목 고르기 카드 */
 .week-series-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:10px 0}
 .week-series-pick button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;min-height:48px;border-radius:var(--ui-radius-2);border:2px solid var(--ui-line);background:var(--ui-paper);color:var(--ui-ink);cursor:pointer}
+/* 여러 줄짜리 카드라 공통 단추의 알약 모양을 쓰지 않는다(둥근 모서리에 글자가 걸린다). */
+html[data-design] body .week-series-pick button{border-radius:var(--ui-radius-2)!important}
 .week-series-pick button[aria-pressed="true"]{border-color:var(--ui-action);background:var(--ui-tint)}
 .week-series-pick button:hover,.week-series-pick button:focus-visible{border-color:var(--ui-action)}
 .week-series-icon{font-size:30px;line-height:1.1}

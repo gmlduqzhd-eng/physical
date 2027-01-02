@@ -33,7 +33,7 @@ export function SportSeriesCard({classId}:{classId:string}){
       <ul className="week-series-rules">{l.rules.map(r=><li key={r}>{r}</li>)}</ul>
       <p className="week-sub">👀 지켜볼 동작 · {l.watch}</p>
       <p className="week-sub">🔁 {l.repeatIf}</p>
-      <div className="today-row"><Link className="today-secondary week-open" to={seriesLessonPath(series,l.no)} data-series-go={l.no}>이 차시 열기 →</Link>
+      <div className="today-row"><Link className="today-secondary week-open" to={seriesLessonPath(series,l.no)} data-series-go={l.no}>이 차시 열기&nbsp;→</Link>
        <button type="button" className="today-ghost" onClick={()=>toggle(series.id,l.no,!done)} data-series-done={l.no}>{done?'마침 표시 지우기':'마쳤어요 표시'}</button></div>
      </li>;})}</ol>;})}
  </section>;

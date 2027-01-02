@@ -72,6 +72,34 @@ const ROUTES = ['/', '/manual/student', '/hub', '/today', '/today?new=1', '/tool
       await context.close();
     }
 
+    // 기록이 쌓인 우리 반 기록: 휴대폰에서 활동 이름이 한두 글자씩 끊기지 않고, 숫자는 한 줄이며, 내보내기 단추가 하나만 남는 줄이 없다.
+    for (const [width, scale] of [[320, 'normal'], [360, 'normal'], [412, 'large'], [360, 'xlarge']]) {
+      const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      await context.addInitScript(scale => {
+        localStorage.setItem('physical_text_scale_v1', scale);
+        const ids = ['phone-play-001', 'phone-play-015', 'musical_freeze', 'course-out-target', 'sig-signal-captain'], now = Date.now();
+        localStorage.setItem('physical_class_progress_v1', JSON.stringify({ version: 2, reasons: [], plays: ids.flatMap(id => [1, 2, 3].map(n => ({ id, at: now - n, play: id + n }))), votes: ids.flatMap(id => [1, 2, 3, 9].map(n => ({ id, at: now - n, vote: n === 1 ? 'down' : 'up', play: id + n }))) }));
+      }, scale);
+      const page = await context.newPage();
+      for (const route of ['/class-progress', '/class-progress?tab=term']) {
+        const at = `${width}(${scale}) ${route}`;
+        await page.goto(base + route, { waitUntil: 'domcontentloaded' });
+        await page.locator('.cp-count-table tbody tr').nth(4).waitFor({ timeout: 15000 });
+        await page.evaluate(() => document.fonts.ready);
+        const bad = await page.evaluate(() => {
+          const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.bottom / 8))).size; };
+          const rows = [...document.querySelectorAll('.cp-count-table tbody tr')], buttons = [...document.querySelectorAll('.export-menu button')].map(b => Math.round(b.getBoundingClientRect().top));
+          return { names: rows.filter(r => lines(r.querySelector('th')) > 2 || r.querySelector('th').clientWidth < r.clientWidth * .9).map(r => r.querySelector('th').textContent), numbers: [...document.querySelectorAll('.cp-count-table td')].filter(d => d.offsetWidth && lines(d) > 1).length, alone: buttons.filter(y => buttons.filter(o => o === y).length < 2).length };
+        });
+        if (bad.names.length) failures.push(`${at}: 활동 이름이 좁은 칸에서 끊겨요(${bad.names.join(', ')})`);
+        if (bad.numbers) failures.push(`${at}: 숫자 칸 ${bad.numbers}개가 두 줄이에요`);
+        if (bad.alone) failures.push(`${at}: 내보내기 단추가 혼자 남은 줄이 있어요`);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth) - width;
+        if (overflow > 1) failures.push(`${at}: 옆으로 ${overflow}px 넘쳐요`);
+      }
+      await context.close();
+    }
+
     // 처음 화면: 입구가 첫 화면에 들어오고, 모든 단추가 크고 가려지지 않으며, 누를 것이 다시 늘지 않는다.
     for (const { width, height, inside, cards = false, phone = false, tv = false, scale } of FIRST_SCREENS) {
       const size = `${width}x${height}${tv ? ' TV 모드' : ''}${scale ? ' 더 크게' : ''}`, at = `${size} 처음 화면`;
