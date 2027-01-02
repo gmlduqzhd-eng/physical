@@ -3,7 +3,10 @@
 .play-experiences .sports-filters button[aria-pressed=true],.play-experiences .sports-stages button[aria-current=step],.play-experiences .sports-timer button[aria-pressed=true]{background:var(--forest-tint);border-color:var(--forest-accent);font-weight:800}
 .sports-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:12px 0 28px}
 .play-experiences a.sports-card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--forest-line);border-radius:20px;background:var(--forest-paper);text-decoration:none;min-height:150px}.sports-card:hover,.sports-card:focus-visible{border-color:var(--forest-accent)}.sports-card strong{font-size:20px}.sports-card small{color:var(--forest-muted);margin-top:auto;line-height:1.5}.sports-icon{font-size:34px;line-height:1.2}
-.sports-lesson h1 small{display:block;font-size:.55em;font-weight:600;color:var(--forest-muted)}
+/* 종목 이름은 줄이 모자라도 글자 사이에서 나뉘지 않는다('축/구'). 모자라면 설명이 아랫줄로 간다. */
+.sports-lesson h1 .sports-name{flex:none;max-width:100%}
+.sports-lesson h1{flex-wrap:wrap}
+.sports-lesson h1 small{flex:1 1 9em;min-width:0;display:block;font-size:.55em;font-weight:600;color:var(--forest-muted)}
 .sports-stages{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:18px 0}.sports-stages li{margin:0}
 .sports-stage h2{font-size:clamp(22px,3vw,30px);margin:0 0 12px}.sports-stage h3{font-size:18px;margin:22px 0 8px}
 .sports-picture-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.sports-picture-list li{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--forest-tint);font-size:clamp(17px,2vw,22px);font-weight:650}.sports-picture-list span{font-size:1.9em;line-height:1}

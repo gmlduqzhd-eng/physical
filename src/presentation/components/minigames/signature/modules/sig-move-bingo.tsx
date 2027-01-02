@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- 모듈 파일은 화면 부품 묶음(SignatureModule)을 내보낸다. */
-import {useEffect,useState,useSyncExternalStore} from 'react';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {SignatureCue} from '../../../../../domain/signatureGames';
 import {TEAM_SHAPES,TeamShape} from '../../../fun';
 import {TEAM_COLORS,TEAM_NAMES,acceptsPlayInput,frozen} from '../../../../../domain/funLoop';
@@ -121,7 +121,7 @@ function BingoPanel({state,seated,dispatch}:SignatureModuleProps){
  const turnId=turnIdOf(phase,rec);
  const selected=pick&&pick.turn===turnId?pick:null;
  const cell:MoveBingoCell|undefined=selected?board[selected.cell]:undefined;
- const [toast,setToast]=useState('');
+ const [toast,setToast]=useState(''),pickedAt=useRef(0);
  useEffect(()=>{if(!toast)return;const t=window.setTimeout(()=>setToast(''),2500);return()=>window.clearTimeout(t);},[toast]);
  if(phase!=='tutorial'&&phase!=='play'&&phase!=='climax')return null;
  const done=lineCells(rec.owners);
@@ -148,7 +148,7 @@ function BingoPanel({state,seated,dispatch}:SignatureModuleProps){
      <button type="button" className="sig-bingo-cell" data-kind={c.kind} data-owner={owner??undefined} data-line={done.has(c.index)||undefined} data-hint={hints[c.index]??undefined} aria-pressed={selected?.cell===c.index}
       disabled={owner!==null} style={owner!==null?{background:TEAM_COLORS[owner]}:undefined}
       aria-label={`${c.index+1}번 칸 · ${c.kind==='quiz'?'체육 지식 문제':(seated?c.seated:c.label)}${owner!==null?` · ${teamName(owner)} 차지`:hints[c.index]==='win'?' · 차지하면 빙고':hints[c.index]==='block'?' · 상대 팀 빙고를 막는 칸':''}`}
-      onClick={()=>setPick(key,{turn:turnId,cell:c.index,reveal:false,no:++pickNo})}>
+      onClick={e=>{pickedAt.current=e?.timeStamp??0;setPick(key,{turn:turnId,cell:c.index,reveal:false,no:++pickNo});}}>
       {owner!==null?<span className="sig-bingo-owner"><i aria-hidden="true">{TEAM_SHAPES[owner]} </i>{teamName(owner)}</span>:<span>{c.kind==='quiz'?<><i className="sig-bingo-quiz-badge" aria-hidden="true">❓</i>체육 지식</>:(seated?c.seated:c.label)}</span>}
       {owner===null&&hints[c.index]&&<em className="sig-bingo-hint" aria-hidden="true">{hints[c.index]==='win'?'🎯 빙고!':'🛡️ 막기'}</em>}
      </button>
@@ -162,7 +162,7 @@ function BingoPanel({state,seated,dispatch}:SignatureModuleProps){
     :<div className="sig-bingo-task" data-kind="quiz">
      {/* 문제와 보기는 큰 신호 칸에 크게 나온다. 여기서는 정답 확인만. */}
      <span>팀이 손을 들어 큰 화면의 보기 하나를 골라요{selected?.reveal?` · 정답: ${cell.answer}`:''}</span>
-     <button type="button" onClick={()=>setPick(key,{...selected!,reveal:true})} disabled={selected?.reveal}>👀 정답 보기</button>
+     <button type="button" onClick={e=>{/* 칸을 빠르게 두 번 누르면 막 나타난 이 단추가 눌린다. */if((e?.timeStamp??Infinity)-pickedAt.current>350)setPick(key,{...selected!,reveal:true});}} disabled={selected?.reveal}>👀 정답 보기</button>
     </div>}
    <div className="sig-bingo-actions">
     <button type="button" className="sig-bingo-success" disabled={!cell||!live} onClick={success}>✔ 성공{cell?` +${1+BINGO_BONUS*willBingo}${willBingo?' 빙고!':''}`:''}</button>

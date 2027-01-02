@@ -7,6 +7,7 @@ import { useModalDialog } from '../../../application/useModalDialog';
 import { ROSTER_LOADING, useClassroomRoster } from '../../../application/useClassroomRoster';
 import { SCREEN } from '../../../domain/glossary';
 import './QRCodePanel.css';
+import { koreanError } from '../../../domain/koreanError';
 
 interface Props {
   currentRoom: GameRoom; roomGroups: RoomGroup[]; appUrl?: string;
@@ -52,7 +53,7 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
         return {...item,image:await QRCode.toDataURL(url.toString(),{width:480,margin:2})};
       }));
       if(active){setDeviceCodes(codes.data);setCards(items);}
-    })().catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'QR 생성 실패');});
+    })().catch(cause=>{if(active)setError(koreanError(cause,'QR을 만들지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'));});
     return()=>{active=false;};
   },[currentRoom.id,appUrl]);
 

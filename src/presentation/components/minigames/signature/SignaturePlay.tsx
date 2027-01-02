@@ -350,9 +350,11 @@ function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,en
  useEffect(()=>{
   const root=arenaRef.current,controls=root?.querySelector<HTMLElement>('.fun-controls');
   if(!root||!controls||typeof ResizeObserver==='undefined')return;
-  const set=()=>root.style.setProperty('--fun-controls-h',`${controls.offsetHeight}px`);
+  // 점수판 높이도 알린다: 세운 휴대폰의 빙고는 누를 단추를 점수판 바로 위에 붙인다.
+  const scores=root.querySelector<HTMLElement>('.fun-scoreboard');
+  const set=()=>{root.style.setProperty('--fun-controls-h',`${controls.offsetHeight}px`);if(scores)root.style.setProperty('--fun-score-h',`${scores.offsetHeight}px`);};
   // '더보기'를 펼치면 줄의 안쪽 여백이 늘어난다: 그것까지 재도록 테두리 크기를 본다.
-  set();const ro=new ResizeObserver(set);ro.observe(controls,{box:'border-box'});return ()=>ro.disconnect();
+  set();const ro=new ResizeObserver(set);ro.observe(controls,{box:'border-box'});if(scores)ro.observe(scores,{box:'border-box'});return ()=>ro.disconnect();
  },[state.phase]);
  useEffect(()=>{if(state.phase!=='result')titleRef.current?.focus({preventScroll:true});},[state.phase]);
  // 일시정지하면 덮개의 '다시 시작'으로 초점을 옮긴다(덮개 뒤 버튼은 inert라 누를 수 없다).

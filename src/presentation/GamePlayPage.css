@@ -42,6 +42,9 @@
 .body-coding :is(button,select){min-height:44px}
 .body-coding button[aria-label$="블록 지우기"]{min-width:44px}
 .activity-brief select{min-height:44px;font-size:16px}
+/* 감정 온도계의 상황 고르기: 이름 아래 한 줄을 다 쓰는 칸 하나. */
+.emotion-scene{display:grid;gap:6px;margin-bottom:10px;font-weight:700}
+.emotion-scene select{width:100%;min-height:48px;padding:8px 12px;border:2px solid var(--forest-line);border-radius:14px;background:var(--forest-paper);color:var(--forest-ink);font:inherit;font-size:16px}
 .activity-brief>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 html[data-tv-mode="on"] .game-tools-layout:has(.has-game-toolbar){--game-utility-height:0px}
 html[data-tv-mode="on"] .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar{display:none}

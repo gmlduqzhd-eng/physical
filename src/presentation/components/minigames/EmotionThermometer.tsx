@@ -99,7 +99,7 @@ export const EmotionThermometer = ({ groupId, enqueueAction, onExit }: Props) =>
                 (짝꿍에게는 잠시 가리고 등장인물의 감정을 정해 보세요!)
               </p>
 
-<label className="activity-brief">가상 연기 상황<select value={scene} onChange={e=>setScene(e.target.value)}>{['보물 상자를 여는 탐험가','출발 신호를 기다리는 우주인','바람이 잦아든 숲의 안내자'].map(v=><option key={v}>{v}</option>)}</select></label><p>자신의 실제 기분을 공개할 필요가 없어요. 등장인물의 느낌은 서로 다르게 해석해도 돼요.</p>
+<label className="emotion-scene">연기할 상황<select value={scene} onChange={e=>setScene(e.target.value)}>{['보물 상자를 여는 탐험가','출발 신호를 기다리는 우주인','바람이 잦아든 숲의 안내자'].map(v=><option key={v}>{v}</option>)}</select></label><p>자신의 실제 기분을 공개할 필요가 없어요. 등장인물의 느낌은 서로 다르게 해석해도 돼요.</p>
               {/* 감정 카드 선택 */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-6">
                 {EMOTIONS.map(emo => (
@@ -114,7 +114,7 @@ export const EmotionThermometer = ({ groupId, enqueueAction, onExit }: Props) =>
                   >
                     <span className="text-3xl block mb-1">{emo.emoji}</span>
                     <span className="font-black text-xs block text-white">{emo.name}</span>
-                    <span className="text-[13px] text-slate-400 line-clamp-1">{emo.desc}</span>
+                    <span className="text-[13px] block text-slate-400 leading-snug break-keep">{emo.desc}</span>
                   </button>
                 ))}
               </div>
@@ -135,7 +135,7 @@ export const EmotionThermometer = ({ groupId, enqueueAction, onExit }: Props) =>
                       type="button"
                       onClick={() => setTemperature(lvl)}
                       aria-pressed={temperature === lvl}
-                      className={`py-2 rounded-xl text-xs font-bold transition-all ${
+                      className={`min-h-11 py-2 rounded-xl text-xs font-bold transition-all ${
                         temperature === lvl
                           ? 'activity-choice-selected'
                           : 'bg-slate-900 border border-slate-800 text-slate-500 hover:text-slate-300'
