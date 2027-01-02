@@ -18,6 +18,8 @@ DECLARE gid uuid; BEGIN
  INSERT INTO physical_internal.classroom_members(room_id,user_id,group_id,expires_at) VALUES(room,pg_temp.g(student),gid,now()+interval '4 hours');
  RETURN gid;
 END $$;
+-- 함수 기본 권한을 거둔 DB에서도 학생·선생님 역할로 부를 수 있게 적어 둔다.
+GRANT EXECUTE ON FUNCTION pg_temp.check_it(boolean,text),pg_temp.act_as(text),pg_temp.refused(text,text,text),pg_temp.g(text),pg_temp.score(text) TO authenticated;
 DO $$ DECLARE uid uuid; label text; BEGIN
  FOREACH label IN ARRAY ARRAY['owner','quiet','admin','s1','s2','s3','s4','s5','s6','o1','o2'] LOOP
   uid:=gen_random_uuid();

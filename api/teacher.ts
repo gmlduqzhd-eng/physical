@@ -4,7 +4,7 @@ import { ABSOLUTE_SECONDS, authConfigured, codeConfigured, cookie, newSession, r
 import { generateAdvice } from '../server/aiService.js';
 import { publicAiError } from '../server/aiErrors.js';
 import { authorizeClassroomTeacher, ClassroomReconnectError } from '../server/classroomBridge.js';
-import { sharedLimiterConfigured, studioLimit, StudioLimiterUnavailable } from '../server/studioRateLimit.js';
+import { limitMessage, sharedLimiterConfigured, studioLimit, StudioLimiterUnavailable } from '../server/studioRateLimit.js';
 
 export const maxDuration = 60;
 type Request = IncomingMessage & { body?: unknown };
@@ -76,7 +76,7 @@ export default async function handler(req: Request, res: ServerResponse) {
     const admission = await studioLimit('generate', nonce);
     if (!admission.allowed) {
       res.setHeader('Retry-After', String(admission.retrySeconds));
-      return send(429, { error: admission.reason === 'daily' ? '오늘의 전체 AI 생성 한도에 도달했습니다. 내일 다시 이용해 주세요.' : '생성 요청이 많습니다. 잠시 후 다시 시도하세요.' });
+      return send(429, { error: limitMessage(admission.reason, '생성 요청이 많습니다. 잠시 후 다시 시도하세요.') });
     }
     let data;
     try { data = await generateAdvice(body); }

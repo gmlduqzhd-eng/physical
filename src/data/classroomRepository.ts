@@ -18,6 +18,8 @@ const studentJoinErrors: Record<string,string> = {
   group_locked:'이미 다른 모둠에 참여 중입니다. 선생님에게 문의하세요.',
   room_closed:'종료된 수업입니다. 선생님에게 확인해주세요.',
   rate_limited:'이 기기에서 틀린 비밀번호를 여러 번 적었어요. 이미 참여한 수업은 ‘이전 수업 이어가기’를 이용하고, 새 입장은 15분 후 다시 시도해주세요.',
+  // 같은 인터넷에서 서로 다른 틀린 번호가 많이 나왔을 때(서버의 20270102090000 규칙). QR로 들어오는 길은 막히지 않는다.
+  network_limited:'이 인터넷에서 틀린 비밀번호가 너무 많이 들어왔어요. 선생님이 보여 주는 QR을 찍거나, 15분 뒤에 다시 해 봐요.',
 };
 /** 고른 번호를 이미 다른 기기가 쓰고 있다는 오류인지(번호판에서 그 번호를 표시하는 데 쓴다). */
 export const isNumberTakenError = (error: unknown) => error instanceof Error && error.message === studentJoinErrors.number_taken;
@@ -66,16 +68,6 @@ export async function completeStudentProfile(roomId:string, groupId:string, iden
   studentJoinResult({...(data as object|null),group_name:'기존 모둠'},error);
 }
 
-export async function joinClassroomWithShortPin(pin: string): Promise<{room_id:string;group_id:string;group_name:string}> {
-  if (!/^\d{4}$/.test(pin.trim())) throw new Error('모둠 비밀번호 숫자 4개를 적어요.');
-  await ensureClassroomUser();
-  const {data,error} = await supabase.rpc('join_classroom_with_short_pin',{entry_pin:pin.trim()});
-  if (error) throw new Error('입장 정보를 확인할 수 없습니다. 잠시 후 다시 시도해주세요.');
-  if (!data) throw new Error('모둠 비밀번호가 맞지 않거나 끝난 수업이에요. 선생님께 물어봐요.');
-  if (data.error) throw new Error(data.error);
-  return data;
-}
-
 export async function findRoomByPin(pin: string): Promise<GameRoom> {
   if (!/^\d{8}$/.test(pin.trim())) throw new Error('수업 PIN(숫자 8개)을 적어 주세요.');
   await ensureClassroomUser();
@@ -84,14 +76,6 @@ export async function findRoomByPin(pin: string): Promise<GameRoom> {
   if (!data) throw new Error('이 수업 PIN으로 열린 수업방이 없어요. 번호를 다시 확인해 주세요.');
   if (data.error) throw new Error(data.error);
   return data as GameRoom;
-}
-
-// A second device may create the same group between lookup and insert.
-export async function joinClassroomGroup(roomId: string, groupName: string, inviteCode = ''): Promise<string> {
-  await ensureClassroomUser();
-  const {data,error} = await supabase.rpc('join_secure_classroom',{room_uuid:roomId,group_name:groupName,invite_code:inviteCode.trim().toLowerCase()});
-  if (error || !data) throw new Error('모둠 비밀번호가 맞지 않거나 시간이 지났어요. 선생님께 새 QR이나 비밀번호를 물어봐요.');
-  return data;
 }
 
 export async function createClassroom(name: string, templateId: string | null, groupNames: string[]): Promise<GameRoom> {

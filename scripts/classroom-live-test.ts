@@ -28,8 +28,8 @@ try {
  ok((await student.from('game_rooms').select('id')).data?.length===0);
  ok((await a.from('game_rooms').select('id').eq('id',roomB!)).data?.length===0);
  ok(!!(await student.rpc('authorize_classroom_teacher',{bootstrap:'forged-test'})).error);
- ok(!(await student.rpc('join_secure_classroom',{room_uuid:roomA,group_name:groups[0].group_name,invite_code:'wrong'})).data);
- const joined=await student.rpc('join_secure_classroom',{room_uuid:roomA,group_name:groups[0].group_name,invite_code:invite.code});ok(joined.data===groups[0].id);
+ ok((await student.rpc('join_classroom_invite_profile',{room_uuid:roomA,group_name:groups[0].group_name,invite_code:'wrong',student_number:1,nickname:'1번'})).data?.error==='invalid_invite');
+ const joined=await student.rpc('join_classroom_invite_profile',{room_uuid:roomA,group_name:groups[0].group_name,invite_code:invite.code,student_number:1,nickname:'1번'});ok(joined.data?.group_id===groups[0].id);
  ok((await student.from('room_groups').select('id')).data?.length===2);
  ok(!!(await student.rpc('increment_classroom_score',{row_id:groups[1].id,amount:10,action_id:run+'cross'})).error);
  ok(!!(await student.rpc('reset_group_scores',{room_uuid:roomA})).error);

@@ -105,7 +105,7 @@ export const QRCodePanel = ({currentRoom,roomGroups,appUrl,autoPresent=false,onS
         return <article key={card.group_name} className="classroom-qr-card">
           <h3>{card.group_name}</h3>
           <strong className="classroom-group-count">입장 {members.length}명</strong>
-          <p className="classroom-group-pin" aria-label={card.group_name+' 비밀번호 '+card.short_pin}>{card.short_pin||'발급 중'}</p>
+          <p className="classroom-group-pin" aria-label={card.group_name+(card.short_pin?' 비밀번호 '+card.short_pin:' QR로 들어와요')}>{card.short_pin||'QR로 들어와요'}</p>
           <img src={card.image} alt={card.group_name+' 입장 QR'}/>
           {showRoster&&<div className="classroom-roster" aria-label={card.group_name+' 입장 명단'}>{members.length ? <ul>{members.map(member=><li key={member.student_number}><span>{member.student_number}번 {member.nickname}</span><button type="button" disabled={releasing} onClick={()=>void releaseNumber(member.student_number)}>번호 해제</button></li>)}</ul> : <p>{!rosterLoading?'아직 입장한 학생이 없어요.':rosterError?'':ROSTER_LOADING}</p>}</div>}
         </article>;

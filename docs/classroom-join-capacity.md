@@ -11,6 +11,8 @@
 
 오류를 구분한다. `rate_limited`는 기기별 잘못된 코드 입력 제한이며 이전 수업 이어가기를 안내한다. Auth HTTP 429는 같은 인터넷에서 새 기기의 요청이 몰린 경우로 안내한다. 실제 접속 인원이 많다는 문구로 오해시키지 않는다.
 
+`network_limited`는 `20270102090000_join_guard_and_ai_share.sql`을 적용한 서버에서만 나온다. 같은 인터넷에서 15분 동안 서로 다른 틀린 번호가 40개 나왔을 때이고, 같은 번호를 여러 명이 눌러도 하나로 센다. 맞는 번호로 들어온 기기는 세지 않는다. 그동안에도 QR 입장은 된다.
+
 ## 회귀 검증
 
 `CLASSROOM_LIVE_TEST=1`을 명시하고 `node node_modules/tsx/dist/cli.mjs scripts/classroom-join-concurrency.ts`를 실행한다. Windows에서는 OS 인증서 저장소를 사용하는 검증된 HTTPS 요청을 병렬 실행한다. 토큰은 메모리에만 보관한다.

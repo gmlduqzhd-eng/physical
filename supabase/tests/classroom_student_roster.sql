@@ -40,9 +40,10 @@ SELECT pg_temp.assert_ok(public.join_classroom_invite_profile(current_setting('t
 SELECT pg_temp.assert_ok(public.join_classroom_invite_profile(current_setting('test.room')::uuid,'2모둠',current_setting('test.invite_b'),8,'새친구')->>'group_id'=current_setting('test.group_b'),'QR join assigns group');
 RESET ROLE;
 
+-- 번호 없이 들어와 있던 옛 회원. 옛 입장 길은 닫혔으므로(20270102090000) 행을 직접 만든다.
+INSERT INTO physical_internal.classroom_members(room_id,user_id,group_id,expires_at) VALUES(current_setting('test.room')::uuid,current_setting('test.student_c')::uuid,current_setting('test.group_b')::uuid,now()+interval '4 hours');
 SELECT set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.student_c'),'role','authenticated')::text,true);
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.assert_ok(public.join_secure_classroom(current_setting('test.room')::uuid,'2모둠',current_setting('test.invite_b'))=current_setting('test.group_b')::uuid,'legacy member joins');
 SELECT pg_temp.assert_ok(public.get_my_classroom_profile(current_setting('test.room')::uuid)->>'nickname' IS NULL,'legacy member has no profile');
 SELECT pg_temp.assert_ok(public.complete_classroom_profile(current_setting('test.room')::uuid,current_setting('test.group_b')::uuid,9,'해바라기')->>'nickname'='해바라기','legacy profile completed');
 RESET ROLE;
