@@ -22,7 +22,7 @@ export function PoolPrepPage(){
  const qs=poolQuestions(prep),now=qs[Math.min(card,qs.length-1)];
  const print=()=>{document.body.classList.add('pool-printing');const off=()=>{document.body.classList.remove('pool-printing');window.removeEventListener('afterprint',off);};window.addEventListener('afterprint',off);window.print();window.setTimeout(off,1500);};
  return <FlowShell utilities back="/safety" backLabel="안전 교실"><section className="play-experiences sports-lesson pool-prep" aria-label="수영장 가기 전" data-pool-step={step}>
-  <p className="eyebrow">안전 교실 · 생존수영</p><h1>🏊 수영장 가기 전</h1>
+  <p className="eyebrow">안전 교실 · 생존수영</p><h1 className="sky-head"><span aria-hidden="true">🏊</span> 수영장 가기 전</h1>
   <p>학교와 수영장의 안내를 확인한 뒤 아래에 적어요. 적은 내용으로 TV 확인 질문과 참관 과제가 만들어져요. 이 기기에만 저장돼요.</p>
   <div className="sports-stages" role="group" aria-label="단계"><button aria-current={step==='edit'?'step':undefined} onClick={()=>setStep('edit')}>1. 안내 적기</button><button aria-current={step==='tv'?'step':undefined} onClick={()=>{setStep('tv');setCard(0);setShown(false);}} data-pool-tv>2. TV로 함께 확인</button><button onClick={print} data-pool-print>3. 참관 과제 인쇄</button></div>
   {step==='edit'?<section className="recipe-card pool-form">

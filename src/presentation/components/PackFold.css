@@ -1,0 +1,8 @@
+/* 휴대폰: 긴 목록을 갈래마다 접어 두고 고른 것만 편다(단계별 활동 · 인쇄물 · 소리 미리듣기). */
+.pack-fold.pack-fold.pack-fold{padding:0;margin-top:12px;border:2px solid var(--forest-line);border-radius:20px;background:var(--forest-paper);scroll-margin-top:12px}
+.pack-fold.pack-fold>summary{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 16px;list-style:none;cursor:pointer}
+.pack-fold>summary::-webkit-details-marker{display:none}
+.pack-fold.pack-fold>summary>:is(h2,h3){flex:1;min-width:0;margin:0;font-size:20px;line-height:1.3;word-break:keep-all}
+.pack-fold>summary small{font-size:16px;color:var(--forest-muted);white-space:nowrap}
+.pack-fold>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px 4px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.pack-fold[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}

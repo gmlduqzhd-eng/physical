@@ -37,7 +37,7 @@ function assertOpens(to:string,label:string){
  if(url.pathname==='/checks'&&get('tab'))assert.match(read('src/presentation/ChecksPage.tsx'),new RegExp(`id: '${get('tab')}'`),label);
  if(url.pathname==='/manual'&&get('tab'))assert.match(read('src/presentation/Manual.tsx'),new RegExp(`=== '${get('tab')}'`),label);
  if(url.pathname==='/class-progress'&&get('tab'))assert.match(read('src/presentation/ClassProgressPage.tsx'),new RegExp(`'${get('tab')}'`),label);
- if(url.hash==='#teacher-voice-title'){assert.match(read('src/presentation/components/TeacherVoiceRecorder.tsx'),/id="teacher-voice-title"/);assert.match(read('src/presentation/SoundCheckPage.tsx'),/hash==='#teacher-voice-title'/);}
+ if(url.hash==='#teacher-voice-title'){assert.match(read('src/presentation/SoundCheckPage.tsx'),/titleId="teacher-voice-title"[^>]*start=\{hash==='#teacher-voice-title'\}/);assert.match(read('src/presentation/SoundCheckPage.tsx'),/hash==='#teacher-voice-title'\)document\.getElementById\('teacher-voice-title'\)/);}
  if(url.pathname==='/manual'&&get('tab')==='lesson')assert.match(read('src/presentation/Manual.tsx'),/get\('tab'\) === 'lesson'\) requestAnimationFrame\(\(\) => document\.querySelector\('\.manual-tabs'\)/,'지도안 생성기가 바로 보이게 내려간다');
  // round 198: 인쇄물 화면의 갈래로 바로 가는 주소
  if(url.pathname==='/print'&&url.hash){assert.ok(PRINT_GROUPS.some(g=>url.hash===`#print-${g.id}`),label);return;}

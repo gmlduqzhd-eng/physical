@@ -2,6 +2,7 @@ import { IntroVideo } from './components/IntroVideo';
 import {ManualRecordsGuide} from './components/ManualRecordsGuide';
 import {ManualLessonHelpers} from './components/ManualLessonHelpers';
 import { useEffect, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sparkles, Smartphone, Monitor, Users, User, ShieldCheck, Timer, FileText } from 'lucide-react';
 import { AVAILABLE_GAMES as GAMES } from '../domain/gamesData';
@@ -29,7 +30,7 @@ const MANUAL_SECTIONS: readonly (readonly [string, string])[] = [
   ['records', '🗂 우리 반 기록과 여러 차시 계획'],
   ['helpers', '🧰 수업 중에 바로 쓰는 도구와 안내'],
   ['curriculum', '📚 교육과정 3대 영역과 활동 수'],
-  ['devices', '📱 기기 지원과 개인·협동 활동 분류'],
+  ['devices', '📱 기기 지원 · 개인과 협동 활동 분류'],
   ['countdown', '⏱ 3초 카운트다운과 같은 진행 방법'],
   ['tips', '🏃 영역별 대표 활동 수업 팁'],
   ['expression', '🎭 표현 활동과 유튜브 영상'],
@@ -56,7 +57,8 @@ export const Manual = () => {
   const toggleFold = (id: string, open: boolean) => setOpenIds(prev => { const next = new Set(prev); if (open) next.add(id); else next.delete(id); return next; });
   useEffect(() => {
     const fromHash = () => { const id = window.location.hash.replace(/^#manual-/, ''); if (MANUAL_SECTIONS.some(([s]) => s === id)) { openFold(id); requestAnimationFrame(() => document.getElementById(`manual-${id}`)?.scrollIntoView({ block: 'start' })); } };
-    const all = () => setOpenIds(new Set(MANUAL_SECTIONS.map(([id]) => id)));
+    // 브라우저는 beforeprint가 끝나자마자 종이를 짜므로 그 자리에서 바로 편다.
+    const all = () => flushSync(() => setOpenIds(new Set(MANUAL_SECTIONS.map(([id]) => id))));
     fromHash(); window.addEventListener('hashchange', fromHash); window.addEventListener('beforeprint', all);
     return () => { window.removeEventListener('hashchange', fromHash); window.removeEventListener('beforeprint', all); };
   }, []);

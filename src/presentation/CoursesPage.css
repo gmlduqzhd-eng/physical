@@ -16,13 +16,6 @@ html body .flow.courses-page .courses-pack li a:is(:hover,:focus-visible){border
 .courses-pack li small{font-size:16px;color:var(--forest-muted)}
 @media(max-width:960px){.courses-pack ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.courses-pack ul{grid-template-columns:minmax(0,1fr)}}
-/* 휴대폰: 갈래를 접어 두고 고른 것만 편다. */
-.courses-fold{margin-top:12px;border:2px solid var(--forest-line);border-radius:20px;background:var(--forest-paper)}
-.courses-fold>summary{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 16px;list-style:none;cursor:pointer}
-.courses-fold>summary::-webkit-details-marker{display:none}
-.courses-fold>summary h2{flex:1;min-width:0;font-size:20px;line-height:1.3;word-break:keep-all}
-.courses-fold>summary small{font-size:16px;color:var(--forest-muted);white-space:nowrap}
-.courses-fold>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px 4px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
-.courses-fold[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
-.courses-fold>p{margin:0 16px 12px;font-size:17px}
-.courses-fold>ul{padding:0 10px 10px}
+/* 휴대폰: 접는 모양은 components/PackFold.css. */
+.courses-pack.pack-fold>p{margin:0 16px 12px;font-size:17px}
+.courses-pack.pack-fold>ul{padding:0 10px 10px}

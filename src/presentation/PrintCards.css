@@ -4,6 +4,8 @@
 .print-toc a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:2px solid var(--ui-line);border-radius:100px;background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none}
 .print-toc a:hover{border-color:var(--ui-action)}
 .print-group{margin-top:26px;scroll-margin-top:12px}.print-group h2{margin:0 0 2px;font-size:22px}.print-group>p{margin:0 0 10px}
+/* 휴대폰에서 접은 갈래(PackFold) */
+.print-group.pack-fold>p{margin:0 16px 10px}.print-group.pack-fold>ul{padding:0 10px 10px}
 .print-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
 .print-list>li{min-width:0;padding:8px 14px 12px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2,14px);background:var(--ui-paper)}
 .print-list p{margin:0;font-size:15px;line-height:1.5}.print-list p.print-muted{margin-top:4px;font-size:14px}

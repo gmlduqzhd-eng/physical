@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {usePackFold} from '../application/usePackFold';
+import {PackFold} from './components/PackFold';
 import {COURSE_PACKS,courseMinutes,coursesIn} from '../domain/courses/index';
 import {THINK_PACKS,THINK_PLAYS,thinkMinutes} from '../domain/think/index';
 import {placeLabels,SCREEN} from '../domain/glossary';
 import {useDoneActivities} from '../application/doneActivities';
-import {useMediaQuery} from '../application/useMediaQuery';
 import {readStorage,removeStorage,writeStorage} from '../application/browserStorage';
 import './CoursesPage.css';
 
@@ -15,18 +16,15 @@ const LAST='physical_courses_last';
 const THINK={id:'think',emoji:'🤔',label:'생각 놀이',hint:'10분 안쪽이에요. 장면을 보고 답을 골라 움직인 다음, 몸으로 해 봐요.'};
 const packOf=(activity:string|null)=>COURSE_PACKS.find(p=>coursesIn(p.id).some(c=>c.id===activity))?.id??(THINK_PLAYS.some(p=>p.id===activity)?THINK.id:undefined);
 
-/** 갈래 하나. 휴대폰에서는 접어 두고(다 펴면 열일곱 화면이었다), 넓은 화면에서는 늘 펴 둔다. */
+/** 갈래 하나(접는 모양은 PackFold). */
 function Pack({pack,count,fold,start,children}:{pack:{id:string;emoji:string;label:string;hint:string};count:number;fold:boolean;start:boolean;children:ReactNode}){
- const [open,setOpen]=useState(start);
- const title=<h2 id={`courses-${pack.id}`}><span aria-hidden="true">{pack.emoji}</span> {pack.label}</h2>;
- if(!fold)return <section id={pack.id} className="courses-pack" aria-labelledby={`courses-${pack.id}`}>{title}<p>{pack.hint}</p>{children}</section>;
- return <details id={pack.id} className="courses-pack courses-fold" data-courses-fold={pack.id} open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>{title}<small>{count}개</small></summary><p>{pack.hint}</p>{children}</details>;
+ return <PackFold id={pack.id} titleId={`courses-${pack.id}`} className="courses-pack" title={<><span aria-hidden="true">{pack.emoji}</span> {pack.label}</>} count={`${count}개`} fold={fold} start={start} data-courses-fold={fold?pack.id:undefined}><p>{pack.hint}</p>{children}</PackFold>;
 }
 
 /** 단계별 활동(/hub/courses): 3~6학년이 단계를 밟으며 15분 넘게 이어 하는 활동 모음. */
 export function CoursesPage(){
  const {isDone}=useDoneActivities();
- const fold=useMediaQuery('(max-width:620px),(max-height:480px)');
+ const fold=usePackFold();
  const hash=useLocation().hash.slice(1);
  const [last]=useState(()=>readStorage(LAST,'session'));
  const first=packOf(last)??hash;
@@ -35,7 +33,7 @@ export function CoursesPage(){
  const placed=useRef(false);
  useEffect(()=>{if(placed.current)return;placed.current=true;removeStorage(LAST,'session');if(!fold)return;const spot=(last&&document.querySelector(`[data-courses-id="${CSS.escape(last)}"]`))||(hash&&document.getElementById(hash));if(spot)spot.scrollIntoView({block:spot.tagName==='LI'?'center':'start'});},[fold,hash,last]);
  return <FlowShell back="/hub" backLabel={SCREEN.hub} className="courses-page">
-  <section className="courses-head"><h1><span aria-hidden="true">👣</span> {SCREEN.courses}</h1><p>3~6학년이 한 가지를 15분 넘게 이어서 해요. 화면이 단계마다 할 말과 시간을 보여 줘요.</p>
+  <section className="courses-head"><h1 className="sky-head"><span aria-hidden="true">👣</span> {SCREEN.courses}</h1><p>3~6학년이 한 가지를 15분 넘게 이어서 해요. 화면이 단계마다 할 말과 시간을 보여 줘요.</p>
    {!fold&&<nav className="courses-toc" aria-label="갈래로 바로 가기">{[...COURSE_PACKS,THINK].map(p=><a key={p.id} href={`#${p.id}`}><span aria-hidden="true">{p.emoji}</span> {p.label}</a>)}</nav>}</section>
   {COURSE_PACKS.map(p=><Pack key={p.id} pack={p} count={coursesIn(p.id).length} fold={fold} start={first===p.id}>
    <ul>{coursesIn(p.id).map(c=><li key={c.id} data-courses-id={c.id}><Link to={`/play/${c.id}?${RETURN}`} data-course-card={c.id} onClick={keep(c.id)}>
