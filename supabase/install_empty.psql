@@ -44,5 +44,6 @@ SET LOCAL physical.empty_install='transactional';
 \ir migrations/20261115094331_cooperative_map_and_group_support.sql
 \ir migrations/20261124030000_teacher_class_records_and_activity_counts.sql
 \ir migrations/20261225090000_guided_room_guard_and_auto_close.sql
+\ir migrations/20270102090000_join_guard_and_ai_share.sql
 \ir bootstrap/finish_empty_install.sql
 COMMIT;

@@ -65,7 +65,7 @@ DO $$ DECLARE signature text; function_oid oid;
 BEGIN
   FOREACH signature IN ARRAY ARRAY[
     'authorize_classroom_teacher(text)','revoke_classroom_teacher()',
-    'lookup_classroom(text)','join_secure_classroom(uuid,text,text)',
+    'lookup_classroom(text)',
     'create_secure_classroom(text,uuid,text[])','get_classroom_invites(uuid)',
     'increment_classroom_score(uuid,integer,text)','purchase_classroom_buff(uuid)',
     'damage_classroom_boss(uuid,integer)','submit_classroom_mission(uuid,text)',
@@ -76,7 +76,7 @@ BEGIN
     'join_classroom_board(uuid,text)','recover_secure_classroom(text,text)',
     'save_guided_reflection(uuid,text,text)','set_classroom_help(uuid,boolean)',
     'create_guided_classroom(text,text,integer,integer,integer)',
-    'join_classroom_with_short_pin(text)','join_classroom_short_pin_profile(text,integer,text)',
+    'join_classroom_short_pin_profile(text,integer,text)',
     'join_classroom_invite_profile(uuid,text,text,integer,text)',
     'complete_classroom_profile(uuid,uuid,integer,text)','get_my_classroom_profile(uuid)',
     'get_classroom_roster(uuid)','release_classroom_number(uuid,integer)'
@@ -88,7 +88,7 @@ BEGIN
     PERFORM pg_temp.assert_ok(NOT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=function_oid AND a.grantee=0),'PUBLIC RPC denied: '||signature);
     PERFORM pg_temp.assert_ok((SELECT NOT prosecdef FROM pg_proc WHERE oid=function_oid),'public RPC remains invoker: '||signature);
   END LOOP;
-  FOREACH signature IN ARRAY ARRAY['public.increment_score(uuid,integer)','public.buy_buff(uuid)','physical_internal.save_classroom_participant(uuid,uuid,integer,text)','physical_internal.check_group_identity()','physical_internal.assign_classroom_short_pin()','physical_internal.clear_finished_classroom_roster()'] LOOP
+  FOREACH signature IN ARRAY ARRAY['public.increment_score(uuid,integer)','public.buy_buff(uuid)','physical_internal.save_classroom_participant(uuid,uuid,integer,text)','physical_internal.check_group_identity()','physical_internal.assign_classroom_short_pin()','physical_internal.clear_finished_classroom_roster()','physical_internal.request_network()','public.join_secure_classroom(uuid,text,text)','physical_internal.join_secure_classroom(uuid,text,text)','public.join_classroom_with_short_pin(text)','physical_internal.join_classroom_with_short_pin(text)'] LOOP
     function_oid:=to_regprocedure(signature);
     PERFORM pg_temp.assert_ok(function_oid IS NOT NULL,'internal dependency retained: '||signature);
     PERFORM pg_temp.assert_ok(NOT has_function_privilege('authenticated',function_oid,'EXECUTE') AND NOT has_function_privilege('anon',function_oid,'EXECUTE'),'raw helper execution denied: '||signature);

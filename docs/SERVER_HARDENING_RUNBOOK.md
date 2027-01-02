@@ -43,7 +43,7 @@ psql -X -v ON_ERROR_STOP=1 -f supabase/install_empty.psql
 
 실행 순서는 기본 스키마 → 파일명 오름차순의 기존 30개 migration → 첫 보완 3개 →
 후속 Advisor 보완 2개 → 선택적 공유 RPC 경계 보완 2개 →
-이후 추가된 3개(`20261115094331`, `20261124030000`, `20261225090000`) → finalization이다. 총 40개이며 전체가 한 transaction에서 실행되고
+이후 추가된 4개(`20261115094331`, `20261124030000`, `20261225090000`, `20270102090000`) → finalization이다. 총 41개이며 전체가 한 transaction에서 실행되고
 오류 시 전부 rollback된다. 후속 항목은 [Advisor 보완 기록](SECURITY_ADVISOR_REVIEW_20261113.md)을 따른다.
 초기 테이블은 RLS가 켜져 있고 client 접근은 닫혀 있다. 기존 migration이 일시적으로
 생성하는 과거 ledger 정책 4개도 commit 전에 제거된다. 이전 migration을 편집하거나

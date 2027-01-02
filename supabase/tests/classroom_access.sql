@@ -65,12 +65,12 @@ DO $$ BEGIN
  BEGIN PERFORM 1 FROM physical_internal.classroom_members; RAISE EXCEPTION 'student read private roster table'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END; $$;
 DO $$ BEGIN BEGIN PERFORM public.authorize_classroom_teacher('wrong-test-secret'); RAISE EXCEPTION 'forged teacher allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END; $$;
-SELECT pg_temp.assert_ok(public.join_secure_classroom(current_setting('test.room_a')::uuid,'1모둠','wrong-code') IS NULL,'wrong invite rejected');
-SELECT pg_temp.assert_ok(public.join_secure_classroom(current_setting('test.room_a')::uuid,'1모둠',current_setting('test.code_a'))=current_setting('test.group_a')::uuid,'valid membership');
+SELECT pg_temp.assert_ok(public.join_classroom_invite_profile(current_setting('test.room_a')::uuid,'1모둠','wrong-code',1,'첫학생')->>'error'='invalid_invite','wrong invite rejected');
+SELECT pg_temp.assert_ok(public.join_classroom_invite_profile(current_setting('test.room_a')::uuid,'1모둠',current_setting('test.code_a'),1,'첫학생')->>'group_id'=current_setting('test.group_a'),'valid membership');
 SELECT pg_temp.assert_ok((SELECT count(*)=1 FROM public.game_rooms WHERE id IN (current_setting('test.room_a')::uuid,current_setting('test.room_b')::uuid)),'student sees assigned room only');
 SELECT pg_temp.assert_ok((SELECT count(*)=2 FROM public.room_groups WHERE room_id=current_setting('test.room_a')::uuid),'same-room cooperative board readable');
 SELECT pg_temp.assert_ok((SELECT count(*)=0 FROM public.room_groups WHERE room_id=current_setting('test.room_b')::uuid),'other classroom group rows hidden');
-SELECT pg_temp.assert_ok(public.join_secure_classroom(current_setting('test.room_a')::uuid,'2모둠',current_setting('test.code_a2')) IS NULL,'group switching denied during membership');
+SELECT pg_temp.assert_ok(public.join_classroom_invite_profile(current_setting('test.room_a')::uuid,'2모둠',current_setting('test.code_a2'),1,'첫학생')->>'error'='group_locked','group switching denied during membership');
 DO $$ DECLARE affected integer; BEGIN
  UPDATE public.game_rooms SET announcement='student takeover' WHERE id=current_setting('test.room_a')::uuid; GET DIAGNOSTICS affected=ROW_COUNT; PERFORM pg_temp.assert_ok(affected=0,'student room control denied');
  UPDATE public.room_groups SET is_hacked=true WHERE id=current_setting('test.group_a2')::uuid; GET DIAGNOSTICS affected=ROW_COUNT; PERFORM pg_temp.assert_ok(affected=0,'arbitrary other-group update denied');

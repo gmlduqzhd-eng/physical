@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 import { authConfigured, cookie, newSession, session } from './teacherSession.js';
 import { defaultGeminiModel, geminiReady, generateStudioAdvice, studioProviderCategory } from './geminiStudio.js';
-import { studioLimit, studioUsage, StudioLimiterUnavailable } from './studioRateLimit.js';
+import { limitMessage, studioLimit, studioUsage, StudioLimiterUnavailable } from './studioRateLimit.js';
 
 export const maxDuration = 120;
 const scope = 'physical_studio';
@@ -80,7 +80,7 @@ export default async function handler(req: Request, res: ServerResponse) {
     const admission = await studioLimit('generate', nonce);
     if (!admission.allowed) {
       res.setHeader('Retry-After', String(admission.retrySeconds));
-      return send(429, { error: admission.reason === 'daily' ? '오늘의 전체 AI 생성 한도에 도달했습니다. 내일 다시 이용해 주세요.' : '전체 교사 도구에서 한 번에 하나씩, 분당 3회까지 요청합니다. 잠시 후 다시 시도하세요.' });
+      return send(429, { error: limitMessage(admission.reason, '전체 교사 도구에서 한 번에 하나씩, 분당 3회까지 요청합니다. 잠시 후 다시 시도하세요.') });
     }
     let generated;
     try { generated = await generateStudioAdvice(body); }

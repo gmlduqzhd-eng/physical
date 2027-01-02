@@ -49,7 +49,7 @@ try{
   await run("SET physical.test_database='on'");
   if(!verifyOnly){
   await assertSql("to_regclass('public.game_rooms') IS NULL AND (SELECT count(*)=0 FROM auth.users)",'pristine app/Auth fixture required');
-  assert(patches.length===3&&baseline.length===30&&followups.length===7,'baseline, three original supplements and seven follow-up migrations identified');
+  assert(patches.length===3&&baseline.length===30&&followups.length===8,'baseline, three original supplements and eight follow-up migrations identified');
   const install=fs.readFileSync(path.join(root,'supabase/install_empty.psql'),'utf8');
   const ordered=[...install.matchAll(/^\\ir migrations\/(.+)$/gm)].map(m=>m[1]);
   assert(JSON.stringify(ordered)===JSON.stringify(migrations),'empty installer includes every migration once in ascending order');
@@ -106,7 +106,7 @@ try{
 
   phase='complete empty installation';
   await run(flat('supabase/install_empty.psql'));
-  pass('empty DB installation: base + all 40 ordered migrations + finalization');
+  pass('empty DB installation: base + all 41 ordered migrations + finalization');
   } else {
     await assertSql("to_regclass('public.game_rooms') IS NOT NULL AND (SELECT count(*)=0 FROM auth.users) AND (SELECT count(*)=0 FROM public.game_rooms)",'installed empty fixture required for --verify');
   }
@@ -140,7 +140,20 @@ try{
     phase=suite;await run(flat('supabase/tests/'+suite));pass(suite);
     if(suite==='classroom_results.sql')await rollback();
   }
-  for(const suite of ['classroom_student_roster.sql','classroom_data_api_privileges.sql','classroom_boss_retry.psql','classroom_operations.sql','reviewed_access.sql','studio_shared_limits.sql','flagship_expeditions.sql','expedition_workshop.sql','expedition_review_guards.sql','guided_room_guard.sql']){
+  // 가장 최근 되돌리기: 일부만 붙여넣으면 멈추고, 모두 붙여넣으면 입장이 되며, 다시 적용된다.
+  phase='join guard rollback';
+  {const back=flat('supabase/rollback/20270102090000_join_guard_and_ai_share.sql'),last="(SELECT prosrc LIKE '%network_limited%' FROM pg_proc WHERE oid=to_regprocedure('physical_internal.join_classroom_short_pin_profile(text,integer,text)'))";
+  await run('BEGIN');
+  await expectBlocked(back.slice(back.indexOf('GRANT EXECUTE')),'rollback without its beginning stops',/처음부터 끝까지/);
+  await expectBlocked(back.slice(back.indexOf('DO $together$')),'rollback without its guard stops',/처음부터 끝까지/);
+  await run(back);
+  await assertSql("to_regclass('physical_internal.classroom_wrong_pins') IS NULL AND to_regprocedure('physical_internal.request_network()') IS NULL AND NOT "+last+" AND has_function_privilege('authenticated','public.join_secure_classroom(uuid,text,text)','EXECUTE') AND NOT EXISTS(SELECT 1 FROM cron.job WHERE jobname='physical-join-guard-cleanup')",'full rollback restores the earlier join functions and permissions');
+  await expectBlocked(back,'second rollback reports nothing to do',/되돌릴 것이 없어요/);
+  await apply('20270102090000_join_guard_and_ai_share.sql');
+  await assertSql("to_regclass('physical_internal.classroom_wrong_pins') IS NOT NULL AND "+last,'rules can be applied again after rollback');
+  await rollback();}
+
+  for(const suite of ['classroom_student_roster.sql','classroom_data_api_privileges.sql','classroom_boss_retry.psql','classroom_operations.sql','reviewed_access.sql','studio_shared_limits.sql','flagship_expeditions.sql','expedition_workshop.sql','expedition_review_guards.sql','guided_room_guard.sql','join_guard.sql']){
     phase=suite;await run(flat('supabase/tests/'+suite));pass(suite);
   }
   await assertSql("(SELECT count(*)=0 FROM auth.users) AND (SELECT count(*)=0 FROM public.game_rooms) AND (SELECT payload='synthetic unrelated record' FROM fixture_other.keep_row WHERE id=1) AND EXISTS(SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='fixture_other' AND tablename='keep_row') AND EXISTS(SELECT 1 FROM pg_publication_tables WHERE pubname='fixture_other_publication' AND schemaname='fixture_other' AND tablename='keep_row')",'all synthetic SQL fixtures rolled back; unrelated rows/publications preserved');
