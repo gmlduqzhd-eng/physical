@@ -1,7 +1,7 @@
 import { deviceStorageGeneration } from './browserStorage';
+import { openServer } from './serverLink';
 import { cleanClassroomStorage, isFreshClassroomRecord } from './storageRetention';
 import { useCallback, useEffect, useState } from 'react';
-import { supabase, ensureClassroomUser } from '../data/supabase';
 import { GUIDED_REFLECTIONS, type GuidedReflection } from '../domain/guidedReflection';
 
 type Receipt = { roomId: string; groupId: string; missionId: string; completed: boolean; reflection?: GuidedReflection; saved?: boolean; updatedAt: number };
@@ -73,6 +73,8 @@ export function useGuidedSubmission(roomId: string | null, groupId: string | nul
       try {
         const latest = read(key);
         if (!latest) return;
+        // 수업방에서 미션을 보낼 때만 받는다(활동 화면을 가볍게). 못 받으면 아래에서 5초 뒤 다시 해 본다.
+        const { supabase, ensureClassroomUser } = await openServer();
         if (!latest.completed) {
           await ensureClassroomUser().catch(() => {});
           const { data: groupRow, error: fetchError } = await supabase

@@ -13,7 +13,7 @@ test('record screens are precached; the whole app is listed for the offline butt
   assert.match(cfg, /'sw-all\.json'/);
   const sw = read('public/sw.js');
   assert.match(sw, /const ALL_LIST_URL = '\/sw-all\.json'/);
-  assert.match(sw, /if \(await cache\.match\(OFFLINE_ALL_URL\)\)/, 'a new deploy refetches everything once the teacher asked');
+  assert.match(sw, /const kept = await cache\.match\(OFFLINE_ALL_URL\) \? ALL_LIST_URL/, 'a new deploy refetches everything once the teacher asked');
   for (const page of ['src/presentation/WeekPlanPage.tsx', 'src/presentation/ClassTools.tsx']) assert.match(read(page), /<OfflineReady(?: compact)?\/>/);
   assert.match(read('src/presentation/components/OfflineReady.tsx'), /인터넷 없이 쓰기 준비/);
 });
@@ -47,7 +47,8 @@ test('the service worker fetches every screen on request, reports progress, and 
   });
   const run = async (name: string) => { let task: Promise<unknown> | undefined; listeners[name]({ waitUntil(p: Promise<unknown>) { task = p; } }); await task; };
   await run('install'); await run('activate');
-  assert.ok(!fetched.includes(origin + '/sw-all.json'), 'the whole app is not fetched unless asked');
+  // round 205: install reads the list of names (activating must not drop files of this deployment), but fetches none of those files.
+  for (const file of all) assert.ok(!fetched.includes(origin + file) && !store.has(origin + file), `the whole app is not fetched unless asked: ${file}`);
   const ask = async () => {
     const replies: { type: string; done?: number; total?: number; failed?: number }[] = [];
     let task: Promise<unknown> | undefined;

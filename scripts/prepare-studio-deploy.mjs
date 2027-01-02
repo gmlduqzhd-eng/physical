@@ -26,7 +26,7 @@ const files = [
   'teacher-studio/studioForm.ts', 'teacher-studio/StudioResult.tsx', 'teacher-studio/studioMemory.ts', 'teacher-studio/StudioErrorBoundary.tsx', 'teacher-studio/studioBuild.ts',
   // Vercel 프로젝트의 Root Directory를 teacher-studio로 바꾼 뒤에도 이 폴더로 배포할 수 있게 함께 넣는다.
   'teacher-studio/vercel.json', 'teacher-studio/api/studio.ts',
-  'src/domain/publicLessonTransfer.ts', 'src/domain/playRecipes.ts', 'src/domain/primaryExperiences.ts', 'src/domain/cooperativeMap.ts', 'src/domain/expeditionWorkshop.ts', 'src/domain/flagship.ts', 'src/domain/gamesData.ts', 'src/domain/teacherAi.ts', 'src/domain/participationCues.ts', 'src/data/lessonGameCatalog.ts',
+  'src/domain/publicLessonTransfer.ts', 'src/domain/playRecipes.ts', 'src/domain/primaryExperiences.ts', 'src/domain/cooperativeMap.ts', 'src/domain/expeditionWorkshop.ts', 'src/domain/flagship.ts', 'src/domain/gamesData.ts', 'src/domain/teacherAi.ts', 'src/domain/participationCues.ts', 'src/domain/participationCuesRead.ts', 'src/data/lessonGameCatalog.ts',
   'src/domain/expeditionGames.ts', 'src/domain/expeditionCatalog.ts',
   'src/domain/gameLifecycle.ts', 'src/domain/safetyLessons.ts', 'src/domain/gameResultDetails.ts',
   'src/domain/expeditionRules.ts',

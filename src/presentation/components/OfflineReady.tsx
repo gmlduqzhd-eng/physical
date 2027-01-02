@@ -21,7 +21,7 @@ export function OfflineReady({compact=false}:{compact?:boolean}){
    ?`화면을 받는 중이에요… ${progress.total?`${progress.done} / ${progress.total}`:''}`
    :view==='failed'
     ?'다 받지 못했어요. 인터넷이 연결된 곳에서 다시 눌러 주세요.'
-    :compact?'와이파이가 없는 곳에서 쓰려면 미리 받아 두세요(약 5MB).':'체육관에 와이파이가 없나요? 미리 눌러 두면 인터넷 없이도 모든 화면이 열려요(약 5MB, 한 번만).'}</p>
+    :compact?'오늘 수업을 열면 활동은 저절로 받아 둬요. 인쇄물·안내까지 쓰려면 미리 받아 두세요(약 5MB).':'체육관에 와이파이가 없나요? 미리 눌러 두면 인터넷 없이도 모든 화면이 열려요(약 5MB, 한 번만).'}</p>
   <button type="button" className="primary" onClick={()=>void start()} disabled={view==='working'} data-offline-prepare>{view==='failed'?'다시 받기':'📶 인터넷 없이 쓰기 준비'}</button>
  </div>;
 }

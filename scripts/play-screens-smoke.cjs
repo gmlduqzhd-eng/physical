@@ -1,6 +1,7 @@
 // 휴대폰·태블릿에서 놀이를 시작하고 진행하는 화면을 잰다(round 203, 로컬 미리보기 전용).
 //  ▶ 시작은 스크롤하지 않아도 보이고, 위쪽은 폰에서 한 줄이며, 로그인한 선생님의 단추 이름이 잘리지 않는다.
 //  단계별 활동·들어가기·종목 교실·감정 온도계는 폰과 태블릿에서 접히고, 가운데에 있고, 글이 나뉘거나 잘리지 않는다.
+//  교실 TV(1920×1080)에서는 시작 화면의 규칙이 멀리서도 읽히게 크고, ▶ 시작이 첫 화면 안에 있다.
 //  대표 놀이는 이름이 다 보이고, 세운 화면에서는 신호 칸이 남는 높이를 쓰고, 눕힌 폰에서는 판이 점수 칸에 가려지지 않는다.
 // 로그인 표시는 서버 주소가 들어간 앱에만 있다. 그래서 VITE_SUPABASE_URL을 가짜 주소로 넣어 만든 미리보기에서 돌린다.
 //   node scripts/play-screens-smoke.cjs http://127.0.0.1:4174
@@ -134,8 +135,26 @@ const PLAY_SCREENS = [{ width: 360, height: 640 }, { width: 390, height: 664 }, 
   if (errors.length) failures.push(`${at} 놀이 화면: ${errors.join(' | ')}`);
   await context.close();
   };
+  // 교실 TV: 규칙 글씨가 크고(1080에서 27px 이상), ▶ 시작이 첫 화면 안에 있으며, 옆으로 넘치지 않는다. 주소 줄이 보이는 창에서도 시작은 보인다.
+  const measureTv = async ({ width, height, least }) => {
+    const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
+    await context.route(url => url.hostname.endsWith('supabase.co'), route => route.abort());
+    const page = await context.newPage(), at = `${width}x${height}(TV)`;
+    for (const [id, rule] of [['low-story-rain', '.low-rules li'], ['solo-sound-explore', '.solo-intro p'], ['course-out-target', '.course-rules li'], ['course-ns-pickle', '.course-rules li'], ['think-plan-b', '.course-rules li'], ['sig-memory-relay', '.fun-rule-card li'], ['exp-tablet-07', '.expedition-activity dd,.expedition-activity li'], ['jump', '.mq-rules-three li'], ['emotion-thermometer', '.activity-intro ol li'], ['exp-tablet-20', '.game-prepare-rules3 li,.game-prepare-info>p']]) {
+      await page.goto(`${base}/play/${id}`); await page.locator('button:visible').filter({ hasText: /시작/ }).first().waitFor({ timeout: 15000 }); await page.evaluate(() => document.fonts.ready);
+      const seen = await page.evaluate(rule => {
+        const start = [...document.querySelectorAll('button')].filter(e => e.offsetWidth > 40 && /시작/.test(e.innerText)).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0], text = document.querySelector(rule);
+        let zoom = 1; for (let e = text; e; e = e.parentElement) zoom *= Number(getComputedStyle(e).zoom) || 1;
+        return { start: start.getBoundingClientRect().bottom, text: text ? parseFloat(getComputedStyle(text).fontSize) * zoom : 0, side: document.documentElement.scrollWidth - innerWidth };
+      }, rule);
+      if (seen.start > height + 1) failures.push(`${at} ${id}: '▶ 시작'이 첫 화면에 없어요(${Math.round(seen.start)}px)`);
+      if (seen.text < least) failures.push(`${at} ${id}: 규칙 글씨가 ${Math.round(seen.text)}px로 작아요`);
+      if (seen.side > 0) failures.push(`${at} ${id}: 옆으로 ${seen.side}px 넘쳐요`);
+    }
+    await context.close();
+  };
   // 화면 크기끼리는 서로 상관이 없어 둘씩 나눠 잰다.
-  try { await Promise.all([0, 1].map(async () => { for (let next; (next = left.shift());) await measure(next); })); }
+  try { await Promise.all([0, 1].map(async () => { for (let next; (next = left.shift());) await measure(next); })); await Promise.all([{ width: 1920, height: 1080, least: 27 }, { width: 1920, height: 940, least: 24 }].map(measureTv)); }
   finally { await browser.close(); }
   if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
   console.log(JSON.stringify({ base, screens: PLAY_SCREENS.length }));

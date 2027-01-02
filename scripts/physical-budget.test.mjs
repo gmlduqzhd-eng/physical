@@ -64,7 +64,7 @@ test('fail builds with missing cached assets, hidden media or excess bytes',t=>{
   mkdirSync(join(dir,'media'));
   for(const f of ['index.html','sw.js','vision/pose_landmarker_lite.task','vision/vision_wasm_internal.wasm','vision/vision_wasm_internal.js'])
     writeFileSync(join(dir,f),'ok');
-  for(const f of ['sw-precache.json','sw-all.json'])writeFileSync(join(dir,f),'["/index.html"]');
+  for(const f of ['sw-precache.json','sw-plays.json','sw-all.json'])writeFileSync(join(dir,f),'["/index.html"]');
   assert.deepEqual(auditBuild(dir).issues,[]);
   const big=join(dir,'index.html');
   truncateSync(big,MAX_BUILD_BYTES-auditBuild(dir).bytes+2);

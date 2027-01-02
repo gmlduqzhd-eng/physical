@@ -109,7 +109,7 @@ export const PhysicalActivityLayout = ({
     <div className="min-h-[100dvh] bg-slate-950 text-white font-sans flex flex-col justify-between p-4 md:p-6 select-none overflow-y-auto">
       {/* 1. 인트로 단계: 활동 개요, 준비물, 교육과정 안내 */}
       {step === 'intro' && (
-        <div className="max-w-xl w-full mx-auto my-auto py-8 animate-in fade-in duration-200">
+        <div className="activity-intro max-w-xl w-full mx-auto my-auto py-8 animate-in fade-in duration-200">
           <div className="flex items-center gap-2 mb-3">
             {/* 성취기준 코드는 학생 첫 화면에 내놓지 않고 아래 '선생님 정보'에 접어 둔다. */}
             <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-slate-800 text-slate-300">

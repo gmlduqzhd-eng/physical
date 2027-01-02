@@ -15,6 +15,15 @@ import { screenChunks } from './vite.chunks'
 // 교실 와이파이가 끊겨도 처음 여는 이 화면들이 바로 떠야 한다. 기록 화면(주간 계획·원정 지도·우리 반 기록)과 놀이 화면도
 // 기록이 모두 기기 안에 있으므로 함께 받아 둔다. 체육관에서 여는 종목 교실(연속 차시)과 안전 교실·수영장 가기 전도 받아 둔다.
 export const PRECACHE_ROUTES = /\/src\/presentation\/(?:UnifiedHomePage|Lobby|QuickJoin|MobileMissionView|TodayLesson|ActivityLibrary|ClassTools|WeekPlanPage|ClassJourney|ClassProgressPage|GamePlayPage|SportsClassroom|SafetyClassroom|PoolPrepPage|SoloToday|SoloHome|LowPlayground|components\/(?:TodayLessonBar|HomeMine))\.tsx$/
+/**
+ * 활동을 시작하는 데 필요한 화면(놀이·활동·안전 교실·단계별 활동 목록). 선생님이 오늘 수업이나 활동 목록을 열면
+ * 서비스워커가 뒤에서 받아 둔다(/sw-plays.json, 압축하면 약 300KB). 수업 중에 와이파이가 끊겨도 처음 여는 활동이 열린다.
+ * 카메라로 몸을 비추거나 QR을 읽는 부품은 크고, 인터넷 없이는 쓸 일이 없어 넣지 않는다.
+ */
+export const PLAY_PARTS = /\/src\/presentation\/(?:CoursesPage|ClassScreenPage|LowHomeCards|flagship\/FlagshipActivity|components\/(?:minigames|low|course|think|solo|common)\/.+|components\/PlayResumeCard)\.tsx?$/
+export const HEAVY_PARTS = /\/(?:PoseControls|CameraQrPanel|poseRuntime|StationScanner)\.tsx?$/
+/** 수업방 점수를 보내는 부품. 활동 중에 와이파이가 끊겨도 다시 이어졌을 때 바로 보낼 수 있게 미리 받아 둔다. */
+export const PRECACHE_DATA = /\/src\/data\/(?:scoreRepository|supabase)\.ts$/
 /** 효과음 녹음(src/assets/sfx). 메뉴 음악은 크기가 커서 넣지 않는다. */
 export const SOUND_ASSET = /^assets\/sfx-[^/]+\.mp3$/
 /** public 폴더의 모든 파일(이름순). 글꼴·그림·안내 화면도 배포가 바뀐 것으로 친다. */
@@ -60,7 +69,13 @@ export const OPEN_PAGES: readonly { file: string; screens: readonly string[] }[]
   { file: 'today.html', screens: ['TodayLesson'] },
   { file: 'hub.html', screens: ['ActivityLibrary'] },
   { file: 'low.html', screens: ['LowPlayground'] },
+  { file: 'courses.html', screens: ['CoursesPage'] },
+  { file: 'solo.html', screens: ['SoloHome'] },
   { file: 'play.html', screens: ['GamePlayPage'] },
+  { file: 'play-low.html', screens: ['GamePlayPage', 'components/low/LowPlayAny'] },
+  { file: 'play-course.html', screens: ['GamePlayPage', 'components/course/CoursePlay'] },
+  { file: 'play-phone.html', screens: ['GamePlayPage', 'components/minigames/common/PhonePlay'] },
+  { file: 'play-solo.html', screens: ['GamePlayPage', 'components/solo/SoloPlay'] },
   { file: 'play-sig.html', screens: ['GamePlayPage', 'components/minigames/signature/SignaturePlay'] },
   { file: 'lobby.html', screens: ['Lobby'] },
   { file: 'join.html', screens: ['QuickJoin'] },
@@ -115,11 +130,16 @@ function swPrecacheList(): Plugin {
         chunk.viteMetadata?.importedCss.forEach(css => { if (css in bundle) files.add(css) })
         chunk.imports.forEach(visit)
       }
-      for (const chunk of chunks.values()) if (chunk.isEntry || (chunk.facadeModuleId && PRECACHE_ROUTES.test(chunk.facadeModuleId))) visit(chunk.fileName)
+      for (const chunk of chunks.values()) if (chunk.isEntry || (chunk.facadeModuleId && (PRECACHE_ROUTES.test(chunk.facadeModuleId) || PRECACHE_DATA.test(chunk.facadeModuleId)))) visit(chunk.fileName)
       // 효과음 녹음(모두 합쳐 약 200KB)도 미리 받아 둔다. 인터넷이 끊긴 체육관에서도 같은 소리가 나야 한다.
       const sounds = Object.keys(bundle).filter(name => SOUND_ASSET.test(name))
       sounds.forEach(name => files.add(name))
       writeFileSync(join(options.dir ?? 'dist', 'sw-precache.json'), JSON.stringify([...files].sort().map(file => `/${file}`)))
+      // 활동 화면에서 나중에 받는 부품(그림·이어 하기 카드)까지 따라가며, 위 목록에 없는 것만 적는다.
+      const first = new Set(files)
+      const facade = (fileName: string) => chunks.get(fileName)?.facadeModuleId ?? ''
+      for (const chunk of chunks.values()) if (PLAY_PARTS.test(facade(chunk.fileName)) && !HEAVY_PARTS.test(facade(chunk.fileName))) visit(chunk.fileName)
+      writeFileSync(join(options.dir ?? 'dist', 'sw-plays.json'), JSON.stringify([...files].filter(file => !first.has(file)).sort().map(file => `/${file}`)))
       // "인터넷 없이 쓰기 준비"를 누르면 받는 목록: 이 배포의 모든 화면 묶음(스크립트·스타일)과 효과음.
       const all = Object.keys(bundle).filter(name => /^assets\/.+\.(?:js|css)$/.test(name) || SOUND_ASSET.test(name)).sort().map(file => `/${file}`)
       writeFileSync(join(options.dir ?? 'dist', 'sw-all.json'), JSON.stringify(all))

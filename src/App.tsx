@@ -3,9 +3,10 @@ import {PlayErrorBoundary} from './components/PlayErrorBoundary';
 import {ClassroomErrorBoundary} from './components/ClassroomErrorBoundary';
 import {lazyWithRetry} from './application/lazyWithRetry';
 import { cleanClassroomStorage } from './application/storageRetention';
+import { keepActivities, wantsActivities } from './application/offlineReady';
 import { screenChanged, watchDoublePress } from './application/doublePress';
 import { todayFrom } from './presentation/todayFrom';
-import { SCREEN } from './domain/glossary';
+import { SCREEN, screenNameFor } from './domain/glossary';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { BrowserRouter, Link, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { syncServerTime } from './application/timeSync';
@@ -86,9 +87,10 @@ const PrintCards = lazyWithRetry(() => import('./presentation/PrintCards'), m =>
 const SportLesson = lazyWithRetry(() => import('./presentation/SportsClassroom'), m => m.SportLesson);
 const LessonRecipes = lazyWithRetry(() => import('./presentation/LessonRecipes'), m => m.LessonRecipes);
 
-/** 화면 파일을 받는 동안 보이는 자리. 밝은 화면에서 검은 화면이 번쩍이지 않게 지금 테마의 바탕색을 쓴다. */
+/** 화면 파일을 받는 동안 보이는 자리. 밝은 화면에서 검은 화면이 번쩍이지 않게 지금 테마의 바탕색을 쓴다.
+ * 글꼴은 기기에 있는 것을 쓴다(.loading-text). 앱 글꼴(275KB)을 여기서 부르면 화면 파일과 다투어 첫 화면이 1초 넘게 늦어진다. */
 function RouteLoading() {
-  return <div role="status" aria-live="polite" className="min-h-[100dvh] flex items-center justify-center text-base font-bold" style={{ background: 'var(--ui-bg, var(--forest-bg, #f6f8fb))', color: 'var(--ui-muted, var(--forest-muted, #4f5d75))', fontSize: 'var(--ui-text-3, 18px)' }}>화면을 불러오는 중…</div>;
+  return <div role="status" aria-live="polite" className="loading-text min-h-[100dvh] flex items-center justify-center text-base font-bold" style={{ background: 'var(--ui-bg, var(--forest-bg, #f6f8fb))', color: 'var(--ui-muted, var(--forest-muted, #4f5d75))', fontSize: 'var(--ui-text-3, 18px)' }}><LoadingName/></div>;
 }
 
 /** 주소가 바뀐 화면: 붙어 있던 ?값과 #자리표, 어디서 왔는지(state)를 그대로 들고 새 주소로 간다. */
@@ -108,6 +110,21 @@ function RouteScrollReset() {
   return null;
 }
 
+/** 활동 목록이나 오늘 수업을 열면, 화면이 다 뜬 뒤에 활동 화면들을 뒤에서 받아 둔다(와이파이가 끊겨도 활동을 시작할 수 있게). */
+function KeepActivities() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (wantsActivities(pathname)) return keepActivities();
+  }, [pathname]);
+  return null;
+}
+
+/** 불러오는 동안 어느 화면이 열리는지 이름을 보여 준다. */
+function LoadingName() {
+  const name = screenNameFor(useLocation().pathname);
+  return <>{name ? `${name} 여는 중…` : '화면을 불러오는 중…'}</>;
+}
+
 function App() {
   useEffect(() => {
     cleanClassroomStorage();
@@ -121,6 +138,7 @@ function App() {
     <ThemeProvider>
     <BrowserRouter>
       <RouteScrollReset />
+          <KeepActivities />
       <RouteTitle />
       <FocusKeeper />
       <KeepAwake />

@@ -25,7 +25,7 @@ export function auditBuild(dir) {
     'vision/vision_wasm_internal.wasm', 'vision/vision_wasm_internal.js']) {
     if (!files.get(path)) issues.push('필수 파일 누락: ' + path);
   }
-  for (const manifest of ['sw-precache.json', 'sw-all.json']) {
+  for (const manifest of ['sw-precache.json', 'sw-plays.json', 'sw-all.json']) {
     const urls = JSON.parse(readFileSync(join(dir, manifest), 'utf8'));
     if (!Array.isArray(urls) || !urls.length) throw Error('비어 있는 목록: ' + manifest);
     for (const url of urls) if (!files.get(url.slice(1))) issues.push(manifest + ' 파일 누락: ' + url);

@@ -22,8 +22,32 @@
       "destination": "/low.html"
     },
     {
+      "source": "/hub/courses",
+      "destination": "/courses.html"
+    },
+    {
+      "source": "/solo",
+      "destination": "/solo.html"
+    },
+    {
       "source": "/play/sig-:game",
       "destination": "/play-sig.html"
+    },
+    {
+      "source": "/play/low-:game",
+      "destination": "/play-low.html"
+    },
+    {
+      "source": "/play/course-:game",
+      "destination": "/play-course.html"
+    },
+    {
+      "source": "/play/phone-play-:game",
+      "destination": "/play-phone.html"
+    },
+    {
+      "source": "/solo/play/:game",
+      "destination": "/play-solo.html"
     },
     {
       "source": "/play/:game",
