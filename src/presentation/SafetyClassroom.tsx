@@ -14,8 +14,8 @@ import './SafetyClassroom.css';
 export function SafetyClassroom(){
  const [grade,setGrade]=useState<CrowdGrade>('3-4'),[theme,setTheme]=useState('sports');
  return <FlowShell utilities><section className="play-experiences sports-classroom" aria-label="안전 교실">
-  <p className="eyebrow">{SCREEN.safety}</p><h1>안전한 선택을 몸으로 익혀요</h1>
-  <p>사람이 많이 모이는 곳에서 어떻게 움직일지, 상황을 보고 판단하고 몸으로 연습해요. 체육대회·현장체험학습 전에 쓰기 좋아요.</p>
+  <h1>{SCREEN.safety}</h1>
+  <p>안전한 선택을 몸으로 익혀요. 사람이 많이 모이는 곳에서 어떻게 움직일지, 상황을 보고 판단하고 몸으로 연습해요. 체육대회·현장체험학습 전에 쓰기 좋아요.</p>
   <section className="recipe-card" aria-label="다중밀집 안전 수업 고르기"><h2>사람이 많은 곳의 안전</h2>
    <h3 id="safety-grade">1. 학년군</h3><div className="safety-options" role="group" aria-labelledby="safety-grade">{CROWD_GRADES.map(g=><button key={g.id} aria-pressed={grade===g.id} onClick={()=>setGrade(g.id)}><strong>{g.label}</strong><small>{g.focus}</small></button>)}</div>
    <h3 id="safety-theme">2. 상황 주제</h3><div className="safety-options" role="group" aria-labelledby="safety-theme">{CROWD_THEMES.map(t=><button key={t.id} aria-pressed={theme===t.id} onClick={()=>setTheme(t.id)}><strong><span aria-hidden="true">{t.icon}</span> {t.label}</strong><small>상황 {t.situations.length||6}개</small></button>)}</div>

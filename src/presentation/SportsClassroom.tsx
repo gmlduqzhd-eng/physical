@@ -45,8 +45,8 @@ export function SportsClassroom(){
  // 지금 주소를 고친다(활동 찾기와 같다). 그려진 값으로 고치면 빠르게 이어 고를 때 앞의 것이 사라진다.
  const set=(key:string,value:string,empty:string)=>{const next=new URLSearchParams(globalThis.location.search);if(value===empty)next.delete(key);else next.set(key,value);setParams(next,{replace:true});};
  return <FlowShell utilities><section className="play-experiences sports-classroom" aria-label="종목 교실">
-  <p className="eyebrow">{SCREEN.sports}</p><h1>오늘은 어떤 종목을 할까요</h1>
-  <p>아시안게임 28개 종목을 교실·강당에서 바로 하는 쉬운 변형 경기(리드업 게임)로 만나요. 종목을 고르면 준비운동부터 시상, 돌아보기까지 여섯 단계로 이어져요.</p>
+  <h1>{SCREEN.sports}</h1>
+  <p>오늘은 어떤 종목을 할까요? 아시안게임 28개 종목을 교실·강당에서 바로 하는 쉬운 변형 경기(리드업 게임)로 만나요. 종목을 고르면 준비운동부터 시상, 돌아보기까지 여섯 단계로 이어져요.</p>
   <div className="sports-filters" role="group" aria-label="종목 고르는 기준">{SPORT_FILTERS.map(f=><button key={f.id} aria-pressed={filter===f.id} onClick={()=>set('filter',f.id,'recommended')}>{f.label}</button>)}
    <label>학년군<select aria-label="학년군" value={grade} onChange={e=>set('grade',e.target.value,'all')}><option value="all">전체</option><option value="1-2">1~2학년</option><option value="3-4">3~4학년</option><option value="5-6">5~6학년</option></select></label></div>
   <p className="sports-muted" role="status">{sports.length}개 종목</p>

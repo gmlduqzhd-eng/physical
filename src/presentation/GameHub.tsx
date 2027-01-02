@@ -337,7 +337,7 @@ export const GameHub = () => {
         )}
       </div>
       </section>
-      <footer className="hub-footer"><Link to="/demo">예시로 사용법 둘러보기</Link><Link to="/privacy">개인정보·공용 기기 관리</Link></footer>
+      <footer className="hub-footer"><Link to="/privacy">{SCREEN.privacy}</Link></footer>
       {/* 워밍업 룰렛 모달 */}
       {showWarmupRoulette && (<WarmupRoulette isOpen={showWarmupRoulette} onClose={() => setShowWarmupRoulette(false)} />)}
 

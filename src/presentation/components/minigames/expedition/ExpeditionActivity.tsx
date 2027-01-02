@@ -1,4 +1,5 @@
 import {LayoutDiagram} from '../../LayoutDiagram';
+import {StartRules} from '../../StartRules';
 import {ActivityCueControls} from '../common/ActivityCueControls';
 import {StartLabel} from '../../StartLabel';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
@@ -195,12 +196,9 @@ export function ExpeditionActivity({game,groupId,solo,enqueueAction}:Props){
     {phase==='record'&&<ActivityProgress steps={plans.map(p=>p.title)} current={round} results={records.map((r,i)=>r.outcome==='rest'?'rest':r.outcome==='observe'?'observe':r.outcome==='partial'?'partial':r.correct&&r.counts.every((n,j)=>n>=(plans[i]?.targets[j]?.goal??0))&&plans[i]?.checks.every(c=>r.checks.includes(c))?'complete':'partial')}/>}
     {phase==='ready'?<>
       {saved&&!resumeAvailable&&<PlayResumeCard label={`${saved.records.length+1}번째 라운드`} note={`라운드 ${saved.records.length}개는 기록했어요`} onResume={resumeSaved} onRestart={()=>{clearPlayResume(game.id);setSaved(null);}}/>}
-      <section className="expedition-rules" aria-label="3줄 규칙">
-        <p><b>무엇을</b>{rules.what}</p>
-        <p><b>성공</b>{rules.success}</p>
-        <p><b>준비물</b>{game.equipment.join(' · ')}</p>
-      </section>
+      <StartRules className="expedition-rules" rules={[rules.what,`성공: ${rules.success}`,'라운드가 끝나면 한 일을 기록해요.']}/>
       {resumeAvailable?<section className="activity-brief"><p>{records.length}개 기록을 그대로 두고, 지금 라운드부터 참여 방법을 바꿀 수 있어요.</p><button className="expedition-primary" onClick={()=>{const updated=buildFrom(round);setResumeAvailable(false);beginRound(round,updated);}}>기록 유지 · 지금 라운드 이어 하기</button><label><input type="checkbox" checked={resetRequested} onChange={e=>setResetRequested(e.target.checked)}/>기록을 지우고 처음부터 새 원정을 시작할게요.</label><button disabled={!resetRequested} onClick={start}>기존 진행 지우고 새 원정</button></section>:<button className={saved?'play-resume-start':'expedition-primary'} onClick={start}><StartLabel sub="원정"/></button>}
+      <p className="expedition-note expedition-gear"><strong>준비물</strong> {game.equipment.join(' · ')}</p>
       {!compact&&<ExpeditionDemo steps={demo.steps.map(s=>s.title)} roles={demo.roles}/>}
       {!solo&&<label>참여 인원<select disabled={resumeAvailable} aria-label="참여 인원" value={players} onChange={e=>setPlayers(Number(e.target.value))}>{Array.from({length:(game.spec[0]==='T'?4:game.players)-expeditionMinimumPlayers(game)+1},(_,i)=>i+expeditionMinimumPlayers(game)).map(n=><option key={n} value={n}>{n}명</option>)}</select></label>}
       {solo&&players>1&&<p className="expedition-note">혼자 해보기에서는 여러 역할의 진행을 미리 겪어 봐요. 번호 확인은 실제로 모둠 친구가 참여했다는 자동 확인이 아니에요.</p>}

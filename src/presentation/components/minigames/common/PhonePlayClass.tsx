@@ -1,4 +1,5 @@
 import {MoveFigures} from '../../MoveFigure';
+import {StartRules} from '../../StartRules';
 import {moveHint} from '../../../../domain/moveFigures';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
@@ -40,9 +41,9 @@ interface Props {play:Play;taskSeconds:number;seated:boolean;level:string;sound:
 /** card: 이어 하기 칸, note: 지난번 선생님 메모, more: 접어 둔 '더보기'에 넣을 것. */
 export interface ClassFirst {card:ReactNode;note:ReactNode;more:ReactNode;exitLabel:string;onExit:()=>void}
 
-/** 무엇을 · 어떻게 · 언제 끝: 놀이마다 같은 자리에 같은 순서로 보여 준다. */
+/** 무엇을 · 어떻게 · 언제 끝나는지 세 줄: 다른 활동의 시작 화면과 같은 모양이다. */
 export function PhoneRuleCard({rule3,className=''}:{rule3:readonly string[];className?:string}){
- return <ol className={`pp-rule-card ${className}`} aria-label="놀이 규칙 세 줄">{rule3.map((line,i)=><li key={i}><b>{['무엇을','어떻게','언제 끝'][i]}</b><span>{line}</span></li>)}</ol>;
+ return <StartRules className={`pp-rule-card ${className}`} rules={rule3}/>;
 }
 
 /** 움직임 빙고판: 다 한 칸을 눌러 지우고, 과제마다 한 줄씩 지워 세 줄을 다 지우면 빙고. */
@@ -320,7 +321,7 @@ export function PhonePlayClass({play,taskSeconds,seated,level,sound,pace,onLeave
   <p className="sr-only" role="status">{announce}</p>
   {atFirst&&first.card}
   {phase==='rules'&&<div className="pp-signal pc-signal pc-rules" role="status" aria-live="polite">
-   <p className="pc-task">{stopped?'잠깐 멈췄어요':'이렇게 놀아요'}</p>
+   <p className={stopped?'pc-task':'sr-only'}>{stopped?'잠깐 멈췄어요':'이렇게 놀아요'}</p>
    <PhoneRuleCard rule3={p.rule3} className="pc-rule-card"/>
    {teacher?null:waitForTeacher?<p className="pc-setup" role="note">먼저 정해요 · {p.setup}</p>:p.setup&&!seated?<p className="pc-setup" role="note">정한 역할 그대로 · {p.setup}</p>:hasTurns?<p className="pc-setup" role="note">{lineUp}</p>:<p className="pc-left">잠시 뒤 시작해요</p>}
   </div>}

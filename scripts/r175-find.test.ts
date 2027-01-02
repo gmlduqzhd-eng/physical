@@ -62,10 +62,10 @@ test('선생님이 부르는 이름으로 찾으면 그 기능이 맨 앞에 나
  const WANT:Record<string,string>={
   scoreboard:'점수판 스코어보드 득점판','lesson-plan':'지도안 수업지도안 수업안 과정안',print:'인쇄 프린트 출력 카드 표식 번호판',favorites:'즐겨찾기 즐찾 북마크',
   voice:'녹음 목소리','fun-remote':'리모컨 리모콘',room:'수업방 큐알 로그인',join:'입장 비밀번호','class-progress':'학급 우리반 통계',journey:'지도 학급지도','display-check':'티비 TV 전자칠판 글씨 화면',
-  'sound-check':'소리 스피커 볼륨',manual:'설명서 매뉴얼',guide:'사용법 도움말',week:'차시 여러차시',low:'저학년',records:'최근','paps-record':'기록지',tools:'도구',safety:'안전',report:'생기부 생활기록부','tool-race':'스톱워치','tool-groups':'모둠',
+  'sound-check':'소리 스피커 볼륨',manual:'설명서 매뉴얼 사용법 도움말',week:'차시 여러차시',low:'저학년',records:'최근','paps-record':'기록지',tools:'도구',safety:'안전',report:'생기부 생활기록부','tool-race':'스톱워치','tool-groups':'모둠',
  };
  for(const [id,words] of Object.entries(WANT))for(const w of words.split(' '))assert.equal(found(w)[0],id,w);
- for(const [q,id] of [['소리가 안 나와요','sound-check'],['처음 안내','guide'],['우리 반 점수판 띄우기','scoreboard'],['반 기록 보기','class-progress'],['학생 입장 QR','join'],['학생 들어가기','join'],['모둠 폰 수업','room'],['수업 도장 지도','journey'],['활동 발자국','class-progress'],['인쇄물 모음','print'],['원정 지도','journey'],['오늘 수업','today']])assert.equal(found(q)[0],id,q);
+ for(const [q,id] of [['소리가 안 나와요','sound-check'],['처음 안내','manual'],['우리 반 점수판 띄우기','scoreboard'],['반 기록 보기','class-progress'],['학생 입장 QR','join'],['학생 들어가기','join'],['모둠 폰 수업','room'],['수업 도장 지도','journey'],['활동 발자국','class-progress'],['인쇄물 모음','print'],['원정 지도','journey'],['오늘 수업','today']])assert.equal(found(q)[0],id,q);
 });
 
 test('순서는 똑같은 말, 검색어로 시작하는 말, 낱말이 든 말, 검색어 안의 말 차례이고 넷까지만 나온다',()=>{

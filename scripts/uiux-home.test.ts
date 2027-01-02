@@ -80,7 +80,7 @@ test('text size and TV mode are reachable from the header and the check page',()
  assert.match(page,/뒤에서 보여요\?/);
  for(const scale of ['normal','large','xlarge'])assert.ok(page.includes(`id:'${scale}'`),scale);
  assert.match(page,/<TvModeButton\/>/);assert.match(page,/data-sample-signal/);
- assert.match(read('src/presentation/TeacherGuidePage.tsx'),/to="\/display-check"/);
+ assert.match(read('src/presentation/Manual.tsx'),/to="\/display-check"/);
  assert.match(read('src/App.tsx'),/path="\/display-check"/);
  assert.equal(routeTitle('/display-check').startsWith('뒤에서 보여요?'),true);
  // 아이콘 줄은 한 줄로 오른쪽에 붙고, 좁으면 넘치지 않고 줄을 바꾼다.

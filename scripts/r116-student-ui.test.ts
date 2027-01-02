@@ -22,5 +22,5 @@ test('one primary per student screen, help is secondary', () => {
 
 test('no 9-13px text on the student and shared screens touched here', () => {
   for (const file of ['src/presentation/TeacherRemote.tsx', 'src/presentation/KioskRelayView.tsx', 'src/presentation/ScoreBoard.tsx']) assert.doesNotMatch(read(file), /text-xs\b|text-\[(9|10|11|12|13)px\]/, file);
-  assert.doesNotMatch(read('src/presentation/IntroLandingPage.css'), /font-size:\s*(9|10|11|12|13)px/);
+  assert.doesNotMatch(read('src/presentation/Manual.css'), /font-size:\s*(9|10|11|12|13)px/);
 });

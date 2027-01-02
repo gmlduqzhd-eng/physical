@@ -29,7 +29,7 @@ export const ERROR_SCREENS:readonly (readonly [id:string,name:string,routes:read
  ['checks',SCREEN.checks,['/checks','/sound-check','/display-check','/device-check']],
  ['print',SCREEN.print,['/print','/print/signature-cards']],
  ['together',SCREEN.together,['/together']],
- ['try','놀이 체험',['/try','/try/:kind','/demo']],
+ ['try','놀이 체험',['/try','/try/:kind']],
  ['expeditions',SCREEN.expeditions,['/expeditions']],
  ['fun-remote',SCREEN.funRemote,['/fun-remote']],
  ['teacher',SCREEN.teacher,['/teacher','/teacher/setup','/teacher/google-callback','/teacher/account-confirmed']],
@@ -42,7 +42,7 @@ export const ERROR_SCREENS:readonly (readonly [id:string,name:string,routes:read
  ['remote',SCREEN.remote,['/remote','/remote/:roomId']],
  ['kiosk',SCREEN.kiosk,['/kiosk']],
  ['admin',SCREEN.admin,['/admin']],
- ['info','안내 화면',['/about','/guide','/manual','/more','/privacy','/lab/angle']],
+ ['info','안내 화면',['/manual','/manual/student','/guide','/about','/demo','/more','/privacy','/lab/angle']],
 ];
 export const OTHER='other';
 const NAMES=new Map(ERROR_SCREENS.map(([id,name])=>[id,name]));

@@ -103,7 +103,7 @@ test('저장된 값이 이상하면 이어 하지 않는다', ()=>{
 
 test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허용·팀 수 이어 받기', ()=>{
  const app=readFileSync('src/App.tsx','utf8');
- for(const p of ['/today','/guide','/print/signature-cards'])assert.ok(app.includes(`path="${p}"`),p);
+ for(const p of ['/today','/manual','/manual/student','/print/signature-cards'])assert.ok(app.includes(`path="${p}"`),p);
  // round 179: 홈의 입구 '수업 시작'이 오늘 수업을 바로 연다. 수업 방식 고르기 화면은 없애고 주소만 이어 준다.
  const home=readFileSync('src/presentation/UnifiedHomePage.tsx','utf8');
  assert.match(home,/id: 'lesson', to: NEW_LESSON_PATH, icon: Play, name: '수업 시작'/);
@@ -113,7 +113,7 @@ test('오늘 수업 화면 연결: 경로·홈/허브 링크·돌아오기 허�
  // 모둠 폰 수업은 오늘 수업에서 갈라지고(어디서 왔는지 함께 넘겨 로그인 화면에서도 돌아온다), 그 화면의 뒤로 가기가 오늘 수업으로 돌아온다.
  assert.match(readFileSync('src/presentation/TodayLesson.tsx','utf8'),/to="\/teacher\/setup" state=\{\{from\}\} data-today-room>📱 모둠 폰으로 하기</);
  assert.match(readFileSync('src/presentation/GuidedClassroom.tsx','utf8'),/back=\{today\?\?'\/today'\}/);
- assert.match(readFileSync('src/presentation/Manual.tsx','utf8'),/to="\/guide"/);
+ assert.match(readFileSync('src/presentation/Manual.tsx','utf8'),/data-guide-first>[^]{0,120}<TeacherQuickGuideBody\/>/);
  assert.match(readFileSync('src/presentation/GamePlayPage.tsx','utf8'),/\|kind\\\/\[a-z\]\+\)\)\?\|hub\|today\)/);
  assert.match(readFileSync('src/presentation/components/minigames/signature/SignaturePlay.tsx','utf8'),/get\('teams'\)/);
 });

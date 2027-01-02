@@ -90,3 +90,4 @@ html[data-design=forest] body .warm-game .result-rpe-choice[aria-pressed=true] *
 }
 /* 눕힌 휴대폰: 새 배지 알림이 결과 카드의 활동 이름도 아래의 '다음 ▶'도 가리지 않게 오른쪽 위 구석에 작게 띄운다. */
 @media(max-height:499px){html[data-design=forest] .warm-game .game-achievement-toast{top:calc(var(--today-bar-h,0px) + 6px);left:auto;right:8px;translate:none;transform:none;animation:none;max-width:190px;padding:4px 12px;font-size:14px;line-height:1.35;border-width:1px}}
+.game-prepare-rules3 li{font-size:clamp(17px,2.2vw,22px)}

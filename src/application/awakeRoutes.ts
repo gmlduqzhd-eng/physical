@@ -32,20 +32,19 @@ export const AWAKE_ROUTES:Readonly<Record<string,AwakeRule>>={
  '/hub/extras':'screen',            // 수업 재생기·쿨다운 같은 활동 창을 연 동안만
  '/admin':'screen',                 // 수업방 하나를 열어 진행하는 동안만
  // 처음 화면·안내·읽을거리.
- '/':'off','/start':'off','/start-lesson':'off','/about':'off','/guide':'off','/manual':'off','/privacy':'off','/more':'off',
- '/demo':'off',                     // 눌러서 넘기는 둘러보기
+ '/':'off','/start':'off','/start-lesson':'off','/manual':'off','/manual/student':'off','/privacy':'off','/more':'off',
  '/sports/:sportId/deep':'off',     // 용어·기술 읽기와 퀴즈
  '/checks':'off',
  // 활동 찾기 목록.
  '/hub':'off','/games':'off','/solo':'off','/solo/more':'off','/solo/kind/:kind':'off','/solo/friends':'off','/hub/low':'off','/hub/courses':'off','/expeditions':'off','/lessons':'off','/sports':'off','/safety':'off',
- '/try':'off','/try/:kind':'off',   // 30초 체험: 계속 누르며 하므로 저절로 꺼질 틈이 없다
+ '/try/:kind':'off',   // 30초 체험: 계속 누르며 하므로 저절로 꺼질 틈이 없다
  '/lab/angle':'off',                // 각도 실험도 던질 때마다 누른다
  // 계획·기록·인쇄.
  '/week':'off','/week/term':'off','/class-progress':'off','/records':'off','/journey':'off','/hub/low/board':'off','/hub/low/home':'off','/print':'off','/print/signature-cards':'off',
  // 들어가기·로그인·관리: 적고 누르는 화면이라 잠깐 머문다.
  '/lobby':'off','/join':'off','/board':'off','/teacher':'off','/teacher/setup':'off','/teacher/manage':'off','/teacher/members':'off','/teacher-ai':'off','/teacher/google-callback':'off',
  // 다른 주소로 이어 주기만 하는 옛 주소와 없는 주소.
- '/sound-check':'off','/display-check':'off','/device-check':'off','/hub/tools':'off','/teacher/account-confirmed':'off','*':'off',
+ '/sound-check':'off','/display-check':'off','/device-check':'off','/hub/tools':'off','/guide':'off','/about':'off','/demo':'off','/try':'off','/teacher/account-confirmed':'off','*':'off',
 };
 const PATHS=Object.keys(AWAKE_ROUTES).filter(path=>path!=='*');
 /** 지금 주소의 규칙. 모르는 주소는 끈다. */

@@ -1,7 +1,8 @@
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
+import {StartRules} from '../../StartRules';
 import { useGameTimeouts } from './useGameTimeouts';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
-import { ArrowLeft, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GameResultDetails } from '../../../../domain/gameResultDetails';
 import { StartLabel } from '../../StartLabel';
@@ -109,7 +110,7 @@ export const PhysicalActivityLayout = ({
     <div className="min-h-[100dvh] bg-slate-950 text-white font-sans flex flex-col justify-between p-4 md:p-6 select-none overflow-y-auto">
       {/* 1. 인트로 단계: 활동 개요, 준비물, 교육과정 안내 */}
       {step === 'intro' && (
-        <div className="activity-intro max-w-xl w-full mx-auto my-auto py-8 animate-in fade-in duration-200">
+        <div className="activity-intro max-w-xl w-full mx-auto py-4 animate-in fade-in duration-200">
           <div className="flex items-center gap-2 mb-3">
             {/* 성취기준 코드는 학생 첫 화면에 내놓지 않고 아래 '선생님 정보'에 접어 둔다. */}
             <span className="px-2.5 py-0.5 rounded-full text-sm font-bold bg-slate-800 text-slate-300">
@@ -128,7 +129,8 @@ export const PhysicalActivityLayout = ({
             </div>
           </div>
 
-          {/* 시작 버튼은 첫 화면 맨 위에 둔다. 안전 약속 확인은 이 버튼 하나로 합친다. */}
+          {/* 다른 활동과 같은 차례: 규칙 세 줄 → 시작 → 나머지. 안전 약속 확인은 시작 버튼 하나로 합친다. */}
+          <StartRules rules={instructions}/>
           <button
             onClick={handleStartActivity}
             className="game-stage-primary w-full py-4 mb-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-2xl font-black text-base shadow-lg shadow-cyan-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
@@ -149,18 +151,6 @@ export const PhysicalActivityLayout = ({
                 {equipment.length > 0 ? equipment.join(', ') : '별도 준비물 없음 (간편한 복장)'}
               </span>
             </div>
-          </div>
-
-          {/* 활동 방법 */}
-          <div className="bg-slate-900/90 rounded-2xl p-4 border border-slate-800 mb-6">
-            <h3 className="text-sm font-bold text-slate-300 mb-2.5 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-400" /> 활동 방법
-            </h3>
-            <ol className="space-y-2 text-sm text-slate-300 font-medium list-decimal list-inside leading-relaxed">
-              {instructions.map((inst, i) => (
-                <li key={i} className="pl-1"><span className="text-white">{inst}</span></li>
-              ))}
-            </ol>
           </div>
 
           {!!achievementCode&&<details className="text-sm text-slate-400 mb-4" data-teacher-info><summary className="cursor-pointer font-bold">선생님 정보 · 성취기준</summary><p className="mt-1">{achievementCode} {standardText(achievementCode)}</p><p className="mt-1">{STANDARD_CHECK_NOTE}</p></details>}

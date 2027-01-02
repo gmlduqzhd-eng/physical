@@ -469,7 +469,7 @@ test('계획 화면: 채운 버튼은 ▶ 수업 시작 하나이고, 시작에 
   for(const name of [...TODAY_MINUTES.map(m=>`${m}분`),...TODAY_TEAMS.map(n=>`${n}팀`)])assert.ok(buttons.includes(name),name);
   assert.ok(inside.includes(s.one('data-gear-switch')!));assert.equal(inside.filter(n=>n.tag==='select').length,1);assert.ok(buttons.some(b=>/1분 안내 다시 보기$/.test(b)));
   const links=inside.filter(n=>n.tag==='a').map(n=>String(n.props.to));
-  for(const to of ['/week','/tools?tool=rope-relay','/print/signature-cards','/guide',...(grade===LOW?['/hub/low']:[])])assert.ok(links.includes(to),`${grade} ${to}`);
+  for(const to of ['/week','/tools?tool=rope-relay','/print/signature-cards','/manual',...(grade===LOW?['/hub/low']:[])])assert.ok(links.includes(to),`${grade} ${to}`);
   if(grade!==LOW)assert.ok(inside.includes(s.one('data-today-main')!)&&links.some(to=>/^\/sports\//.test(to)),'본게임 설명과 종목 수업');
  }
  // 시간·팀 수를 바꾸면 위의 제목과 계획이 바로 바뀐다.

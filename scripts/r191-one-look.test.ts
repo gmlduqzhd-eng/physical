@@ -33,7 +33,7 @@ test('놀이 화면은 한 가지 모양: 대표 게임·수업 막대·음성 �
 });
 
 test('하늘 띠: 오늘 수업·주간 계획·기록·인쇄물·대표 원정·안내·확인 화면에도 있고, 종이에는 찍히지 않는다', async () => {
-  for (const file of ['TodayLesson', 'WeekPlanPage', 'ClassProgressPage', 'TeacherGuidePage', 'PrintCards', 'SignatureCardsPrint', 'LessonRecipes', 'PlayExperiencePage', 'PrivacyPage', 'DeviceCheck', 'DisplayCheckPage', 'SoundCheckPage', 'SharedScreenLesson', 'SportsClassroom', 'Lobby', 'GameHub', 'TeacherStudioEntry', 'flagship/FlagshipCollection'])
+  for (const file of ['TodayLesson', 'WeekPlanPage', 'ClassProgressPage', 'PrintCards', 'SignatureCardsPrint', 'LessonRecipes', 'PlayExperiencePage', 'PrivacyPage', 'DeviceCheck', 'DisplayCheckPage', 'SoundCheckPage', 'SharedScreenLesson', 'SportsClassroom', 'Lobby', 'GameHub', 'TeacherStudioEntry', 'flagship/FlagshipCollection'])
     assert.match(read(`src/presentation/${file}.tsx`), /<h1 [^>]*sky-head/, file);
   // .flow가 아닌 화면은 sky-page를 붙여야 규칙이 닿는다.
   for (const file of ['PrivacyPage', 'SoundCheckPage', 'GameHub', 'TeacherStudioEntry']) assert.match(read(`src/presentation/${file}.tsx`), /<main className="[^"]*sky-page/, file);
@@ -44,12 +44,15 @@ test('하늘 띠: 오늘 수업·주간 계획·기록·인쇄물·대표 원정
   assert.match(css.slice(css.indexOf('@media print')), /\.sky-head\{min-height:0;padding:0;background:none\}/);
 });
 
-test('앱 소개: 처음 화면과 같은 추천 활동 수를 말하고, 우리말만 쓰고, 다른 화면과 같은 머리글이다', async () => {
-  const { IntroLandingPage } = await import('../src/presentation/IntroLandingPage');
-  const nodes = nodesOf(await renderPage(createElement(IntroLandingPage), '/about')), text = nodes.map(n => n.text).join(' ');
-  assert.ok(text.includes(`추천 활동 ${RECOMMENDED_COUNT}개`)); assert.ok(text.includes(`모두 ${AVAILABLE_GAMES.length}개예요`));
-  assert.doesNotMatch(text, /CURRICULUM|LIBRARY/);
-  assert.match(read('src/presentation/IntroLandingPage.tsx'), /<Link className="activity-brand" to="\/"[^>]*><ForestBrand\/>/);
+test('이용 안내(선생님용·학생용): 처음 화면과 같은 추천 활동 수를 말하고, 우리말만 쓰고, 다른 화면과 같은 머리글이다', async () => {
+  const { Manual } = await import('../src/presentation/Manual'), { StudentGuidePage } = await import('../src/presentation/StudentGuidePage');
+  const text = nodesOf(await renderPage(createElement(Manual), '/manual')).map(n => n.text).join(' ');
+  assert.ok(text.includes(`추천 ${RECOMMENDED_COUNT}개`)); assert.ok(text.includes(`${AVAILABLE_GAMES.length}종`));
+  for (const [page, path] of [[Manual, '/manual'], [StudentGuidePage, '/manual/student']] as const) {
+    const nodes = nodesOf(await renderPage(createElement(page), path));
+    assert.doesNotMatch(nodes.map(n => n.text).join(' '), /CURRICULUM|LIBRARY/, path);
+    assert.equal(nodes.filter(n => n.classes.includes('activity-brand') && n.attrs.href === '/').length, 1, path);
+  }
   const studio = read('src/presentation/TeacherStudioEntry.tsx');
   assert.doesNotMatch(studio, /GEMINI TEACHER STUDIO/); assert.match(studio, /<header><Link className="activity-brand" to="\/"/);
 });

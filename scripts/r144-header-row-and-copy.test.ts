@@ -16,9 +16,8 @@ test('phone header row: the four buttons share equal cells and even gaps', () =>
 });
 
 test('a page whose back button already goes to the guide has no second "이용 안내" button', () => {
-  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && <Link className="icon-toolbar-action" to="\/manual"/);
+  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && <Link className="icon-toolbar-action" to=\{guide\}/);
   // 이름은 적지 않아도 용어 사전의 '이용 안내'가 나온다.
-  assert.match(read('src/presentation/TeacherGuidePage.tsx'), /<FlowShell utilities className="today-page sui-scope" back="\/manual">/);
   assert.equal(screenNameFor('/manual'), '이용 안내');
 });
 
@@ -39,26 +38,24 @@ test('the first question is spaced from the header line', async () => {
   assert.match(setup, /:is\(\.setup-links a,\.setup-rules\)\{[^}]*min-height:44px/);
 });
 
-test("'오늘 수업'의 제목은 머리글 줄에 붙지 않고, 1분 안내의 칸들은 모두 같은 간격으로 떨어져 있다", async () => {
-  const { TodayLesson } = await import('../src/presentation/TodayLesson'), { TeacherGuidePage } = await import('../src/presentation/TeacherGuidePage');
+test("'오늘 수업'의 제목은 머리글 줄에 붙지 않는다", async () => {
+  const { TodayLesson } = await import('../src/presentation/TodayLesson');
   const cards = async (page: typeof TodayLesson, path: string, file: string) => {
     const css = cssOf(file);
     return nodesOf(await renderPage(createElement(page), path)).filter(n => n.classes.includes('today-card')).map(card => ({ name: Object.keys(card.attrs).find(a => a.startsWith('data-guide-')) ?? '제목 칸', gap: styleOf(css, card, 'margin-top') }));
   };
-  const today = await cards(TodayLesson, '/today', 'src/presentation/TodayLesson.tsx'), guide = await cards(TeacherGuidePage, '/guide', 'src/presentation/TeacherGuidePage.tsx');
+  const today = await cards(TodayLesson, '/today', 'src/presentation/TodayLesson.tsx');
   assert.equal(today.length, 1);
-  assert.deepEqual(guide.map(c => c.name), ['제목 칸', 'data-guide-game', 'data-guide-moments', 'data-guide-helpers']);
   for (const s of SCREENS) {
     const size = `${s.width}x${s.height}`;
     // 학년 단추를 누르면 바로 열리는 화면이다. 제목이 머리글 줄에 닿으면 답답하고, 너무 띄우면 '▶ 수업 시작' 아래 순서가 화면 밖으로 밀린다.
-    for (const card of [today[0], guide[0]]) { const px = Number(/^(\d+)px$/.exec(card.gap.at(s) ?? '')?.[1]); assert.ok(px >= 14 && px <= 28, `${size}: ${card.gap.at(s)}`); }
-    assert.deepEqual(guide.slice(1).map(c => `${c.name} ${c.gap.at(s)}`), ['data-guide-game 28px', 'data-guide-moments 28px', 'data-guide-helpers 28px'], size);
+    const gap = today[0].gap.at(s), px = Number(/^(\d+)px$/.exec(gap ?? '')?.[1]); assert.ok(px >= 14 && px <= 28, `${size}: ${gap}`);
   }
 });
 
 test('lesson recipes open with one short line; the caution moves to the notes below', () => {
   const src = read('src/presentation/LessonRecipes.tsx');
-  assert.match(src, /<h1 className="sky-head">우리 공간에 맞춰 바로 준비해요<\/h1><p>공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요\.<\/p>/);
+  assert.match(src, /<h1 className="sky-head">\{SCREEN\.lessons\}<\/h1><p>우리 공간과 기기에 맞는 수업 꾸러미를 골라 바로 시작해요\.<\/p>/);
   assert.doesNotMatch(src, /검증됐다는 표시가 아닙니다/);
   assert.match(src, /<summary>수업 전 준비와 공유 주의점<\/summary><p>여기 꾸러미는 수업을 짜는 예시예요\./);
 });

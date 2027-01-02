@@ -79,7 +79,7 @@ test('그림은 틀마다 어린이 네댓 명(많아야 여섯)과 TV를 그리
 
 test('시작 화면마다 그림이 한 번씩 들어가 있다',async()=>{
  const C='src/presentation/components/';
- assert.match(read(C+'minigames/signature/SignaturePlay.tsx'),/\{teacher&&<StartPicture id=\{game\.id\}\/>\}\n\s*<ol className="fun-rule-card">/);
+ assert.match(read(C+'minigames/signature/SignaturePlay.tsx'),/\{teacher&&<StartPicture id=\{game\.id\}\/>\}\n\s*<StartRules className="fun-rule-card" rules=\{game\.rules\}\/>/);
  assert.match(read('src/presentation/GamePlayPage.tsx'),/game-prepare-target[^\n]*\{teacherView&&<StartPicture id=\{gameType\|\|''\}\/>\}/);
  assert.match(read(C+'low/LowPlay.tsx'),/low-safe">\{!seated&&<StartPicture id=\{play\.id\} line=\{false\}\/>\}/);
  assert.match(read('src/presentation/ClassScreenPage.tsx'),/usesLayoutPicture\(game\.type\)&&<LayoutDiagram spec=\{layoutFor\(game\.type\)\}\/>/);
@@ -100,7 +100,7 @@ test('시작 화면마다 그림이 한 번씩 들어가 있다',async()=>{
  }
  const stretch=await renderHtml(createElement(ThemeProvider,null,createElement(StretchTimer as never,base as never)),'/play/stretch');
  // 그림은 선생님 화면에서만 ▶ 시작 바로 위에 둔다(선생님 화면인지는 주소로 알아서, 여기서는 글로 확인한다).
- assert.match(read(C+'minigames/StretchTimer.tsx'),/\{isTeacherRun\(\)&&<StartPicture id="stretch"\/>\}\n\s*<button[^\n]*stretch-start[^\n]*data-step-next>▶ 시작<\/button>/);
+ assert.match(read(C+'minigames/StretchTimer.tsx'),/\{isTeacherRun\(\)&&<StartPicture id="stretch" line=\{false\}\/>\}\n\s*<StartRules [^\n]*\n\s*<button[^\n]*stretch-start[^\n]*data-step-next>▶ 시작<\/button>/);
  // 시작 단추 글은 다른 활동과 같다.
  assert.equal(textOf(stretch.match(/<button[^>]*stretch-start[^>]*>(.*?)<\/button>/)?.[1]??''),'▶ 시작');
 });

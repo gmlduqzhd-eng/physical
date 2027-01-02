@@ -38,8 +38,8 @@ function TermPlanOf({classId,className}:{classId:string;className:string}){
  const choose=<T extends string|number>(label:string,list:readonly T[],now:T,text:(v:T)=>string,pick:(v:T)=>void)=><div className="today-choice" role="group" aria-label={label}>{list.map(v=><button key={v} type="button" aria-pressed={now===v} onClick={()=>pick(v)}>{text(v)}</button>)}</div>;
  return <FlowShell utilities back="/week" backLabel={SCREEN.week} className="today-page week-page term-page">
   <section className="today-card week-card" aria-labelledby="term-title">
-   <p className="eyebrow">{SCREEN.term}</p>
-   <h1 id="term-title" className="sky-head" tabIndex={-1}>{title}</h1>
+   <h1 id="term-title" className="sky-head" tabIndex={-1}>{SCREEN.term}</h1>
+   <p className="week-now">{title}</p>
    <p className="week-print-meta"><b>{className} {title}</b> {TERM_WEEKS}주 · 한 주 {choice.hours}시간</p>
    <ClassSwitcher manage={false}/>
    <SaveFailed keys={[key]} what="학기 계획을">이 창을 닫으면 바꾼 차례가 사라져요. ‘인쇄하기’로 남겨 두거나 다시 저장해 주세요.</SaveFailed>

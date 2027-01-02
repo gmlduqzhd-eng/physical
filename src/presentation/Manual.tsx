@@ -10,6 +10,10 @@ import { FLAGSHIP_SAFETY } from '../domain/flagship';
 import { LessonPlanGeneratorV2 } from './components/LessonPlanGeneratorV2';
 import { FlowShell } from './FlowShell';
 import {SCREEN} from '../domain/glossary';
+import { RECOMMENDED_COUNT } from '../domain/homeCards';
+import { GuideSwitch } from './components/GuideSwitch';
+import { TeacherQuickGuideBody } from './components/TeacherQuickGuide';
+import './EntryCards.css';
 import './ActivityLibrary.css';
 import './Manual.css';
 
@@ -19,6 +23,8 @@ const GRADE_BANDS = [['1~2학년', '1~2학년군'], ['3~4학년군', '3~4학년�
 
 /** 이용 안내의 주제(목차 순서). */
 const MANUAL_SECTIONS: readonly (readonly [string, string])[] = [
+  ['game', '🎮 대표 게임은 이렇게 해요'],
+  ['moments', '🔔 이 세 순간에 써 보세요'],
   ['records', '🗂 우리 반 기록과 여러 차시 계획'],
   ['helpers', '🧰 수업 중에 바로 쓰는 도구와 안내'],
   ['curriculum', '📚 교육과정 3대 영역과 활동 수'],
@@ -29,6 +35,7 @@ const MANUAL_SECTIONS: readonly (readonly [string, string])[] = [
   ['safety', '⚠️ 교사·학생 필수 안전 수칙'],
   ['player', '🏆 별명과 내 기록'],
   ['settings', '⚙️ 상단 이용 설정'],
+  ['ready', '🔈 수업 전에 소리와 화면 확인'],
 ];
 /** 접었다 펴는 주제 칸. 제목은 여기 한 번만 보이고, 안쪽의 원래 제목(h3)은 CSS로 숨긴다. */
 function ManualFold({ id, open, onToggle, children }: { id: string; open: boolean; onToggle: (id: string, open: boolean) => void; children: ReactNode }) {
@@ -59,33 +66,36 @@ export const Manual = () => {
   return (
     <FlowShell utilities className="manual-page">
       <div className="manual-content space-y-6 relative">
-        <section className="manual-intro"><h1>{SCREEN.manual}</h1><p className="muted">수업 준비부터 학생 참여까지, 필요한 내용을 차근차근 살펴보세요.</p><Link className="manual-print-link" to="/print">🖨 {SCREEN.print} · 표식, 카드, 기록 종이</Link></section>
-        <aside className="manual-ai-link" aria-label="처음 쓰는 선생님 안내"><div><strong>처음 쓰는 선생님</strong><p>TV에 띄우기 → 수업 시작 → 맨 위 막대로 다음 활동, 1분이면 돼요.</p><p>처음 화면의 ‘수업 시작’을 누르고, 학년을 고른 뒤 ‘▶ 수업 시작’을 눌러요.</p></div><div className="manual-first-links"><Link className="primary" to="/guide">처음 쓰는 선생님 1분 안내 다시 보기</Link><IntroVideo/><Link to="/demo" data-manual-demo>👋 예시 수업 둘러보기</Link><Link to="/about">앱 소개</Link></div></aside>
-        <aside className="manual-ai-link" aria-label="AI 수업 준비 안내"><div><strong>AI로 수업을 준비하고 싶다면</strong><p>기존 지도안 생성기는 조건과 문구를 조합하는 일반 도구입니다. 생성형 AI는 별도의 수업 준비실에서 사용합니다.</p></div><button className="primary" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 열기</button></aside>
-        <nav className="manual-tabs" aria-label="안내 화면 선택"><button aria-pressed={activeTab === 'manual'} onClick={() => setActiveTab('manual')}><Sparkles aria-hidden="true"/>{SCREEN.manual}</button><button aria-pressed={activeTab === 'lesson'} onClick={() => setActiveTab('lesson')}><FileText aria-hidden="true"/>수업 지도안 생성기</button></nav>
+        <section className="manual-intro"><h1>{SCREEN.manual}</h1><p className="muted">처음이라면 아래 세 가지만 보면 돼요. 나머지는 필요할 때 펼쳐 보세요.</p></section>
+        <GuideSwitch now="teacher"/>
+        {activeTab === 'manual' && <section className="manual-first" aria-label="처음 쓰는 선생님 안내" data-guide-first>
+          <h2>처음 쓰는 선생님 · 세 가지만 알면 돼요</h2>
+          <TeacherQuickGuideBody/>
+          <div className="manual-first-links"><Link className="primary" to="/today">📋 {SCREEN.today}</Link><IntroVideo/><Link className="manual-print-link" to="/print">🖨 {SCREEN.print}</Link></div>
+        </section>}
+        <nav className="manual-tabs" aria-label="안내 화면 선택"><button aria-pressed={activeTab === 'manual'} onClick={() => setActiveTab('manual')}><Sparkles aria-hidden="true"/>자세한 안내</button><button aria-pressed={activeTab === 'lesson'} onClick={() => setActiveTab('lesson')}><FileText aria-hidden="true"/>수업 지도안 생성기</button></nav>
         {/* 이용 안내 탭 */}
         {activeTab === 'manual' && (
         <div className="bg-slate-900/90 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-10">
           
-          {/* 타이틀 및 개요 */}
-          <div className="text-center pb-6 border-b border-slate-800">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-800/60 text-cyan-300 text-sm font-bold mb-3">
-              <Sparkles className="w-3.5 h-3.5" /> 2022 개정 초등 체육과 교육과정 연계
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">
-              총 {GAMES.length}종 스마트 체육 활동 &amp; 교실 수업 완전 정복 가이드
-            </h2>
-            <p className="text-sm text-slate-400 mt-2 max-w-2xl leading-relaxed" style={{marginInline:'auto',textWrap:'balance'}}>
-              화면 안내를 보고 교실·강당에서 실제 공과 도구로 온몸을 움직이는 활동, 준비물 없는 신체 놀이, 그리고 유튜브 영상 연계 댄스·표현 활동까지!
-              학생들의 신체활동 역량과 협동심을 기를 수 있도록 설계된 학교 체육 수업 플랫폼입니다.
-            </p>
-          </div>
-
           <nav className="manual-toc" aria-label="목차" data-manual-toc>
             <p>목차 <small>제목을 누르면 그 내용이 펼쳐져요</small></p>
             <ol>{MANUAL_SECTIONS.map(([id,title])=><li key={id}><a href={`#manual-${id}`} onClick={()=>openFold(id)}>{title}</a></li>)}</ol>
             <button type="button" onClick={()=>setOpenIds(openIds.size===MANUAL_SECTIONS.length?new Set():new Set(MANUAL_SECTIONS.map(([id])=>id)))} data-manual-all>{openIds.size===MANUAL_SECTIONS.length?'모두 접기':'모두 펼치기'}</button>
           </nav>
+          <ManualFold id="game" open={openIds.has('game')} onToggle={toggleFold}>
+          <div data-guide-game><TeacherQuickGuideBody kind="game"/><p><Link className="manual-print-link" to="/print/signature-cards">🖨 규칙 카드·QR 안내 인쇄</Link></p></div>
+          </ManualFold>
+          <ManualFold id="moments" open={openIds.has('moments')} onToggle={toggleFold}>
+          <div className="entry-scope entry-moments" data-guide-moments>
+            <p>수업 내내 쓰지 않아도 돼요.</p>
+            <ol>
+              <li data-moment="start"><b>🔔 시작 5분</b><span>TV가 준비운동 신호를 대신 외쳐요. 선생님은 돌아다니며 자세를 봐요.</span><Link to="/play/sig-surprise-freeze">깜짝 얼음 열기 →</Link></li>
+              <li data-moment="swap"><b>🔄 모둠이 자주 바뀌는 경기</b><span>교대 순서·시간·점수는 앱이 세요. 기다리는 모둠도 할 일이 화면에 보여요.</span><Link to="/tools?tool=role-swap">역할 교대 열기 →</Link></li>
+              <li data-moment="end"><b>📝 끝 30초</b><span>끝 화면에서 👍·👎만 눌러도 쌓여서, 학기말에 정리 한 장이 돼요.</span><Link to="/class-progress?tab=term&sample=1" data-guide-term-sample>학기 정리 예시 보기 →</Link></li>
+            </ol>
+          </div>
+          </ManualFold>
           <ManualFold id="records" open={openIds.has('records')} onToggle={toggleFold}>
           <ManualRecordsGuide/>
           </ManualFold>
@@ -98,7 +108,7 @@ export const Manual = () => {
           <section className="space-y-4">
             <h3 className="text-lg sm:text-xl font-black text-cyan-300 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm font-bold border border-cyan-500/30">1</span>
-              2022 개정 체육과 3대 영역 (총 {GAMES.length}종 게임)
+              2022 개정 체육과 3대 영역 (총 {GAMES.length}종 · 추천 {RECOMMENDED_COUNT}개부터 보여 줘요)
             </h3>
             <p className="text-sm sm:text-sm text-slate-300 leading-relaxed">
               2022 개정 교육과정 기준에 맞추어 <strong className="text-emerald-400">운동 ({GAMES.filter(game => game.domain === '운동').length}종)</strong>, <strong className="text-blue-400">스포츠 ({GAMES.filter(game => game.domain === '스포츠').length}종)</strong>, <strong className="text-purple-400">표현 ({GAMES.filter(game => game.domain === '표현').length}종)</strong>의 3개 대영역으로 체계적으로 분류되어 있습니다. 3~6학년 활동 카드의 ‘선생님 안내’에서 추천 성취기준을 볼 수 있어요. 수업 전에 고시 원문을 확인하세요.
@@ -375,7 +385,11 @@ export const Manual = () => {
           </section>
           </ManualFold>
 
-          {/* #10 AI 수업 지도안 생성기 — 별도 탭으로 이동 */}
+          <ManualFold id="ready" open={openIds.has('ready')} onToggle={toggleFold}>
+          <ul className="today-guide-links"><li><Link to="/sound-check">🔈 소리 미리듣기</Link></li><li><Link to="/display-check">👀 뒤에서 보여요?</Link></li></ul>
+          </ManualFold>
+
+          <aside className="manual-ai-link" aria-label="AI 수업 준비 안내"><div><strong>AI로 수업을 준비하고 싶다면</strong><p>기존 지도안 생성기는 조건과 문구를 조합하는 일반 도구입니다. 생성형 AI는 별도의 수업 준비실에서 사용합니다.</p></div><button className="primary" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 열기</button></aside>
 
           {/* 하단 푸터 안내 */}
           <div className="pt-6 border-t border-slate-800 text-center">

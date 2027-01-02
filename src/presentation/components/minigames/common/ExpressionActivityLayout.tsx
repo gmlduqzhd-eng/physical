@@ -1,4 +1,5 @@
 import {achievementLabel} from '../../../../domain/curriculumCode';
+import {StartRules} from '../../StartRules';
 import {STANDARD_CHECK_NOTE,standardText} from '../../../../data/curriculumStandards';
 import {withParticle} from '../../../../domain/koreanParticle';
 import {ActivityCueControls} from './ActivityCueControls';
@@ -22,7 +23,7 @@ import {canSpeak,useStepFocus} from '../../../../application/useStepFocus';
 import {PlayResumeCard} from '../../PlayResumeCard';
 import {ActivityProgress} from './ActivityProgress';
 import {ExpressionPoseCards,JoinOrderChart} from '../expression/ExpressionPoseCards';
-import {RULE_LABELS,stepCue} from '../expression/expressionKidText';
+import {stepCue} from '../expression/expressionKidText';
 import {expressionSay} from '../expression/expressionSay';
 import {useReportLessonActivity} from '../../todayLessonActivity';
 import {LESSON_EXPRESSIONS,isTeacherRun} from './teacherRun';
@@ -223,7 +224,7 @@ export const ExpressionActivityLayout = ({
   useEffect(()=>{if(autoRecord&&phase==='rubric')finishRef.current();},[autoRecord,phase]);
   useEffect(()=>()=>stopVoice(),[stopVoice]);
   const stepTotal=Math.max(1,Math.ceil((currentStep.durationSeconds||30)*pace));
-  const rules=game.rules3&&<ol className="expression-rules3" aria-label="놀이 규칙 3줄">{game.rules3.map((rule,i)=><li key={i}><strong>{RULE_LABELS[i]}</strong><span>{rule}</span></li>)}</ol>;
+  const rules=game.rules3&&<StartRules className="expression-rules3" rules={game.rules3}/>;
 
   return (
     <div className="expression-activity w-full max-w-4xl mx-auto space-y-4" data-phase={phase}>

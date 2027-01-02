@@ -1,4 +1,5 @@
 import {LayoutDiagram} from '../../LayoutDiagram';
+import {StartRules} from '../../StartRules';
 import {layoutFor} from '../../../../domain/layoutDiagrams';
 import {StartLabel} from '../../StartLabel';
 import {ActivityCueControls} from './ActivityCueControls';
@@ -208,8 +209,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
     {!focus&&phase!=='intro'&&phase!=='done'&&<ActivityProgress steps={[0,1,2].map(n=>(variantId?makeMergedMovementRound(variantId,n,settings):makeQuestRound(gameId,n,settings)).title)} current={round} results={records.map(r=>r.outcome)}/>}
     {phase === 'intro' && <>
       {resume&&<PlayResumeCard label={`${resume.records.length+1}번째 작전`} note={`작전 ${resume.records.length}개는 기록했어요`} onResume={resumeRun} onRestart={()=>{clearPlayResume(resumeId);setResume(null);}}/>}
-      <p className="mq-lead">{meta.description}</p>
-      <ol className="mq-rules mq-rules-three" aria-label="놀이 방법 세 줄">{introRules.map(rule => <li key={rule}>{rule}</li>)}</ol>
+      <StartRules className="mq-rules-three" rules={introRules}/>
       {/* 첫 작전에 고를 것이 없으면(방법이 미리 골라져 있어요) 시작 버튼 한 번으로 바로 첫 작전을 시작한다. 판단 작전만 고르는 화면을 거친다. */}
       {/* 바로 시작하더라도 신호가 번호(칸·자리)로 나오는 작전은, 그 번호를 시작 화면에서 먼저 보여 준다(막힌 칸 지도·출발 순서). */}
       <div className="mq-start-area" data-with-brief={directStart&&(plan.blocked!==undefined||!!plan.roles?.length)||undefined}>
@@ -223,7 +223,7 @@ export function MovementQuest({ gameId,variantId, groupId = 'standalone-player',
         :<button className={resume?'mq-secondary':'mq-primary'} onClick={() => { unlockAudio(); setPhase('plan'); }}><StartLabel sub="작전 고르기"/></button>}
       </div>
       <ActivityCueControls pace={pace} compact={compact} onPace={setPace} onCompact={setCompact}/>
-      <div className="mq-panel"><h2>이렇게 준비해요</h2><p>{meta.setup}</p><LayoutDiagram activity={variantId&&layoutFor(variantId)?variantId:gameId}/>{meta.safety?meta.safety.map((line,i)=><p key={line} data-quest-safety>{i===0&&<><strong>안전</strong> · </>}{line}</p>):<p>내 자리를 넓게 잡고, 기기는 내려놓아요. 이동은 걷기로 해요.</p>}
+      <div className="mq-panel"><h2>이렇게 준비해요</h2><p>{meta.description}</p><p>{meta.setup}</p><LayoutDiagram activity={variantId&&layoutFor(variantId)?variantId:gameId}/>{meta.safety?meta.safety.map((line,i)=><p key={line} data-quest-safety>{i===0&&<><strong>안전</strong> · </>}{line}</p>):<p>내 자리를 넓게 잡고, 기기는 내려놓아요. 이동은 걷기로 해요.</p>}
         <details className="mq-setup-options"><summary>참여 방법 바꾸기 · 앉아서·속도{meta.team?'·인원':''} (기본값 그대로 시작해도 돼요)</summary>
         <label><input type="checkbox" checked={settings.seated} onChange={e => { const next={ ...settings, seated: e.target.checked };setSettings(next);setChoice(defaultChoice(round,next)); }}/>{meta.easyLabel??'앉아서 팔 동작으로 참여하기'}</label>
         <label>진행 속도<select value={settings.gentle ? 'gentle' : 'standard'} onChange={e => setSettings({ ...settings, gentle: e.target.value === 'gentle' })}><option value="gentle">천천히 익히기</option><option value="standard">기본 속도 도전</option></select></label>

@@ -1,4 +1,5 @@
 import {useActivityPause} from '../../../application/ActivityPauseContext';
+import {StartRules} from '../StartRules';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {sfxPop,sfxSuccess,sfxTap,unlockAudio} from '../../../application/soundEffects';
 import {useBgmHold,useTvVoice} from '../../../application/useTvVoice';
@@ -159,8 +160,9 @@ export const StretchTimer=({groupId,enqueueAction,again=false,quiet=false}:Props
  return <section className="movement-quest stretch" aria-label="스트레칭 타이머" data-stretch={phase} data-stretch-index={index}>
   <p className="sr-only" role="status">{announce}</p>
   {phase==='ready'&&<>
-   <header className="stretch-head"><div><h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭 타이머</h1><p>{STRETCH_POSES.length}가지 동작이 저절로 이어져요. 약 {minutes(seconds)}분이에요.</p></div>{!quiet&&<TvVoiceToggle voice={voice}/>}</header>
-   {isTeacherRun()&&<StartPicture id="stretch"/>}
+   <header className="stretch-head"><div><h1 ref={titleRef} tabIndex={-1} data-play-title>스트레칭 타이머</h1></div>{!quiet&&<TvVoiceToggle voice={voice}/>}</header>
+   {isTeacherRun()&&<StartPicture id="stretch" line={false}/>}
+   <StartRules className="stretch-rules" rules={[seated?'의자에 앉아 화면을 봐요.':'제자리에 서서 화면을 봐요.','그림을 보고 천천히 따라 해요.',`${STRETCH_POSES.length}가지 동작이 저절로 이어져요. 약 ${minutes(seconds)}분이면 끝!`]}/>
    <button type="button" className="mq-primary stretch-start" onClick={start} data-step-next>▶ 시작</button>
    <p className="stretch-safe">🌿 반동을 주지 않고 천천히 해요. 편한 만큼만 하고, 아프면 바로 멈춰요.</p>
    <div className="stretch-options">

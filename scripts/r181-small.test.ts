@@ -23,7 +23,7 @@ test('처음 화면의 안내는 한 줄이고, 지킬 수 있는 말만 한다'
  const lines=[...new Set((await homeNodes()).filter(n=>n.tag==='span'&&n.parents.at(-1)?.tag==='p'&&n.parents.some(p=>p.classes.includes('home-sky-text'))).map(n=>n.text))];
  assert.deepEqual(lines,['TV만 켜면 40분 수업이 준비돼요.']);
  // 수업 내내 곁에 있다거나 화면 앞에 몇 번만 온다고는 어디에도 쓰지 않는다(이용 안내·설명서 포함).
- for(const f of ['UnifiedHomePage','TeacherGuidePage','Manual'])assert.doesNotMatch(read(`src/presentation/${f}.tsx`),/40분 내내|내내 아이들|\d+번 이하/,f);
+ for(const f of ['UnifiedHomePage','StudentGuidePage','Manual'])assert.doesNotMatch(read(`src/presentation/${f}.tsx`),/40분 내내|내내 아이들|\d+번 이하/,f);
  // 줄이 늘어도 입구가 첫 화면에 남도록 줄인 곳(실제 크기는 mobile-layout-smoke가 잰다).
  const css=read('src/presentation/HomeDoors.css');
  assert.match(css,/@media\(max-width:900px\) and \(max-height:900px\)\{\s*html\[data-tv-mode=on\] \.home-sky-art,html\[data-tv-mode=on\] \.home-door-friend\{display:none\}/);

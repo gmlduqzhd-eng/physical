@@ -52,7 +52,7 @@ test('page titles follow the route',()=>{
  assert.equal(routeTitle('/tools'),'수업 도구 · 땀방울 원정대');
  assert.equal(routeTitle('/sports/volleyball'),'종목 교실 · 땀방울 원정대');
  assert.equal(routeTitle('/class-progress'),'우리 반 기록 · 땀방울 원정대');
- assert.equal(routeTitle('/guide'),'1분 안내 · 땀방울 원정대');
+ assert.equal(routeTitle('/manual/student'),'학생 이용 안내 · 땀방울 원정대');
  assert.equal(playIdOf('/solo/play/zigzag'),'zigzag');
  assert.equal(routeTitle('/play/sig-boss-raid','우리 반 보스전'),'우리 반 보스전 · 땀방울 원정대');
  assert.equal(routeTitle('/play/unknown'),'놀이 · 땀방울 원정대');

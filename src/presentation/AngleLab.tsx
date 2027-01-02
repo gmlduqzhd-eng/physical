@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {SCREEN} from '../domain/glossary';
 import {sfxPop,sfxSuccess,unlockAudio} from '../application/soundEffects';
 import {ANGLE_PRESETS,ANGLE_TARGETS,FIELD_METERS,HIT_TOLERANCE,POWERS,bestAngle,clampAngle,flight,flightPath,hitFeedback,isHit,powerSpeed,type Attempt,type PowerId} from '../domain/angleLab';
 import './PlayExperiences.css';
@@ -18,9 +19,9 @@ export function AngleLab(){
  const shot=last?flightPath(last.angle,powerSpeed(last.power)):null,aim=angle*Math.PI/180;
  const launch=()=>{unlockAudio();const range=flight(angle,speed).range;setAttempts([...attempts,{angle,power,range}].slice(-8));if(isHit(range,target)){sfxSuccess();if(!cleared.includes(level))setCleared([...cleared,level]);}else sfxPop();};
  const set=(next:number)=>setAngle(clampAngle(next));
- return <FlowShell utilities><section className="play-experiences sports-lesson angle-lab" aria-label="각도 실험">
-  <p className="eyebrow">생각하는 체육</p><h1>각도 실험 <small>몇 도로 던져야 가장 멀리 갈까</small></h1>
-  <p>각도와 세기를 정해 공을 던져요. 먼저 어디에 떨어질지 예상해서 말한 다음 던져 봐요.</p>
+ return <FlowShell utilities><section className="play-experiences sports-lesson angle-lab" aria-label={SCREEN.angle}>
+  <p className="eyebrow">생각하는 체육</p><h1>{SCREEN.angle}</h1>
+  <p>몇 도로 던져야 가장 멀리 갈까요? 각도와 세기를 정해 공을 던져요. 먼저 어디에 떨어질지 예상해서 말한 다음 던져 봐요.</p>
   <section className="recipe-card sports-stage">
    <div className="sports-filters" role="group" aria-label="과녁 고르기">{ANGLE_TARGETS.map((t,i)=><button key={t} aria-pressed={level===i} onClick={()=>setLevel(i)}>{cleared.includes(i)?'✅ ':''}과녁 {i+1} · {t}m</button>)}</div>
    <svg className="angle-field" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`던지기 실험장. 과녁은 ${target}m 지점. ${last?`방금 ${last.angle}도로 던져 ${last.range}m 갔어요.`:'아직 던지지 않았어요.'}`}>

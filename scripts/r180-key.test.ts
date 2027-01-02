@@ -136,7 +136,7 @@ test('긴 화면을 막지 않는다: 보이는 표시 단추가 없으면 PageD
   s.wait(50);assert.equal(s.press(key).blocked,false);
  }
  // 활동 찾기·안내처럼 읽고 고르는 화면에는 표시를 달지 않는다.
- for(const f of ['ActivityLibrary','UnifiedHomePage','Manual','TeacherGuidePage'])assert.ok(!read(`src/presentation/${f}.tsx`).includes('data-step-next'),f);
+ for(const f of ['ActivityLibrary','UnifiedHomePage','Manual','StudentGuidePage'])assert.ok(!read(`src/presentation/${f}.tsx`).includes('data-step-next'),f);
 });
 
 test('화면을 덮은 칸 안에서 밀려난 단추는 키로 내려가지 않으므로 대신 보여 주고, 다시 누르면 눌린다',()=>{

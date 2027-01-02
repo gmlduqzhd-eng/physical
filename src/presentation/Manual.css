@@ -56,3 +56,17 @@ html[data-design=forest] .flow.manual-page button.lesson-game-option,
 .flow.manual-page .manual-first-links{display:flex;flex-direction:column;gap:8px;flex:none}
 .flow.manual-page .manual-first-links :is(a,button):not(.primary){display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper);color:var(--ui-ink);font-size:16px;font-weight:700;text-decoration:none}
 .flow.manual-page .manual-first-links .intro-video-dialog button{min-height:44px;padding:0;border:0}
+/* 선생님용·학생용 고르기와, 처음 쓰는 사람을 위한 세 단계 */
+.flow.manual-page .guide-switch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+.flow.manual-page .guide-switch a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 12px;border:2px solid var(--ui-line);border-radius:var(--ui-radius-2);background:var(--ui-paper);color:var(--ui-ink);font-size:18px;font-weight:800;text-decoration:none}
+.flow.manual-page .guide-switch a[aria-current=page]{border-color:var(--ui-action);background:var(--ui-tint)}
+.flow.manual-page .manual-first{margin:0 0 20px;padding:clamp(16px,2.5vw,24px);border:1px solid var(--ui-line);border-radius:20px;background:var(--ui-paper)}
+.flow.manual-page .manual-first>h2{margin:0 0 14px;font-size:22px}
+.flow.manual-page .manual-first>p{margin:0 0 12px}
+.flow.manual-page :is(.manual-first,[data-guide-game]) .tqg-step h3{display:block;margin:0}
+.flow.manual-page .manual-first>.manual-first-links{flex-direction:row;flex-wrap:wrap;margin-top:16px}
+.flow.manual-page .manual-first .manual-first-links .primary{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:8px 24px;font-size:18px;text-decoration:none}
+.student-guide-icon{display:grid;place-items:center;border-radius:14px;background:var(--ui-tint);font-size:40px;line-height:1}
+.student-guide-safe{display:grid;gap:8px;margin:0;padding-left:22px;font-size:17px}
+@media(max-width:520px){.student-guide-icon{font-size:30px}.flow.manual-page .manual-first>.manual-first-links{flex-direction:column}}
+@media print{.manual-page :is(.guide-switch,.manual-first-links){display:none!important}}

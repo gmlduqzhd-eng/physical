@@ -44,3 +44,5 @@
  .movement-quest .stretch-actions>button{flex:1 1 120px;min-height:44px;padding:4px 10px;font-size:15px}
  .stretch-now .stretch-safe{display:none}
 }
+
+.stretch-rules li{font-size:clamp(17px,2.2vw,22px)}

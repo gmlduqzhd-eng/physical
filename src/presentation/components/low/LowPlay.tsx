@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
+import {StartRules} from '../StartRules';
 import {LOW_PACKS,LOW_SLOW_PACE,isFreezeStep,lowPlayNeedsGear,lowPlaySeconds,lowWatchSeconds,startsNow,type BearState,type LowPlayDef,type LowStep} from '../../../domain/lowPlays';
 import {lowRun,lowRunLength} from '../../../domain/lowRun';
 import {SEATED_MOVES,seatedText,spokenStep} from '../../../domain/lowWords';
@@ -178,8 +179,7 @@ export function LowPlay({play,lesson,stamp=false,onNext,onExit,enqueueAction}:Pr
    <div className="low-intro-main">
     <h1 id="low-title" ref={stage} tabIndex={-1}><span aria-hidden="true">{play.emoji}</span> {play.name}</h1>
     {resume&&<PlayResumeCard label={`${resume.round>0?`${resume.round+1}번째 놀이 `:''}${resume.step+1}번째 동작`} stepNext onResume={resumeRun} onRestart={()=>{clearPlayResume(play.id);setResume(null);stage.current?.focus({preventScroll:true});}}/>}
-    <ol className="low-rules" aria-label="놀이 방법">{play.rules.map((r,i)=><li key={r}><span aria-hidden="true">{i+1}</span>{r}</li>)}</ol>
-    {gear&&<p className="low-note"><strong>준비물</strong> {play.equipment.join(' · ')}</p>}
+    <StartRules className="low-rules" rules={play.rules}/>
     <button type="button" className={resume?'play-resume-start':'low-start'} onClick={start} data-low-start data-step-next={resume?undefined:''}><StartLabel sub="그림 보고 따라 하기"/></button>
     <div className="low-options" role="group" aria-label="놀이 방법 바꾸기">
      <button type="button" aria-pressed={seated} onClick={()=>setSeated(!seated)} data-low-seated><span aria-hidden="true">🪑</span> 앉아서 하기</button>
@@ -187,6 +187,7 @@ export function LowPlay({play,lesson,stamp=false,onNext,onExit,enqueueAction}:Pr
      <button type="button" onClick={()=>{unlockAudio();say(`${play.name}. ${play.rules.join(' ')}`,{priority:true,force:true,long:true});}}><span aria-hidden="true">🔈</span> 읽어 주기</button>
     </div>
     {seated&&<p className="low-note" role="note">{play.seated}</p>}
+    {gear&&<p className="low-note"><strong>준비물</strong> {play.equipment.join(' · ')}</p>}
     <p className="low-note low-safe">{!seated&&<StartPicture id={play.id} line={false}/>}<span><strong>안전</strong> {play.safety[0]}</span></p>
    </div>
    <ul className="low-preview" aria-label={`이런 동작을 해요 · ${preview.length}가지`}>{preview.map((s,i)=><li key={i}><div>{figure(s,words(s).cue)}</div><span><span aria-hidden="true">{s.emoji}</span> {words(s).cue}</span></li>)}</ul>

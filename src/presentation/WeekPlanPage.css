@@ -1,4 +1,5 @@
 /* 여러 차시 계획. 오늘 수업 화면의 모양(TodayLesson.css)을 그대로 쓰고 목록만 더한다. */
+.week-now{margin:0 0 4px;font-size:20px;font-weight:800}
 .week-lead{margin:0;font-size:16px;color:var(--ui-muted)}
 .week-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
 .week-lesson{display:grid;gap:6px;padding:16px 18px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2,14px);background:var(--ui-paper)}
@@ -41,7 +42,7 @@
  .week-page header,.week-page footer,.week-page .class-switcher,.week-page .today-quick,.week-page .today-row,.week-page .offline-ready,.week-page .today-plan-note,.week-page .week-lead,.week-page .week-pinned,.week-page .week-series-pick,.week-page .class-switcher-confirm,.week-page .today-ghost,.week-page .week-open{display:none!important}
  .week-page .week-print-meta{display:block;margin:0 0 10px}
  .week-page .week-print-meta b{display:block;font-size:22px;margin-bottom:2px}
- .week-page .week-card>.eyebrow,.week-page .week-card>h1{display:none}
+ .week-page .week-card>.eyebrow,.week-page .week-card>h1,.week-page .week-now{display:none}
  .week-page .week-series:not(:has(.week-list)){display:none}
  .week-page .week-lesson{break-inside:avoid;padding:8px 10px;margin:0 0 6px}
  .week-page .week-card{padding:0;border:0;box-shadow:none}

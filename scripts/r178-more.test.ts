@@ -95,7 +95,7 @@ test('학생이 보는 화면과 경기 중에 띄우는 화면에는 다른 화
   const menu=moreMenu(path);assert.equal(menu.show().trigger.props['aria-label'],'더보기 (링크 공유 · 앱 설치)',path);
   menu.press(menu.show().trigger);assert.deepEqual(menu.show().links,[],path);assert.deepEqual(menu.show().buttons.map(textIn),['링크 공유','앱 설치'],path);
  }
- for(const path of ['/','/today','/hub','/games','/hub/low','/tools','/manual','/guide','/teacher/setup','/teacher/manage',...MORE_LINKS.map(l=>l.to)])assert.equal(showsMoreLinks(path),true,path);
+ for(const path of ['/','/today','/hub','/games','/hub/low','/tools','/manual','/teacher/setup','/teacher/manage',...MORE_LINKS.map(l=>l.to)])assert.equal(showsMoreLinks(path),true,path);
 });
 
 test('공용 화면 수업: 놀이를 고를 때와 끝난 뒤에만 다른 화면 이름이 있고, 진행하는 동안에는 링크 공유와 앱 설치만 있다',()=>{

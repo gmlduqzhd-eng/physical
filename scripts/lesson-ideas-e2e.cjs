@@ -247,12 +247,12 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-shortcut="series-badminton-3"]'); await p.waitForURL(/series=badminton-3/);
       // 이용 안내: 주제는 접혀 있고, 목차를 누르거나 자리표로 들어오면 그 칸만 펼쳐진다
       await p.goto(base + '/manual', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-manual-helpers] h4').count(), 6);
-      assert.equal(await p.locator('[data-manual-toc] a').count(), 10); assert.equal(await p.locator('[data-manual-fold][open]').count(), 0);
+      assert.equal(await p.locator('[data-manual-toc] a').count(), 13); assert.equal(await p.locator('[data-manual-fold][open]').count(), 0);
       await p.click('[data-manual-toc] a[href="#manual-helpers"]'); await p.waitForSelector('[data-manual-fold="helpers"][open]');
       assert.ok(await p.locator('[data-manual-helpers] h4').first().isVisible()); assert.equal(await p.locator('[data-manual-fold][open]').count(), 1);
-      await p.click('[data-manual-all]'); assert.equal(await p.locator('[data-manual-fold][open]').count(), 10);
+      await p.click('[data-manual-all]'); assert.equal(await p.locator('[data-manual-fold][open]').count(), 13);
       await p.goto(base + '/manual#manual-safety', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-manual-fold="safety"][open]');
-      await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-guide-helpers] li a').count(), 6);
+      assert.equal(await p.locator('[data-manual-helpers] a').count(), 6);
     });
     await scene(browser, 'phone activity list: one-line cards in the first screen, details on demand, conditions folded', { width: 390, height: 800 }, async p => {
       await p.goto(base + '/games', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-game-card]');
@@ -601,7 +601,7 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-quick-situation="noprep"]'); await p.waitForURL(/\/hub\?situation=noprep/); await p.waitForSelector('[data-quick-situation="noprep"][aria-pressed="true"]'); assert.ok(await p.locator('[data-game-card]').count() >= 3);
       await p.click('[data-quick-situation="noprep"]'); await p.waitForURL(/\/hub$/); await p.waitForSelector('[data-quick-situation="noprep"][aria-pressed="false"]');
       await p.click('[data-conditions] > summary'); await p.getByRole('button', { name: /준비물 없는 놀이만/ }).click(); await p.waitForURL(/\/hub\?collection=phone/); await p.waitForSelector('[data-game-card]');
-      await p.goto(base + '/guide', { waitUntil: 'networkidle' });
+      await p.goto(base + '/manual#manual-moments', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-manual-fold="moments"][open]');
       assert.equal(await p.locator('[data-guide-moments] [data-moment]').count(), 3);
       assert.deepEqual(await p.$$eval('[data-guide-moments] a', links => links.map(a => a.getAttribute('href'))), ['/play/sig-surprise-freeze', '/tools?tool=role-swap', '/class-progress?tab=term&sample=1']);
       await p.click('[data-guide-term-sample]'); await p.waitForURL(/tab=term&sample=1/); await p.waitForSelector('[data-term-sample]');
@@ -609,7 +609,7 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-term-sample-close]'); await p.waitForSelector('[data-term-sample-open]');
       assert.equal(await p.locator('[data-term-sample]').count(), 0);
       await p.setViewportSize({ width: 390, height: 800 }); await p.goto(base + '/', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
-      await p.goto(base + '/guide', { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p));
+      for (const guide of ['/manual', '/manual/student']) { await p.goto(base + guide, { waitUntil: 'networkidle' }); assert.ok(await noOverflow(p), guide); }
     });
     await scene(browser, 'home remembers the last activities of this device; favourites, the weekly theme, the demo and the address QR are one step away; the intro video opens from the home banner and downloads nothing until then', { width: 1280, height: 900 }, async p => {
       // round 178: 지난번에 한 활동은 '최근에 한 것 먼저' 정렬, 즐겨찾기는 '⭐ 즐겨찾기만'으로 본다. 둘 다 활동 찾기의 '조건' 안에 있다.
@@ -637,10 +637,11 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-intro-video]'); await p.waitForSelector('#intro-video-dialog[open]'); await p.waitForFunction(() => document.querySelector('#intro-video-dialog video').videoWidth > 0);
       assert.ok(media.includes('/media/intro-720.mp4') && media.includes('/media/intro-poster.jpg') && !media.includes('/media/intro.mp4'), media.join());
       await p.click('.intro-video-close'); assert.equal(await p.locator('#intro-video-dialog[open]').count(), 0); assert.equal(await p.$eval('#intro-video-dialog video', v => v.paused), true);
-      // 이용 안내의 예시 수업. 주소가 먼저 바뀌므로 이용 안내의 단추가 보일 때까지 기다렸다 누른다.
-      await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/); await p.locator('[data-manual-demo]').waitFor(); assert.equal(await p.locator('[data-intro-video]:visible').count(), 1, 'one intro video button in the manual');
+      // 이용 안내는 선생님용과 학생용 둘이다. 주소가 먼저 바뀌므로 단추가 보일 때까지 기다렸다 누른다. 예전 안내 주소도 이 둘로 열린다.
+      await p.locator('.unified-home header a[href="/manual"]').click(); await p.waitForURL(/\/manual$/); await p.locator('[data-guide-for="student"]').waitFor(); assert.equal(await p.locator('[data-intro-video]:visible').count(), 1, 'one intro video button in the manual');
       p.off('request', hear);
-      await p.click('[data-manual-demo]'); await p.waitForURL(/\/demo$/); await p.waitForSelector('h1');
+      await p.click('[data-guide-for="student"]'); await p.waitForURL(/\/manual\/student$/); await p.waitForSelector('[data-student-way="alone"]');
+      for (const [old, now] of [['/guide', '/manual'], ['/about', '/manual'], ['/demo', '/manual'], ['/try', '/manual/student']]) { await p.goto(base + old, { waitUntil: 'networkidle' }); await p.waitForURL(u => u.pathname === now); }
       // 앱 주소 QR: 처음 화면 머리글의 단추. 닫으면 초점이 그 단추로 돌아온다.
       await p.goto(base + '/', { waitUntil: 'networkidle' }); await p.click('[data-home-qr]'); await p.waitForSelector('#access-qr-dialog[open] img');
       await p.locator('#access-qr-dialog button').first().click(); await p.locator('#access-qr-dialog[open]').waitFor({ state: 'detached' });

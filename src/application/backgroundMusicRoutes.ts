@@ -1,6 +1,6 @@
 import { isStudentRoute } from './audience';
 const musicPages = new Set([
-  '/', '/start', '/hub', '/games', '/hub/tools', '/hub/extras', '/about', '/manual',
+  '/', '/start', '/hub', '/games', '/hub/tools', '/hub/extras', '/manual', '/manual/student',
   '/teacher', '/teacher/setup', '/solo', '/solo/more', '/solo/friends', '/records',
 ]);
 
