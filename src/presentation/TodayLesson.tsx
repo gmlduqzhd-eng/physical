@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {currentClassId,useClassRoster} from '../application/classRosterStore';
 import {FlowShell} from './FlowShell';
+import {SCREEN} from '../domain/glossary';
 import {ClassFeedbackSlot,LessonVote,ProgressSaveFailed} from './components/ClassFeedbackSlot';
 import {JUST_MOVED_MS,holdNext,recordLeftPlay,useLessonNext} from './components/lessonNext';
 import {TeacherQuickGuide} from './components/TeacherQuickGuide';
@@ -364,7 +365,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
     <Link to="/print/signature-cards"><span aria-hidden="true">🖨</span> 규칙 카드·QR 안내 인쇄</Link>
    </nav>
    <OfflineReady compact/>
-   <p className="today-more">도움말 · <button type="button" className="today-link today-guide-again" onClick={openGuide}>❓ 1분 안내 다시 보기</button> · <Link to="/guide">처음 쓰는 선생님 안내 전체</Link></p>
+   <p className="today-more">도움말 · <button type="button" className="today-link today-guide-again" onClick={openGuide}>❓ 1분 안내 다시 보기</button> · <Link to="/manual">{SCREEN.manual}</Link></p>
   </details>
   {finished&&<p className="today-more today-last"><Link to="/today" replace onClick={showFinished} data-last-lesson>방금 마친 수업 다시 보기</Link></p>}
  </section>;

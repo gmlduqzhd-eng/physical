@@ -14,11 +14,11 @@
 .phone-class .pc-choices{list-style:none;padding:0;margin:0 0 clamp(10px,2vh,24px);display:grid;gap:10px;counter-reset:pc}.phone-class .pc-choices li{counter-increment:pc;font-size:clamp(18px,2.6vw,32px);font-weight:700;padding:10px 16px;border-radius:14px;background:var(--forest-tint,#dae5f8)}.phone-class .pc-choices li::before{content:counter(pc) ". "}
 .pc-space-note{padding:10px 14px;border-radius:12px;border:1px dashed var(--forest-control-line,#8299bf);font-weight:650}
 /* 2026-11 직관성: 3줄 규칙 카드와 시작 버튼을 맨 위에. */
-.phone-play .pp-rule-card{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:8px}.phone-play .pp-rule-card li{display:grid;grid-template-columns:5.2em 1fr;gap:10px;align-items:baseline;margin:0;padding:10px 14px;border-radius:14px;background:var(--forest-paper,#fff);color:var(--forest-ink,#14233b);border:1px solid #dee5ef;font-size:clamp(17px,2.4vw,21px);font-weight:700;line-height:1.5}.phone-play .pp-rule-card b{color:var(--forest-accent,#2a68d6);font-size:max(14px,.82em);font-weight:850}
+.phone-play .pp-rule-card li{font-size:clamp(18px,2.4vw,24px)}
 .phone-play .pp-start{display:grid;gap:10px;margin:0 0 12px}.phone-play .pp-start button{margin:0;font-size:clamp(17px,2.4vw,20px)}.phone-play .pp-start .pp-primary{min-height:60px}.phone-play .pp-start-note{font-size:14px;margin:0;opacity:.85}
 .phone-play .pp-more>summary{font-size:17px}.phone-play .pp-rule-line{font-size:clamp(17px,2.4vw,22px);font-weight:700;margin:6px 0 0;opacity:.9}
 .phone-class .pc-rule{font-size:clamp(18px,2.6vw,34px);font-weight:750;margin:0 0 clamp(8px,1.6vh,18px)}
-.phone-class .pc-rules{justify-content:flex-start;gap:clamp(8px,2vh,20px)}.phone-class .pc-rule-card{max-width:1100px;width:100%;margin:0 auto;text-align:left}.phone-class .pc-rule-card li{font-size:clamp(20px,3vw,40px)}
+.phone-class .pc-rules{justify-content:flex-start;gap:clamp(8px,2vh,20px)}.phone-class .start-rules.start-rules.pc-rule-card{max-width:1100px;width:100%;margin:0 auto}.phone-class .pc-rule-card li{font-size:clamp(20px,3vw,40px)}
 .phone-class .pc-setup{font-size:clamp(20px,2.8vw,36px);font-weight:850;margin:0;padding:12px 18px;border-radius:16px;border:3px dashed currentColor}
 .phone-class .pc-sequence{list-style:none!important;padding:0!important;margin:0 0 clamp(8px,1.6vh,18px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;counter-reset:seq}.phone-class .pc-sequence li{counter-increment:seq;margin:0;padding:8px 16px;border-radius:999px;background:var(--forest-paper,#fff);color:var(--forest-ink,#14233b);border:2px solid #a5b5d0;font-size:clamp(16px,2.2vw,28px);font-weight:750}.phone-class .pc-sequence li::before{content:counter(seq) ". "}.phone-class .pc-sequence li[data-now]{background:var(--forest-accent,#2a68d6);color:var(--forest-on,#fff);border-color:var(--forest-accent,#2a68d6);transform:scale(1.08)}
 .phone-class .pc-plan{font-size:clamp(20px,2.8vw,36px);font-weight:800;margin:0 0 clamp(8px,1.6vh,18px)}
@@ -125,7 +125,7 @@ body:has(.today-bar) .phone-play.phone-class{top:var(--today-bar-h,48px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class){width:min(90vw,1600px);margin-top:16px;zoom:1}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-title h1{font-size:clamp(32px,4vw,64px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-eyebrow{font-size:clamp(16px,1.6vw,24px)}
-html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-rule-card li{font-size:clamp(24px,2.8vw,44px);padding:clamp(10px,1.4vh,18px) clamp(14px,1.6vw,24px)}
+html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-rule-card li{font-size:clamp(24px,2.8vw,44px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-start button{font-size:clamp(20px,2.2vw,32px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) .pp-start .pp-primary{min-height:clamp(64px,10vh,96px)}
 html[data-tv-mode="on"] .phone-play[data-phase="intro"]:not(.phone-class) :is(.pp-start-note,.pp-setup-first,.pc-space-note){font-size:clamp(16px,1.6vw,24px)}
@@ -155,7 +155,7 @@ html[data-tv-mode="on"] .phone-play:has(>.pc-ladder) .pp-signal>p{font-size:clam
 .phone-play .pp-primary,.phone-play .pp-start button,.phone-class .pc-controls button{border-radius:var(--ui-radius-pill,999px)}
 .phone-play .pp-start button:not(.pp-primary),.phone-class .pc-controls button:not(.pp-primary){border:2px solid var(--ui-action,var(--forest-accent,#2a68d6))}
 .phone-class .pc-leave{border:2px dashed var(--ui-danger,var(--forest-danger,#9e3833));color:var(--ui-danger,var(--forest-danger,#9e3833))}
-.phone-play .pp-panel,.phone-play .pp-rule-card li{border-radius:var(--ui-radius-2,14px)}
+.phone-play .pp-panel{border-radius:var(--ui-radius-2,14px)}
 
 /* 큰 신호 글자가 단어 중간에서 끊기지 않게(예: "출동, 제자리 두 / 걸음" → 단어 단위로 줄바꿈). */
 .phone-play :is(.pc-cue,.pc-task,.pp-title h1,.pp-signal strong),.phone-class :is(.pc-cue,.pc-task){word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
@@ -245,7 +245,7 @@ html[data-tv-mode="on"] .phone-class:not([data-board]) .pc-cue[data-lines]{font-
  .phone-class .pc-cue,.phone-class .pc-cue[data-length]{line-height:1.18;margin:2px 0}
  .phone-class :is(.pc-task,.pc-rule,.pc-plan,.pc-setup){font-size:18px;line-height:1.35;margin:0}
  .phone-class :is(.pc-hint,.pc-move-hint){margin:0;line-height:1.3}
- .phone-class .pc-rules{gap:4px}.phone-class .pc-rule-card li{font-size:18px;padding:6px 14px}
+ .phone-class .pc-rules{gap:4px}.phone-class .pc-rule-card li{font-size:18px}
  .phone-class .pc-sequence{margin:0}.phone-class .pc-sequence li{font-size:18px;padding:4px 12px}
  .phone-class .pc-move-figure{margin:0}.phone-class .pc-move-figure .move-figure{width:72px}.phone-class .pc-move-figure figcaption{display:none}
  .phone-class .pc-countdown-ring{width:110px}
@@ -258,7 +258,7 @@ html[data-tv-mode="on"] .phone-class:not([data-board]) .pc-cue[data-lines]{font-
  .game-tools-layout .gameplay-page.has-game-toolbar .phone-play:not(.phone-class){width:calc(100% - 20px);max-width:1000px;margin:4px auto 8px;padding:6px 14px;border-radius:16px;line-height:1.5}
  .phone-play:not(.phone-class) .pp-eyebrow{display:none}
  .phone-play:not(.phone-class) .pp-title{gap:10px;margin:0 0 6px}.phone-play:not(.phone-class) .pp-title h1{font-size:22px}
- .phone-play:not(.phone-class) .pp-rule-card{gap:4px;margin:4px 0 8px}.phone-play:not(.phone-class) .pp-rule-card li{padding:4px 12px;font-size:17px;line-height:1.4}
+ .phone-play:not(.phone-class) .start-rules.start-rules{gap:4px;margin:4px 0 8px}.phone-play:not(.phone-class) .pp-rule-card li{font-size:17px}
  .phone-play:not(.phone-class) .pp-start{gap:6px 10px;margin:0 0 8px}.phone-play:not(.phone-class) .pp-start button,.phone-play:not(.phone-class) .pp-start .pp-primary{min-height:52px;padding:4px 14px}
  .phone-play:not(.phone-class):not([data-solo]) .pp-start{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.phone-play:not(.phone-class) .pp-start>:not(button){grid-column:1/-1}
  .phone-play:not(.phone-class) .pp-setup-first{padding:4px 12px;font-size:16px}.phone-play:not(.phone-class) .pp-setup-first strong{display:inline}
@@ -302,7 +302,6 @@ html .phone-play.phone-class .pc-head .pc-tools-panel .tv-voice-panel{position:s
 .phone-class .pc-note{flex:none;max-height:22vh;overflow:auto;margin:0}
 /* 칸에 맞춰 규칙을 줄여도(--pc-fit) 글씨는 14px보다 작아지지 않는다. 그래도 넘치면 칸 안에서 넘겨 본다. */
 .phone-class[data-teacher] .pc-rules{overflow-y:auto}
-.phone-play.phone-class[data-teacher] .pc-rule-card b{font-size:max(calc(14px/var(--pc-fit,1)),.82em)}
 .phone-class[data-teacher] .pc-rules>.pc-task{font-size:max(calc(14px/var(--pc-fit,1)),clamp(18px,2.6vw,34px))}
 /* '더보기'의 내용은 화면 아래로 이어진다: 펼쳐도 위의 규칙과 '▶ 시작'이 줄거나 움직이지 않는다. */
 .phone-class .pc-more{position:relative;flex:none}.phone-play.phone-class .pc-more>summary{width:max-content;margin:0 auto;text-decoration:underline;text-underline-offset:4px}
@@ -311,9 +310,9 @@ html .phone-play.phone-class .pc-head .pc-tools-panel .tv-voice-panel{position:s
 /* 체크 칸은 글자까지 한 줄이 모두 눌린다. 손가락으로 누르기 쉽게 44px 높이로 둔다. */
 .phone-class .pc-more-body label:has(>input[type=checkbox]){display:flex;align-items:center;min-height:44px}
 html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class :is(.pc-decide,.pc-note,.pc-more-body,.play-resume){zoom:var(--play-zoom)}
-html[data-tv-mode="on"] .phone-class .pc-decide{font-size:clamp(22px,3.8vh,42px)}html[data-tv-mode="on"] .phone-class[data-teacher] .pc-rule-card{max-width:1700px}
+html[data-tv-mode="on"] .phone-class .pc-decide{font-size:clamp(22px,3.8vh,42px)}html[data-tv-mode="on"] .phone-class[data-teacher] .start-rules.pc-rule-card{max-width:1700px}
 @media (max-width:600px){
- .phone-play.phone-class[data-teacher] .pc-rule-card{gap:6px}.phone-play.phone-class[data-teacher] .pc-rule-card li{grid-template-columns:4.2em 1fr;gap:6px;padding:8px 12px;line-height:1.4;font-size:max(calc(14px/var(--pc-fit,1)),20px)}
+ .phone-play.phone-class[data-teacher] .pc-rule-card{gap:6px}.phone-play.phone-class[data-teacher] .pc-rule-card li{font-size:max(calc(14px/var(--pc-fit,1)),20px)}
  .phone-class[data-teacher] .pc-rules{padding:10px 12px}
  .phone-class .pc-tools{position:static}.phone-class .pc-tools-panel{left:0;right:0;width:auto}
  .phone-class:not([data-phase=rules]) .pc-tools{order:4}
@@ -325,7 +324,7 @@ html[data-tv-mode="on"] .phone-class .pc-decide{font-size:clamp(22px,3.8vh,42px)
  html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-decide{zoom:1.1}.phone-class .pc-decide{padding:5px 8px}
 }
 @media (max-height:499px) and (min-width:600px){
- .phone-play.phone-class[data-teacher] .pc-rule-card{gap:3px;margin:2px 0 0}.phone-play.phone-class[data-teacher] .pc-rule-card li{padding:2px 12px;line-height:1.35}
+ .phone-play.phone-class[data-teacher] .start-rules.pc-rule-card{gap:3px;margin:2px 0 0}
  .phone-class[data-teacher] .pc-rules{padding:4px 12px}.phone-class[data-teacher] .pc-rules>.pc-task{font-size:max(calc(14px/var(--pc-fit,1)),16px)}html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .phone-class .pc-decide{zoom:1}
  .phone-play.phone-class .pc-go{min-height:48px;font-size:22px}.phone-class .pc-decide{font-size:17px;padding:2px 12px;border-width:2px}
  /* 규칙 칸은 줄이지 않는다(장소 안내·먼저 정할 것이 함께 있으면 규칙 세 줄이 눌려 안 보였다). 한 화면을 넘치면 화면을 넘기고, '▶ 시작'은 아래에 붙어 늘 보인다. */

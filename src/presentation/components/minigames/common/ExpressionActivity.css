@@ -40,9 +40,8 @@ html[data-design=forest] body .expression-activity [class*="bg-purple-"]:not(.ex
 .expression-settings{border-radius:18px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.6);padding:10px 14px;color:#cbd5e1}
 .expression-settings>summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
 .expression-settings[open]>*+*{margin-top:10px}
-.expression-rules3{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left;width:100%;max-width:640px}
-.expression-rules3 li{display:grid;grid-template-columns:5.6em 1fr;gap:10px;align-items:baseline;padding:8px 12px;border-radius:12px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.3);font-size:clamp(15px,1.8vw,19px);color:#e2e8f0}
-.expression-rules3 strong{color:#d8b4fe;font-weight:900}
+.start-rules.start-rules.expression-rules3{gap:8px;margin:0;width:100%;max-width:640px}
+.expression-rules3 li{font-size:clamp(16px,1.8vw,20px)}
 .expression-countdown{padding:24px}
 .expression-countdown-number{line-height:1}
 /* 동작 그림 카드 */
@@ -70,8 +69,6 @@ html[data-design=forest] body .expression-activity [class*="bg-purple-"]:not(.ex
 @media(prefers-reduced-motion:no-preference){.expression-freeze-overlay{animation:expression-freeze-in .18s ease-out}}
 @keyframes expression-freeze-in{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
 html[data-design=forest] body .expression-activity .expression-cue{color:var(--forest-ink,#132036)!important}
-html[data-design=forest] body .expression-activity .expression-rules3 li{background:var(--forest-paper,#ffffff);border-color:var(--forest-line,#bcc9dd);color:var(--forest-ink,#132036)}
-html[data-design=forest] body .expression-activity .expression-rules3 strong{color:var(--forest-accent,#2a68d6)}
 html[data-design=forest] body .expression-activity .expression-now-timer{color:var(--forest-ink,#132036);background:var(--forest-paper,#ffffff);border-color:var(--forest-line,#bcc9dd)}
 html[data-design=forest] body .expression-activity .expression-now-detail,html[data-design=forest] body .expression-activity .expression-settings{color:var(--forest-ink,#132036)}
 html[data-design=forest] body .expression-activity .expression-settings{background:var(--forest-paper,#ffffff);border-color:var(--forest-line,#bcc9dd)}
@@ -108,8 +105,8 @@ html[data-design=forest] body .expression-activity .expression-now-pause{backgro
  .expression-activity .expression-countdown h2{font-size:clamp(32px,2.6vw,48px)}
  .expression-activity .expression-countdown-number{font-size:clamp(140px,12vw,220px)}
  .expression-activity .expression-countdown p{font-size:clamp(20px,1.5vw,28px)}
- .expression-activity .expression-rules3{max-width:min(1100px,100%)}
- .expression-activity .expression-rules3 li{font-size:clamp(20px,1.5vw,28px);padding:12px 20px}
+ .expression-activity .start-rules.start-rules.expression-rules3{max-width:min(1100px,100%)}
+ .expression-activity .expression-rules3 li{font-size:clamp(20px,1.5vw,28px)}
 }
 
 /* 남은 시간 막대와 동작 그림: 지금 단계가 얼마나 남았는지 멀리서도 보이게 */

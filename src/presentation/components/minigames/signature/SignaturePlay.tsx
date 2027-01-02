@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {StartRules} from '../../StartRules';
 import {createPortal} from 'react-dom';
 import {getSignatureGame,type SignatureGameDef} from '../../../../domain/signatureGames';
 import {FUN_PHASE_LABEL,TEAM_COLORS,TEAM_NAMES,acceptsPlayInput,comboFull,frozen,hasScores,nextPhase,resultSummary,seededRandom,showsScores,surprisesNow,type FunCommandGate,type FunState,type SurpriseKind} from '../../../../domain/funLoop';
@@ -193,7 +194,7 @@ export function SignaturePlay({gameId,solo=false,pupil=false,groupId='standalone
   </section>}
   {!teacher&&<p className="fun-oneline">{game.oneLine}</p>}
   {teacher&&<StartPicture id={game.id}/>}
-  <ol className="fun-rule-card">{(['무엇을','어떻게','언제 끝'] as const).map((h,i)=><li key={h}><b>{h}</b>{game.rules[i]}</li>)}</ol>
+  <StartRules className="fun-rule-card" rules={game.rules}/>
   <div className="fun-start">
    {/* 주 버튼은 하나만: 이어 할 판이 있으면 '이어 하기'가 주 버튼이고, 새로 시작은 보조 버튼이 된다. */}
    {teacher?<button type="button" className={startClass} onClick={()=>start(true)} data-step-next={startNext}><StartLabel/></button>:<>

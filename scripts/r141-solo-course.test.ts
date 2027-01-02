@@ -123,9 +123,9 @@ test('teachers see what the app takes over, three moments to use it, hard-day bu
   const { ActivityLibrary } = await import('../src/presentation/ActivityLibrary');
   const picks = nodesOf(await renderPage(createElement(ActivityLibrary), '/hub')).filter(n => 'data-quick-situation' in n.attrs);
   for (const id of ['rain', 'noprep', 'five']) { assert.ok(picks.some(n => n.tag === 'button' && n.attrs['data-quick-situation'] === id), id); assert.equal(parseHubSituation(id), id, '주소로도 연다'); }
-  // 세 순간은 1분 안내(/guide)로 옮겼다.
-  const { TeacherGuidePage } = await import('../src/presentation/TeacherGuidePage');
-  const guide = nodesOf(await renderPage(createElement(TeacherGuidePage), '/guide'));
+  // 세 순간은 이용 안내의 접는 칸으로 옮겼다.
+  const { Manual } = await import('../src/presentation/Manual');
+  const guide = nodesOf(await renderPage(createElement(Manual), '/manual'));
   assert.equal(guide.filter(n => 'data-guide-moments' in n.attrs).length, 1);
   assert.equal(guide.filter(n => 'data-moment' in n.attrs).length, 3);
   assert.deepEqual(guide.filter(n => 'data-guide-term-sample' in n.attrs).map(n => n.attrs.href), ['/class-progress?tab=term&sample=1']);

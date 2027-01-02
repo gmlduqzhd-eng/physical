@@ -33,7 +33,7 @@ test('처음 화면에서 누를 수 있는 것은 27개를 넘지 않는다(머
   const found=shown[v].filter(isControl);
   assert.ok(found.length<=LIMIT[v],`처음 화면이 커졌어요. ${NAME[v]}에서 누를 수 있는 것이 ${found.length}개예요(최대 ${LIMIT[v]}개).
 처음 화면(UnifiedHomePage.tsx)에는 단추나 줄을 더하지 마세요. 이 숫자를 올리지도 마세요.
-새 기능은 이렇게 넣어 주세요: 활동은 활동 찾기(ActivityLibrary.tsx), 다른 화면은 머리글 '더보기'(moreLinks.ts), 도구는 수업 도구(ClassTools.tsx), 설명은 이용 안내(Manual.tsx·TeacherGuidePage.tsx).
+새 기능은 이렇게 넣어 주세요: 활동은 활동 찾기(ActivityLibrary.tsx), 다른 화면은 머리글 '더보기'(moreLinks.ts), 도구는 수업 도구(ClassTools.tsx), 설명은 이용 안내(Manual.tsx·StudentGuidePage.tsx).
 지금 있는 것: ${found.map(n=>n.text||n.attrs['aria-label']||n.tag).join(' / ')}`);
   assert.ok(found.length>=20,`${NAME[v]}: 세는 방법이 고장 나지 않았는지`);
  }
@@ -157,7 +157,7 @@ const PAGES:Record<string,()=>Promise<ComponentType>>={
  '/hub/low':async()=>(await import('../src/presentation/LowPlayground')).LowPlayground,
  '/tools':async()=>(await import('../src/presentation/ClassTools')).ClassTools,
  '/manual':async()=>(await import('../src/presentation/Manual')).Manual,
- '/guide':async()=>(await import('../src/presentation/TeacherGuidePage')).TeacherGuidePage,
+ '/manual/student':async()=>(await import('../src/presentation/StudentGuidePage')).StudentGuidePage,
  '/today':async()=>(await import('../src/presentation/TodayLesson')).TodayLesson,
  '/lobby':async()=>(await import('../src/presentation/Lobby')).Lobby,
  '/teacher/setup':async()=>(await import('../src/presentation/GuidedClassroom')).ClassroomSetup,
@@ -194,8 +194,10 @@ test('처음 화면과 없앤 수업 방식 화면에 있던 곳은 모두 몇 �
  const moved:readonly (readonly [string,string|RegExp,number])[]=[
   ['저학년 놀이터','/hub/low',1],
   ...LOW_PACKS.map(p=>[`저학년 놀이터 · ${p.label}`,`/hub/low#${p.id}`,2] as const),
-  ['예시로 둘러보기','/demo',2],
-  ['1분 안내(소개·세 순간)','/guide',2],
+  // 안내는 선생님용과 학생용 두 가지다(1분 안내·예시 수업·앱 소개·30초 체험 고르기를 여기로 합쳤다).
+  ['선생님용 안내','/manual',1],
+  ['학생용 안내(예시로 둘러보기)','/manual/student',2],
+  ['30초 눌러 보기','/try/map',3],
   ['선생님 로그인 · 내 수업','/teacher/manage',1],
   ['비밀번호 없이 혼자 5분 코스','/solo/today',2],
   ['신호 대장','/play/sig-signal-captain',1],
@@ -301,17 +303,18 @@ test('이번 주 테마와 준비물 없는 놀이는 조건 안의 단추이고
  assert.ok(list.some(n=>n.tag==='h2'&&n.text===`조건에 맞는 활동 ${count}개`),`${count}개`);
 });
 
-test('예시 둘러보기는 이용 안내의 처음 쓰는 선생님 칸에 있고, 소개 영상 단추도 그 칸에 하나 있다',async()=>{
- const box=(await open('/manual')).find(n=>n.tag==='aside'&&/처음 쓰는 선생님/.test(n.attrs['aria-label']??''));
- assert.ok(box);
+test('처음 쓰는 선생님 칸은 이용 안내 맨 위에 펼쳐져 있고, 세 단계와 소개 영상 단추가 그 칸에 있다',async()=>{
+ const box=(await open('/manual')).find(n=>n.tag==='section'&&/처음 쓰는 선생님/.test(n.attrs['aria-label']??''));
+ assert.ok(box);assert.ok(!box.parents.some(p=>p.tag==='details'),'접어 두지 않는다');
  const inside=(await open('/manual')).filter(n=>n.parents.includes(box));
  assert.equal(inside.filter(n=>'data-intro-video' in n.attrs).length,1);
- assert.deepEqual(inside.filter(isControl).map(n=>n.text),['처음 쓰는 선생님 1분 안내 다시 보기','▶ 소개 영상 보기 (1분)','','👋 예시 수업 둘러보기','앱 소개']); // ''는 영상 창의 닫기 단추(이름은 aria-label '소개 영상 닫기')
- assert.deepEqual(linksOf(inside),['/guide','/demo','/about']); // round 178: 앱 소개도 여기에 한 번만 둔다
+ assert.equal(inside.filter(n=>n.tag==='li').length,3);
+ assert.deepEqual(inside.filter(isControl).map(n=>n.text),['📋 오늘 수업','▶ 소개 영상 보기 (1분)','','🖨 인쇄물']); // ''는 영상 창의 닫기 단추(이름은 aria-label '소개 영상 닫기')
+ assert.deepEqual(linksOf(inside),['/today','/print']);
 });
 
-test('이 앱을 쓰기 좋은 세 순간은 1분 안내에 있다',async()=>{
- const guide=await open('/guide'),moments=has(guide,'data-moment');
+test('이 앱을 쓰기 좋은 세 순간은 이용 안내에 있다',async()=>{
+ const guide=await open('/manual'),moments=has(guide,'data-moment');
  assert.deepEqual(moments.map(n=>n.attrs['data-moment']),['start','swap','end']);
  assert.deepEqual(moments.map(m=>linksOf(guide.filter(n=>n.parents.includes(m)))),[['/play/sig-surprise-freeze'],['/tools?tool=role-swap'],['/class-progress?tab=term&sample=1']]);
 });

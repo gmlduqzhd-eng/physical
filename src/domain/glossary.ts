@@ -22,8 +22,8 @@ export const SCREEN={
  records:'우리 반 기록',journey:'수업 도장 지도',week:'여러 차시 계획',term:'학기 계획',sports:'종목 교실',safety:'안전 교실',low:'저학년 놀이터',courses:'단계별 활동',
  expeditions:'대표 원정',together:'공용 화면 수업',print:'인쇄물',checks:'수업 전 확인',more:'쉬는 시간·다른 앱',
  board:'TV 점수판',remote:'모둠 수업 리모컨',funRemote:'휴대폰 리모컨',kiosk:'공용 패드 화면',
- mobile:'모둠 기기',admin:'교사 제어 패널',manual:'이용 안내',
- solo:'혼자 해보기',soloMore:'더 많은 놀이',soloFriends:'움직임 도감',myRecords:'내 기록',extras:'즐겨찾기 · 특별 활동',
+ mobile:'모둠 기기',admin:'교사 제어 패널',manual:'이용 안내',studentManual:'학생 이용 안내',
+ solo:'혼자 해보기',soloMore:'더 많은 놀이',soloFriends:'움직임 도감',myRecords:'내 기록',extras:'즐겨찾기 · 특별 활동',privacy:'개인정보 안내',angle:'각도 실험실',
 } as const;
 const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/':SCREEN.home,'/start':SCREEN.home,'/today':SCREEN.today,'/hub':SCREEN.hub,'/games':SCREEN.hub,
@@ -31,7 +31,7 @@ const SCREEN_BY_PATH:Readonly<Record<string,string>>={
  '/class-progress':SCREEN.records,'/journey':SCREEN.journey,'/week':SCREEN.week,'/week/term':SCREEN.term,'/sports':SCREEN.sports,'/safety':SCREEN.safety,
  '/expeditions':SCREEN.expeditions,'/together':SCREEN.together,'/print':SCREEN.print,'/checks':SCREEN.checks,'/more':SCREEN.more,
  '/lobby':SCREEN.join,'/join':SCREEN.join,'/fun-remote':SCREEN.funRemote,'/remote':SCREEN.remote,
- '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,'/solo':SCREEN.solo,'/solo/more':SCREEN.soloMore,'/solo/friends':SCREEN.soloFriends,'/records':SCREEN.myRecords,'/hub/extras':SCREEN.extras,
+ '/kiosk':SCREEN.kiosk,'/admin':SCREEN.admin,'/manual':SCREEN.manual,'/manual/student':SCREEN.studentManual,'/solo':SCREEN.solo,'/solo/more':SCREEN.soloMore,'/solo/friends':SCREEN.soloFriends,'/records':SCREEN.myRecords,'/hub/extras':SCREEN.extras,'/privacy':SCREEN.privacy,'/lab/angle':SCREEN.angle,
 };
 /** 주소의 화면 이름(뒤로 가기 단추 등). 모르는 주소면 undefined. */
 export function screenNameFor(path:string):string|undefined{

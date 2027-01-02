@@ -49,18 +49,18 @@ test('안내가 말하는 막대 버튼은 실제 막대에 있는 이름이다'
 });
 
 test('안내 창은 어디에서 열어도 오늘 수업 순서를, 대표 게임의 리모컨과 +1은 안내 화면이 알려 준다',async()=>{
- // round 176: 창은 '오늘 수업'에서 눌렀을 때만 뜨므로 대표 게임 화면용 말을 따로 고르지 않는다. 그 말은 /guide의 '대표 게임은 이렇게 해요'에 있다.
+ // round 176: 창은 '오늘 수업'에서 눌렀을 때만 뜨므로 대표 게임 화면용 말을 따로 고르지 않는다. 그 말은 이용 안내의 '대표 게임은 이렇게 해요'에 있다.
  for(const path of ['/today','/today?guide=1','/play/sig-boss-raid']){const text=await guide(path);assert.match(text,/▶ 수업 시작을 눌러요/,path);assert.doesNotMatch(text,/본게임 시작|\+1/,path);}
- const {TeacherGuidePage}=await import('../src/presentation/TeacherGuidePage');
- const about=await page(createElement(TeacherGuidePage),'/guide'),game=textOf(about.slice(about.indexOf('data-guide="game"'),about.indexOf('data-guide-moments')));
+ const {Manual}=await import('../src/presentation/Manual');
+ const about=await page(createElement(Manual),'/manual'),game=textOf(about.slice(about.indexOf('data-guide="game"'),about.indexOf('data-guide-moments')));
  assert.match(game,/‘본게임 시작’/);assert.match(game,/\+1 ?이 보이면/);assert.match(game,/휴대폰 리모컨/);assert.match(game,/안 써도 괜찮아요/);
  assert.equal((await steps('game')).list.length,3);
 });
 
 test('안내 페이지·이용 안내·인쇄물도 같은 말을 쓴다',async()=>{
- const {TeacherGuidePage}=await import('../src/presentation/TeacherGuidePage');
+ const {Manual}=await import('../src/presentation/Manual');
  const {SignatureCardsPrint}=await import('../src/presentation/SignatureCardsPrint');
- const about=await page(createElement(TeacherGuidePage),'/guide'),print=await page(createElement(SignatureCardsPrint),'/print/signature-cards');
+ const about=await page(createElement(Manual),'/manual'),print=await page(createElement(SignatureCardsPrint),'/print/signature-cards');
  assert.doesNotMatch(textOf(about),/휴대폰으로 진행해요/);
  assert.ok(about.indexOf('data-guide="lesson"')>0&&about.indexOf('data-guide="lesson"')<about.indexOf('data-guide="game"'));
  assert.match(textOf(about),/대표 게임은 이렇게 해요/);

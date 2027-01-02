@@ -29,7 +29,8 @@ test('solo task screen puts start first; hints and optional choices go below it'
 
 test('play intro text is 14px or larger', () => {
   assert.doesNotMatch(phoneCss, /font-size:13px/);
-  assert.match(phoneCss, /\.pp-rule-card b\{[^}]*font-size:max\(14px,\.82em\)/);
+  // 규칙은 모든 활동이 함께 쓰는 세 줄(StartRules)이다. 번호도 본문과 같은 크기를 따른다.
+  assert.doesNotMatch(read('src/presentation/components/StartRules.css'), /font-size:(\d|1[0-3])px/);
 });
 
 test('game page: no empty band above the play card, and the duplicate course back button is hidden', () => {

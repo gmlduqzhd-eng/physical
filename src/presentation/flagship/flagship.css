@@ -29,6 +29,7 @@
 /* 처음 화면: 흐름 + 큰 시작 버튼을 맨 위에. */
 .flagship-start{margin:8px 0 18px;padding:16px;border:2px solid var(--forest-line,#b6c4da);border-radius:18px;background:var(--forest-bg,#f7f5ed)}
 .flagship-start-promise{font-size:17px;margin:8px 0}
+.flagship-start .start-rules{font-size:clamp(18px,1.7vw,32px)}
 .flagship .flagship-start-button{width:100%;min-height:72px;font-size:clamp(20px,2.4vw,28px)}
 /* 시작한 뒤: 지금 할 일을 맨 위에 크게 한 줄. */
 .flagship-now{margin:8px 0 16px;padding:16px 18px;border-radius:18px;background:var(--forest-tint,#f2f5eb);border:2px solid var(--forest-accent,#2f6ac9)}
@@ -78,3 +79,16 @@ html.dark-theme .cooperative-map .map-route [data-visited=true]{background:#1f4d
 
 /* 글자 링크도 손가락으로 누르기 쉽게 44px 높이를 준다. */
 .flagship-collection .flagship-more-link{display:inline-flex;align-items:center;min-height:44px}
+/* 눕힌 휴대폰: 제목과 세 칸을 낮춰 ▶ 시작까지 한 화면에 보이게 한다. */
+@media(max-height:499px) and (min-width:600px){
+ .flagship:has(.flagship-start){margin-block:4px;padding-block:6px}
+ .flagship:has(.flagship-start) .flagship-title{margin-bottom:6px!important}
+ .flagship:has(.flagship-start) .flagship-title>span{font-size:28px}
+ .flagship:has(.flagship-start) .flagship-title :is(h2,p){margin:0;line-height:1.3}
+ .flagship-start{margin:0 0 12px;padding:8px 14px}
+ .flagship-start .map-flow{gap:8px;margin:0 0 8px}
+ .flagship-start .map-flow li{gap:2px;padding:6px 8px;line-height:1.35}
+ .flagship-start .map-flow li>span{font-size:24px}
+ .flagship-start .start-rules.start-rules{gap:4px;margin:0 0 8px}
+ .flagship .flagship-start-button{min-height:52px;padding-block:4px}
+}

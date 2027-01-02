@@ -36,7 +36,7 @@
 .mq-breath-circle[data-breath=loop]{animation:mq-breath 8s ease-in-out infinite}
 @keyframes mq-breath{0%,100%{transform:scale(.72)}50%{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){.mq-breath-circle{transition:none}.mq-breath-circle[data-breath=loop]{animation:none}}
-.mq-rules-three{font-size:clamp(17px,2.2vw,22px);line-height:1.5}
+.mq-rules-three li{font-size:clamp(17px,2.2vw,22px)}
 .mq-choices button:disabled{opacity:.55;cursor:not-allowed;border-style:dashed}
 .mq-hint-start{font-weight:700;color:var(--forest-accent,#2a68d6)}
 /* 하는 중에는 '다른 놀이 방법' 막대를 접어 신호가 첫 화면에 보이게 한다. */
@@ -86,8 +86,7 @@
  .movement-quest .mq-start-area[data-with-brief] .mq-start-row .mq-primary,.movement-quest .mq-start-area[data-with-brief] .mq-start-row .mq-secondary{margin:0}
 }
 /* 시작 화면에 첫 작전 지도·순서를 함께 보일 때는 규칙 줄 간격을 조금 줄여 시작 버튼이 첫 화면에 남게 한다. */
-.movement-quest:has(.mq-start-area[data-with-brief]) .mq-rules-three li{padding:3px 0}
-.movement-quest:has(.mq-start-area[data-with-brief]) .mq-rules-three{margin:6px 0}
+.movement-quest:has(.mq-start-area[data-with-brief]) .start-rules.start-rules{gap:6px;margin:6px 0}
 
 /* 작은 지도 글씨도 TV에서 읽히게. */
 .movement-quest .mq-map-mini small{font-size:14px}

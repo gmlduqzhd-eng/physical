@@ -27,8 +27,8 @@ const FIRST_SCREENS = [
   { width: 1366, height: 625, inside: 3, tv: true, scale: 'xlarge' }, { width: 1024, height: 768, inside: 3, tv: true, scale: 'xlarge' }, { width: 390, height: 844, inside: 3, phone: true, tv: true },
 ];
 const VIEWPORTS = [[320, 568], [360, 800], [390, 844], [430, 932], [667, 375], [844, 390], [768, 1024]];
-// round 176: /start-lesson은 없앴다(오늘 수업으로 간다). 거기 있던 '세 순간'은 /guide로, 다른 준비 방법은 /today의 '바꾸기' 안으로 옮겨 그 화면들을 잰다.
-const ROUTES = ['/', '/guide', '/hub', '/today', '/today?new=1', '/tools', '/solo', '/solo/more', '/solo/kind/battle', '/solo/friends', '/solo/kind/make', '/solo/play/solo-battle-rps', '/solo/play/solo-record-cups', '/solo/play/solo-make-dance', '/manual', '/checks', '/checks?tab=sound', '/checks?tab=display', '/privacy', '/teacher'];
+// round 176: /start-lesson은 없앴다(오늘 수업으로 간다). 거기 있던 '세 순간'은 /manual(이용 안내)로, 다른 준비 방법은 /today의 '바꾸기' 안으로 옮겨 그 화면들을 잰다.
+const ROUTES = ['/', '/manual/student', '/hub', '/today', '/today?new=1', '/tools', '/solo', '/solo/more', '/solo/kind/battle', '/solo/friends', '/solo/kind/make', '/solo/play/solo-battle-rps', '/solo/play/solo-record-cups', '/solo/play/solo-make-dance', '/manual', '/checks', '/checks?tab=sound', '/checks?tab=display', '/privacy', '/teacher'];
 
 (async () => {
   const channel = process.env.BROWSER_CHANNEL;

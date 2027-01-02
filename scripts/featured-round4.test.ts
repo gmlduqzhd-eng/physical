@@ -131,8 +131,9 @@ test('robot-lab style layouts start with one tap that also confirms the safety p
  const {PhysicalActivityLayout}=await import('../src/presentation/components/minigames/common/PhysicalActivityLayout');
  const html=await renderHtml(createElement(PhysicalActivityLayout,{title:'로봇 실험실',emoji:'🤖',domain:'운동',achievementCode:'x',achievementTitle:'x',activityType:'모둠',expectedMinutes:10,
   instructions:['첫 단계'],safetyItems:[{id:'a',text:'주변을 넓게 비워요'}],children:()=>null}));
- const start=html.search(/<button[^>]*>(?:(?!<\/button>).)*시작/),intro=html.indexOf('활동 방법');
- assert.ok(start>0&&start<intro,'the start button sits above the instructions');
+ const start=html.search(/<button[^>]*>(?:(?!<\/button>).)*시작/),rules=html.indexOf('data-start-rules'),safety=html.indexOf('주변을 넓게 비워요');
+ // 2027-01: 모든 활동의 시작 화면을 제목 → 규칙 → 시작 → 나머지로 맞추면서 규칙이 시작 단추 위로 왔다.
+ assert.ok(rules>0&&rules<start&&start<safety,'rules, then the start button, then the safety notes');
  const button=html.slice(start,html.indexOf('</button>',start));
  assert.doesNotMatch(button,/disabled/,'no checkbox gate before starting');
  assert.match(textOf(button),/안전/,'the one tap also confirms the safety promises');

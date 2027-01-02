@@ -51,9 +51,8 @@ export function SoundCheckPage(){
  };
  return <main className="sound-check sky-page" id="main">
   <header className="sound-check-head">
-   <p className="sound-check-eyebrow">소리 미리듣기</p>
-   <h1 className="sky-head">소리마다 뜻이 하나예요</h1>
-   <p>어느 놀이에서나 같은 소리는 같은 뜻이에요. 수업 전에 TV 스피커로 들어 보고, 소리 크기도 맞춰 두세요.</p>
+   <h1 className="sky-head">소리 미리듣기</h1>
+   <p>소리마다 뜻이 하나예요. 어느 놀이에서나 같은 소리는 같은 뜻이에요. 수업 전에 TV 스피커로 들어 보고, 소리 크기도 맞춰 두세요.</p>
   </header>
   <section aria-labelledby="sound-check-fx">
    <h2 id="sound-check-fx">효과음의 뜻</h2>
@@ -85,6 +84,6 @@ export function SoundCheckPage(){
    <p className="sound-check-note">징과 꽹과리 소리는 국립국악원이 공공누리 제1유형(출처표시)으로 개방한 ‘국악기 디지털 음원’을 짧게 자르고 크기를 맞춰 썼어요. 원래 소리는 <a href={GUGAK_SOUNDS_URL} target="_blank" rel="noopener noreferrer">국립국악원 누리집(www.gugak.go.kr, 새 창) ↗</a>에서 무료로 받을 수 있어요.</p>
    <p className="sound-check-note">다른 악기 소리와 손뼉, 호루라기 소리는 누구나 쓸 수 있게 공개된 녹음 모음(VCSL, CC0)으로 만들었어요. 바람·비·천둥·물방울 소리는 녹음이 아니라 앱이 직접 만들어 내요.</p>
   </section>
-  <p className="sound-check-links"><Link to="/guide">← 1분 안내로</Link> · <Link to="/hub">활동 찾기</Link></p>
+  <p className="sound-check-links"><Link to="/manual">← 이용 안내로</Link> · <Link to="/hub">활동 찾기</Link></p>
  </main>;
 }

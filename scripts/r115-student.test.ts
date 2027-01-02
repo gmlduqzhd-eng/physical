@@ -77,7 +77,7 @@ test('light cards keep dark text in a dark colour scheme', () => {
 test('student play: back button says where it goes, help button is hidden, small text is 14px+', () => {
   const page = read('src/presentation/GamePlayPage.tsx');
   assert.match(page, /const backLabel = hubPath\.startsWith\('\/mobile\/'\) \? '우리 모둠으로' : fromCourse \? '코스로 돌아가기' : fromToday \? '오늘 수업으로' : '활동 목록으로';/);
-  assert.match(page, /\{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick=\{\(\) => navigate\('\/manual'\)\}/);
+  assert.match(page, /\{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick=\{\(\) => navigate\(soloMode\?'\/manual\/student':'\/manual'\)\}/);
   assert.match(page, /data-student-play=\{hasBattle \? "" : undefined\}/);
   assert.doesNotMatch(page, /text-\[(9|10|11)px\]/);
   const css = read('src/presentation/GamePlayPage.css');
@@ -85,7 +85,7 @@ test('student play: back button says where it goes, help button is hidden, small
   assert.match(css, /\.game-tools-layout\[data-student-play\] :is\(\.activity-brief,\.student-result-teacher-note\)>summary\{min-height:44px/);
   for (const file of ['src/presentation/MobileMissionView.tsx', 'src/presentation/components/WaitingScreen.tsx']) assert.doesNotMatch(read(file), /to="\/manual"/, file);
   assert.match(read('src/presentation/LessonShell.tsx'), /\{audience !== 'student' && <Link className="icon-toolbar-action" to="\/manual"/);
-  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && <Link className="icon-toolbar-action" to="\/manual"/);
+  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && pathname !== '\/manual\/student' && <Link className="icon-toolbar-action" to=\{guide\}/);
   assert.doesNotMatch(read('src/presentation/components/QuickPinClassroom.tsx'), /text-\[(9|10|11)px\]|text-xs/);
 });
 

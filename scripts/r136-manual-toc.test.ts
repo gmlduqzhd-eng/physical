@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
-test('the manual has a table of contents and ten folding sections that open from links', () => {
+test('the manual has a table of contents and folding sections that open from links', () => {
   const src = read('src/presentation/Manual.tsx');
   const ids = [...src.matchAll(/<ManualFold id="([a-z]+)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ['records', 'helpers', 'curriculum', 'devices', 'countdown', 'tips', 'expression', 'safety', 'player', 'settings']);
+  assert.deepEqual(ids, ['game', 'moments', 'room', 'records', 'helpers', 'curriculum', 'devices', 'countdown', 'tips', 'expression', 'safety', 'player', 'settings', 'ready']);
   for (const id of ids) assert.match(src, new RegExp(`\\['${id}', '`), `${id} is in the contents`);
-  assert.equal(src.match(/<\/ManualFold>/g)?.length, 10);
+  assert.equal(src.match(/<\/ManualFold>/g)?.length, 14);
   assert.match(src, /data-manual-toc/);
   assert.match(src, /window\.location\.hash\.replace\(\/\^#manual-\/, ''\)/);
   assert.match(src, /addEventListener\('beforeprint', all\)/, 'printing shows every section');

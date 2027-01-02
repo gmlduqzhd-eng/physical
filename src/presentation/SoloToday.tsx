@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
+import {SCREEN} from '../domain/glossary';
 import {PhonePlayIcon} from './components/PhonePlayIcon';
 import {SoloStampCard} from './components/SoloStampCard';
 import {MoveFigureView} from './components/MoveFigure';
@@ -110,7 +111,7 @@ export function SoloToday(){
  const currentIndex=STEP_LIST.findIndex(s=>s.id===step);
  return <FlowShell utilities back="/solo" className="solo-today-page">
   <section className="solo-today" aria-labelledby="solo-today-title" data-solo-step={step} data-solo-mission={play.id}>
-   <p className="eyebrow">혼자 해 보기 · {day.slice(5).replace('-','월 ')}일</p>
+   <p className="eyebrow">{SCREEN.solo} · {day.slice(5).replace('-','월 ')}일</p>
    <h1 id="solo-today-title">오늘의 5분 코스</h1>
    <p className="solo-lead">화면이 알려 주는 대로 순서대로 누르기만 하면 돼요.</p>
    {mission.from&&<p className="solo-from" data-solo-from={mission.from}>📺 {mission.from==='same'?'오늘 체육 시간에 한 활동이에요. 한 번 더 해 봐요.':'오늘 체육 시간 활동과 같은 영역의 혼자 놀이예요.'}</p>}

@@ -96,9 +96,8 @@ test('TV 점수판: 칸 이름·찾는 곳 안내·입력 칸을 한 덩어리�
   assert.match(read('src/presentation/StudentUi.css'), /\.flow \.board-field label,\.flow \.board-field>span\{margin:0\}/);
 });
 
-test('소개 화면 머리글의 앱 주소 QR 단추는 이름이 잘리지 않게 짧게, 화면 낭독기에는 전체 이름', () => {
-  const intro = read('src/presentation/IntroLandingPage.tsx');
-  assert.match(intro, /title="앱 주소 QR 크게 보기" aria-label="앱 주소 QR 크게 보기" aria-haspopup="dialog"/);
-  assert.match(intro, /<QrCode aria-hidden="true"\/><span>앱 주소 QR<\/span><\/button>/);
-  assert.doesNotMatch(intro, /<span>앱 주소 QR 크게 보기<\/span>/);
+test('처음 화면 머리글의 앱 주소 QR 단추는 이름이 잘리지 않게 짧게, 화면 낭독기에는 전체 이름', () => {
+  const intro = read('src/presentation/UnifiedHomePage.tsx');
+  assert.match(intro, /title="앱 주소 QR [^"]*" aria-haspopup="dialog"/);
+  assert.match(intro, /<QrCode aria-hidden="true"\/><span>앱 QR<\/span><\/button>/);
 });

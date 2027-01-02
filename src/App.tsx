@@ -30,7 +30,6 @@ const Manual = lazyWithRetry(() => import('./presentation/Manual'), m => m.Manua
 const KioskRelayView = lazyWithRetry(() => import('./presentation/KioskRelayView'), m => m.KioskRelayView);
 const QuickJoin = lazyWithRetry(() => import('./presentation/QuickJoin'), m => m.QuickJoin);
 const BoardEntry = lazyWithRetry(() => import('./presentation/BoardEntry'), m => m.BoardEntry);
-const IntroLandingPage = lazyWithRetry(() => import('./presentation/IntroLandingPage'), m => m.IntroLandingPage);
 const GameHub = lazyWithRetry(() => import('./presentation/GameHub'), m => m.GameHub);
 // 놀이 화면 파일을 한 번 못 받아도, 다른 놀이를 열거나 '다시 열기'를 누르면 새로 받는다.
 const GamePlayPage = lazyWithRetry(() => import('./presentation/GamePlayPage'), m => m.GamePlayPage);
@@ -50,7 +49,6 @@ const ChecksPage = lazyWithRetry(() => import('./presentation/ChecksPage'), m =>
 const ClassroomOperations = lazyWithRetry(() => import('./presentation/ClassroomOperations'), m => m.ClassroomOperations);
 const ClassroomSetup = lazyWithRetry(() => import('./presentation/GuidedClassroom'), m => m.ClassroomSetup);
 const GuidedClassroom = lazyWithRetry(() => import('./presentation/GuidedClassroom'), m => m.GuidedClassroom);
-const DemoLesson = lazyWithRetry(() => import('./presentation/DemoLesson'), m => m.DemoLesson);
 const PlayExperiencePage = lazyWithRetry(() => import('./presentation/PlayExperiencePage'), m => m.PlayExperiencePage);
 const SharedScreenLesson = lazyWithRetry(() => import('./presentation/SharedScreenLesson'), m => m.SharedScreenLesson);
 const SportsClassroom = lazyWithRetry(() => import('./presentation/SportsClassroom'), m => m.SportsClassroom);
@@ -71,7 +69,7 @@ const MoreApps = lazyWithRetry(() => import('./presentation/MoreApps'), m => m.M
 const TodayLesson = lazyWithRetry(() => import('./presentation/TodayLesson'), m => m.TodayLesson);
 const TermPlanPage = lazyWithRetry(() => import('./presentation/TermPlanPage'), m => m.TermPlanPage);
 const WeekPlanPage = lazyWithRetry(() => import('./presentation/WeekPlanPage'), m => m.WeekPlanPage);
-const TeacherGuidePage = lazyWithRetry(() => import('./presentation/TeacherGuidePage'), m => m.TeacherGuidePage);
+const StudentGuidePage = lazyWithRetry(() => import('./presentation/StudentGuidePage'), m => m.StudentGuidePage);
 const PoolPrepPage = lazyWithRetry(() => import('./presentation/PoolPrepPage'), m => m.PoolPrepPage);
 const SignatureCardsPrint = lazyWithRetry(() => import('./presentation/SignatureCardsPrint'), m => m.SignatureCardsPrint);
 const loadTodayLessonBar=()=>import('./presentation/components/TodayLessonBar');
@@ -151,7 +149,7 @@ function App() {
         <Route path="/" element={<UnifiedHomePage />} />
         <Route path="/start" element={<UnifiedHomePage />} />
         <Route path="/expeditions" element={<FlagshipCollection/>} />
-        <Route path="/try" element={<PlayExperiencePage/>} />
+        <Route path="/try" element={<MovedTo to="/manual/student"/>} />
         <Route path="/try/:kind" element={<PlayExperiencePage/>} />
         <Route path="/together" element={<SharedScreenLesson/>} />
         <Route path="/lessons" element={<LessonRecipes/>} />
@@ -168,7 +166,7 @@ function App() {
         <Route path="/today" element={<TodayLesson/>} />
         <Route path="/week" element={<WeekPlanPage/>} />
         <Route path="/week/term" element={<TermPlanPage/>} />
-        <Route path="/guide" element={<TeacherGuidePage/>} />
+        <Route path="/guide" element={<MovedTo to="/manual"/>} />
         {/* 수업 전 확인은 한 화면(/checks)의 세 갈래다. 예전 주소는 맞는 갈래로 이어 준다. */}
         <Route path="/checks" element={<ChecksPage/>} />
         <Route path="/sound-check" element={<MovedTo to="/checks" set={{tab:'sound'}}/>} />
@@ -188,7 +186,7 @@ function App() {
         <Route path="/hub/low/home" element={<LowHomeCards />} />
         <Route path="/hub/screen/:gameType" element={<ClassScreenPage />} />
         <Route path="/hub/tools" element={<MovedTo to="/hub/extras"/>} />
-        <Route path="/about" element={<IntroLandingPage />} />
+        <Route path="/about" element={<MovedTo to="/manual"/>} />
         <Route path="/teacher" element={<MovedTo to="/teacher/setup"/>} />
         <Route path="/teacher/google-callback" element={<FlowShell><GoogleTeacherCallback endpoint="teacher"/></FlowShell>} />
         <Route path="/teacher/members" element={hasSupabase?<TeacherAuthGuard><TeacherMembers/></TeacherAuthGuard>:<SupabaseRequired/>} />
@@ -196,7 +194,7 @@ function App() {
         <Route path="/teacher/manage" element={hasSupabase ? <TeacherAuthGuard><ClassroomOperations /></TeacherAuthGuard> : <SupabaseRequired />} />
         <Route path="/teacher/setup" element={hasSupabase ? <TeacherAuthGuard><ClassroomSetup /></TeacherAuthGuard> : <SupabaseRequired />} />
         <Route path="/teacher/room/:roomId" element={hasSupabase ? <TeacherAuthGuard><GuidedClassroom /></TeacherAuthGuard> : <SupabaseRequired />} />
-        <Route path="/demo" element={<DemoLesson />} />
+        <Route path="/demo" element={<MovedTo to="/manual"/>} />
         <Route path="/teacher-ai" element={<TeacherStudioEntry />} />
         <Route path="/device-check" element={<MovedTo to="/checks" set={{tab:'device'}}/>} />
         <Route path="/privacy" element={<PrivacyPage />} />
@@ -214,6 +212,7 @@ function App() {
         <Route path="/lobby" element={hasSupabase ? <Lobby /> : <SupabaseRequired />} />
         <Route path="/join" element={hasSupabase ? <QuickJoin /> : <SupabaseRequired />} />
         <Route path="/manual" element={<Manual />} />
+        <Route path="/manual/student" element={<StudentGuidePage/>} />
         <Route path="/board" element={hasSupabase ? <BoardEntry /> : <SupabaseRequired />} />
         <Route path="/board/:roomId" element={hasSupabase ? <ClassroomErrorBoundary back="/board" backLabel="TV 점수판 연결" title="점수판을 못 열었어요"><ScoreBoard /></ClassroomErrorBoundary> : <SupabaseRequired />} />
         <Route path="/mobile/:roomId/:groupId" element={hasSupabase ? <ClassroomErrorBoundary back="/lobby" backLabel={SCREEN.join} title="모둠 화면을 못 열었어요"><MobileMissionView /></ClassroomErrorBoundary> : <SupabaseRequired />} />

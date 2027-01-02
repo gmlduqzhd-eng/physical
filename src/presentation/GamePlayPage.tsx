@@ -1,4 +1,6 @@
 import {ActivityNoteToolbar} from './components/ActivityNote';
+import {StartRules} from './components/StartRules';
+import {PREPARE_RULES} from '../domain/startRules';
 import {recordRecentActivity} from '../application/recentActivities';
 import {ActivityPauseBoundary,pauseNotice} from '../application/ActivityPauseContext';
 import {classroomResultMessage} from '../domain/fourthGameRules';
@@ -397,7 +399,12 @@ const GamePlaySession = () => {
   const participationCues = (readParticipationCues(hash, gameType || '')||(selectedVariant?readParticipationCues(hash,selectedVariant.id):null));
   const movementMeta=selectedVariant&&mergedMovementMeta(selectedVariant.id);
   const flagshipMeta=FLAGSHIP_GAMES.find(g=>g.type===gameType);
-  const activityPlan = flagshipMeta?{title:flagshipMeta.achievement.title,setup:flagshipMeta.equipment?.join(' · ')||'',safety:flagshipMeta.safetyTips?.[0]||''}:movementMeta?{title:movementMeta.name,setup:movementMeta.setup,safety:movementMeta.alternative}:getPhysicalActivityPlan(selectedVariant?.id||gameType||'', EXPRESSION_GAMES.some(game=>game.id===(selectedVariant?.id||gameType)));
+  const activityPlan = flagshipMeta?{title:flagshipMeta.achievement.title,setup:flagshipMeta.equipment?.join(' · ')||'',safety:flagshipMeta.safetyTips?.[0]||''}:getPhysicalActivityPlan(selectedVariant?.id||gameType||'', EXPRESSION_GAMES.some(game=>game.id===(selectedVariant?.id||gameType)));
+  // 준비 화면의 규칙 세 줄과 안전 한 줄. 표현 활동은 활동마다 쓴 세 줄을, 원정의 표현 놀이는 startRules의 세 줄을 쓴다.
+  const prepareId=selectedVariant?.id||gameType||'',ownRules=EXPRESSION_GAMES.find(e=>e.id===prepareId)?.rules3;
+  const prepareRules:readonly string[]=ownRules??PREPARE_RULES[prepareId]??movementMeta?.rules??[GAMES.find(game=>game.type===prepareId)?.desc??activityPlan.title];
+  const prepareGear=ownRules?'':activityPlan.setup;
+  const prepareNote=ownRules?'기기는 놓고, 서로 닿지 않는 자기 자리에서 해요. 앉거나 작은 동작으로 해도 돼요.':activityPlan.safety;
 
   // 게임 완료 시 모둠 점수 및 활동 기록 즉시 반영
   const commitResult = useCallback((payload: { amount: number; details?: GameResultDetails }) => {
@@ -587,7 +594,7 @@ const GamePlaySession = () => {
 
   return (
     <div ref={gameLayoutRef} className="game-tools-scope game-tools-layout" data-student-play={hasBattle ? "" : undefined}>
-      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined} more={soloMode?undefined:false}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><BackLabel name={returnLabel}/></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate('/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
+      <div className="game-utilities-bar" inert={holdExit}>{!hasBattle&&<Link className="activity-brand game-utilities-brand" to="/" aria-label="땀방울 원정대 처음으로"><ForestBrand/></Link>}<HeaderToolbar studentMode={hasBattle || undefined} more={soloMode?undefined:false}><button className="icon-toolbar-action" type="button" onClick={handleReturnToCatalog} title={returnLabel}><ArrowLeft aria-hidden="true"/><BackLabel name={returnLabel}/></button>{!hasBattle&&<button className="icon-toolbar-action" type="button" onClick={() => navigate(soloMode?'/manual/student':'/manual')} title="이용 안내"><CircleHelp aria-hidden="true"/><span>이용 안내</span></button>}{/* 선생님 메모(이 기기): 있으면 처음 열 때 한 번 펼쳐 보여 준다. 혼자 하기·모둠 대결(학생 기기)에는 없다. */}{!hasBattle&&!soloMode&&gameType&&<ActivityNoteToolbar id={gameType}/>}</HeaderToolbar></div>
       <ActivityPauseBoundary paused={classroomActivity.paused} message={classroomActivity.message} notice={classroomActivity.notice} {...pause} {...(classroomActivity.status==='finished'&&hasUnsentScore(queueLength,syncWarning)?{detail:SYNC_WARNING.unsent}:{})}>
     <div className={`warm-game gameplay-page ${hasStarted ? 'has-game-toolbar' : ''} relative min-h-[100dvh] bg-slate-950`}>
       {/* 활동 준비 화면 */}
@@ -595,13 +602,7 @@ const GamePlaySession = () => {
         <div className="game-prepare fixed inset-0 z-[10002] overflow-y-auto p-4"><div className="game-prepare-inner">
           {/* 돌아가기는 위쪽 단추 줄에 하나만 둔다(같은 이름 단추가 두 개였다). */}
           <div className="game-prepare-heading"><span className="game-prepare-emoji" aria-hidden="true">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span><div><p className="game-prepare-eyebrow">땀방울 원정대 · {soloMode ? '혼자 해보기' : '활동 준비'}</p><h1>{gameInfo.name}</h1><p className="game-prepare-target">{gameInfo.target}</p></div>{teacherView&&<StartPicture id={gameType||''}/>}</div>
-          <div className="game-prepare-info">{(()=>{
-            // 표현·안전 활동은 게임마다 다른 3줄 규칙을 보여 준다. 같은 문구('짝과 표현 발표')를 모든 표현 활동에 붙이지 않는다.
-            const id=selectedVariant?.id||gameType||'';
-            const rules3=EXPRESSION_GAMES.find(e=>e.id===id)?.rules3??(isSafetyLessonId(id)?SAFETY_LESSONS[id].rules3:undefined);
-            if(rules3)return <><p>{GAMES.find(game=>game.type===id)?.desc}</p><ol className="game-prepare-rules3" aria-label="놀이 규칙 3줄">{rules3.map((rule,i)=><li key={i}><strong>{['무엇을','어떻게','언제 끝나요'][i]}</strong> {rule}</li>)}</ol><small>{isSafetyLessonId(id)?activityPlan.safety:'기기는 놓고, 서로 닿지 않는 자기 자리에서 해요. 앉거나 작은 동작으로 해도 돼요.'}</small></>;
-            return <><p>{movementMeta?.description||GAMES.find(game=>game.type===id)?.desc}</p><small>{hasBattle ? '활동 결과를 제출해요. 교사 확인이 필요한 수업은 승인 후 점수가 반영돼요.' : '목표 기록을 확인하고 신체 활동을 안전하게 진행해 보세요.'}</small><p className="mt-2 text-sm font-bold">{isSafetyLessonId(gameType)?'안전 학습':'신체 놀이'}: {activityPlan.title}</p><small>{activityPlan.setup} · {activityPlan.safety}</small></>;
-          })()}</div>
+          <StartRules className="game-prepare-rules3" rules={prepareRules}/>
           {participationCues && <div className="game-prepare-info" aria-label="수업 참여 안내"><strong>오늘의 신체 놀이</strong><p>{participationCues.mission}</p><small>역할 바꾸기: {participationCues.roles}<br/>기다리는 동안: {participationCues.waiting}</small><p className="mt-2 text-xs">선생님이 공유한 안내를 확인하세요. 화면 조작은 실제 움직임의 증거가 아닙니다.</p></div>}
           {/* Permission guidance stays in preparation so it never covers game controls. */}
           {!isMotionGranted && !isQuestId(gameType) && MOTION_SENSOR_GAMES.includes(gameType) && (
@@ -618,7 +619,7 @@ const GamePlaySession = () => {
               </button>
             </div>
           )}
-          <button type="button" data-step-next className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button><p className="game-prepare-note">몸을 움직이기 전 주변 공간과 기기를 확인해 주세요.</p>
+          <button type="button" data-step-next className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button>{prepareGear&&<p className="game-prepare-note" data-prepare-gear><strong>준비물·공간</strong> {prepareGear}</p>}<p className="game-prepare-note"><strong>안전</strong> {prepareNote}</p>{movementMeta&&<p className="game-prepare-note"><strong>쉬운 방법</strong> {movementMeta.alternative}</p>}{hasBattle&&<p className="game-prepare-note">활동 결과를 제출해요. 교사 확인이 필요한 수업은 승인 후 점수가 반영돼요.</p>}
         </div></div>
       )}
 

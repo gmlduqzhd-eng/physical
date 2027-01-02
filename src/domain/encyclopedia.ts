@@ -3,7 +3,7 @@ export interface SiblingApp {id:string;title:string;url:string;icon:string;summa
 const BASE='https://gmlduqzhd123-lab.github.io';
 export const SIBLING_APPS:SiblingApp[]=[
  {id:'old-game',title:'엽쌤스쿨 쉬는시간 오락실 100',url:`${BASE}/old-game/`,icon:'🕹️',summary:'아케이드·두뇌 퍼즐·학습 퀴즈·학급 도구 미니게임 100가지. 비 오는 날이나 쉬는 시간에 써요.',inApp:{to:'/tools',label:'수업 도구'}},
- {id:'worms',title:'조준! 각도왕',url:`${BASE}/Worms/`,icon:'📐',summary:'각도를 읽고 조준하는 턴제 전략 게임. 가로 화면에서 해요.',inApp:{to:'/lab/angle',label:'각도 실험'}},
+ {id:'worms',title:'조준! 각도왕',url:`${BASE}/Worms/`,icon:'📐',summary:'각도를 읽고 조준하는 턴제 전략 게임. 가로 화면에서 해요.',inApp:{to:'/lab/angle',label:'각도 실험실'}},
  {id:'asian-game',title:'엽쌤의 아시안게임 체육 수업',url:`${BASE}/Asian-Game/`,icon:'🏆',summary:'28개 종목을 쉽게 바꾼 경기와 대회 소식.',inApp:{to:'/sports',label:'종목 교실'}},
  {id:'volleyball',title:'우리 모두 배구왕',url:`${BASE}/Volleyball/`,icon:'🏐',summary:'9인제 배구 용어·기술·포지션과 배구 영상 모음.',inApp:{to:'/sports/volleyball/deep',label:'배구 깊이 보기'}},
  {id:'halloween',title:'할로윈 안전 놀이터',url:`${BASE}/Halloween/`,icon:'🎃',summary:'사람이 많은 곳의 안전을 이야기와 놀이로 배우는 계기교육.',inApp:{to:'/safety',label:'안전 교실'}},

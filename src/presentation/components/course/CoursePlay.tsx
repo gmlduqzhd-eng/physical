@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {StartRules} from '../StartRules';
 import {COURSE_PACKS,courseMinutes,type CourseDef} from '../../../domain/courses/index';
 import {courseResult,doneStages} from '../../../domain/courses/courseResult';
 import type {GameResultDetails} from '../../../domain/gameResultDetails';
@@ -98,11 +99,11 @@ export function CoursePlay({course,onNext,onExit,enqueueAction}:Props){
    <div>
     <h1 id="course-title" ref={title} tabIndex={-1}><span aria-hidden="true">{course.emoji}</span> {course.name}</h1>
     {resume&&<PlayResumeCard label={`${resume.step+1}단계 ‘${stages[resume.step].title}’`} stepNext onResume={resumeRun} onRestart={()=>{clearPlayResume(course.id);setResume(null);title.current?.focus({preventScroll:true});}}/>}
-    <ol className="course-rules" aria-label="규칙">{course.rules.map((r,i)=><li key={r}><span aria-hidden="true">{i+1}</span>{r}</li>)}</ol>
-    <p className="course-note"><strong>준비물</strong> {course.equipment.join(' / ')}</p>
-    <p className="course-note"><strong>안전</strong> {course.safety.join(' ')}</p>
+    <StartRules className="course-rules" rules={course.rules}/>
     <button type="button" className={resume?'play-resume-start':'course-start'} onClick={start} data-course-start data-step-next={resume?undefined:''}><StartLabel sub="1단계부터 차례로"/></button>
     {ways}{wayLine}
+    <p className="course-note"><strong>준비물</strong> {course.equipment.join(' / ')}</p>
+    <p className="course-note"><strong>안전</strong> {course.safety.join(' ')}</p>
    </div>
    <div>
     <ol className="course-plan" aria-label="단계">{stages.map((s,i)=><li key={s.title} data-main={i===main||undefined}><b>{i+1}</b><span>{s.title}</span><small>{s.minutes}분</small></li>)}</ol>

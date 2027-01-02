@@ -123,14 +123,11 @@ test("활동 목록: 조건 없이 볼 때는 '보관함까지 보기' 안내를
 });
 
 test('낯선 말 바꾸기: 접속·개설방·API·서버 점수 대신 쉬운 말', () => {
-  const intro = read('src/presentation/IntroLandingPage.tsx');
-  assert.doesNotMatch(intro, /개설방|접속하기|접속 QR/);
-  assert.match(intro, /수업 시작하기 <ArrowRight/);
-  assert.match(intro, /to="\/lobby">\s*\{SCREEN\.join\}/);
+  for (const file of ['Manual', 'StudentGuidePage']) assert.doesNotMatch(read(`src/presentation/${file}.tsx`), /개설방|접속하기|접속 QR/, file);
   for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/GameHub.tsx', 'src/presentation/components/AccessQrDialog.tsx']) assert.doesNotMatch(read(file), /접속 QR/, file);
   // 수업방의 '참여 QR'과 헷갈리지 않게 '앱 주소 QR'이라고 부른다(머리글 단추에는 짧게 '앱 QR').
   assert.match(read('src/presentation/UnifiedHomePage.tsx'), /title="앱 주소 QR [^"]*"[^\n]*<span>앱 QR<\/span>/);
-  for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/IntroLandingPage.tsx', 'src/presentation/GameHub.tsx']) assert.doesNotMatch(read(file), /참여 QR/, file);
+  for (const file of ['src/presentation/UnifiedHomePage.tsx', 'src/presentation/StudentGuidePage.tsx', 'src/presentation/GameHub.tsx']) assert.doesNotMatch(read(file), /참여 QR/, file);
   const device = read('src/presentation/DeviceCheck.tsx');
   assert.doesNotMatch(device, /API:|서버 연결 시험/);
   assert.match(device, /카메라로 QR 읽기: \{/);

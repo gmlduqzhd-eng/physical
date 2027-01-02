@@ -131,7 +131,7 @@ test('countdown resumes from its end time, finishes if it ended while away, and 
 
 test('every route has a tab title and an unknown game says so',async()=>{
  const {routeTitle,SITE_NAME}=await import('../src/domain/routeTitles');
- for(const path of ['/try','/try/map','/together','/journey','/more','/lab/angle','/demo','/device-check','/board','/board/ab12'])
+ for(const path of ['/try/map','/manual/student','/together','/journey','/more','/lab/angle','/device-check','/board','/board/ab12'])
   assert.notEqual(routeTitle(path),SITE_NAME,`${path} has its own title`);
  assert.equal(routeTitle('/play/nope',null),`찾을 수 없는 놀이 · ${SITE_NAME}`);
  assert.equal(routeTitle('/play/sig-boss-raid','우리 반 보스전'),`우리 반 보스전 · ${SITE_NAME}`);

@@ -126,6 +126,17 @@ body:has(.today-bar) .game-tools-layout .game-result-overlay{padding-top:calc(va
 @media (max-width:640px),(max-height:499px){html:not([data-tv-mode="on"]) .gameplay-toolbar .game-toolbar-tv{display:none}}
 /* 눕힌 휴대폰의 준비 화면: 시작 단추가 접힌 아래에 있어도 늘 화면 아래에 보인다. */
 @media (max-height:499px) and (min-width:600px){.game-prepare-start{position:sticky;bottom:0;z-index:1}}
+/* 눕힌 휴대폰: 제목은 한 줄로 줄여 규칙 세 줄이 시작 단추에 가려지지 않게 한다. */
+@media (max-height:499px) and (min-width:600px){
+ .game-prepare-inner{padding-top:4px}
+ .game-prepare-heading{gap:12px;margin-bottom:8px}
+ .game-prepare-inner .game-prepare-emoji{width:44px;height:44px;font-size:24px;border-radius:14px}
+ .game-prepare-heading :is(.game-prepare-eyebrow,.game-prepare-target){display:none}
+ .game-prepare-inner h1{font-size:24px;margin:0}
+ .game-prepare-inner .game-prepare-rules3{gap:4px;margin:0 0 8px}
+ .game-prepare-inner .game-prepare-rules3 li{font-size:17px}
+ .game-prepare-inner .game-prepare-start{min-height:52px;padding-block:4px}
+}
 
 /* 선생님 화면의 결과 카드: 활동 이름·한마디·단추 두 개만 두고 나머지는 '더보기'에 접어 둔다. */
 .game-result-fold{width:100%;margin-top:8px}

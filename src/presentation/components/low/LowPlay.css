@@ -19,9 +19,7 @@ body:has(.today-bar) .low-play{--low-top:calc(var(--game-stage-offset,146px) + v
 
 .low-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px 28px;align-items:start}
 .low-intro h1{font-size:clamp(30px,4vw,52px)}
-.low-rules{display:grid;gap:10px;margin:14px 0!important}
-.low-rules li{display:flex;align-items:center;gap:12px;font-size:clamp(20px,2.3vw,29px);font-weight:700}
-.low-rules li>span{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--forest-action);color:var(--forest-on);font-weight:850}
+.low-rules li{font-size:clamp(20px,2.3vw,29px)}
 .low-play .low-start{display:block;width:100%;min-height:76px;margin:14px 0 10px;border-color:var(--forest-action);background:var(--forest-action);color:var(--forest-on);font-size:clamp(24px,2.6vw,32px);font-weight:850}
 .low-options{display:flex;flex-wrap:wrap;gap:10px}
 .low-options button{flex:1 1 auto}
@@ -118,7 +116,7 @@ body:has(.today-bar) .low-play{--low-top:calc(var(--game-stage-offset,146px) + v
  .low-controls .low-next{grid-column:auto;grid-row:auto}
  .low-intro{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 18px}
  .low-intro h1{font-size:26px}
- .low-rules{gap:4px;margin:4px 0 6px!important}.low-rules li{font-size:18px;gap:8px;line-height:1.35}
+ .low-rules.start-rules.start-rules{gap:4px;margin:4px 0 6px}.low-rules li{font-size:18px}
  .low-play .low-start{min-height:52px;margin:6px 0 8px;padding:4px 14px;font-size:22px}
  .low-play .low-intro .low-start{position:sticky;bottom:4px;z-index:1}
  .low-preview{gap:6px}.low-preview li{padding:4px 2px;font-size:14px}.low-preview li>div{height:72px}

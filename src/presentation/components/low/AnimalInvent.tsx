@@ -12,6 +12,7 @@ import {sfxCheer,sfxSuccess,sfxTap,unlockAudio} from '../../../application/sound
 import {TvVoiceToggle} from '../TvVoiceToggle';
 import {StartLabel} from '../StartLabel';
 import {StartPicture} from '../StartPicture';
+import {StartRules} from '../StartRules';
 import {holdNext,justMoved} from '../pressGuard';
 import {useReportLessonActivity} from '../todayLessonActivity';
 import {KidFigure} from './KidFigure';
@@ -94,7 +95,7 @@ export function AnimalInvent({play,lesson,stamp=false,onNext,onExit,enqueueActio
    <div className="low-intro">
     <div className="low-intro-main">
      <h1 id="low-title" ref={stage} tabIndex={-1}><span aria-hidden="true">{play.emoji}</span> {play.name}</h1>
-     <ol className="low-rules" aria-label="놀이 방법">{play.rules.map((r,i)=><li key={r}><span aria-hidden="true">{i+1}</span>{r}</li>)}</ol>
+     <StartRules className="low-rules" rules={play.rules}/>
      <button type="button" className="low-start" onClick={start} data-low-start data-step-next=""><StartLabel sub="카드로 새 동물 만들기"/></button>
      <p className="low-note low-safe"><StartPicture id={play.id} line={false}/><span><strong>안전</strong> {play.safety[0]}</span></p>
     </div>

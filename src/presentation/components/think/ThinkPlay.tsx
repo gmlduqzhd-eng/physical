@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {StartRules} from '../StartRules';
 import {THINK_MOVE_SECONDS,thinkMinutes,thinkPack,type ThinkPlayDef} from '../../../domain/think/index';
 import {thinkDone,thinkResult} from '../../../domain/think/thinkResult';
 import type {GameResultDetails} from '../../../domain/gameResultDetails';
@@ -67,11 +68,11 @@ export function ThinkPlay({play,onNext,onExit,enqueueAction}:Props){
   <div className="course-intro">
    <div>
     <h1 id="think-title" ref={title} tabIndex={-1}><span aria-hidden="true">{play.emoji}</span> {play.name}</h1>
-    <ol className="course-rules" aria-label="규칙">{play.rules.map((r,i)=><li key={r}><span aria-hidden="true">{i+1}</span>{r}</li>)}</ol>
-    <p className="course-note"><strong>안전</strong> {play.safety.join(' ')}</p>
+    <StartRules className="course-rules" rules={play.rules}/>
     <button type="button" className="course-start" onClick={start} data-think-start data-step-next><StartLabel sub={`장면 ${scenes.length}개를 차례로`}/></button>
     <div className="course-ways" role="group" aria-label="우리 반에 맞게"><button type="button" aria-pressed={seated} onClick={()=>setSeated(!seated)} data-think-seated><span aria-hidden="true">🪑</span> 앉아서</button></div>
     {seated&&<p className="course-way" role="status">{play.seated}</p>}
+    <p className="course-note"><strong>안전</strong> {play.safety.join(' ')}</p>
    </div>
    <div>
     {play.picture&&<HazardPicture place={play.picture}/>}

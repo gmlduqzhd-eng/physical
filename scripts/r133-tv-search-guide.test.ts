@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FEATURE_SHORTCUTS, matchShortcuts } from '../src/domain/featureShortcuts';
-import { LESSON_HELPERS, LESSON_HELPER_LINKS } from '../src/domain/lessonHelpers';
+import { LESSON_HELPERS } from '../src/domain/lessonHelpers';
 import { CLASS_TOOLS } from '../src/domain/classTools';
 import { routeTitle } from '../src/domain/routeTitles';
 
@@ -38,8 +38,8 @@ test('manual, first-time guide and tab title know the new features', () => {
   assert.equal(LESSON_HELPERS.length, 6);
   for (const h of LESSON_HELPERS) assert.equal(h.steps.length, 3);
   assert.match(read('src/presentation/Manual.tsx'), /<ManualLessonHelpers\/>/);
-  assert.match(read('src/presentation/TeacherGuidePage.tsx'), /LESSON_HELPER_LINKS\.map/);
-  assert.deepEqual(LESSON_HELPER_LINKS.map(l => l.to), ['/tools?tool=rope-relay', '/tools?tool=role-swap', '/tools?tool=beat-moves', '/today', '/week', '/safety/pool']);
+  assert.match(read('src/presentation/components/ManualLessonHelpers.tsx'), /<Link to=\{item\.to\}/);
+  assert.deepEqual(LESSON_HELPERS.map(l => l.to), ['/tools?tool=rope-relay', '/tools?tool=role-swap', '/tools?tool=beat-moves', '/today', '/week', '/safety/pool']);
   assert.equal(routeTitle('/safety/pool'), '수영장 가기 전 · 땀방울 원정대');
   assert.equal(routeTitle('/safety'), '안전 교실 · 땀방울 원정대');
 });

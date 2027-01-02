@@ -74,7 +74,7 @@ test("없앤 화면에 있던 '다른 준비 방법'은 머리글 '더보기'에
   // 지도안 만들기는 이용 안내의 갈래이고, 예전 링크(?tab=lesson)로도 바로 열린다.
   const { Manual } = await import('../src/presentation/Manual');
   const tab = async (path: string) => nodesOf(await renderPage(createElement(Manual), path)).filter(n => n.tag === 'button' && n.attrs['aria-pressed'] === 'true' && n.parents.some(p => p.classes.includes('manual-tabs'))).map(n => n.text);
-  assert.deepEqual(await tab('/manual'), ['이용 안내']);
+  assert.deepEqual(await tab('/manual'), ['자세한 안내']);
   assert.deepEqual(await tab('/manual?tab=lesson'), ['수업 지도안 생성기']);
 });
 

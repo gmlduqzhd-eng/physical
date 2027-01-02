@@ -98,7 +98,7 @@ function seconds2(w:Play,sec:number,freeze:boolean){const i=index(w);if(!freeze)
 
 test('시작 화면: 동물 다섯과 얼음 하나를 모아 보이고, 차례나 시간을 알려 주지 않는다',()=>{
  const w=open(),list=w.nodes().find(n=>n.props.className==='low-preview')!;assert.equal(list.props['aria-label'],'이런 동작을 해요 · 6가지');
- assert.doesNotMatch(w.text(),/\d+\s*초/);assert.match(w.text(),/언제 멈출지 몰라요/);
+ assert.doesNotMatch(w.text(),/\d+\s*초/);assert.match(w.nodes().flatMap(n=>n.props.rules as string[]|undefined??[]).join(' '),/언제 멈출지 몰라요/,'규칙 세 줄(StartRules)에 적혀 있다');
  const seen=new Set(Array.from({length:5},(_,i)=>seeded([i*1e8,i],()=>open().text())));assert.equal(seen.size,1,'어떤 판이든 시작 화면은 같다');
 });
 
