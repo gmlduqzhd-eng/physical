@@ -41,7 +41,7 @@
 /* 놀이 안의 누르는 칸 44px 이상: 파트너 로봇 연구소 블록·반복 횟수·글로 보기, 수업 안내 조절의 고르기 칸. */
 .body-coding :is(button,select){min-height:44px}
 .body-coding button[aria-label$="블록 지우기"]{min-width:44px}
-.activity-brief select{min-height:44px;font-size:15px}
+.activity-brief select{min-height:44px;font-size:16px}
 .activity-brief>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 html[data-tv-mode="on"] .game-tools-layout:has(.has-game-toolbar){--game-utility-height:0px}
 html[data-tv-mode="on"] .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar{display:none}
@@ -65,6 +65,12 @@ body:has(.today-bar) .game-tools-layout .game-result-overlay{padding-top:calc(va
 .game-result-card .class-feedback[data-tone=dark] .class-feedback-map{background:var(--forest-paper,#fff)}
 /* 놀이 화면에서는 제목 줄의 ←가 같은 일을 하므로, 위쪽 아이콘 줄의 '활동 목록으로'는 숨겨 뒤로 단추를 하나만 둔다. */
 .game-tools-layout:has(.gameplay-toolbar) .game-utilities-bar .icon-toolbar-action:is([title="활동 목록으로"],[title="코스로 돌아가기"],[title="오늘 수업으로"]){display:none!important}
+/* 수업방의 학생 화면은 위쪽 줄에 뒤로 가기밖에 없어, 놀이 막대가 생기면 줄을 통째로 비운다(← 가 두 개로 보이지 않게). */
+.game-tools-layout[data-student-play]:has(.gameplay-toolbar){--game-utility-height:0px}
+.game-tools-layout[data-student-play]:has(.gameplay-toolbar) .game-utilities-bar{display:none}
+/* 연결이 끊기거나 선생님이 멈추면 놀이 막대의 ←는 놀이와 함께 잠긴다. 나갈 길이 남게 그동안만 위쪽 줄의 뒤로 가기를 그 자리에 보인다. */
+.game-tools-layout[data-student-play]:has(.activity-classroom-pause) .game-utilities-bar{display:flex;z-index:20021;left:0;right:auto;width:max-content;height:60px;padding:6px 10px;border:0;background:none}
+.game-tools-layout[data-student-play]:has(.activity-classroom-pause) .game-utilities-bar .icon-toolbar-student .icon-toolbar-action:has(>.lucide-arrow-left){display:flex!important;background:var(--forest-paper)}
 
 /* 수업방에서 학생 폰으로 여는 놀이(data-student-play): 1~2학년이 읽을 수 있게 작은 글씨를 14px 이상으로, 접는 줄은 44px 이상으로. */
 .game-tools-layout[data-student-play] .gameplay-toolbar .game-toolbar-title small{display:none}
@@ -99,6 +105,22 @@ body:has(.today-bar) .game-tools-layout .game-result-overlay{padding-top:calc(va
  html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action):has(>span){flex-direction:row;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0;border-radius:50%}
  html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar):not(:has(.fun-intro,.fun-arena)) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+/* 세워 든 휴대폰도 한 줄로: 두 줄(68px + 60px)이 작은 폰 화면의 1/5을 차지했다. 'TV 모드 켜기'는 '화면·소리' 안에도 있어 켜져 있을 때(끄는 단추)만 둔다. */
+@media (max-width:640px){
+ .game-tools-layout:has(.has-game-toolbar){--game-utility-height:0px}
+ .game-tools-layout:has(.has-game-toolbar) :is(.game-result-overlay,.game-countdown,.expression-achievement-modal){top:var(--game-stage-offset)}
+ /* 수업 막대가 있으면 그 높이만큼 더 내려 결과 카드의 맨 위가 막대와 도구 단추에 가리지 않게 한다. */
+ body:has(.today-bar) .game-tools-layout:has(.has-game-toolbar) :is(.game-result-overlay,.game-countdown,.expression-achievement-modal){top:calc(var(--game-stage-offset) + var(--today-bar-h,48px));padding-top:16px}
+ .game-tools-layout:has(.has-game-toolbar) .gameplay-toolbar .game-toolbar-title small,.game-tools-layout:has(.has-game-toolbar) .gameplay-toolbar:has(.game-toolbar-result) .game-toolbar-title{display:none}
+ .game-tools-layout:has(.has-game-toolbar) .gameplay-toolbar{min-height:56px;padding:6px calc(var(--game-utility-width,0px) + 8px) 6px 10px;gap:8px}
+ .game-tools-layout:has(.has-game-toolbar) .gameplay-toolbar .game-toolbar-title strong{font-size:16px;line-height:1.25;word-break:keep-all}
+ .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar{left:auto;width:max-content;height:56px;padding:6px 10px 6px 0;border:0;background:none}
+ .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar .icon-toolbar-action:has(>.lucide-arrow-left){display:none!important}
+ html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]{display:flex;width:auto;flex-wrap:nowrap;gap:4px}
+ html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action):has(>span){flex-direction:row;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0;border-radius:50%}
+ html[data-design=forest] body .game-tools-layout:has(.has-game-toolbar) .game-utilities-bar .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) :is(.music-trigger,.share-trigger,.app-install-trigger,.icon-toolbar-action)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (max-width:640px),(max-height:499px){html:not([data-tv-mode="on"]) .gameplay-toolbar .game-toolbar-tv{display:none}}
 /* 눕힌 휴대폰의 준비 화면: 시작 단추가 접힌 아래에 있어도 늘 화면 아래에 보인다. */
 @media (max-height:499px) and (min-width:600px){.game-prepare-start{position:sticky;bottom:0;z-index:1}}
 

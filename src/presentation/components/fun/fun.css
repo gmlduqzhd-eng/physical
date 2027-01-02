@@ -633,3 +633,73 @@ html[data-tv-mode="on"] body:not(:has(#fun-dock-host .fun-dock)) .fun-intro[data
 /* 수업 막대까지 있으면 남는 높이가 더 적다. 이때만 확대를 줄여 마지막 줄과 '▶ 시작'이 함께 보이게 한다. */
 html[data-tv-mode="on"][data-text-scale="xlarge"] body:has(.today-bar) .gameplay-content:has(.fun-intro){--play-zoom:1.14}
 .sig-boss[data-practice]>div{font-size:clamp(16px,1.6vw,22px)}.sig-boss[data-practice] p{margin:2px 0 0}
+
+/* ── 세워 든 태블릿·휴대폰, 눕힌 휴대폰의 반 전체 놀이 ── */
+/* 세워 든 태블릿: 위 단추들 사이에는 놀이 이름만 두고, 단계·차례·남은 시간은 다음 줄에 둔다(이름이 한두 글자만 남거나 사라졌다). */
+@media (orientation:portrait) and (min-width:641px) and (max-width:1199px){
+ .fun-arena .fun-head,html[style*="--fun-dock-right"] .fun-head{flex-wrap:wrap;justify-content:center;gap:4px 12px;padding-left:0;padding-right:0}
+ .fun-arena .fun-head h1{order:-1;flex:1 0 100%;box-sizing:border-box;min-height:48px;line-height:48px;text-align:center;font-size:clamp(20px,3vw,28px);padding-left:max(0px,calc(var(--fun-dock-left,140px) - clamp(10px,2vw,28px) + 12px));padding-right:max(0px,calc(var(--fun-dock-right,320px) - clamp(10px,2vw,28px) + 12px))}
+}
+/* 눕힌 태블릿: 한 줄 그대로 두되 이름이 다 보이게 조금 줄인다. */
+@media (orientation:landscape) and (min-width:961px) and (max-width:1199px){
+ .fun-arena .fun-head h1{font-size:20px}
+ .fun-head .tv-voice:not([data-open]) .tv-voice-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+}
+/* 세워 든 화면은 아래가 길게 남는다: 신호 칸이 남는 높이를 다 쓰고 글씨와 그림도 그만큼 키운다. 아래에 판이 함께 있으면 판이 첫 화면에 들어오게 덜 키운다. */
+@media (orientation:portrait) and (max-width:960px){.fun-stage{flex:1 0 auto}}
+@media (orientation:portrait) and (min-width:641px) and (max-width:960px){
+ .fun-signal{flex-direction:column}
+ .fun-signal-figure svg{width:clamp(90px,15vw,124px);height:auto}
+ .fun-cue{font-size:clamp(60px,9.4vw,90px)}.fun-cue[data-length=medium]{font-size:clamp(46px,7.4vw,70px)}.fun-cue[data-length=long]{font-size:clamp(36px,5.4vw,52px)}
+ .fun-cue-sub{font-size:clamp(20px,2.8vw,28px)}
+ .fun-stage:not(:has(>.fun-panel)) .fun-signal-figure svg{width:clamp(150px,26vw,220px)}
+ .fun-stage:not(:has(>.fun-panel)) .fun-cue{font-size:clamp(84px,13vw,124px)}.fun-stage:not(:has(>.fun-panel)) .fun-cue[data-length=medium]{font-size:clamp(60px,10vw,96px)}.fun-stage:not(:has(>.fun-panel)) .fun-cue[data-length=long]{font-size:clamp(42px,7vw,68px)}
+ .sig-bingo-board .sig-bingo-cell{min-height:clamp(96px,13vh,150px);font-size:clamp(16px,2.3vw,20px)}
+ .sig-bingo-board[data-size="4"] .sig-bingo-cell{min-height:clamp(84px,10.5vh,120px);font-size:clamp(14px,1.9vw,17px)}
+}
+@media (orientation:portrait) and (max-width:640px){
+ .fun-stage:has(>.fun-panel) .fun-signal-figure+.fun-signal-text>.fun-signal-icon{display:none}
+ .fun-stage:not(:has(>.fun-panel)) .fun-signal-figure svg{width:112px;height:auto}
+ .fun-stage:not(:has(>.fun-panel)) .fun-cue{font-size:clamp(54px,17vw,96px)}.fun-stage:not(:has(>.fun-panel)) .fun-cue[data-length=medium]{font-size:clamp(40px,12vw,72px)}
+}
+/* 눕힌 휴대폰: 신호와 판을 나란히 두고 남는 높이 안에 맞춘다. 판이 길면 판 칸 안에서만 밀어 본다(전에는 판이 점수 칸 아래로 들어가 가려졌다). */
+@media (orientation:landscape) and (max-height:480px){
+ .fun-arena .fun-head,.fun-head:has(.fun-turn-chip){flex-wrap:nowrap;gap:8px;padding-top:4px}
+ .fun-head:has(.fun-turn-chip) h1{flex:1 1 0;order:0}
+ .fun-timer{font-size:18px;padding:4px 12px}
+ .fun-meta:not(:has(.fun-combo)){display:none}
+ .fun-arena:not([data-phase=result]) .fun-stage{flex:1 1 0;min-height:0}
+ .fun-arena .fun-stage .fun-signal{min-height:0;padding:6px 12px;gap:2px 14px;overflow:auto;justify-content:safe center;align-items:safe center}
+ .fun-stage .fun-signal-text>.fun-signal-icon{display:none}
+ .fun-arena .fun-stage .fun-cue{font-size:clamp(28px,min(9vw,19vh),72px)}.fun-arena .fun-stage .fun-cue[data-length=medium]{font-size:clamp(24px,min(6vw,13vh),50px)}.fun-arena .fun-stage .fun-cue[data-length=long]{font-size:clamp(20px,min(4vw,9vh),34px)}
+ .fun-arena .fun-stage .fun-cue-sub{margin-top:2px;font-size:16px;line-height:1.3}
+ .fun-stage:has(>.fun-panel){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:8px}
+ .fun-stage .fun-panel{overflow:auto;min-height:0;justify-content:safe center}
+ /* 신호 대장의 카드 줄은 한 줄뿐이라 옆이 아니라 신호 아래에 둔다. */
+ .fun-stage:has(.sig-cards){display:flex}.fun-stage:has(.sig-cards) .fun-panel{flex:0 0 auto}
+ .fun-arena .fun-stage:has(>.fun-panel) .fun-signal-figure svg{width:40px;height:50px}
+ .fun-arena .fun-stage:has(>.fun-panel) .fun-cue{font-size:clamp(24px,11.5vh,40px)}.fun-arena .fun-stage:has(>.fun-panel) .fun-cue[data-length]{font-size:clamp(20px,7.8vh,27px)}
+ .fun-arena .fun-stage:has(>.fun-panel) .fun-cue-sub{font-size:15px}
+ /* 판마다: 첫 화면에 꼭 보여야 하는 것을 남는 높이에 맞춰 줄인다. */
+ .fun-arena .sig-bingo{gap:8px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ .fun-arena .sig-bingo-board,.fun-arena .sig-bingo-row{gap:4px}
+ .fun-arena .sig-bingo-board .sig-bingo-cell{min-height:44px;padding:2px 4px;border-width:2px;border-radius:10px;font-size:14px;line-height:1.15}
+ .sig-bingo-turn,.sig-bingo-help,.sig-bingo-toast:empty,.fun-arena:has(.sig-bingo) .fun-timebar{display:none}
+ .sig-bingo-side,.sig-bingo-task{gap:4px}.sig-bingo-task{padding:4px 8px}.sig-bingo-task strong{font-size:17px}.sig-bingo-task span{font-size:14px;line-height:1.3}.sig-bingo-task button,.sig-bingo-actions button{min-height:44px;padding:4px 8px;font-size:15px}
+ .fun-arena .fun-stage:has(.sig-bingo-board[data-size="4"]){grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)}.fun-arena .sig-bingo:has([data-size="4"]){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ .fun-arena .sig-bingo-board[data-size="4"] .sig-bingo-cell{min-height:40px}
+ .sig-mem{gap:4px}.sig-mem-stage{font-size:16px;line-height:1.25}.sig-mem-legend{display:none}
+ .sig-mem-tile{width:64px;min-height:62px;padding:2px;border-width:2px;border-radius:12px;font-size:14px}.sig-mem-shape{font-size:32px}
+ .sig-mirror{flex-wrap:nowrap;padding:4px 10px}.sig-mirror-side{flex:1 1 0}.sig-mirror-pair figure svg{width:52px;height:auto}
+ /* 빠른 셈은 '눈 뜨고 찾기' 때만 쓴다: 그때는 단계 이름 대신 보인다. */
+ .sig-mirror-round,.sig-mirror-quick:not([data-find]),.sig-mirror-side:has([data-find]) .sig-mirror-steps{display:none}
+ .sig-stage-cards{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+ .sig-stage-cards:has(li:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.sig-stage-cards:has(li:nth-child(4)) small{display:none}
+ .sig-stage-cards li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;padding:4px 8px;border-width:2px}
+ .sig-stage-cards .sig-stage-emoji{font-size:20px;order:-1}.sig-stage-cards b{grid-column:1/-1;font-size:15px}.sig-stage-cards small{grid-column:1/-1;font-size:14px;line-height:1.25}
+ .sig-stage-now{padding:4px 12px}.sig-stage-now b{font-size:18px}.sig-stage-react{flex-wrap:wrap;gap:6px}.fun-arena .sig-stage-react button{min-height:44px;padding:4px 12px;font-size:15px}.sig-stage{gap:6px}
+ .sig-boss{padding:4px 12px}.sig-boss-emoji{font-size:44px}
+}
+/* 작은 휴대폰을 눕히면 차례 표시까지 한 줄에 들어가지 않는다: 단계 이름을 빼고 놀이 이름을 남긴다. */
+@media (orientation:landscape) and (max-height:480px) and (max-width:780px){.fun-head:has(.fun-turn-chip) .fun-phase{display:none}.fun-arena .fun-head{gap:6px}.fun-arena .fun-head h1{font-size:16px}}
+@media (orientation:landscape) and (max-height:480px) and (max-width:700px){.fun-head .fun-turn-chip{font-size:14px;padding-inline:6px}.fun-head .fun-timer{font-size:16px;min-width:0;padding-inline:4px}}

@@ -120,7 +120,7 @@ export const PartnerRobotLab = ({ groupId, enqueueAction, onExit }: Props) => {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <label className="text-sm md:text-base text-slate-300">반복 횟수
-                <select className="ml-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-sm md:text-base text-slate-200" value={repeatTimes} onChange={e => setRepeatTimes(Number(e.target.value) as 2 | 3 | 4)}>{[2, 3, 4].map(n => <option key={n} value={n}>{n}번</option>)}</select>
+                <select className="ml-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-base text-slate-200" value={repeatTimes} onChange={e => setRepeatTimes(Number(e.target.value) as 2 | 3 | 4)}>{[2, 3, 4].map(n => <option key={n} value={n}>{n}번</option>)}</select>
               </label>
               <button type="button" onClick={addRepeat} className="rounded-xl border border-amber-700 bg-amber-950 px-3 py-2 text-sm md:text-base font-black text-amber-200">🔁 반복 블록 넣기</button>
               <button type="button" onClick={addIf} className="rounded-xl border border-cyan-700 bg-cyan-950 px-3 py-2 text-sm md:text-base font-black text-cyan-200">❓ 선택 블록 넣기</button>

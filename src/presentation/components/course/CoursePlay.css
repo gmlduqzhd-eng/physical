@@ -65,3 +65,8 @@
  .course-controls{display:grid;grid-template-columns:1fr 1fr}
  .course-controls :is(.course-next,[data-course-change-next]){grid-column:1/-1}
 }
+/* 휴대폰: 규칙과 준비물 아래에 있던 '▶ 시작'을 화면 아래쪽에 붙여 늘 보이게 한다(생각 놀이도 같은 단추). 하던 판이 있으면 '이어 하기'를 덮지 않게 제자리에 둔다. */
+@media(max-width:640px),(max-height:499px){
+ .course-play .course-start{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:1;min-height:60px;padding-block:6px;box-shadow:0 0 0 6px var(--forest-bg),0 12px 0 6px var(--forest-bg)}
+}
+@media(max-height:499px){.course-play .course-start{min-height:52px;padding-block:2px}}

@@ -66,6 +66,10 @@ test('폰 첫 화면·대표 게임 시작 화면·뒤로 단추·시범 버튼'
   const fun = read('src/presentation/components/fun/fun.css');
   assert.match(fun, /body:not\(:has\(#fun-dock-host \.fun-dock\)\) \.fun-intro\{margin-top:10px\}/);
   assert.match(read('src/presentation/GamePlayPage.css'), /\.game-tools-layout:has\(\.gameplay-toolbar\) \.game-utilities-bar \.icon-toolbar-action:is\(\[title="활동 목록으로"\],\[title="코스로 돌아가기"\],\[title="오늘 수업으로"\]\)\{display:none!important\}/);
+  // round 203: 수업방의 학생 화면은 위쪽 줄에 뒤로 가기뿐이라, 놀이 막대가 생기면 그 줄을 비운다(← 가 두 개로 보였다).
+  assert.match(read('src/presentation/GamePlayPage.css'), /\.game-tools-layout\[data-student-play\]:has\(\.gameplay-toolbar\) \.game-utilities-bar\{display:none\}/);
+  // 단, 연결이 끊겨 놀이가 잠기면 놀이 막대의 ←도 잠기므로 그동안은 위쪽 줄의 뒤로 가기가 안내 위로 다시 나온다.
+  assert.match(read('src/presentation/GamePlayPage.css'), /\[data-student-play\]:has\(\.activity-classroom-pause\) \.game-utilities-bar\{display:flex;z-index:20021;/);
   // 시범 화면의 '▶ 연습 판 시작'은 아래 선생님 버튼 줄에만 있다.
   assert.match(read('src/presentation/components/minigames/signature/SignaturePlay.tsx'), /<DemoLoop frames=\{game\.demo\} seated=\{seated\}\/>/);
 });
