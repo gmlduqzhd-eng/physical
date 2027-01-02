@@ -113,9 +113,9 @@ const PLAY_SCREENS = [{ width: 360, height: 640 }, { width: 390, height: 664 }, 
   // 단계별 활동: 폰에서는 갈래를 접어 세 화면 안에 들어오고, 활동을 보고 돌아오면 그 갈래가 펴져 있다.
   await page.goto(base + '/hub/courses'); await page.locator('.courses-pack').first().waitFor({ timeout: 15000 });
   const folds = await page.locator('[data-courses-fold]').count(), tall = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
-  if (width <= 620 && (!folds || tall > 3)) failures.push(`${at} 단계별 활동: 접히지 않아 ${tall.toFixed(1)}화면이에요`);
-  if (width > 620 && folds) failures.push(`${at} 단계별 활동: 넓은 화면에서 접혔어요`);
-  if (width <= 620 && folds) {
+  if (phone && (!folds || tall > (short ? 5 : 3))) failures.push(`${at} 단계별 활동: 접히지 않아 ${tall.toFixed(1)}화면이에요`);
+  if (!phone && folds) failures.push(`${at} 단계별 활동: 넓은 화면에서 접혔어요`);
+  if (phone && folds) {
     await page.locator('[data-courses-fold="folk"] > summary').click();
     const id = await page.locator('[data-courses-fold="folk"] [data-course-card]').last().getAttribute('data-course-card');
     await page.locator(`[data-course-card="${id}"]`).click(); await page.locator('[data-course-start]').waitFor({ timeout: 15000 });

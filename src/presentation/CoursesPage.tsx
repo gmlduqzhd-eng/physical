@@ -26,7 +26,7 @@ function Pack({pack,count,fold,start,children}:{pack:{id:string;emoji:string;lab
 /** 단계별 활동(/hub/courses): 3~6학년이 단계를 밟으며 15분 넘게 이어 하는 활동 모음. */
 export function CoursesPage(){
  const {isDone}=useDoneActivities();
- const fold=useMediaQuery('(max-width:620px)');
+ const fold=useMediaQuery('(max-width:620px),(max-height:480px)');
  const hash=useLocation().hash.slice(1);
  const [last]=useState(()=>readStorage(LAST,'session'));
  const first=packOf(last)??hash;
