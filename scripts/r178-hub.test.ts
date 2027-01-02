@@ -331,7 +331,10 @@ test('화면이 다시 그려지기 전에 이어서 골라도 방금 지운 조
     (all.find(e => e.type === 'select' && e.props['aria-label'] === '정렬')!.props.onChange as (e: object) => void)({ target: { value: 'recent' } });
   });
   assert.equal(decodeURIComponent(hub.address()), '/hub?where=교실&order=recent');
-  const sports = await openPart('src/presentation/SportsClassroom.tsx', 'SportsClassroom', { path: '/sports?grade=1-2', parts: { storageSync: { useStorageWatch: () => {} } } });
+  // 반 목록과 반별 메달은 다른 파일의 훅이라(round 209) 여기서는 빈 것으로 대신한다. 조건 고르기와는 상관없다.
+  const medalStore = { ...(await import('../src/application/medalStore')), useTally: () => ({ key: 'physical_class_medals_v1', tally: {}, setTally() {} }) };
+  const roster = await import('../src/application/classRosterStore'), classRosterStore = { ...roster, useClassRoster: roster.getRoster };
+  const sports = await openPart('src/presentation/SportsClassroom.tsx', 'SportsClassroom', { path: '/sports?grade=1-2', parts: { storageSync: { useStorageWatch: () => {} }, medalStore, classRosterStore } });
   await sports.act(all => {
     (all.find(e => e.type === 'select' && e.props['aria-label'] === '학년군')!.props.onChange as (e: object) => void)({ target: { value: 'all' } });
     (all.filter(e => e.type === 'button' && 'aria-pressed' in e.props).at(-1)!.props.onClick as () => void)();

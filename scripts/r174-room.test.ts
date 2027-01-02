@@ -7,6 +7,7 @@ import ts from 'typescript';
 import {createElement} from 'react';
 import {renderHtml,textOf} from './render-for-test';
 import * as glossary from '../src/domain/glossary';
+import * as roomGroups from '../src/domain/roomGroups';
 
 const read=(path:string)=>readFileSync(path,'utf8');
 const settle=async()=>{for(let i=0;i<60;i++)await Promise.resolve();};
@@ -207,7 +208,7 @@ const classroom=()=>{
  const from=(table:string)=>{const q={select:()=>q,eq:()=>q,order:()=>q,maybeSingle:()=>q,then(ok:(v:unknown)=>unknown,no:(e:unknown)=>unknown){server.reads++;const m=server.mode;
   const answer=m==='hang'?new Promise(()=>{}):Promise.resolve(m==='net'?{data:null,error:{message:'Failed to fetch'},status:0}:m==='denied'?{data:null,error:{code:'42501'},status:403}:m==='nologin'?{data:null,error:{code:'42501'},status:401}:m==='expired'?{data:null,error:{code:'PGRST303'},status:401}:{error:null,status:200,data:table==='room_groups'?(m==='gone'?[]:[{id:'g1',score:server.score}]):m==='gone'?null:{id:'r1',status:server.status,template_id:null}});const late=server.delay;return (late&&m!=='hang'?answer.then(async value=>{await new Promise(done=>setTimeout(done,late));return value;}):answer).then(ok,no);}};return q;};
  const win={setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,addEventListener(n:string,f:()=>void){heard[n]=f;},removeEventListener(){}};
- const mod=load('src/application/useGameLogic.ts',{react:h.react,koreanError:{koreanError},supabase:{supabase:{channel:()=>channel,removeChannel(){},from},classroomLoginSaved:()=>server.saved}},{window:win,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},navigator:{onLine:true}});
+ const mod=load('src/application/useGameLogic.ts',{react:h.react,koreanError:{koreanError},roomGroups,supabase:{supabase:{channel:()=>channel,removeChannel(){},from},classroomLoginSaved:()=>server.saved}},{window:win,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},navigator:{onLine:true}});
  const view=()=>{h.start();return (mod.useGameLogic as(id:string)=>Room)('r1');};
  const shown=()=>{const v=view();return [v.scores[0]?.score??null,v.gone,v.reconnecting];};
  return {server,view,shown,say:(s:string)=>said.forEach(f=>f(s)),hear:(n:string)=>heard[n]?.(),push:(table:string,payload:unknown={})=>events[table]?.(payload),stop:h.stop};

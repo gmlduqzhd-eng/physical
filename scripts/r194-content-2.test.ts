@@ -33,7 +33,9 @@ test('체력 수업 다섯: 5~6학년만, 재 보기 → 수준 고르기 → �
  for(const c of list){
   assert.deepEqual([...c.grades],['5~6학년군']);assert.equal(c.code6??c.code,'[6체01-02]');assert.ok(c.prints?.includes('fitness-record'),c.id);
   const all=JSON.stringify(c).replace(/(?:순위|등수)[^.]{0,20}않/g,'');
-  assert.ok(c.stages.some(s=>/재/.test(s.title))&&c.stages.some(s=>/다시/.test(s.title))&&/수준|단계/.test(all),c.id);
+  // 심장 박동 탐험은 맥박을 세지 않고 느끼기만 한다(round 209).
+  const look=c.id==='course-fit-cardio'?/느끼|느껴/:/재/;
+  assert.ok(c.stages.some(s=>look.test(s.title))&&c.stages.some(s=>/다시/.test(s.title))&&/수준|단계/.test(all),c.id);
   assert.doesNotMatch(all,/체력이 (는|늘)|기록이 (반드시|꼭) (는|늘)|1등|꼴찌|순위|등수/,c.id);
  }
  const sheet=RECORD_SHEETS.find(s=>s.id==='fitness-record')!;assert.ok(!sheet.columns.some(c=>/이름/.test(c.label)));

@@ -74,7 +74,7 @@ test('badminton series: three lessons in order, per-class progress, safe query p
   assert.equal(seriesFromQuery('badminton', 'badminton-3', '2')!.lesson.no, 2);
   assert.equal(seriesFromQuery('soccer', 'badminton-3', '2'), null);
   assert.equal(seriesFromQuery('badminton', 'badminton-3', '4'), null);
-  assert.match(read('src/application/classRosterStore.ts'), /'physical_sport_series_v1'\] as const/, 'deleted with the class');
+  assert.match(read('src/application/classRosterStore.ts'), /CLASS_DATA_KEYS=\[[^\]]*'physical_sport_series_v1'[^\]]*\] as const/, 'deleted with the class');
   assert.match(read('src/presentation/WeekPlanPage.tsx'), /<SportSeriesCard classId=\{classId\}\/>/);
   assert.match(read('src/presentation/SportsClassroom.tsx'), /series\?\.lesson\.level\?\?saved\?\.level/);
   assert.match(read('.github/workflows/checks.yml'), /npm run test:lesson-ideas/);

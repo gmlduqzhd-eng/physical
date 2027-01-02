@@ -197,7 +197,8 @@ test('계정에 새로 올리는 것이 없고, 되돌리기 자료는 저장하
  const file=await otherFile();seed();const n=store.size;const undo=backup.importBackup(await open(file.text))!;assert.ok(store.size<=n+8);assert.ok(![...store.values()].some(v=>v.includes('지금 메모')),'옛 기록을 저장소에 따로 남기지 않는다');backup.undoImport(undo);
  const sync=read('src/application/cloudAutoSync.ts');
  assert.match(sync,/if\(!still\|\|contentKey\(still\)!==key/,'계정을 읽는 사이 되돌렸으면 옛 비교로 정하지 않는다');
- assert.equal(sync.match(/saveToAccount\(\)/g)?.length,1);
+ // 계정에 올리는 곳은 한 곳이고, 기록 말고 더 보내는 것은 '메모를 지우기 전 저장 시각' 하나뿐이다(round 209).
+ assert.equal(sync.match(/saveToAccount\(/g)?.length,1);assert.match(sync,/saveToAccount\(notesRemovedFrom\?\{notesRemovedFrom\}:\{\}\)/);
 });
 
 test('화면: 저장이 막히는 곳마다 같은 알림을 쓰고, 막혔을 때 저장했다고 말하지 않는다',()=>{
