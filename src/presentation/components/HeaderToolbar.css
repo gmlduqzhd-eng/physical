@@ -94,6 +94,20 @@ html[data-design=forest] body .icon-toolbar .settings-trigger:is([data-display=o
     position:static; width:auto; height:auto; margin:0; overflow:hidden; clip-path:none; text-overflow:ellipsis;
   }
 }
+/* 휴대폰·태블릿: 로그인 표시는 그림만 둔다. 이름까지 보이면 자리가 모자라 다른 단추의 이름이 모두 잘렸다. 뜻은 누르면 열리는 칸과 읽기 도구에 남는다. */
+@media(max-width:1023px) {
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) .icon-toolbar-action.teacher-status-chip:has(>span) { width:44px; min-width:44px; max-width:44px; padding:0; gap:0; }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student) .icon-toolbar-action.teacher-status-chip>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+/* 단추가 다섯이 되는 좁은 휴대폰에서는 로고 그림도 비켜 준다: 그래야 단추 이름이 다 보인다. 처음 화면이거나 '처음으로'·뒤로 가기가 있을 때만 숨겨, 처음으로 가는 길은 늘 남는다. */
+@media(min-width:341px) and (max-width:430px) {
+  html[data-design=forest] body :is(header,.hub-header-row):has(>.icon-toolbar .teacher-status-chip):has(>.icon-toolbar :is(.lucide-arrow-left,.lucide-house))>:is(.activity-brand,.lesson-brand,.hub-brand,.forest-brand,a:has(.forest-brand-name)),
+  html[data-design=forest] body :is(header,.hub-header-row):has(>.icon-toolbar .teacher-status-chip):has(>.icon-toolbar[aria-label="상단 메뉴"])>:is(.activity-brand,.lesson-brand,.hub-brand,.forest-brand,a:has(.forest-brand-name)) { display:none; }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:has(.teacher-status-chip) { justify-content:space-between; }
+  /* 로고가 처음으로 가는 유일한 길인 화면(앱 소개)은 로고를 두고 단추를 그림만 보인다. 이름은 읽기 도구에 남는다. */
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not([aria-label="상단 메뉴"]):has(.teacher-status-chip):not(:has(.lucide-arrow-left,.lucide-house)) :is(.music-trigger,.share-trigger,.icon-toolbar-action)>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html[data-design=forest] body .icon-toolbar.header-icon-scope[aria-label]:not(.icon-toolbar-student):has(.teacher-status-chip) :is(.music-trigger,.share-trigger,.icon-toolbar-action):has(>span):not(.teacher-status-chip) { padding-inline:3px; }
+}
 /* Portaled header panels share colors but never inherit header clipping/filters. */
 html[data-design=forest] body :is(.header-popup-layer,.header-modal-layer) {
   --ink:var(--forest-ink); --muted:var(--forest-muted); --line:var(--forest-line); --accent:var(--forest-accent);
