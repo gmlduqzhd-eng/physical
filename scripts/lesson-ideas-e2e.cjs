@@ -247,10 +247,10 @@ async function scene(browser, name, viewport, run) {
       await p.click('[data-shortcut="series-badminton-3"]'); await p.waitForURL(/series=badminton-3/);
       // 이용 안내: 주제는 접혀 있고, 목차를 누르거나 자리표로 들어오면 그 칸만 펼쳐진다
       await p.goto(base + '/manual', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-manual-helpers] h4').count(), 6);
-      assert.equal(await p.locator('[data-manual-toc] a').count(), 13); assert.equal(await p.locator('[data-manual-fold][open]').count(), 0);
+      assert.equal(await p.locator('[data-manual-toc] a').count(), 14); assert.equal(await p.locator('[data-manual-fold][open]').count(), 0);
       await p.click('[data-manual-toc] a[href="#manual-helpers"]'); await p.waitForSelector('[data-manual-fold="helpers"][open]');
       assert.ok(await p.locator('[data-manual-helpers] h4').first().isVisible()); assert.equal(await p.locator('[data-manual-fold][open]').count(), 1);
-      await p.click('[data-manual-all]'); assert.equal(await p.locator('[data-manual-fold][open]').count(), 13);
+      await p.click('[data-manual-all]'); assert.equal(await p.locator('[data-manual-fold][open]').count(), 14);
       await p.goto(base + '/manual#manual-safety', { waitUntil: 'networkidle' }); await p.waitForSelector('[data-manual-fold="safety"][open]');
       assert.equal(await p.locator('[data-manual-helpers] a').count(), 6);
     });
