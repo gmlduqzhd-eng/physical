@@ -843,7 +843,7 @@ const BASE_GAMES: GameDef[] = [
     type: 'pulse-detective',
     name: '심박 탐정단',
     emoji: '🔍',
-    desc: '안정 시, 운동 직후, 회복 후 15초 맥박 변화를 탐색!',
+    desc: '쉴 때, 움직인 뒤, 다시 쉴 때 맥박과 숨의 느낌을 견주어 살펴요!',
     color: 'from-rose-500 to-red-600',
     border: 'border-rose-400/40',
     glow: 'hover:shadow-rose-500/30',

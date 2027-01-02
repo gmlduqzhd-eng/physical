@@ -54,7 +54,7 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
   if(!parsed){setPending(null);setNote('땀방울 원정대 기록 파일이 아니에요. ‘기록 파일로 보관’으로 받은 파일을 골라 주세요.');return;}
   setPending(parsed);setNote('');setImportFailed(false);
  };
- const lost=pending?lostClasses(pending):[],kept=pending?keptRecords(pending.extras??NO_EXTRAS):[];
+ const lost=pending?lostClasses(pending):[],kept=pending?[...(pending.extras?[]:['한 줄 메모']),...keptRecords(pending.extras??NO_EXTRAS)]:[];
  // 관리 없이 고르기만 하는 자리(오늘 수업)는 반이 하나뿐이면 보이지 않는다.
  if(!manage&&roster.classes.length<2)return null;
  return <section className="class-switcher" aria-label="반 고르기" data-class-switcher>
@@ -70,19 +70,19 @@ export function ClassSwitcher({manage=true}:{manage?:boolean}){
    <div className="class-switcher-row"><label>지금 반 이름 바꾸기<input value={rename} maxLength={MAX_CLASS_NAME} onChange={e=>setRename(e.target.value)} data-class-rename/></label>
     <button type="button" onClick={()=>{renameClassTo(now.id,rename);setNote(rosterSaveFailed()?'':'반 이름을 바꿨어요.');}} disabled={!cleanClassName(rename)||cleanClassName(rename)===now.name}>이름 바꾸기</button>
     {now.id!==DEFAULT_CLASS_ID&&<button type="button" onClick={()=>setConfirmDelete(true)} data-class-delete>이 반 지우기</button>}</div>
-   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·{SCREEN.journey} 도장·‘해 봤어요’ 표시·이번 주 계획·학기 계획)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
+   {confirmDelete&&<div className="class-switcher-confirm" role="alert"><p>‘{now.name}’ 반과 이 반의 기록(반응·{SCREEN.journey} 도장·‘해 봤어요’ 표시·이번 주 계획·학기 계획·종목 메달·리그전 점수)을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
     <button type="button" onClick={()=>setConfirmDelete(false)}>그대로 두기</button><button type="button" className="primary" onClick={()=>{const token=deleteClass(now.id);setConfirmDelete(false);setNote('');lastUndoNote=null;setUndoNote('');lastDeleted=token?{token,name:now.name,at:Date.now()}:null;setDeleted(lastDeleted);}} data-class-delete-yes>네, 지워요</button></div>}
    <div className="class-switcher-row class-switcher-backup">
     <button type="button" onClick={()=>{downloadBackup();setNote('모든 반의 기록과 선생님 메모를 파일로 받았어요. 새 기기에서 ‘기록 파일 가져오기’로 이어 쓸 수 있어요.');}} data-class-backup>⬇ 기록 파일로 보관</button>
     <button type="button" onClick={()=>file.current?.click()} data-class-restore>⬆ 기록 파일 가져오기</button>
     <input ref={file} type="file" accept="application/json,.json" hidden onChange={e=>{void pick(e.currentTarget);}} data-class-file/>
-    <p className="class-switcher-note" data-backup-contents>파일에 담는 것 · 모든 반의 반응·도장·연속 차시·‘해 봤어요’ 표시·이번 주 계획·학기 계획, 그리고 선생님 메모·즐겨찾기·가진 준비물·종목 메달·리그전 점수. 메모도 들어 있으니 파일은 선생님만 보관해 주세요.</p></div>
+    <p className="class-switcher-note" data-backup-contents>파일에 담는 것 · 모든 반의 반응·한 줄 메모·도장·연속 차시·‘해 봤어요’ 표시·이번 주 계획·학기 계획·종목 메달·리그전 점수, 그리고 선생님 메모·즐겨찾기·가진 준비물. 메모도 들어 있으니 파일은 선생님만 보관해 주세요.</p></div>
    {cloud?.status==='ready'&&<div className="class-switcher-row class-switcher-backup" data-class-cloud>
     <button type="button" onClick={()=>{void upload();}} disabled={busy} data-class-cloud-save>☁ 계정에 올리기</button>
     <button type="button" onClick={()=>{void download();}} disabled={busy} data-class-cloud-load>☁ 계정에서 가져오기</button>
     <span className="class-switcher-note">{cloud.savedAt?`계정에 마지막으로 올린 때 · ${new Date(cloud.savedAt).toLocaleString('ko-KR')}`:'계정에 올려 둔 기록이 아직 없어요.'}</span>
     <label className="class-switcher-auto"><input type="checkbox" checked={autoOn} onChange={e=>setAutoSync(e.target.checked)} data-class-cloud-auto/> 기록이 바뀌면 자동으로 올리기</label>
-    <p className="class-switcher-note" data-cloud-contents>계정에 올리는 것 · 반 이름과 반응·도장·연속 차시만. 선생님 메모·‘해 봤어요’ 표시·이번 주 계획·학기 계획·즐겨찾기·준비물·메달·리그전은 올리지 않으니 파일로 받아 두세요.</p></div>}
+    <p className="class-switcher-note" data-cloud-contents>계정에 올리는 것 · 반 이름과 반응·도장·연속 차시, 반이 고른 놀이 규칙과 동물만. 선생님 메모·반응에 붙인 한 줄 메모·‘해 봤어요’ 표시·이번 주 계획·학기 계획·즐겨찾기·준비물·메달·리그전은 올리지 않으니 파일로 받아 두세요.</p></div>}
    {pending&&<div className="class-switcher-confirm" role="alert"><p>가져온 기록으로 바꿀까요? 이 기기의 지금 기록은 아래 내용으로 덮어써요. 가져온 뒤 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요.</p>
     <BackupCompare parsed={pending} from={pending.extras?'가져올 파일':'계정 기록'}/>
     {lost.length>0&&<p className="class-switcher-warn" data-restore-lost>가져올 내용에 없는 반({lost.map(c=>c.name).join(', ')})은 그 반의 기록과 함께 이 기기에서 지워져요.</p>}

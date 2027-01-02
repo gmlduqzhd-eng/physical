@@ -203,7 +203,7 @@ test('계정에 새로 올리는 것이 없고, 되돌리기 자료는 저장하
 test('화면: 저장이 막히는 곳마다 같은 알림을 쓰고, 막혔을 때 저장했다고 말하지 않는다',()=>{
  const note=read('src/presentation/components/ActivityNote.tsx');
  assert.match(note,/setStatus\(!save\(caution,tip\)\?''/);assert.match(note,/<SaveFailed keys=\{\[NOTES_KEY\]\}/);
- for(const [file,key] of [['ActivityLibrary.tsx','FAVORITES_KEY'],['ActivityLibrary.tsx','doneKey'],['ActivityLibrary.tsx','GEAR_KEY'],['GameHub.tsx','FAVORITES_KEY'],['ClassScreenPage.tsx','doneKey'],['WeekPlanPage.tsx','pinKey'],['SportsClassroom.tsx','MEDAL_KEY'],['SportsClassroom.tsx','seriesKey'],['ClassTools.tsx','LEAGUE_KEY'],['SoloToday.tsx','SOLO_LOG_KEY']])
+ for(const [file,key] of [['ActivityLibrary.tsx','FAVORITES_KEY'],['ActivityLibrary.tsx','doneKey'],['ActivityLibrary.tsx','GEAR_KEY'],['GameHub.tsx','FAVORITES_KEY'],['ClassScreenPage.tsx','doneKey'],['WeekPlanPage.tsx','pinKey'],['SportsClassroom.tsx','medalKey\\(\\)'],['SportsClassroom.tsx','seriesKey'],['ClassTools.tsx','leagueKey\\(\\)'],['SoloToday.tsx','SOLO_LOG_KEY']])
   assert.match(read(`src/presentation/${file}`),new RegExp(`<SaveFailed keys=\\{\\[${key}\\]\\}`),`${file} ${key}`);
  for(const file of ['SportsClassroom.tsx','components/ClassFeedbackSlot.tsx','components/low/LowStampBoard.tsx'])assert.match(read(`src/presentation/${file}`),/<SaveFailedNote [^>]*retry=\{retryProgress\}/,file);
  assert.match(read('src/presentation/GuidedClassroomControl.tsx'),/progressSaveFailed\(\) \? '' : `‘/,'수업방 마무리도 저장이 막혔으면 남겼다고 말하지 않는다');

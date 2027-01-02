@@ -103,6 +103,14 @@ export function setReasons(p:ClassProgress,id:string,play:string,reasons:readonl
  if(!clean.length&&!n)return {...p,reasons:rest};
  return trimProgress({...p,reasons:[...rest,n?{id,at,play,reasons:clean,note:n}:{id,at,play,reasons:clean}]});
 }
+/** 계정에 올릴 기록: 한 줄 메모는 선생님이 직접 쓴 글이라 빼고, 메모만 있던 칸은 통째로 뺀다. */
+export const withoutNotes=(p:ClassProgress):ClassProgress=>({...p,reasons:p.reasons.flatMap(({id,at,play,reasons})=>reasons?.length?[{id,at,play,reasons}]:[])});
+/** 메모가 없는 계정 기록을 가져올 때, 이 기기에 적어 둔 한 줄 메모는 그대로 잇는다. 계정 기록에 없는 판의 메모는 맨 앞에 메모만 남긴다. */
+export function keepNotes(next:ClassProgress,local:ClassProgress):ClassProgress{
+ const mine=new Map(local.reasons.filter(r=>r.note).map(r=>[r.play,r] as const));
+ const reasons=next.reasons.map(r=>{const note=mine.get(r.play)?.note;mine.delete(r.play);return note&&!r.note?{...r,note}:r;});
+ return trimProgress({...next,reasons:[...[...mine.values()].map(r=>({...r,reasons:[]})),...reasons]});
+}
 export const reasonsOf=(p:ClassProgress,play:string|undefined):ReasonEntry|null=>play?[...p.reasons].reverse().find(x=>x.play===play)??null:null;
 
 export function addPlay(p:ClassProgress,id:string,at:number,play?:string):ClassProgress{

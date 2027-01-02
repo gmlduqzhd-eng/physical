@@ -3,7 +3,7 @@ import {readStorage} from './browserStorage';
 import {readAccount,saveToAccount} from './classCloudStore';
 import {SYNC_KEY,exportBackupText} from './classBackupStore';
 import {EMPTY_SYNC,contentKey,decideSync,isEmptyBackup,parseSyncRecord,type SyncRecord} from '../domain/cloudSync';
-import type {ClassBackup} from '../domain/classBackup';
+import {accountCopy,hasNotes,type ClassBackup} from '../domain/classBackup';
 
 /**
  * 계정 자동 보관. 로그인한 선생님이면 기록이 바뀔 때 계정에 조용히 한 벌 올린다.
@@ -40,8 +40,9 @@ export async function syncOnce(force=false):Promise<SyncResult>{
  const still=localBackup();
  if(!still||contentKey(still)!==key||JSON.stringify(readSyncRecord())!==JSON.stringify(rec))return 'skipped';
  const serverBackup=server.payload&&typeof server.payload==='object'&&Array.isArray((server.payload as ClassBackup).classes)?server.payload as ClassBackup:null;
- const decision=decideSync(rec,{key,empty:isEmptyBackup(local)},{key:serverBackup?contentKey(serverBackup):null,at:server.updatedAt});
- if(decision==='same'){writeSyncRecord({...rec,key,serverAt:server.updatedAt,dismissedAt:null,own:rec.key===key&&rec.serverAt===server.updatedAt?rec.own:undefined});setPrompt(null);return 'same';}
+ const decision=decideSync(rec,{key,empty:isEmptyBackup(local)},{key:serverBackup?contentKey(accountCopy(serverBackup)):null,at:server.updatedAt});
+ // 예전에 계정에 함께 올라간 한 줄 메모가 남아 있으면, 메모를 뺀 같은 기록으로 바꿔 올려 계정에서 지운다.
+ if(decision==='same'&&!(serverBackup&&hasNotes(serverBackup)&&!isEmptyBackup(local))){writeSyncRecord({...rec,key,serverAt:server.updatedAt,dismissedAt:null,own:rec.key===key&&rec.serverAt===server.updatedAt?rec.own:undefined});setPrompt(null);return 'same';}
  if(decision==='skip-empty')return 'skipped';
  if(decision==='conflict'||decision==='offer-load'){
   // '나중에'를 고른 그 서버 기록이면 다시 묻지 않는다(자동 보관은 멈춘 채).

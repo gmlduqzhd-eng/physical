@@ -79,3 +79,5 @@ html[data-design=forest] .flow .sports-lesson[data-stage=match]>h1{flex:1 1 auto
  .sports-match[data-teams="2"][data-mode=time] .sports-score{font-size:clamp(40px,4.4vw,70px)}
  .sports-match[data-teams="2"] .sports-team .flagship-row{justify-content:center}
 }
+/* 이어서 연 수업 알림: 넓은 화면에서는 글과 단추를 한 줄로 둔다(경기 화면이 아래로 밀리지 않게). */
+.sports-resume p{flex:1 1 240px}

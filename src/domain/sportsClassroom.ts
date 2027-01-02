@@ -53,13 +53,31 @@ export const awardReady=(values:readonly (number|null)[])=>values.length>0&&valu
 export const startScores=(event:Pick<SportEvent,'mode'|'lowerWins'>,values:readonly (number|null)[])=>event.mode==='score'&&!event.lowerWins?values.map(v=>v??0):[...values];
 export const blankResults=()=>Array<number|null>(4).fill(null);
 
-/** 새로고침해도 이어지도록 이 탭에 남기는 수업 진행 상태. */
-export interface LessonProgress {sport:string;stage:number;teams:number;level:'easy'|'basic'|'hard';scores:(number|null)[];awarded:boolean;/** 시상했지만 메달을 저장하지 못했을 때의 메달 수(저장하려던 글 그대로). */pendingTally?:string}
-export function parseLessonProgress(raw:unknown,sport:string):LessonProgress|null{
+/** 경기 시계: 적은 때까지 흐른 시간(ms)과 그때 가고 있었는지. seconds는 고른 경기 시간, penalties는 팀마다 더한 벌칙(초). */
+export interface MatchClock {ms:number;running:boolean;savedAt:number;seconds?:number;penalties?:number[]}
+const CLOCK_MAX_MS=6*60*60*1000,CLOCK_STALE_MS=60*60*1000;
+const inRange=(v:unknown,max:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;
+export function parseMatchClock(raw:unknown):MatchClock|null{
  if(!raw||typeof raw!=='object')return null;const r=raw as Record<string,unknown>;
- if(r.sport!==sport||!Number.isInteger(r.stage)||Number(r.stage)<0||Number(r.stage)>=LESSON_STAGES.length||![2,3,4].includes(Number(r.teams))||!['easy','basic','hard'].includes(String(r.level))||!Array.isArray(r.scores)||r.scores.length!==4)return null;
+ if(!inRange(r.ms,CLOCK_MAX_MS)||!inRange(r.savedAt,Number.MAX_SAFE_INTEGER))return null;
+ const penalties=Array.isArray(r.penalties)&&r.penalties.length<=4&&r.penalties.every(v=>inRange(v,100000))?r.penalties as number[]:undefined;
+ return {ms:r.ms,running:r.running===true,savedAt:r.savedAt,...(inRange(r.seconds,3600)?{seconds:r.seconds}:{}),...(penalties?{penalties}:{})};
+}
+/** 다시 열 때 시계가 가리킬 시간. 가던 시계는 그사이 흐른 시간까지 센다(경기는 멈추지 않으니까). 1시간 넘게 떠나 있었으면 적은 때의 시간에서 멈춰 둔다(stale). */
+export function resumeClock(clock:MatchClock|null|undefined,now:number):{ms:number;running:boolean;stale:boolean}{
+ if(!clock)return {ms:0,running:false,stale:false};
+ const gap=now-clock.savedAt,stale=clock.running&&(gap<0||gap>CLOCK_STALE_MS),running=clock.running&&!stale;
+ return {ms:Math.min(CLOCK_MAX_MS,clock.ms+(running?gap:0)),running,stale};
+}
+
+/** 새로고침해도 이어지도록 이 탭에 반마다 남기는 수업 진행 상태. day: 수업한 날(날이 바뀌면 잇지 않는다). */
+export interface LessonProgress {sport:string;day:string;clock?:MatchClock;stage:number;teams:number;level:'easy'|'basic'|'hard';scores:(number|null)[];awarded:boolean;/** 시상했지만 메달을 저장하지 못했을 때의 메달 수(저장하려던 글 그대로). */pendingTally?:string}
+export function parseLessonProgress(raw:unknown,sport:string,day:string):LessonProgress|null{
+ if(!raw||typeof raw!=='object')return null;const r=raw as Record<string,unknown>;
+ if(r.sport!==sport||r.day!==day||!Number.isInteger(r.stage)||Number(r.stage)<0||Number(r.stage)>=LESSON_STAGES.length||![2,3,4].includes(Number(r.teams))||!['easy','basic','hard'].includes(String(r.level))||!Array.isArray(r.scores)||r.scores.length!==4)return null;
  if(!r.scores.every(v=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<100000)))return null;
- return {sport,stage:Number(r.stage),teams:Number(r.teams),level:r.level as LessonProgress['level'],scores:r.scores as (number|null)[],awarded:r.awarded===true,...(typeof r.pendingTally==='string'?{pendingTally:r.pendingTally}:{})};
+ const clock=parseMatchClock(r.clock);
+ return {sport,day,...(clock?{clock}:{}),stage:Number(r.stage),teams:Number(r.teams),level:r.level as LessonProgress['level'],scores:r.scores as (number|null)[],awarded:r.awarded===true,...(typeof r.pendingTally==='string'?{pendingTally:r.pendingTally}:{})};
 }
 export function formatResult(event:Pick<SportEvent,'mode'|'unit'>,value:number):string{
  if(event.mode!=='time')return `${value}${event.unit??'점'}`;

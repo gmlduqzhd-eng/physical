@@ -1,7 +1,8 @@
 import {isRecord,readJsonStorage,writeStorage} from './browserStorage';
+import {classKey} from './classRosterStore';
 import {bumpScore,matchKey,type MatchScore} from '../domain/classTools';
 
-/** 리그 대진표 점수(이 기기에만, 팀 번호와 점수만). 점수는 경기마다 [번호가 작은 팀, 번호가 큰 팀] 순서다. */
+/** 반마다 두는 리그 대진표 점수(이 기기에만, 팀 번호와 점수만). 기본 반은 예전 자리 그대로다(CLASS_DATA_KEYS). 점수는 경기마다 [번호가 작은 팀, 번호가 큰 팀] 순서다. */
 export const LEAGUE_KEY='physical_class_league_v1';
 export interface LeagueState {teams:number;scores:Record<string,MatchScore|undefined>}
 
@@ -16,8 +17,10 @@ export function parseLeague(raw:unknown):LeagueState|null{
  }
  return {teams:raw.teams,scores};
 }
-export const readLeague=():LeagueState=>parseLeague(readJsonStorage(LEAGUE_KEY))??{teams:4,scores:{}};
-export const writeLeague=(state:LeagueState)=>writeStorage(LEAGUE_KEY,JSON.stringify(state));
+/** 지금 고른 반의 대진표 자리. */
+export const leagueKey=()=>classKey(LEAGUE_KEY);
+export const readLeague=():LeagueState=>parseLeague(readJsonStorage(leagueKey()))??{teams:4,scores:{}};
+export const writeLeague=(state:LeagueState)=>writeStorage(leagueKey(),JSON.stringify(state));
 
 /** 점수를 한 번 바꾼 일(되돌리기용). */
 export interface LeagueStep {match:{home:number;away:number};side:0|1;amount:number;before:MatchScore|undefined;after:MatchScore}

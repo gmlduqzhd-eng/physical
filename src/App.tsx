@@ -193,7 +193,7 @@ function App() {
         <Route path="/teacher/account-confirmed" element={<Navigate to="/teacher/manage" replace/>} />
         <Route path="/teacher/manage" element={hasSupabase ? <TeacherAuthGuard><ClassroomOperations /></TeacherAuthGuard> : <SupabaseRequired />} />
         <Route path="/teacher/setup" element={hasSupabase ? <TeacherAuthGuard><ClassroomSetup /></TeacherAuthGuard> : <SupabaseRequired />} />
-        <Route path="/teacher/room/:roomId" element={hasSupabase ? <TeacherAuthGuard><GuidedClassroom /></TeacherAuthGuard> : <SupabaseRequired />} />
+        <Route path="/teacher/room/:roomId" element={hasSupabase ? <ClassroomErrorBoundary back="/teacher/setup" backLabel={SCREEN.teacher} title="수업 화면을 못 열었어요"><TeacherAuthGuard><GuidedClassroom /></TeacherAuthGuard></ClassroomErrorBoundary> : <SupabaseRequired />} />
         <Route path="/demo" element={<MovedTo to="/manual"/>} />
         <Route path="/teacher-ai" element={<TeacherStudioEntry />} />
         <Route path="/device-check" element={<MovedTo to="/checks" set={{tab:'device'}}/>} />

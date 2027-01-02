@@ -1,31 +1,38 @@
-import {MAX_BACKUP_BYTES,buildBackup,parseBackup,type BackupExtras,type ClassBackup} from '../domain/classBackup';
+import {MAX_BACKUP_BYTES,accountCopy,buildBackup,hasClassRecord,parseBackup,type BackupExtras,type ClassBackup} from '../domain/classBackup';
 import {classStorageKey,parseRoster} from '../domain/classRoster';
 import {parseSyncRecord,syncAfterUndo} from '../domain/cloudSync';
-import {CLASS_DATA_KEYS,CLASS_ROSTER_KEY,getRoster,reloadRoster} from './classRosterStore';
+import {localDate} from '../domain/classJourney';
+import {keepNotes,parseProgress} from '../domain/classProgress';
+import {progressSaveFailed,readProgress} from './classProgressStore';
+import {CLASS_DATA_KEYS,CLASS_ROSTER_KEY,currentClassId,getRoster,reloadRoster} from './classRosterStore';
 import {ROOM_RECORDS_KEY} from './closeoutRecords';
 import {BACKUP_MARK_KEY,noteBackedUp,reloadBackupMark} from './backupMarkStore';
 import {readJsonStorage,swapStorage,type RawItem} from './browserStorage';
 import {announceRecords} from './storageSync';
 
-const [PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,TERM,SERIES]=CLASS_DATA_KEYS;
+const [PROGRESS,JOURNEY,WEEK,DONE,TWIST,ANIMALS,TERM,SERIES,MEDALS,LEAGUE]=CLASS_DATA_KEYS;
 /** 모든 반이 함께 쓰는 기록의 저장 자리. 보관 파일에만 담고 계정에는 올리지 않는다. */
-export const DEVICE_RECORD_KEYS:Record<keyof BackupExtras['device'],string>={notes:'physical_activity_notes_v1',favorites:'physical_favorites',gear:'physical_owned_gear_v1',medals:'physical_class_medals_v1',league:'physical_class_league_v1'};
-const readJson=(key:string):unknown=>{try{const raw=window.localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch{return null;}};
+export const DEVICE_RECORD_KEYS:Record<keyof BackupExtras['device'],string>={notes:'physical_activity_notes_v1',favorites:'physical_favorites',gear:'physical_owned_gear_v1'};
+/** 그 반의 반응 기록. 저장 공간이 차서 아직 이 탭에만 있는 기록도 함께 담는다(파일로 받아 두는 것이 그 기록을 살리는 길이라서). */
+const progressOf=(id:string):unknown=>id===currentClassId()&&progressSaveFailed()?readProgress():readJsonStorage(classStorageKey(PROGRESS,id));
 
-/** 지금 기기의 모든 반 기록을 계정에 올릴 글로 만든다. 메모처럼 직접 쓴 글과 이 기기에만 두는 표시는 넣지 않는다. */
-export function exportBackupText(now=new Date()):string{
- return JSON.stringify(buildBackup(getRoster(),id=>({progress:readJson(classStorageKey(PROGRESS,id)),journey:readJson(classStorageKey(JOURNEY,id)),series:readJson(classStorageKey(SERIES,id)),twist:readJson(classStorageKey(TWIST,id)),animals:readJson(classStorageKey(ANIMALS,id))}),now.toISOString()));
+/** 지금 기기의 모든 반 기록(저장이 막혀 이 탭에만 있는 것까지). */
+function collect(now:Date):ClassBackup{
+ const of=(base:string,id:string)=>readJsonStorage(classStorageKey(base,id));
+ return buildBackup(getRoster(),id=>({progress:progressOf(id),journey:of(JOURNEY,id),series:of(SERIES,id),twist:of(TWIST,id),animals:of(ANIMALS,id)}),now.toISOString());
 }
+/** 지금 기기의 모든 반 기록을 계정에 올릴 글로 만든다. 한 줄 메모처럼 직접 쓴 글과 이 기기에만 두는 표시는 넣지 않는다. */
+export const exportBackupText=(now=new Date()):string=>JSON.stringify(accountCopy(collect(now)));
 /** 값이 들어 있을 때만 칸을 만든다(빈 칸은 적지 않는다). */
 const filled=<K extends string>(name:K,value:unknown)=>value&&typeof value==='object'&&Object.keys(value).length?{[name]:value}:{};
-/** 보관 파일 글: 계정에 올리는 내용 + 반마다 '해 봤어요'·이번 주 계획 + 메모·즐겨찾기·준비물·메달·리그전. */
+/** 보관 파일 글: 반 기록(한 줄 메모까지) + 반마다 '해 봤어요'·이번 주 계획·학기 계획·메달·리그전 + 메모·즐겨찾기·준비물. */
 export function exportFileText(now=new Date()):string{
- const base=JSON.parse(exportBackupText(now)) as ClassBackup,device=Object.assign({},...Object.entries(DEVICE_RECORD_KEYS).map(([name,key])=>filled(name,readJsonStorage(key))));
- return JSON.stringify({...base,classes:base.classes.map(c=>({...c,...filled('done',readJsonStorage(classStorageKey(DONE,c.id))),...filled('week',readJsonStorage(classStorageKey(WEEK,c.id))),...filled('term',readJsonStorage(classStorageKey(TERM,c.id)))})),...filled('device',device)});
+ const base=collect(now),device=Object.assign({},...Object.entries(DEVICE_RECORD_KEYS).map(([name,key])=>filled(name,readJsonStorage(key))));
+ return JSON.stringify({...base,classes:base.classes.map(c=>({...c,...filled('done',readJsonStorage(classStorageKey(DONE,c.id))),...filled('week',readJsonStorage(classStorageKey(WEEK,c.id))),...filled('term',readJsonStorage(classStorageKey(TERM,c.id))),...filled('medals',readJsonStorage(classStorageKey(MEDALS,c.id))),...filled('league',readJsonStorage(classStorageKey(LEAGUE,c.id)))})),...filled('device',device)});
 }
 export function downloadBackup(now=new Date()){
  const blob=new Blob([exportFileText(now)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=`땀방울원정대-기록-${now.toISOString().slice(0,10)}.json`;document.body.append(a);a.click();a.remove();
+ a.href=url;a.download=`땀방울원정대-기록-${localDate(now)}.json`;document.body.append(a);a.click();a.remove();
  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  noteBackedUp(false,now.getTime());
 }
@@ -67,12 +74,13 @@ const refresh=()=>{reloadRoster();announceRecords();};
 export function importBackup(parsed:BackupContents):ImportUndo|null{
  const next=new Map<string,string|null>(),put=(key:string,value:unknown)=>{next.set(key,value===undefined?null:JSON.stringify(value));};
  // 새 파일에 '해 봤어요'나 이번 주 계획이 들어 있으면, 그 칸이 빈 반은 '없음'이다. 이 기기 반의 것이 남의 반 아래에 남지 않게 비운다.
- const extras=[...(parsed.extras?.classes.values()??[])],hasDone=extras.some(x=>x.done),hasWeek=extras.some(x=>x.week),hasTerm=extras.some(x=>x.term);
+ const extra=[['done',DONE],['week',WEEK],['term',TERM],['medals',MEDALS],['league',LEAGUE]] as const,some=new Set(extra.filter(([name])=>hasClassRecord(parsed.extras,name)));
  // 파일에 없는 반의 기록은 지운다(반 목록과 기록이 어긋나지 않게).
  classKeys(lostClasses(parsed).map(c=>c.id)).forEach(key=>next.set(key,null));
  for(const [id,d] of parsed.data){
   const more=parsed.extras?.classes.get(id);
-  put(classStorageKey(PROGRESS,id),d.progress);
+  // 계정 기록(덤 칸이 없다)에는 한 줄 메모가 없다. 이 기기에 적어 둔 메모는 지우지 않고 잇는다.
+  put(classStorageKey(PROGRESS,id),parsed.extras?d.progress:keepNotes(d.progress,parseProgress(progressOf(id))));
   put(classStorageKey(JOURNEY,id),d.journey);
   // 연속 차시 진행: 보관본에 있으면 그대로, 없으면(예전 파일) 지운다.
   put(classStorageKey(SERIES,id),Object.keys(d.series).length?d.series:undefined);
@@ -80,9 +88,7 @@ export function importBackup(parsed:BackupContents):ImportUndo|null{
   put(classStorageKey(TWIST,id),d.twist);
   // 우리 반 동물도 같다.
   put(classStorageKey(ANIMALS,id),d.animals);
-  if(more?.done||hasDone)put(classStorageKey(DONE,id),more?.done);
-  if(more?.week||hasWeek)put(classStorageKey(WEEK,id),more?.week);
-  if(more?.term||hasTerm)put(classStorageKey(TERM,id),more?.term);
+  for(const item of extra)if(some.has(item))put(classStorageKey(item[1],id),more?.[item[0]]);
  }
  for(const [name,value] of Object.entries(parsed.extras?.device??{}))put(DEVICE_RECORD_KEYS[name as keyof BackupExtras['device']],value);
  put(CLASS_ROSTER_KEY,parseRoster(parsed.roster));

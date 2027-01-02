@@ -21,7 +21,7 @@ const backup=await import('../src/application/classBackupStore');
 const {parseBackupExtras}=await import('../src/application/classBackupExtras');
 const roster=await import('../src/application/classRosterStore');
 const {classStorageKey}=await import('../src/domain/classRoster');
-const {backupSummary,deviceSummary,keptRecords,DEVICE_RECORD_LABEL}=await import('../src/domain/classBackup');
+const {backupSummary,deviceSummary,keptRecords,CLASS_RECORD_LABEL,DEVICE_RECORD_LABEL}=await import('../src/domain/classBackup');
 const {contentKey}=await import('../src/domain/cloudSync');
 const {NOTES_KEY}=await import('../src/application/activityNotes');
 const {DONE_KEY}=await import('../src/application/doneActivities');
@@ -50,13 +50,15 @@ function seed():string{
  store.set(classStorageKey(SERIES_BASE,id),JSON.stringify({'badminton-3':[1]}));
  store.set(NOTES_KEY,JSON.stringify(NOTES));store.set(FAVORITES_KEY,JSON.stringify(['sig-boss-raid','sig-move-bingo']));
  store.set(GEAR_KEY,JSON.stringify(['marker','ball']));store.set(MEDAL_KEY,JSON.stringify({청팀:{gold:2,silver:0,bronze:1}}));
+ store.set(classStorageKey(MEDAL_KEY,id),JSON.stringify({홍팀:{gold:1,silver:0,bronze:0}}));
  store.set(league.LEAGUE_KEY,JSON.stringify({teams:4,scores:{'0-1':[2,1]}}));
  return id;
 }
 const RECORDS=()=>JSON.stringify([...store].filter(([k])=>!/backup_mark/.test(k)).sort());
 
 test('보관 파일의 저장 자리 이름은 화면이 쓰는 이름과 같다',()=>{
- assert.deepEqual(backup.DEVICE_RECORD_KEYS,{notes:NOTES_KEY,favorites:FAVORITES_KEY,gear:GEAR_KEY,medals:MEDAL_KEY,league:league.LEAGUE_KEY});
+ assert.deepEqual(backup.DEVICE_RECORD_KEYS,{notes:NOTES_KEY,favorites:FAVORITES_KEY,gear:GEAR_KEY});
+ for(const key of [MEDAL_KEY,league.LEAGUE_KEY])assert.ok((roster.CLASS_DATA_KEYS as readonly string[]).includes(key),'메달과 리그전은 반마다 따로 둔다');
  assert.ok((roster.CLASS_DATA_KEYS as readonly string[]).includes(DONE_KEY),'반을 지우면 해 봤어요 표시도 함께 지우고 되돌린다');
 });
 
@@ -64,8 +66,8 @@ test('파일로 보관 → 새 기기에서 가져오기: 메모·해 봤어요�
  const id=seed(),before=RECORDS(),text=backup.exportFileText();
  store.clear();listeners.get('physical-device-cleared')?.forEach(fn=>fn({}));
  const parsed=await backup.readBackupFile(text);assert.ok(parsed&&parsed!=='offline');
- assert.match(backupSummary(parsed),/^우리 반: 0판 · 도장 1개 · ‘해 봤어요’ 표시 1개 \/ 5학년 2반: 0판 · 도장 2개 · 연속 차시 1개 · ‘해 봤어요’ 표시 2개 · 이번 주 계획 · 학기 계획$/);
- assert.equal(deviceSummary(parsed.extras!),'선생님 메모 1개 · 즐겨찾기 2개 · 가진 준비물 2가지 · 종목 메달 3개 · 리그전 점수 1경기');
+ assert.match(backupSummary(parsed),/^우리 반: 0판 · 도장 1개 · ‘해 봤어요’ 표시 1개 · 종목 메달 3개 · 리그전 1경기 \/ 5학년 2반: 0판 · 도장 2개 · 연속 차시 1개 · ‘해 봤어요’ 표시 2개 · 이번 주 계획 · 학기 계획 · 종목 메달 1개$/);
+ assert.equal(deviceSummary(parsed.extras!),'선생님 메모 1개 · 즐겨찾기 2개 · 가진 준비물 2가지');
  assert.deepEqual(keptRecords(parsed.extras!),[]);
  assert.equal(backup.applyBackup(parsed),true);
  // 비어 있던 기록 칸(progress)만 빈 모양으로 새로 생긴다.
@@ -80,7 +82,7 @@ test('계정에 올리는 내용은 예전과 똑같다: 메모도 표시도 없
  assert.deepEqual(payload.classes.map((c:object)=>Object.keys(c)),[['id','name','progress','journey'],['id','name','progress','journey','series']]);
  assert.doesNotMatch(full,/콘 간격|sig-boss-raid|청팀|marker|"done"|"week"|physical_term|"hours"|"device"/);
  for(const key of [NOTES_KEY,FAVORITES_KEY,GEAR_KEY,MEDAL_KEY,league.LEAGUE_KEY,DONE_KEY])store.delete(key);
- for(const c of roster.getRoster().classes)[DONE_KEY,WEEK,TERM].forEach(base=>store.delete(classStorageKey(base,c.id)));
+ for(const c of roster.getRoster().classes)[DONE_KEY,WEEK,TERM,MEDAL_KEY].forEach(base=>store.delete(classStorageKey(base,c.id)));
  assert.equal(backup.exportBackupText(now),full);assert.equal(contentKey(JSON.parse(backup.exportBackupText(now))),contentKey(payload));
  assert.match(read('src/application/classCloudStore.ts'),/const text=exportBackupText\(\);/);
  assert.doesNotMatch(read('src/application/classCloudStore.ts')+read('src/application/cloudAutoSync.ts'),/exportFileText|readBackupFile/);
@@ -125,10 +127,11 @@ test('가져오는 파일을 믿지 않는다: 모르는 번호·이상한 모�
  const x=parseBackupExtras({classes:[{id:'default',done:{'sig-boss-raid':true,'<b>':true,x:'yes'},week}],device:{
   notes:{'bad key!':{caution:'a'},ok:{caution:'가'.repeat(900),tip:7}},favorites:['sig-boss-raid','없는 활동',3,'sig-boss-raid'],gear:['ball','폭탄'],
   medals:{청팀:{gold:-1,silver:2,bronze:'x'},해커:{gold:9}},league:{teams:4,scores:{'0-1':[1,2],'0-9':[1,1],'2-1':[1,1],'0-2':[1,-5],'__proto__':[1,1]}}}},r);
- assert.deepEqual(x.classes.get('default'),{done:{'sig-boss-raid':true}});
+ // 메달·리그전을 모든 반이 함께 쓰던 때의 파일: 처음 반의 것으로 읽는다.
+ assert.deepEqual(x.classes.get('default'),{done:{'sig-boss-raid':true},medals:{청팀:{gold:0,silver:2,bronze:0}},league:{teams:4,scores:{'0-1':[1,2]}}});
  assert.equal((x.device.notes!.ok as {caution:string}).caution.length,300);assert.deepEqual(Object.keys(x.device.notes!),['ok']);
  assert.deepEqual(x.device.favorites,['sig-boss-raid']);assert.deepEqual(x.device.gear,['ball']);
- assert.deepEqual(x.device.medals,{청팀:{gold:0,silver:2,bronze:0}});assert.deepEqual(x.device.league,{teams:4,scores:{'0-1':[1,2]}});
+ assert.deepEqual(Object.keys(x.device).sort(),['favorites','gear','notes']);
  for(const raw of [null,'x',[],{classes:'x',device:[1]},{classes:[null],device:{notes:[],favorites:{},gear:null,medals:{청팀:{gold:0,silver:0,bronze:0}},league:{teams:99,scores:{}}}}]){
   const e=parseBackupExtras(raw,r);assert.equal(e.classes.size,0);assert.deepEqual(e.device,{});}
 });
@@ -164,7 +167,7 @@ test('원정 지도: 저장된 도장을 다시 읽어 더하고, 되돌려도 �
 });
 
 test('메달·연속 차시·리그전: 다른 탭이 먼저 적은 것에 더하고, 리그전 되돌리기는 그 한 번만 되돌린다',()=>{
- store.clear();
+ store.clear();listeners.get('physical-device-cleared')?.forEach(fn=>fn({}));
  store.set(MEDAL_KEY,JSON.stringify({청팀:{gold:1,silver:0,bronze:0}}));awardMedals([{team:1,medal:'gold'}]);
  assert.deepEqual(readTally(),{청팀:{gold:1,silver:0,bronze:0},홍팀:{gold:1,silver:0,bronze:0}});
  markSeries('default','badminton-3',1,true);otherTab(SERIES_BASE,{'badminton-3':[1,2]});
@@ -191,7 +194,7 @@ test('반 목록: 알림을 놓친 탭에서 반을 만들어도 다른 탭에�
 });
 
 test('두 탭: 저장 값을 보여 주는 화면은 모두 다른 탭의 변경을 지켜본다',()=>{
- for(const [file,key] of [['src/presentation/ClassJourney.tsx','JOURNEY_KEY'],['src/presentation/ClassTools.tsx','LEAGUE_KEY'],['src/presentation/SportsClassroom.tsx','MEDAL_KEY'],['src/presentation/ActivityLibrary.tsx','GEAR_KEY'],['src/presentation/WeekPlanPage.tsx','pinKey'],['src/presentation/components/SportSeriesCard.tsx','classStorageKey\\(SERIES_BASE,classId\\)']])
+ for(const [file,key] of [['src/presentation/ClassJourney.tsx','JOURNEY_KEY'],['src/presentation/ClassTools.tsx','leagueKey\\(\\)'],['src/application/medalStore.ts','key'],['src/presentation/ActivityLibrary.tsx','GEAR_KEY'],['src/presentation/WeekPlanPage.tsx','pinKey'],['src/presentation/components/SportSeriesCard.tsx','classStorageKey\\(SERIES_BASE,classId\\)']])
   assert.match(read(file),new RegExp(`useStorageWatch\\(${key},`),file);
  for(const [file,key] of [['src/application/useActivityFavorites.ts','FAVORITES_KEY'],['src/application/activityNotes.ts','NOTES_KEY'],['src/application/doneActivities.ts','classKey\\(DONE_KEY\\)']])
   assert.match(read(file),new RegExp(`watchStorage\\(${key},on\\)`),file);
@@ -199,9 +202,9 @@ test('두 탭: 저장 값을 보여 주는 화면은 모두 다른 탭의 변경
 
 test('화면 문구: 파일에 담는 것과 계정에 올리지 않는 것을 적고, 안내도 같은 말을 한다',()=>{
  const ui=read('src/presentation/components/ClassSwitcher.tsx'),file=/data-backup-contents>([^<]*)</.exec(ui)![1],cloud=/data-cloud-contents>([^<]*)</.exec(ui)![1];
- for(const word of [...Object.values(DEVICE_RECORD_LABEL),'‘해 봤어요’ 표시','이번 주 계획'])assert.ok(file.includes(word),word);
- for(const word of ['선생님 메모','‘해 봤어요’ 표시','이번 주 계획','즐겨찾기','준비물','메달','리그전'])assert.ok(cloud.split('만.')[1].includes(word),word);
+ for(const word of [...Object.values(DEVICE_RECORD_LABEL),...Object.values(CLASS_RECORD_LABEL),'한 줄 메모'])assert.ok(file.includes(word),word);
+ for(const word of ['선생님 메모','한 줄 메모','‘해 봤어요’ 표시','이번 주 계획','즐겨찾기','준비물','메달','리그전'])assert.ok(cloud.split('만.')[1].includes(word),word);
  assert.match(cloud,/올리지 않으니/);
  assert.match(read('src/presentation/components/ActivityNote.tsx'),/서버로 보내지 않아요\. ‘기록 파일로 보관’을 누르면 그 파일에 함께 담겨요/);
- const privacy=read('src/presentation/PrivacyPage.tsx');assert.match(privacy,/선생님 메모와 즐겨찾기[^<]*계정에 올리지 않습니다/);assert.match(privacy,/메모가 들어 있으니 파일은 선생님만/);
+ const privacy=read('src/presentation/PrivacyPage.tsx');assert.match(privacy,/선생님 메모와 반응에 붙인 한 줄 메모, 즐겨찾기[^<]*계정에 올리지 않습니다/);assert.match(privacy,/메모가 들어 있으니 파일은 선생님만/);
 });
