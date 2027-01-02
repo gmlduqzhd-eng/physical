@@ -13,6 +13,7 @@ import { teacherStatus } from '../../application/teacherSession';
 import { ensureClassroomTeacher, TeacherReconnectError } from '../../data/supabase';
 import { beginTeacherGoogle } from '../../application/teacherGoogle';
 import { staySignedInPreferred } from '../../application/teacherLoginPrefs';
+import { koreanError } from '../../domain/koreanError';
 setMainTeacherGoogleClient(supabase);
 /**
  * 선생님 로그인. Google 로그인 하나만 쓴다(예전 공유 코드 로그인은 없어졌다).
@@ -30,7 +31,7 @@ export function TeacherLogin({ onLogin }: { onLogin: () => void }) {
     {local!=='none'&&<div className="teacher-legacy">{!setup&&<h3>개발용 로컬 접근 코드</h3>}<form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try {
       const res = await fetch(`/api/teacher?action=${setup ? 'setup' : 'login'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
       const body = await res.json(); if (!res.ok) throw new Error(body.error ?? '인증 실패'); setCode(''); onLogin();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : '인증 서버에 연결할 수 없습니다.'); } finally { setBusy(false); } }}>
+    } catch (cause) { setError(koreanError(cause, '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.')); } finally { setBusy(false); } }}>
       <label className="block font-bold">교사 접근 코드<input className="block w-full border rounded-xl p-3 mt-2" type="password" autoComplete="current-password" minLength={12} maxLength={128} value={code} onChange={e => setCode(e.target.value)} required /></label>
       <button disabled={busy} className="mt-3 rounded-xl bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] px-5 py-3 font-bold">{busy ? '확인 중…' : setup ? '접근 코드 설정하고 시작' : '교사 인증하기'}</button>
     </form></div>}{error && <p role="alert" className="text-red-700 mt-3">{error}</p>}
@@ -42,7 +43,7 @@ export function TeacherLogin({ onLogin }: { onLogin: () => void }) {
  */
 export function TeacherReconnect({ message }: { message: string }) {
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  const go = async () => { setBusy(true); setError(''); try { await beginTeacherGoogle('teacher', { staySignedIn: staySignedInPreferred() }); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Google 로그인 연결을 확인해 주세요.'); setBusy(false); } };
+  const go = async () => { setBusy(true); setError(''); try { await beginTeacherGoogle('teacher', { staySignedIn: staySignedInPreferred() }); } catch (cause) { setError(koreanError(cause, 'Google에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.')); setBusy(false); } };
   return <section className="teacher-login rounded-2xl border border-slate-300 bg-white p-5 text-slate-900 max-w-xl mx-auto" aria-labelledby="teacher-reconnect-title">
     <h1 id="teacher-reconnect-title" className="text-xl font-bold">Google 다시 연결</h1>
     <p className="text-sm my-3">{message} 선생님 로그인은 그대로예요. 버튼 한 번이면 이 화면으로 돌아와요.</p>
@@ -58,7 +59,7 @@ export function TeacherAuthGuard({ children }: { children: ReactNode }) {
   const [checking,setChecking]=useState(true);
   const [reconnect, setReconnect] = useState('');
   useEffect(() => { removeStorage('teacher_master_pin'); removeStorage('teacher_session_auth', 'session'); let active = true;
-    teacherStatus().then(async s => { if (s.authenticated) await ensureClassroomTeacher(); if (active) setAuthenticated(s.authenticated); }).catch(cause => { if (active && cause instanceof TeacherReconnectError) { setReconnect(cause.message); return; } if (active) setError(cause instanceof Error ? cause.message : '교사 인증 서버와 접근 코드를 설정해 주세요.'); }).finally(()=>{if(active)setChecking(false);}); return () => { active = false; };
+    teacherStatus().then(async s => { if (s.authenticated) await ensureClassroomTeacher(); if (active) setAuthenticated(s.authenticated); }).catch(cause => { if (active && cause instanceof TeacherReconnectError) { setReconnect(cause.message); return; } if (active) setError(koreanError(cause, '선생님 로그인을 확인하지 못했어요. 인터넷을 확인하고 다시 열어 주세요.')); }).finally(()=>{if(active)setChecking(false);}); return () => { active = false; };
   }, []);
   // The server grant is short-lived. Renew it while a teacher screen stays open so a
   // lesson is never cut off, and ask for a plain re-login only when the login itself ended.
@@ -74,5 +75,5 @@ export function TeacherAuthGuard({ children }: { children: ReactNode }) {
   }, [authenticated]);
   if(checking)return <FlowShell utilities className="teacher-auth" back={back}><p role="status">교사 인증을 확인하고 있어요…</p></FlowShell>;
   if (!authenticated && reconnect) return <FlowShell utilities className="teacher-auth" back={back}><TeacherReconnect message={reconnect}/></FlowShell>;
-  return authenticated ? <>{children}</> : <FlowShell utilities className="teacher-auth" back={back}>{error && <p role="status">{error}</p>}<TeacherLogin onLogin={() => { void ensureClassroomTeacher().then(()=>setAuthenticated(true)).catch(cause=>{ if (cause instanceof TeacherReconnectError) setReconnect(cause.message); else setError(cause instanceof Error?cause.message:'수업방 인증 실패'); }); }} /><Link className="teacher-auth-today" to={back}>로그인 없이 하려면 {SCREEN.today}</Link></FlowShell>;
+  return authenticated ? <>{children}</> : <FlowShell utilities className="teacher-auth" back={back}>{error && <p role="status">{error}</p>}<TeacherLogin onLogin={() => { void ensureClassroomTeacher().then(()=>setAuthenticated(true)).catch(cause=>{ if (cause instanceof TeacherReconnectError) setReconnect(cause.message); else setError(koreanError(cause,'수업방에 연결하지 못했어요. 인터넷을 확인하고 다시 열어 주세요.')); }); }} /><Link className="teacher-auth-today" to={back}>로그인 없이 하려면 {SCREEN.today}</Link></FlowShell>;
 }

@@ -51,7 +51,7 @@ const files = [
   'src/application/audience.ts', 'src/domain/glossary.ts', 'src/domain/moreLinks.ts', 'src/application/displayPrefs.ts', 'src/application/speechAnnouncer.ts',
   'src/application/speechText.ts', 'src/application/voiceLines.ts', 'src/application/soundEffects.ts', 'src/application/fxPrefs.ts', 'src/application/teacherLoginPrefs.ts', 'src/application/voicePrefs.ts',
   'src/data/supabase.ts', 'src/data/teacherAuthStorage.ts', 'src/domain/expeditionClarity.ts',
-  'src/domain/funLoop.ts', 'src/domain/koreanParticle.ts', 'src/domain/peQuizBingo.ts',
+  'src/domain/funLoop.ts', 'src/domain/koreanParticle.ts', 'src/domain/koreanError.ts', 'src/domain/peQuizBingo.ts',
   'src/domain/phonePlayClarity.ts', 'src/domain/phonePlayClassics.ts', 'src/domain/phonePlayClassicsMode.ts',
   'src/domain/phonePlayKid.ts', 'src/domain/questClarity.ts', 'src/domain/signature/define.ts',
   'src/domain/signature/sig-boss-raid.ts', 'src/domain/signature/sig-boss-hidden.ts', 'src/domain/signature/sig-memory-relay.ts', 'src/domain/signature/sig-mirror-pair.ts',

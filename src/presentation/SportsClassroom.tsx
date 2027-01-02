@@ -174,7 +174,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  // 경기 단계는 시계·점수·+1 단추가 한 화면에 들어오도록 제목과 단계를 한 줄로 줄인다(CSS의 [data-stage=match]).
  const banner=series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>;
  return <FlowShell utilities back="/sports"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
-  <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1 className={id==='match'?undefined:'sky-head sky-head-slim'}><span aria-hidden="true">{event.icon}</span> {event.name} <small>{event.sub}</small></h1>
+  <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1 className={id==='match'?undefined:'sky-head sky-head-slim'}><span aria-hidden="true">{event.icon}</span> <span className="sports-name">{event.name}</span> <small>{event.sub}</small></h1>
   {hasDeepDive(event.id)&&id!=='match'&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}
   {id!=='match'&&banner}
   <div className="sports-progress" aria-hidden="true"><span style={{width:`${((stage+1)/LESSON_STAGES.length)*100}%`}}/></div>

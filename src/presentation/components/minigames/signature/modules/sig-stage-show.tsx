@@ -35,7 +35,7 @@ function StagePanel({state,dispatch}:SignatureModuleProps){
  const prep=slot?.kind==='prep'||phase==='tutorial';
  // 무대에 선 모둠: 발표 중이면 그 모둠, 커튼콜이면 인사하는 모둠(점수는 세지 않음).
  const onStage=phase==='climax'?curtainGroup(state.cueIndex,state.teams):target;
- return <div className="sig-stage" data-mode={prep?'prep':'show'}>
+ return <div className="sig-stage" data-mode={prep?'prep':'show'} data-practice={phase==='tutorial'||undefined}>
   {prep?<ol className="sig-stage-cards" aria-label="모둠별 장면 카드">
    {scenes.map((sc,g)=><li key={sc.id} style={{'--team':TEAM_COLORS[g]} as React.CSSProperties}>
     <span className="sig-stage-team">{state.teams>1&&<TeamShape team={g}/>}{teamName(state.teams,g)}</span>

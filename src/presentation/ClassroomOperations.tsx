@@ -9,6 +9,7 @@ import { buildComprehensiveReportText } from '../application/classReport';
 import { FlowShell } from './FlowShell';
 import { SCREEN } from '../domain/glossary';
 import './ClassroomSetup.css';
+import { koreanError } from '../domain/koreanError';
 export function ClassroomOperations(){
  const [activity,setActivity]=useState(AVAILABLE_GAMES[0].type);const [reviewChecks,setReviewChecks]=useState({safety:false,grade:false,curriculum:false});
  const [legacy,setLegacy]=useState(true);const [saved,setSaved]=useState({id:'',text:''});
@@ -20,8 +21,8 @@ export function ClassroomOperations(){
   const account=await supabase.rpc('teacher_account');
   if(!account.error&&account.data?.role==='admin'&&account.data.enabled){setAdmin(true);const history=await supabase.rpc('classroom_maintenance_status');if(history.error)throw Error('관리자 운영 정보를 읽지 못했습니다.');setMaintenance(history.data);const policy=await supabase.rpc('teacher_login_policy');if(policy.error)throw Error('공유 코드 정책을 확인하지 못했습니다.');setLegacy(policy.data===true);const migration=await supabase.rpc('teacher_transition_status');if(migration.error)throw Error('계정 전환 상태를 확인하지 못했습니다.');setTransition(migration.data);}
  };
- useEffect(()=>{let active=true;void reload().catch(e=>{if(active)setMessage(e.message);});return()=>{active=false;};},[]);
- const run=async(action:()=>Promise<void>)=>{setBusy(true);setMessage('');try{await action();await reload();}catch(e){setMessage(e instanceof Error?e.message:'처리하지 못했습니다.');}finally{setBusy(false);}};
+ useEffect(()=>{let active=true;void reload().catch(e=>{if(active)setMessage(koreanError(e,'불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'));});return()=>{active=false;};},[]);
+ const run=async(action:()=>Promise<void>)=>{setBusy(true);setMessage('');try{await action();await reload();}catch(e){setMessage(koreanError(e,'처리하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'));}finally{setBusy(false);}};
  /** 수업을 종료하거나 예전 제어 패널에 들어가지 않고도 결과를 글 파일로 남긴다(방은 아무것도 바뀌지 않는다). */
  const saveReport=async(id:string)=>{
   setBusy(true);setSaved({id,text:'결과를 모으고 있어요…'});

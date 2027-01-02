@@ -1,3 +1,4 @@
+import { koreanError } from '../domain/koreanError';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { classroomLoginSaved, supabase } from '../data/supabase';
 import type { RoomGroup, GameRoom, MissionTemplate } from '../domain/types';
@@ -127,7 +128,7 @@ export const useGameLogic = (roomId?: string) => {
       } catch (cause) {
         if (!active) return;
         failed = true; failures++;
-        const text = cause instanceof Error ? cause.message : '수업 연결에 실패했습니다.';
+        const text = koreanError(cause, '수업에 연결하지 못했어요. 인터넷을 확인해 주세요.');
         // 다시 이어지는 순간에는 로그인 확인이 늦어 '권한 없음'이 한 번 올 수 있다. 두 번 이어지면 진짜로 본다.
         denials = cause instanceof DeniedError ? denials + 1 : 0;
         if (loaded && denials > 1) { loaded = false; calm(); setGone(true); setError(text); }

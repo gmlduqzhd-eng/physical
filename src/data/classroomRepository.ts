@@ -1,9 +1,10 @@
 import { supabase, ensureClassroomUser, ensureClassroomTeacher } from './supabase';
 import type { GameRoom } from '../domain/types';
 import type { StudentIdentity } from '../application/studentIdentity';
+import { koreanError } from '../domain/koreanError';
 
 export const classroomError = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
+  koreanError(error, fallback);
 
 export interface StudentClassroomEntry { room_id:string; group_id:string; group_name:string }
 export interface MyClassroomProfile { group_id:string; student_number:number|null; nickname:string|null }
