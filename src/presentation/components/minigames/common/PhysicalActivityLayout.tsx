@@ -1,3 +1,4 @@
+import {KeepTogether} from '../../KeepTogether';
 import {useActivityPause} from '../../../../application/ActivityPauseContext';
 import {StartRules} from '../../StartRules';
 import { useGameTimeouts } from './useGameTimeouts';
@@ -124,7 +125,7 @@ export const PhysicalActivityLayout = ({
           <div className="flex items-center gap-3 mb-4">
             <span className="text-5xl">{emoji}</span>
             <div>
-              <h1 className="text-2xl md:text-3xl font-black text-white">{title}</h1>
+              <h1 className="text-2xl md:text-3xl font-black text-white"><KeepTogether>{title}</KeepTogether></h1>
               <p className="text-sm text-slate-400 font-medium mt-0.5">{achievementTitle}</p>
             </div>
           </div>

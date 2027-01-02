@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {ActivityNoteToolbar} from './components/ActivityNote';
 import {StartRules} from './components/StartRules';
 import {PREPARE_RULES} from '../domain/startRules';
@@ -601,7 +602,7 @@ const GamePlaySession = () => {
       {!hasStarted && !gameFinished && (
         <div className="game-prepare fixed inset-0 z-[10002] overflow-y-auto p-4"><div className="game-prepare-inner">
           {/* 돌아가기는 위쪽 단추 줄에 하나만 둔다(같은 이름 단추가 두 개였다). */}
-          <div className="game-prepare-heading"><span className="game-prepare-emoji" aria-hidden="true">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span><div><p className="game-prepare-eyebrow">땀방울 원정대 · {soloMode ? '혼자 해보기' : '활동 준비'}</p><h1>{gameInfo.name}</h1><p className="game-prepare-target">{gameInfo.target}</p></div>{teacherView&&<StartPicture id={gameType||''}/>}</div>
+          <div className="game-prepare-heading"><span className="game-prepare-emoji" aria-hidden="true">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span><div><p className="game-prepare-eyebrow">땀방울 원정대 · {soloMode ? '혼자 해보기' : '활동 준비'}</p><h1><KeepTogether>{gameInfo.name}</KeepTogether></h1><p className="game-prepare-target">{gameInfo.target}</p></div>{teacherView&&<StartPicture id={gameType||''}/>}</div>
           <StartRules className="game-prepare-rules3" rules={prepareRules}/>
           {participationCues && <div className="game-prepare-info" aria-label="수업 참여 안내"><strong>오늘의 신체 놀이</strong><p>{participationCues.mission}</p><small>역할 바꾸기: {participationCues.roles}<br/>기다리는 동안: {participationCues.waiting}</small><p className="mt-2 text-xs">선생님이 공유한 안내를 확인하세요. 화면 조작은 실제 움직임의 증거가 아닙니다.</p></div>}
           {/* Permission guidance stays in preparation so it never covers game controls. */}
@@ -656,7 +657,7 @@ const GamePlaySession = () => {
       {hasStarted && (
         <div ref={gameToolbarRef} className="gameplay-toolbar fixed top-0 left-0 right-0 z-[10000] flex items-center justify-between pointer-events-none">
           <button onClick={handleReturnToCatalog} className="game-toolbar-back" aria-label={returnLabel}><ArrowLeft aria-hidden="true"/></button>
-          <div className="game-toolbar-title"><strong>{gameInfo.name}</strong><small>{gameInfo.domain} · {gameInfo.target}</small></div>
+          <div className="game-toolbar-title"><strong><KeepTogether>{gameInfo.name}</KeepTogether></strong><small>{gameInfo.domain} · {gameInfo.target}</small></div>
           {showDetailedResult && <button className="game-toolbar-result" onClick={() => setShowDetailedResult(false)}>점수 화면</button>}
           {/* 교실 TV 모드: 위쪽 도구 막대와 작은 설명을 숨기고 놀이 화면을 넓게 쓴다. */}
           {!showDetailedResult && !hasBattle && !soloMode && <TvModeButton className="game-toolbar-tv"/>}
@@ -671,7 +672,7 @@ const GamePlaySession = () => {
             {/* 학생 폰(수업방)에서는 교육과정 코드 칩을 숨기고 '선생님용 설명'에 둔다. */}
             {soloMode&&codeChip}
             {!teacherView&&<span className="text-6xl mb-3">{isPhonePlay(gameType||'')?<PhonePlayIcon gameType={gameType||''} size={48}/>:gameInfo.emoji}</span>}
-            <h2 className="text-2xl font-black text-white mb-1">{gameInfo.name}</h2>
+            <h2 className="text-2xl font-black text-white mb-1"><KeepTogether>{gameInfo.name}</KeepTogether></h2>
             <p className="text-emerald-400 font-bold text-base mb-3">{quietResult?(judgesMoving?'움직인 시간이 거의 없어 기록하지 않았어요.':resultDetails?.participation==='rested'?'휴식 기록을 남겼어요.':'관찰 참여를 기록했어요.'):resultDetails?.completion==='partial'?'일부 수행·도전을 기록했어요.':'활동을 마쳤어요!'}</p>
             {/* 오늘 수업 중: 지난 시간 한 줄과 '한 번 더' / '다음 ▶'뿐. 점수·힘든 정도·👍/👎는 묻지 않는다(👍/👎는 수업 끝에 한 번). */}
             {lessonStage&&todayRun&&<LessonAgainCard run={todayRun} onAgain={handleLessonAgain} onNext={goNext}/>}

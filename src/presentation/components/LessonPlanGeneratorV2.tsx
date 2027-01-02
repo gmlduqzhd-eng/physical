@@ -398,7 +398,7 @@ export const LessonPlanGeneratorV2 = () => {
             <div>
               <label htmlFor={`${formId}-duration`} className="text-sm text-slate-600 dark:text-slate-400 font-bold block mb-2">② 수업 시간</label>
               <div className="flex gap-2">
-                {[{ key: '40', label: '40분' }, { key: '80', label: '80분' }, { key: 'custom', label: '직접 입력' }].map(({ key, label }) => (
+                {[{ key: '40', label: '40분' }, { key: '80', label: '80분' }, { key: 'custom', label: '직접\u00a0입력' }].map(({ key, label }) => (
                   <button key={key} onClick={() => handleDurationChange(key as any)}
                     className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border ${durationMode === key ? 'bg-[var(--ui-action,var(--forest-accent,#2a68d6))] text-[color:var(--ui-on-action,var(--forest-on,#fff))] border-[var(--ui-action,var(--forest-accent,#2a68d6))] shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                     {label}

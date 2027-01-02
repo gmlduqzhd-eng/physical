@@ -31,14 +31,14 @@ export function PoolPrepPage(){
    <label>이동<input value={prep.travel} onChange={field('travel')} placeholder="예: 버스로 이동, 안전띠 매기, 자리에 앉아 있기" data-pool-travel/></label>
    <label>준비물 <small>(한 줄에 하나)</small><textarea rows={5} value={itemsText} onChange={e=>{setItemsText(e.target.value);save({...prep,items:splitLines(e.target.value)});}} data-pool-items/></label>
    <label>우리 학교·수영장 약속 <small>(한 줄에 하나, 최대 10개)</small><textarea rows={4} value={promiseText} onChange={e=>{setPromiseText(e.target.value);save({...prep,promises:splitLines(e.target.value)});}} placeholder={'예: 안전요원 선생님의 호루라기에 바로 멈춰요\n예: 수영장 가장자리에서 뛰지 않아요'} data-pool-promises/></label>
-   <div className="flagship-row"><button type="button" className="primary" onClick={()=>{setStep('tv');setCard(0);setShown(false);}}>TV로 함께 확인 →</button><button type="button" onClick={()=>{save(EMPTY_POOL);setItemsText(EMPTY_POOL.items.join('\n'));setPromiseText('');}} data-pool-clear>새로 적기</button></div>
+   <div className="flagship-row"><button type="button" className="primary" onClick={()=>{setStep('tv');setCard(0);setShown(false);}}>TV로 함께 확인&nbsp;→</button><button type="button" onClick={()=>{save(EMPTY_POOL);setItemsText(EMPTY_POOL.items.join('\n'));setPromiseText('');}} data-pool-clear>새로 적기</button></div>
    <p className="sports-muted">적은 안내는 학교와 시설의 안내를 확인한 뒤 써 주세요. 학생 이름은 적지 않아요.</p>
   </section>
   :<section className="recipe-card pool-tv" aria-live="polite" data-pool-card={card+1}>
    <p className="pool-count">{card+1} / {qs.length}</p>
    <h2 className="pool-q">{now.q}</h2>
    {shown?<p className="pool-a" data-pool-answer>{now.a}</p>:<button type="button" className="primary" onClick={()=>setShown(true)} data-pool-show>정답 보기</button>}
-   <div className="flagship-row"><button type="button" {...softDisabled(card===0,()=>{setCard(card-1);setShown(false);})}>← 이전</button><button type="button" className="primary" {...softDisabled(card>=qs.length-1,()=>{setCard(card+1);setShown(false);})} data-pool-next>다음 →</button></div>
+   <div className="flagship-row"><button type="button" {...softDisabled(card===0,()=>{setCard(card-1);setShown(false);})}>← 이전</button><button type="button" className="primary" {...softDisabled(card>=qs.length-1,()=>{setCard(card+1);setShown(false);})} data-pool-next>다음&nbsp;→</button></div>
    <p className="sports-muted">손을 들어 말해 보고 정답을 확인해요. 물 밖에서 돕는 방법은 <Link to="/play/water-rescue-throw">🛟 물 밖에서 돕기</Link>로 몸으로 연습해요.</p>
   </section>}
   <section className="pool-print" aria-hidden="true">

@@ -78,7 +78,7 @@ export function UnifiedHomePage() {
       {hasMine && <Suspense fallback={<div className="home-mine" aria-hidden="true"/>}><HomeMine/></Suspense>}
       <div className="home-panels">
         <section className="home-panel" aria-labelledby="home-tools-title">
-          <div className="home-row"><h2 id="home-tools-title"><span aria-hidden="true">🙌</span> 이런 일은 앱이 맡아요</h2><Link className="home-more" to="/tools" data-home-tools>{SCREEN.tools} →</Link></div>
+          <div className="home-row"><h2 id="home-tools-title"><span aria-hidden="true">🙌</span> 이런 일은 앱이 맡아요</h2><Link className="home-more" to="/tools" data-home-tools>{SCREEN.tools}&nbsp;→</Link></div>
           <ul className="home-tiles">{HOME_TOOLS.map(t => <li key={t.id}><Link className="home-tile" to={t.to} data-home-tool={t.id}><span aria-hidden="true">{t.icon}</span> {t.label}</Link></li>)}</ul>
         </section>
         <section className="home-panel home-panel--sky" aria-labelledby="home-days-title">
@@ -88,6 +88,6 @@ export function UnifiedHomePage() {
         </section>
       </div>
     </main>
-    <footer><p>작은 움직임이, 함께하는 즐거움으로.</p><nav aria-label="도움말"><Link to="/teacher/manage" data-home-login>선생님 로그인 · 내 수업</Link><Link to="/privacy">개인정보 안내</Link></nav><p className="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p></footer>
+    <footer><p>작은 움직임이, 함께하는 즐거움으로.</p><nav aria-label="도움말"><Link to="/teacher/manage" data-home-login>선생님 로그인 · 내 수업</Link><Link to="/privacy">개인정보 안내</Link></nav><p className="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기&nbsp;→</a></p></footer>
   </div><AccessQrDialog dialogRef={qr}/></div>;
 }

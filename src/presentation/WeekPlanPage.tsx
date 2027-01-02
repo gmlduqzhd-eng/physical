@@ -76,21 +76,21 @@ function WeekPlanOf({classId,className}:{classId:string;className:string}){
     <div className="week-lesson-head"><strong>{l.no}차시</strong>{done[l.no-1]&&<span className="week-done" data-week-done>✅ 마쳤어요</span>}<span className="week-reason" data-reason={Object.keys(l.repeats).length?'repeat':l.reason}>{lessonNote(l)}</span></div>
     {isShortPlan(l.plan)?<ShortLesson l={l}/>:<LongLesson l={l}/>}
     <p className="week-sub">돌아보기 · {l.plan.reflection}</p>
-    <Link className="today-secondary week-open" to={lessonPath(l)} onClick={remember}>이 차시로 오늘 수업 열기 →</Link>
+    <Link className="today-secondary week-open" to={lessonPath(l)} onClick={remember}>이 차시로 오늘 수업 열기&nbsp;→</Link>
    </li>)}</ol>
    {plan.lessons.length===0&&<p role="status">이 학년·장소에 맞는 본게임이 없어요. 장소를 바꿔 보세요.</p>}
    <div className="today-row">{pin?<button type="button" className="today-secondary" onClick={unfix} data-week-unpin>계획 다시 짜기</button>:<><button type="button" className="primary today-primary" onClick={fix} disabled={!plan.lessons.length} data-week-pin>📌 이 계획으로 정하기</button><button type="button" className="today-secondary" onClick={()=>setShuffle(n=>n+1)} data-week-shuffle>🔀 다른 순서로</button></>}<button type="button" className="today-secondary" onClick={()=>window.print()} data-week-print>🖨 인쇄하기</button><ExportMenu table={table}/></div>
    <OfflineReady/>
    <p className="today-plan-note">{pin?'주가 바뀌면 새 계획을 짤 수 있어요. 그동안 남긴 👍/👎는 다음 계획에 반영돼요.':'‘이 계획으로 정하기’를 누르면 이번 주 동안 순서가 바뀌지 않고, 마친 차시가 표시돼요.'}</p>
   </section>
-  <p className="week-term-link"><Link to="/week/term" data-term-link>🗓️ <strong>{SCREEN.term}</strong> · 교과서 단원을 한 학기에 나눠 놓아요 →</Link></p>
+  <p className="week-term-link"><Link to="/week/term" data-term-link>🗓️ <strong>{SCREEN.term}</strong> · 교과서 단원을 한 학기에 나눠 놓아요&nbsp;→</Link></p>
   <SportSeriesCard classId={classId}/>
  </FlowShell>;
 }
 function LongLesson({l}:{l:WeekLesson}){
  const stage=(kind:string)=>l.plan.stages.find(s=>s.kind===kind),main=stage('main'),kind=mainOf(main?.gameId)?.kind,gear=planGear(l.plan);
  return <>
-  <p className="week-main"><span aria-hidden="true">{main?.emoji}</span> {main?.title} <small>본게임 {main?.minutes}분{kind&&` · ${MAIN_KIND[kind].icon} ${MAIN_KIND[kind].label}`}</small></p>
+  <p className="week-main"><span aria-hidden="true">{main?.emoji}</span> {main?.title} <small>본게임 {main?.minutes}분{kind&&<span className="keep-together">{` · ${MAIN_KIND[kind].icon} ${MAIN_KIND[kind].label}`}</span>}</small></p>
   {gear.length>0&&<p className="week-sub" data-week-gear>🎒 챙길 것 · {gear.map(g=>g.items.join(' / ')).join(' / ')}</p>}
   <p className="week-sub">준비운동 · {stage('warmup')?.title??'-'} / 정리운동 · {stage('cooldown')?.title??'-'}</p>
  </>;

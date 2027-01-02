@@ -11,6 +11,8 @@
 .solo-play .solo-go{display:block;width:100%;min-height:76px;font-size:clamp(23px,3.2vw,32px)}
 .solo-head{display:flex;align-items:center;gap:8px 12px;min-height:52px;margin-bottom:8px;font-weight:750;color:var(--forest-muted)}
 .solo-head>p{flex:1;min-width:0}
+/* 휴대폰: 놀이 종류 이름이 음성 단추에 밀려 두 줄로 끊기지 않게, 자리가 모자라면 단추가 다음 줄로 간다. */
+@media (max-width:480px){.solo-head:not([data-run]){flex-wrap:wrap;justify-content:flex-end}.solo-head:not([data-run])>p{flex:1 0 auto;max-width:100%;white-space:nowrap}}
 .solo-head[data-run]{justify-content:flex-end}
 .solo-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px;align-items:center}
 .solo-hello{height:clamp(200px,calc(100dvh - var(--game-stage-offset,146px) - 400px),440px);padding:10px;border-radius:28px;background:var(--forest-tint)}

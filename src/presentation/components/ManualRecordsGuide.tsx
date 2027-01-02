@@ -1,3 +1,4 @@
+import {KeepTogether} from './KeepTogether';
 import {Link} from 'react-router-dom';
 import {SCREEN} from '../../domain/glossary';
 
@@ -14,9 +15,9 @@ export function ManualRecordsGuide(){
   <h3 id="manual-records-title" className="text-lg sm:text-xl font-black text-cyan-300">🗂 우리 반 기록과 여러 차시 계획</h3>
   <p className="text-sm text-slate-300 leading-relaxed">게임을 마칠 때 남긴 기록을 반마다 모으고, 그 기록으로 다음 수업을 짜요. 화면 맨 위 ‘더보기’에서 열 수 있어요.</p>
   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">{ITEMS.map(item=><div key={item.title} className="bg-slate-950/80 p-4 rounded-2xl border border-slate-700 space-y-2">
-   <h4 className="font-black text-white text-base"><span aria-hidden="true">{item.icon}</span> {item.title}</h4>
-   <ol className="list-decimal pl-5 text-sm text-slate-300 leading-relaxed space-y-1">{item.steps.map(step=><li key={step}>{step}</li>)}</ol>
-   <Link to={item.to} className="inline-flex items-center min-h-[44px] font-bold text-cyan-300 underline">{item.go} →</Link>
+   <h4 className="font-black text-white text-base"><span aria-hidden="true">{item.icon}</span>&nbsp;<KeepTogether>{item.title}</KeepTogether></h4>
+   <ol className="list-decimal pl-5 text-sm text-slate-300 leading-relaxed space-y-1">{item.steps.map(step=><li key={step}><KeepTogether>{step}</KeepTogether></li>)}</ol>
+   <Link to={item.to} className="inline-flex items-center min-h-[44px] font-bold text-cyan-300 underline">{item.go}&nbsp;→</Link>
   </div>)}</div>
  </section>;
 }

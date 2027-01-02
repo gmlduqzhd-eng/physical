@@ -27,6 +27,7 @@ import { startSound } from './application/soundClips'
 import { startTeacherVoice } from './application/teacherVoice'
 import './presentation/components/DisplayButtons.css'
 import './presentation/Readability.css'
+import './presentation/LineWrap.css'
 import './presentation/ForcedColors.css'
 
 // 조금 오래된 브라우저에 없는 기능 네 가지만 채운다(iOS 15·16 초반, 크롬 87~102를 쓰는 TV). 없으면 오늘 수업·활동 목록·원정·기기 점검이 열리다 멈춘다.

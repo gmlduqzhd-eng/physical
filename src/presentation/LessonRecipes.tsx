@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {Link,useLocation} from 'react-router-dom';
 import {FLAGSHIPS} from '../domain/flagship';
 import {STARTER_RECIPES,makePlayRecipe,parsePlayRecipe,playRecipeHash,type PlayRecipe} from '../domain/playRecipes';
@@ -9,7 +10,7 @@ import './PlayExperiences.css';
 
 function RecipeCard({recipe,title,steps}:{recipe:PlayRecipe;title:string;steps?:readonly string[]}){
  const meta=FLAGSHIPS.find(g=>g.id===recipe.game)!;
- return <article className="recipe-card"><p className="eyebrow">공개 수업 조건 · 교사 확인 후 새 방 생성</p><h2>{title}</h2><h3>{meta.name}</h3><p>{recipe.groups}모둠 · {recipe.minutes}분 · 모둠당 {recipe.settings.members}자리 · {LEVEL_NAMES[recipe.settings.level]} 가상 규칙</p><p>{meta.device}</p>{steps&&<ol>{steps.map(s=><li key={s}>{s}</li>)}</ol>}<p>교사가 장소·간격·기기 거치·참여 의사를 확인하고 작은 동작·앉은 대안을 안내해 주세요. 역할 교대와 수행 확인은 자동 측정이 아닙니다.</p><div className="flagship-row"><Link className="primary" to={'/teacher/setup'+playRecipeHash(recipe)}>이 설정으로 {SCREEN.teacher}</Link><Link to={'/solo/play/'+recipe.game}>전체 규칙 먼저 연습</Link></div><PlayRecipeShare recipe={recipe}/></article>;
+ return <article className="recipe-card"><p className="eyebrow">공개 수업 조건 · 교사 확인 후 새 방 생성</p><h2>{title}</h2><h3><KeepTogether>{meta.name}</KeepTogether></h3><p>{recipe.groups}모둠 · {recipe.minutes}분 · 모둠당 {recipe.settings.members}자리 · {LEVEL_NAMES[recipe.settings.level]} 가상 규칙</p><p>{meta.device}</p>{steps&&<ol>{steps.map(s=><li key={s}>{s}</li>)}</ol>}<p>교사가 장소·간격·기기 거치·참여 의사를 확인하고 작은 동작·앉은 대안을 안내해 주세요. 역할 교대와 수행 확인은 자동 측정이 아닙니다.</p><div className="flagship-row"><Link className="primary" to={'/teacher/setup'+playRecipeHash(recipe)}>이 설정으로 {SCREEN.teacher}</Link><Link to={'/solo/play/'+recipe.game}>전체 규칙 먼저 연습</Link></div><PlayRecipeShare recipe={recipe}/></article>;
 }
 export function LessonRecipes(){
  const location=useLocation(),shared=parsePlayRecipe(location.hash),invalid=location.hash.startsWith('#recipe=')&&!shared;

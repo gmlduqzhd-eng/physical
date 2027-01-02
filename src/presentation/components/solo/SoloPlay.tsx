@@ -1,3 +1,4 @@
+import {KeepTogether} from '../KeepTogether';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {SOLO_KIND_BY_ID} from '../../../domain/solo/index';
@@ -82,8 +83,8 @@ export function SoloPlay({game,solo,pupil=false,onNext,onExit,onAgain,enqueueAct
   <div className="solo-intro">
    <div className="solo-hello"><DropFigure still={still} move={game.demo[demo]} look={game.friend} title={`${game.name} 시범을 보이는 물방울`}/></div>
    <div className="solo-start-side">
-    <h1 id="solo-title" ref={title} tabIndex={-1}>{game.name}</h1>
-    <p className="solo-aim">{game.goal}</p>
+    <h1 id="solo-title" ref={title} tabIndex={-1}><KeepTogether>{game.name}</KeepTogether></h1>
+    <p className="solo-aim"><KeepTogether>{game.goal}</KeepTogether></p>
     {game.gear&&<p className="solo-gear"><span aria-hidden="true">{game.gear.emoji}</span> 준비물 · {game.gear.label}</p>}
     <button type="button" className="solo-go" onClick={start} data-solo-begin data-step-next><StartLabel/></button>
     <button type="button" className="solo-quiet" onClick={()=>{unlockAudio();say(game.intro,{long:true,force:true,priority:true});}} data-solo-hear>🔊 설명 다시 듣기</button>

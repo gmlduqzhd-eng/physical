@@ -44,8 +44,8 @@ export function HeaderSettings() {
     <button ref={trigger} type="button" className="icon-toolbar-action settings-trigger" title={label} aria-label={label} data-display={displayOn ? 'on' : 'off'} data-music={music.blocked ? 'blocked' : music.enabled ? 'on' : 'off'} aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}><SlidersHorizontal aria-hidden="true"/><span>화면·소리</span></button>
     <HeaderPopover open={open} onClose={() => setOpen(false)} anchor={trigger} id={id} label="화면·소리 설정" className="header-settings-popover">
       <div className="header-settings-panel">
-        <section aria-labelledby={`${id}-screen`}><h3 id={`${id}-screen`}>화면</h3><p>교실 뒤에서도 잘 보이게 맞춰요.</p><TextScaleButton/><TvModeButton/><ThemeButton/><AppLink to="/display-check" onGo={() => setOpen(false)}>뒤에서 보여요? 확인하기 →</AppLink></section>
-        <section aria-labelledby={`${id}-sound`}><h3 id={`${id}-sound`}>소리</h3><VoiceGuideButton/><ReadAllButton/><FxButton/><BackgroundMusicButton/><AppLink to="/sound-check" onGo={() => setOpen(false)}>소리 미리 들어 보기 →</AppLink></section>
+        <section aria-labelledby={`${id}-screen`}><h3 id={`${id}-screen`}>화면</h3><p>교실 뒤에서도 잘 보이게 맞춰요.</p><TextScaleButton/><TvModeButton/><ThemeButton/><AppLink to="/display-check" onGo={() => setOpen(false)}>뒤에서 보여요? 확인하기&nbsp;→</AppLink></section>
+        <section aria-labelledby={`${id}-sound`}><h3 id={`${id}-sound`}>소리</h3><VoiceGuideButton/><ReadAllButton/><FxButton/><BackgroundMusicButton/><AppLink to="/sound-check" onGo={() => setOpen(false)}>소리 미리 들어 보기&nbsp;→</AppLink></section>
       </div>
     </HeaderPopover>
   </div>;

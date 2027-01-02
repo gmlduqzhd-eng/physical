@@ -61,9 +61,12 @@ html[data-design] body .flow .manual-first-links a{border-radius:var(--ui-radius
 /* ── 학생 화면: 입장 칸 · 혼자 해보기 안내 칸도 같은 그림자 카드 ── */
 html:not(.dark-theme)[data-design] body :is(.lesson-student form.card,.solo-library .solo-entry){border-color:transparent;box-shadow:var(--sky-shadow)}
 html[data-design] body :is(.lesson-student form.card,.solo-library .solo-entry){border-radius:24px}
+/* 아주 좁은 휴대폰: 제목 글씨를 조금 줄여 '할로윈에 / 서'처럼 낱말이 끊기지 않게 한다. */
+@media(max-width:340px){html:not([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body :is(.flow,.sky-page) .sky-head{font-size:26px}}
 /* 글씨를 크게 한 휴대폰: 물방울을 작게 해 제목이 서너 줄로 끊기지 않게 한다. */
 @media(max-width:520px){
  html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body :is(.flow,.sky-page) :is(:not(.solo-library)>.flow-wrap>.activity-library-head,.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.manual-intro,.sky-head){padding-right:58px;padding-left:16px}
  html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body :is(.flow,.sky-page) :is(:not(.solo-library)>.flow-wrap>.activity-library-head,.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.manual-intro,.sky-head)::after{right:8px;width:44px;height:44px}
  html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body :is(.flow,.sky-page) :is(.sui>.flow-wrap>h1,.sports-classroom>h1,.low-ground:not(.low-board) .low-ground-head>h1,.sky-head){font-size:25px;word-break:keep-all;text-wrap:balance}
 }
+@media(max-width:340px){html:is([data-text-scale="large"],[data-text-scale="xlarge"])[data-design] body :is(.flow,.sky-page) h1.sky-head.sky-head.sky-head{font-size:22px}}

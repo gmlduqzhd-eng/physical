@@ -98,7 +98,7 @@ function open(file:string,name:string,props:(load:(f:string)=>Any)=>Record<strin
  draw();
  return {log,saved,all,buttons,has,folded,
   text:()=>{all();return tree.map(textIn).join(' ');},
-  /** 접지 않고 보이는 글. */ shown:()=>{const cut=(n:Drawn|string):string=>typeof n==='string'?n:n.tag==='details'&&!n.props.open?n.kids.filter(k=>typeof k!=='string'&&k.tag==='summary').map(textIn).join(' '):n.kids.map(cut).join(' ');all();return tree.map(cut).join(' ');},
+  /** 접지 않고 보이는 글. */ shown:()=>{const cut=(n:Drawn|string):string=>typeof n==='string'?n:n.tag==='details'&&!n.props.open?n.kids.filter(k=>typeof k!=='string'&&k.tag==='summary').map(textIn).join(' '):n.kids.some(k=>typeof k!=='string'&&k.props.className==='keep-together')?textIn(n)/* 줄바꿈만 막는 조각은 한 글이다 */:n.kids.map(cut).join(' ');all();return tree.map(cut).join(' ');},
   /** 접지 않고 보이는, 누를 수 있는 것의 이름. */ controls:()=>all().filter(n=>['button','summary','select','input'].includes(n.tag)&&!folded(n)).map(n=>textIn(n)||n.tag),
   filled:()=>buttons().filter(n=>has(n,'pp-primary')&&!folded(n)).map(textIn),
   fold:(label:string)=>{const s=all().find(n=>n.tag==='summary'&&textIn(n)===label);assert(s?.up,`접은 칸 ${label}`);return s.up;},

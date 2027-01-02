@@ -1,3 +1,4 @@
+import {KeepTogether} from './KeepTogether';
 import {useMemo} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {ExportMenu} from './ExportMenu';
@@ -44,7 +45,7 @@ export function TermSummaryTab({className:realName}:{className:string}){
    :<p className="cp-hint">‘{className}’이 TV로 한 수업 기록을 한 장으로 모아요. 인쇄하거나 파일로 받아 평가·학부모 안내 자료에 써요. 학생 개인 기록은 없어요.</p>}
   {empty?<div role="status" className="cp-empty"><p>아직 기록이 없어요. 게임을 마치면 판 수가 쌓이고, 끝 화면에서 👍/👎를 남기면 반응이 모여요. 종목 교실은 시상·돌아보기 단계에서 ‘이 수업 기록하기’를 눌러요.</p><button type="button" className="cp-share-btn" onClick={()=>setParams({tab:'term',sample:'1'},{replace:true})} data-term-sample-open>👀 기록이 쌓이면 어떻게 되는지 예시 보기</button></div>:<>
    <dl className="cp-term-facts">
-    <div><dt>기간</dt><dd>{summary.from?`${summary.from} ~ ${summary.to}`:'-'}</dd></div>
+    <div data-range><dt>기간</dt><dd>{summary.from?<><span>{summary.from}</span> <span>~ {summary.to}</span></>:'-'}</dd></div>
     <div><dt>수업한 날</dt><dd data-term-days>{summary.days}일</dd></div>
     <div><dt>한 판 수</dt><dd data-term-plays>{summary.plays}판</dd></div>
     <div><dt>{SCREEN.journey} 도장</dt><dd>{summary.stamps}개</dd></div>
@@ -52,8 +53,8 @@ export function TermSummaryTab({className:realName}:{className:string}){
    {summary.domains.length>0&&<p className="cp-term-line"><strong>영역별</strong> {summary.domains.map(d=>`${d.name} ${d.plays}판`).join(' · ')}</p>}
    {summary.loved.length>0&&<p className="cp-term-line"><strong>반응이 좋았던 활동</strong> {summary.loved.map(a=>nameOf(a.id)).join(', ')}</p>}
    {seriesList.length>0&&<p className="cp-term-line" data-term-series><strong>종목 연속 차시</strong> {seriesList.map(x=>`${x.icon} ${x.name} ${x.done}/${x.total}차시`).join(' · ')}</p>}
-   <div className="cp-table-wrap"><table className="cp-table"><thead><tr>{TERM_HEADERS.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
-    <tbody>{termRows(summary,nameOf,domainOf).map((r,i)=><tr key={summary.activities[i].id}>{r.map((c,j)=>j===0?<th key={j} scope="row">{c}</th>:<td key={j}>{c}</td>)}</tr>)}</tbody></table></div>
+   <div className="cp-table-wrap"><table className="cp-table cp-count-table"><thead><tr>{TERM_HEADERS.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+    <tbody>{termRows(summary,nameOf,domainOf).map((r,i)=><tr key={summary.activities[i].id}>{r.map((c,j)=>j===0?<th key={j} scope="row"><KeepTogether>{String(c)}</KeepTogether></th>:<td key={j} data-label={TERM_HEADERS[j]}>{c}</td>)}</tr>)}</tbody></table></div>
    {!sample&&<div className="cp-share"><button type="button" className="cp-share-btn" onClick={()=>window.print()}>🖨 인쇄하기</button><ExportMenu table={table}/></div>}
   </>}
  </section>;

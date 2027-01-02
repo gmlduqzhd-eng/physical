@@ -1,0 +1,13 @@
+/*
+ * 좁은 화면(휴대폰·작은 태블릿)의 줄바꿈. 화면마다 따로 고치지 않고 여기서 한꺼번에 다듬는다.
+ * 낱말은 이미 중간에서 끊지 않으므로(keep-all), 여기서는 마지막 줄에 한두 글자만 남는 것을 막는다.
+ * text-wrap이 아니라 text-wrap-style로 적는다: text-wrap은 한 줄 말줄임(white-space:nowrap)까지 풀어 버린다.
+ * 이 기능을 모르는 오래된 브라우저에서는 예전처럼 보인다.
+ */
+@media screen and (max-width:900px){
+ html body :is(p,li,dd,td,dt,th,blockquote,figcaption,caption,small,button,a,summary,label,legend){text-wrap-style:pretty}
+}
+/* 줄을 나누면 뜻이 끊기는 짧은 말(KeepTogether) */
+.keep-together{white-space:nowrap}
+/* 아주 큰 신호 글씨는 묶은 말 하나가 좁은 화면보다 넓을 수 있다. 그때는 그 안에서 나뉜다. */
+.expedition-big .keep-together{display:inline-block;white-space:normal}

@@ -19,6 +19,6 @@ export default function HomeMine(){
  return <section className="home-mine" aria-labelledby="home-mine-title" data-home-mine={recent.length?'recent':'favorites'}>
   <h2 id="home-mine-title">{recent.length?'최근에 연 활동':'⭐ 즐겨찾기'}</h2>
   <ul className="home-chips" onFocus={e=>e.target.scrollIntoView({block:'nearest',inline:'nearest'})}>{shown.map(g=><li key={g.type}><Link className="home-chip" to={`/play/${g.type}`} data-home-mine-link={g.type}><span aria-hidden="true">{g.emoji}</span> <span className="home-chip-name">{g.name}</span></Link></li>)}</ul>
-  {favorites.length>0&&<Link className="home-more" to="/hub?fav=1" data-home-favorites>⭐ 즐겨찾기 {favorites.length}개 보기 →</Link>}
+  {favorites.length>0&&<Link className="home-more" to="/hub?fav=1" data-home-favorites>⭐ 즐겨찾기 {favorites.length}개 보기&nbsp;→</Link>}
  </section>;
 }

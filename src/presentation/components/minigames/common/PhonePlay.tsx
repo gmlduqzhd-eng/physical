@@ -1,3 +1,4 @@
+import {KeepTogether} from '../../KeepTogether';
 import {ActivityCueControls} from './ActivityCueControls';
 import {validPhoneFill} from '../../../../domain/fourthGameRules';
 import {StartLabel} from '../../StartLabel';
@@ -249,7 +250,7 @@ export function PhonePlay({play,solo,onExit,exitLabel='활동 목록으로',skip
   </>}}/>;
  if(classRun)return <PhonePlayClass play={play} taskSeconds={taskSeconds} seated={seated} level={level} sound={sound} pace={pace} onLeave={()=>{setClassRun(false);setResume(loadResume());}} enqueueAction={enqueueAction} resume={classRun===true?undefined:classRun} rolesReady/>;
  return <section className="phone-play" data-solo={solo||undefined} data-phone-play={p.id} data-phase={phase} data-focus={phase==='countdown'||phase==='active'||undefined} data-active-ms={Math.floor(elapsed)} aria-label={p.name}>
-  <header><p className="pp-eyebrow">준비물 없는 신체 놀이 · {p.category}</p><div className="pp-title"><PhonePlayIcon gameType={p.id} size={40}/><h1 ref={phase==='intro'||phase==='done'?title:undefined} tabIndex={-1} data-play-title>{p.name}</h1></div>{phase!=='intro'&&<p>{`${round+1} / 3 과제 · ${practice&&phase!=='plan'?'연습':solo&&range.min>1?'혼자 규칙 연습':p.players}`}</p>}</header>
+  <header><p className="pp-eyebrow">준비물 없는 신체 놀이 · {p.category}</p><div className="pp-title"><PhonePlayIcon gameType={p.id} size={40}/><h1 ref={phase==='intro'||phase==='done'?title:undefined} tabIndex={-1} data-play-title><KeepTogether>{p.name}</KeepTogether></h1></div>{phase!=='intro'&&<p>{`${round+1} / 3 과제 · ${practice&&phase!=='plan'?'연습':solo&&range.min>1?'혼자 규칙 연습':p.players}`}</p>}</header>
   {phase!=='intro'&&<ActivityProgress steps={p.rounds} current={round} results={records.map(r=>r.outcome)}/>}
   <p className="sr-only" role="status">{announce}</p>
   {(phase==='intro'||(skipIntro&&phase==='plan'&&!records.length))&&resumeCard}

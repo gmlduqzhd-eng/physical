@@ -93,7 +93,7 @@ export function ThinkPlay({play,onNext,onExit,enqueueAction}:Props){
  const head=<header className="course-head"><p>{play.name}</p><p aria-label={`장면 ${scenes.length}개 가운데 ${index+1}번째`}>{phase==='find'?'먼저 찾아보기':`${index+1} / ${scenes.length}`}</p><TvVoiceToggle voice={voice} className="course-voice"/></header>;
  if(phase==='find')return <section className="course-play think-play" data-think-play={play.id} data-phase="find" aria-labelledby="think-title">{head}
   <h1 id="think-title" ref={title} tabIndex={-1} className="think-ask">위험한 곳은 어디일까요? 손으로 가리켜요</h1><HazardPicture place={play.picture!}/>
-  <div className="course-controls"><button type="button" className="course-next" onClick={()=>{if(!justMoved())ask(0);}} data-think-found data-step-next>하나씩 살펴보기 →</button></div></section>;
+  <div className="course-controls"><button type="button" className="course-next" onClick={()=>{if(!justMoved())ask(0);}} data-think-found data-step-next>하나씩 살펴보기&nbsp;→</button></div></section>;
 
  const why=phase==='why',art=play.picture?<HazardPicture place={play.picture} spot={scene.spot}/>:scene.board?<BoardPicture board={scene.board} answer={why?scene.answer:undefined}/>:<p className="think-emoji" aria-hidden="true">{scene.emoji}</p>;
  return <section className="course-play think-play" data-think-play={play.id} data-phase={phase} data-think-scene={index} aria-labelledby="think-title">{head}
@@ -108,7 +108,7 @@ export function ThinkPlay({play,onNext,onExit,enqueueAction}:Props){
    </div>
   </div>
   <div className="course-controls">{why?<><button type="button" onClick={()=>ask(index)} data-think-back>← 장면 다시 보기</button><button type="button" className="course-next" onClick={next} data-think-next data-step-next={left===0?'':'confirm'}>{last?'마치기 →':'다음 장면 →'}</button></>
-   :<button type="button" className="course-next" onClick={()=>reveal(null)} data-think-reveal data-step-next>까닭 보기 →</button>}</div>
+   :<button type="button" className="course-next" onClick={()=>reveal(null)} data-think-reveal data-step-next>까닭 보기&nbsp;→</button>}</div>
   {why&&picked!==null&&picked!==scene.answer&&scene.answer!==undefined&&<p className="think-how" role="status">{picked+1}번을 고른 까닭도 들어 봐요.</p>}
  </section>;
 }

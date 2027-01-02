@@ -1,3 +1,4 @@
+import {KeepTogether} from '../../KeepTogether';
 import {achievementLabel} from '../../../../domain/curriculumCode';
 import {StartRules} from '../../StartRules';
 import {STANDARD_CHECK_NOTE,standardText} from '../../../../data/curriculumStandards';
@@ -301,7 +302,7 @@ export const ExpressionActivityLayout = ({
             <span className="expression-time-bar" aria-hidden="true"><i style={{width:`${Math.max(0,Math.min(100,timeLeft/stepTotal*100))}%`}}/></span>
             <div className={showPoses||game.joinChart?'expression-now-body has-visual':'expression-now-body'}>
               {!showPoses&&!game.joinChart&&!smallMovement&&<ActivityMoveFigure text={bigCue} size={120} className="expression-move-figure"/>}
-              <p className="expression-cue" aria-live={voiceOn&&!withVideo&&canSpeak()?'off':'polite'}>{bigCue}</p>
+              <p className="expression-cue" aria-live={voiceOn&&!withVideo&&canSpeak()?'off':'polite'}><KeepTogether>{bigCue}</KeepTogether></p>
               {showPoses&&<ExpressionPoseCards set={game.poses!} step={currentStepIdx}/>}
               {game.joinChart&&<JoinOrderChart step={currentStepIdx}/>}
             </div>
@@ -369,7 +370,7 @@ export const ExpressionActivityLayout = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-black text-white truncate">{game.name}</h2>
+              <h2 className="text-lg font-black text-white truncate"><KeepTogether>{game.name}</KeepTogether></h2>
               <button
                 type="button"
                 onClick={() => setShowAchievementModal(true)}

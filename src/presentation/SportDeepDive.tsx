@@ -22,23 +22,23 @@ export function SportDeepDive(){
   <section className="recipe-card sports-stage">
    {tab==='learn'&&<><h2>꼭 알아 둘 규칙</h2><ul className="deep-cards">{dive.rules.map(r=><li key={r.id}><span className="deep-symbol" aria-hidden="true">{r.symbol}</span><div><strong>{r.name}</strong><p>{r.summary}</p><p className="sports-muted">{r.example}</p></div></li>)}</ul>
     {termTopics(dive).map(topic=><section key={topic} aria-label={`${topic} 용어`}><h3>{topic} 용어</h3><dl className="deep-terms">{dive.terms.filter(t=>t.topic===topic).map(t=><div key={t.id}><dt>{t.name}</dt><dd>{t.summary}<small>{t.example}</small></dd></div>)}</dl></section>)}
-    <div className="sports-nav"><span/><button className="primary" onClick={()=>setTab('skills')}>기술 배우기 →</button></div></>}
+    <div className="sports-nav"><span/><button className="primary" onClick={()=>setTab('skills')}>기술 배우기&nbsp;→</button></div></>}
    {tab==='skills'&&<><div className="sports-filters" role="group" aria-label="기술 고르기">{dive.skills.map((x,i)=><button key={x.id} aria-pressed={skill===i} onClick={()=>setSkill(i)}>{x.name}</button>)}</div>
     <h2>{s.name} <small className="deep-sub">{s.subtitle}</small></h2><p className="sports-guide">{s.purpose}</p><p><strong>준비 자세</strong> · {s.preparation}</p>
     <h3>따라 하기</h3><ol className="sports-rules">{s.steps.map(x=><li key={x}>{x}</li>)}</ol>
     <h3>이런 실수가 많아요</h3><ul className="sports-rules">{s.mistakes.map(x=><li key={x}>{x}</li>)}</ul>
     <h3>연습해 봐요</h3><ul className="sports-rules">{s.drills.map(x=><li key={x}>{x}</li>)}</ul>
-    <div className="sports-nav"><button {...softDisabled(skill===0,()=>setSkill(skill-1))}>← 이전 기술</button>{skill<dive.skills.length-1?<button className="primary" onClick={()=>setSkill(skill+1)}>다음 기술 →</button>:<button className="primary" onClick={()=>setTab('positions')}>포지션 알아보기 →</button>}</div></>}
+    <div className="sports-nav"><button {...softDisabled(skill===0,()=>setSkill(skill-1))}>← 이전 기술</button>{skill<dive.skills.length-1?<button className="primary" onClick={()=>setSkill(skill+1)}>다음 기술&nbsp;→</button>:<button className="primary" onClick={()=>setTab('positions')}>포지션 알아보기&nbsp;→</button>}</div></>}
    {tab==='positions'&&<><div className="sports-filters" role="group" aria-label="포지션 고르기">{dive.positions.map((x,i)=><button key={x.id} aria-pressed={position===i} onClick={()=>setPosition(i)}>{x.name}</button>)}</div>
     <h2><span className="deep-symbol" aria-hidden="true">{p.abbreviation}</span> {p.name} <small className="deep-sub">{p.subtitle}</small></h2>
     <h3>이런 일을 해요</h3><ul className="sports-rules">{p.responsibilities.map(x=><li key={x}>{x}</li>)}</ul><h3>처음 해 보는 친구에게</h3><ul className="sports-rules">{p.tips.map(x=><li key={x}>{x}</li>)}</ul>
     <p className="sports-muted">역할과 자리는 팀마다 달라요. 수업에서는 돌아가며 여러 역할을 해 봐요.</p>
-    <div className="sports-nav"><span/><button className="primary" onClick={()=>setTab('quiz')}>퀴즈 풀기 →</button></div></>}
+    <div className="sports-nav"><span/><button className="primary" onClick={()=>setTab('quiz')}>퀴즈 풀기&nbsp;→</button></div></>}
    {tab==='quiz'&&<><h2>퀴즈 · {dive.quiz.length}문제</h2><p>틀려도 괜찮아요. 고르면 바로 풀이가 나와요.</p><ol className="safety-checks">{dive.quiz.map((q,i)=><li key={q.id}><p><strong>{q.question}</strong></p>
      <div className="safety-choices deep-choices" role="group" aria-label={`${i+1}번 문제`}>{q.choices.map((c,o)=><button key={c} aria-pressed={picked[i]===o} data-result={picked[i]===null?'open':o===q.answer?'safe':picked[i]===o?'risky':'open'} onClick={()=>{if(picked[i]!==null)return;const next=[...picked];next[i]=o;setAnswers(next);}}>{c}</button>)}</div>
      {picked[i]!==null&&<p className="sports-muted" role="status">{picked[i]===q.answer?'정답이에요! ':'다음에는 기억할 수 있어요. '}{q.explanation}</p>}</li>)}</ol>
     {done&&<div className="sports-guide" role="status">{result.total}문제 가운데 {result.correct}문제를 맞혔어요.</div>}
-    <div className="sports-nav"><button {...softDisabled(picked.every(a=>a===null),()=>setAnswers([]))}>다시 풀기</button><Link className="primary" to={`/sports/${dive.sportId}`}>{sport.name} 수업 하러 가기 →</Link></div></>}
+    <div className="sports-nav"><button {...softDisabled(picked.every(a=>a===null),()=>setAnswers([]))}>다시 풀기</button><Link className="primary" to={`/sports/${dive.sportId}`}>{sport.name} 수업 하러 가기&nbsp;→</Link></div></>}
   </section>
  </section></FlowShell>;
 }

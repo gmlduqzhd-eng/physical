@@ -1,3 +1,4 @@
+import {KeepTogether} from '../components/KeepTogether';
 import {useEffect,useRef,useState} from 'react';
 import type {ExpeditionSnapshot,GroupProgress} from '../../domain/flagship';
 import {BOSS_ROUTES,DEFAULT_WORKSHOP,LESSON_PACKAGES,LESSON_STEPS,LEVEL_NAMES,LEVELS,MOVES,OBSERVATION_TAGS,ROUTE_NAMES,SHIP_COURSES,expeditionReport,groupWorkshop,readinessLabel,roleSeats,settingsOf,workshopSchema,type WorkshopSettings} from '../../domain/expeditionWorkshop';
@@ -43,11 +44,11 @@ export function RoleRotation({snapshot:s,group:g,send,disabled}:{snapshot:Expedi
 
 export function ReadinessBoard({snapshot:s}:{snapshot:ExpeditionSnapshot}){
  const now=useServerClock(s),active=s.game==='expedition-boss'?BOSS_ROUTES[settingsOf(s).route][Math.min(2,s.phase)]:s.game;
- return <section><h3>모둠 기기 준비 상태</h3><p>기기가 보고한 최근 상태입니다. 권한 허용과 실제 신호 수신을 구분합니다. 같은 종류의 보고는 마지막 상태로 갱신하며 모든 기기를 검사한 결과는 아닙니다. 영상·좌표·기기 식별자는 보내지 않아요.</p><div className="flagship-team-grid">{s.groups.map(g=>{const w=groupWorkshop(g,s);return <article key={g.id}><strong>{g.name}</strong>{active==='expedition-ship'&&<p>현재 조종 축 {g.axes.filter(a=>a.claimed&&now-a.at<10000).length}/2</p>}{w.devices.length?w.devices.map((r,i)=><p key={i}>{r.kind==='camera'?'카메라':r.kind==='tilt'?'기울기':'터치'}: {readinessLabel(r,now)}</p>):<p>아직 수신된 준비 신호 없음</p>}</article>;})}</div></section>;
+ return <section><h3>모둠 기기 준비 상태</h3><p>기기가 보고한 최근 상태입니다. 권한 허용과 실제 신호 수신을 구분합니다. 같은 종류의 보고는 마지막 상태로 갱신하며 모든 기기를 검사한 결과는 아닙니다. 영상·좌표·기기 식별자는 보내지 않아요.</p><div className="flagship-team-grid">{s.groups.map(g=>{const w=groupWorkshop(g,s);return <article key={g.id}><strong><KeepTogether>{g.name}</KeepTogether></strong>{active==='expedition-ship'&&<p>현재 조종 축 {g.axes.filter(a=>a.claimed&&now-a.at<10000).length}/2</p>}{w.devices.length?w.devices.map((r,i)=><p key={i}>{r.kind==='camera'?'카메라':r.kind==='tilt'?'기울기':'터치'}: {readinessLabel(r,now)}</p>):<p>아직 수신된 준비 신호 없음</p>}</article>;})}</div></section>;
 }
 
 export function TeacherRoles({snapshot:s,send,busy}:{snapshot:ExpeditionSnapshot;send:ExpeditionAction;busy:boolean}){
- return <details><summary>역할 교대·모둠 자리 수</summary><p>이름 없이 모둠 안에서 자리만 정합니다. 인원 변경은 대기·일시정지 중에, 역할 교대는 진행 중에 할 수 있어요.</p><div className="flagship-team-grid">{s.groups.map(g=>{const w=groupWorkshop(g,s);return <article key={g.id}><h3>{g.name}</h3><label>자리 수<select disabled={busy||!s.workshop||!['waiting','paused'].includes(s.status)} value={w.members} onChange={e=>void send('members',{target:g.id,members:Number(e.target.value)})}>{[2,3,4,5,6].map(n=><option key={n}>{n}</option>)}</select></label><p>{w.roleRound+1}라운드 · 교대 버튼 {w.roleSwaps}회</p><button disabled={busy||!s.workshop||s.status!=='playing'||s.game==='expedition-boss'&&s.phase>=3} onClick={()=>void send('rotate',{target:g.id})}>이 모둠 역할 교대</button></article>;})}</div></details>;
+ return <details><summary>역할 교대·모둠 자리 수</summary><p>이름 없이 모둠 안에서 자리만 정합니다. 인원 변경은 대기·일시정지 중에, 역할 교대는 진행 중에 할 수 있어요.</p><div className="flagship-team-grid">{s.groups.map(g=>{const w=groupWorkshop(g,s);return <article key={g.id}><h3><KeepTogether>{g.name}</KeepTogether></h3><label>자리 수<select disabled={busy||!s.workshop||!['waiting','paused'].includes(s.status)} value={w.members} onChange={e=>void send('members',{target:g.id,members:Number(e.target.value)})}>{[2,3,4,5,6].map(n=><option key={n}>{n}</option>)}</select></label><p>{w.roleRound+1}라운드 · 교대 버튼 {w.roleSwaps}회</p><button disabled={busy||!s.workshop||s.status!=='playing'||s.game==='expedition-boss'&&s.phase>=3} onClick={()=>void send('rotate',{target:g.id})}>이 모둠 역할 교대</button></article>;})}</div></details>;
 }
 
 export function LessonSchedule({snapshot:s,send,editable=false,busy=false}:{snapshot:ExpeditionSnapshot;send:ExpeditionAction;editable?:boolean;busy?:boolean}){

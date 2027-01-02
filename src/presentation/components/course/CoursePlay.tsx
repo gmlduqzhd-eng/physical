@@ -1,3 +1,4 @@
+import {KeepTogether} from '../KeepTogether';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {StartRules} from '../StartRules';
 import {COURSE_PACKS,courseMinutes,type CourseDef} from '../../../domain/courses/index';
@@ -102,8 +103,8 @@ export function CoursePlay({course,onNext,onExit,enqueueAction}:Props){
     <StartRules className="course-rules" rules={course.rules}/>
     <button type="button" className={resume?'play-resume-start':'course-start'} onClick={start} data-course-start data-step-next={resume?undefined:''}><StartLabel sub="1단계부터 차례로"/></button>
     {ways}{wayLine}
-    <p className="course-note"><strong>준비물</strong> {course.equipment.join(' / ')}</p>
-    <p className="course-note"><strong>안전</strong> {course.safety.join(' ')}</p>
+    <p className="course-note"><strong>준비물</strong> <KeepTogether>{course.equipment.join(' / ')}</KeepTogether></p>
+    <p className="course-note"><strong>안전</strong> <KeepTogether>{course.safety.join(' ')}</KeepTogether></p>
    </div>
    <div>
     <ol className="course-plan" aria-label="단계">{stages.map((s,i)=><li key={s.title} data-main={i===main||undefined}><b>{i+1}</b><span>{s.title}</span><small>{s.minutes}분</small></li>)}</ol>
@@ -133,7 +134,7 @@ export function CoursePlay({course,onNext,onExit,enqueueAction}:Props){
   <div className="course-stage">
    <div className="course-words">
     <h1 id="course-title" key={index} ref={title} tabIndex={-1}>{index+1}. {stage.title}</h1>
-    <ol>{stage.lines.map(l=><li key={l}>{l}</li>)}</ol>
+    <ol>{stage.lines.map(l=><li key={l}><KeepTogether>{l}</KeepTogether></li>)}</ol>
     {wayLine}
     {index===main&&change>=0&&<p className="course-way" role="status" data-course-change={change}><span aria-hidden="true">🔀</span> 이번엔 {course.changes[change]}</p>}
    </div>

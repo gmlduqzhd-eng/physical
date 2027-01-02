@@ -1,3 +1,4 @@
+import {KeepTogether} from '../../KeepTogether';
 import {LayoutDiagram} from '../../LayoutDiagram';
 import {StartRules} from '../../StartRules';
 import {useEffect,useRef,useState} from 'react';
@@ -60,7 +61,7 @@ export function SafetyLesson({gameId,groupId='standalone-player',enqueueAction,o
  const sourceLinks=<details className="mq-panel"><summary>확인한 공식 자료 · 2026-10-22</summary><ul>{spec.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}</ul></details>;
  const nextLabel=reviewing||index===2?'학습 정리':'다음 상황';
  return <section className="movement-quest safety-lesson" data-safety={gameId} data-phase={phase} aria-label={spec.name}>
-  <header className="mq-heading"><span aria-hidden="true">{spec.emoji}</span><div><p>안전 상황 학습</p><h1 ref={titleRef} tabIndex={-1} data-play-title>{spec.name}</h1></div><span className="mq-pill">{phase==='intro'?'준비':reviewing?'이유 다시 확인':phase==='summary'||phase==='done'?'학습 정리':`${index+1} / 3`}</span></header>
+  <header className="mq-heading"><span aria-hidden="true">{spec.emoji}</span><div><p>안전 상황 학습</p><h1 ref={titleRef} tabIndex={-1} data-play-title><KeepTogether>{spec.name}</KeepTogether></h1></div><span className="mq-pill">{phase==='intro'?'준비':reviewing?'이유 다시 확인':phase==='summary'||phase==='done'?'학습 정리':`${index+1} / 3`}</span></header>
   {phase==='intro'&&<>
    <StartRules className="safety-rules3" label="학습 방법 세 줄" rules={spec.rules3}/>
    <button className="mq-primary safety-start" onClick={()=>{started.current=performance.now();setPhase('scenario');}}><StartLabel sub="안전 상황 살펴보기"/></button>

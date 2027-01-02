@@ -130,7 +130,7 @@ function SeriesBanner({series,lesson,last,mission}:{series:SportSeries;lesson:Se
   {open&&<><ul>{lesson.rules.map(r=><li key={r}>{r}</li>)}</ul>
   <p>👀 지켜볼 동작 · {lesson.watch}</p></>}
   {last&&(done
-   ?<p className="sports-series-done" role="status" data-series-finished>✅ {lesson.no}차시를 마쳤어요. {next?<Link to={seriesLessonPath(series,next.no)}>다음 차시: {next.no}차시 {next.title} →</Link>:'모든 차시를 마쳤어요!'} <Link to="/week">여러 차시 계획으로</Link></p>
+   ?<p className="sports-series-done" role="status" data-series-finished>✅ {lesson.no}차시를 마쳤어요. {next?<Link to={seriesLessonPath(series,next.no)}>다음 차시: {next.no}차시 {next.title}&nbsp;→</Link>:'모든 차시를 마쳤어요!'} <Link to="/week">여러 차시 계획으로</Link></p>
    :<div className="flagship-row"><button type="button" className="primary" onClick={finish} data-series-finish>✅ {lesson.no}차시 마쳤어요</button><span className="sports-muted">{lesson.repeatIf}</span></div>)}
   {last&&done&&<SaveFailed keys={[seriesKey]} what="마친 차시를"/>}
  </aside>;
@@ -175,7 +175,7 @@ function SportLessonBody({event}:{event:SportEvent}){
  const banner=series&&<SeriesBanner series={series.series} lesson={series.lesson} last={id==='reflect'} mission={id==='mission'}/>;
  return <FlowShell utilities back="/sports"><section className="play-experiences sports-lesson" aria-label={`${event.name} 수업`} data-sport={event.id} data-stage={id}>
   <p className="eyebrow">종목 교실 · {SPORT_GROUPS[event.group]}</p><h1 className={id==='match'?undefined:'sky-head sky-head-slim'}><span aria-hidden="true">{event.icon}</span> <span className="sports-name">{event.name}</span> <small>{event.sub}</small></h1>
-  {hasDeepDive(event.id)&&id!=='match'&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈 →</Link></p>}
+  {hasDeepDive(event.id)&&id!=='match'&&<p><Link className="sports-deep-link" to={`/sports/${event.id}/deep`}>📖 {event.name} 깊이 보기 · 용어·기술·포지션·퀴즈&nbsp;→</Link></p>}
   {id!=='match'&&banner}
   <div className="sports-progress" aria-hidden="true"><span style={{width:`${((stage+1)/LESSON_STAGES.length)*100}%`}}/></div>
   <p className="sports-progress-label" aria-live="polite">{LESSON_STAGES.length}단계 중 {stage+1}단계 · {LESSON_STAGES[stage].label}</p>
@@ -207,6 +207,6 @@ function SportLessonBody({event}:{event:SportEvent}){
     <MedalTable tally={tally}/></>}
    {id==='reflect'&&<><h2>돌아보기</h2><p className="sports-guide">{event.reflect}</p><p><strong>오늘의 배움</strong> · {event.goal}</p><p>짝이나 모둠과 30초씩 이야기해요. 화면에 적지 않아도 괜찮아요.</p><SportRecord event={event} lesson={lessonName} day={day} play={play} onAgain={recordAgain}/><div className="flagship-row"><Link to="/journey?suggest=sports">{SCREEN.journey}에 도장 찍기</Link><Link to="/sports">다른 종목 고르기</Link><Link to="/hub">{SCREEN.hub}</Link></div></>}
   </section>
-  <nav className="sports-nav" aria-label="단계 이동"><button {...softDisabled(stage===0,()=>setStage(stage-1))}>← 이전 단계</button><button className="primary" {...softDisabled(stage===LESSON_STAGES.length-1,()=>setStage(stage+1))}>다음 단계 →</button></nav>
+  <nav className="sports-nav" aria-label="단계 이동"><button {...softDisabled(stage===0,()=>setStage(stage-1))}>← 이전 단계</button><button className="primary" {...softDisabled(stage===LESSON_STAGES.length-1,()=>setStage(stage+1))}>다음 단계&nbsp;→</button></nav>
  </section></FlowShell>;
 }

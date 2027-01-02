@@ -1,3 +1,4 @@
+import {KeepTogether} from './components/KeepTogether';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
@@ -37,11 +38,11 @@ export function CoursesPage(){
    {!fold&&<nav className="courses-toc" aria-label="갈래로 바로 가기">{[...COURSE_PACKS,THINK].map(p=><a key={p.id} href={`#${p.id}`}><span aria-hidden="true">{p.emoji}</span> {p.label}</a>)}</nav>}</section>
   {COURSE_PACKS.map(p=><Pack key={p.id} pack={p} count={coursesIn(p.id).length} fold={fold} start={first===p.id}>
    <ul>{coursesIn(p.id).map(c=><li key={c.id} data-courses-id={c.id}><Link to={`/play/${c.id}?${RETURN}`} data-course-card={c.id} onClick={keep(c.id)}>
-    <span className="courses-emoji" aria-hidden="true">{c.emoji}</span><strong>{c.name}</strong><span>{c.goal}</span>
-    <small>{courseMinutes(c)}분 · {c.grades.length===1?'5~6학년 · ':''}{c.people} · {placeLabels(c.spaces).join('·')}{isDone(c.id)&&' · ✓ 해 봤어요'}</small></Link></li>)}</ul></Pack>)}
+    <span className="courses-emoji" aria-hidden="true">{c.emoji}</span><strong><KeepTogether>{c.name}</KeepTogether></strong><span><KeepTogether>{c.goal}</KeepTogether></span>
+    <small>{courseMinutes(c)}분 · {c.grades.length===1?'5~6학년 · ':''}{c.people} · <KeepTogether>{placeLabels(c.spaces).join('·')}</KeepTogether>{isDone(c.id)&&' · ✓ 해 봤어요'}</small></Link></li>)}</ul></Pack>)}
   <Pack pack={THINK} count={THINK_PLAYS.length} fold={fold} start={first===THINK.id}>
    <ul>{THINK_PACKS.flatMap(k=>THINK_PLAYS.filter(p=>p.pack===k.id)).map(p=><li key={p.id} data-courses-id={p.id}><Link to={`/play/${p.id}?${RETURN}`} data-think-card={p.id} onClick={keep(p.id)}>
-    <span className="courses-emoji" aria-hidden="true">{p.emoji}</span><strong>{p.name}</strong><span>{p.goal}</span>
+    <span className="courses-emoji" aria-hidden="true">{p.emoji}</span><strong><KeepTogether>{p.name}</KeepTogether></strong><span><KeepTogether>{p.goal}</KeepTogether></span>
     <small>{thinkMinutes(p)}분 · {p.grades.length===2?'':p.grades[0]==='3~4학년군'?'3~4학년 · ':'5~6학년 · '}반 전체{isDone(p.id)&&' · ✓ 해 봤어요'}</small></Link></li>)}</ul></Pack>
  </FlowShell>;
 }
