@@ -1,6 +1,7 @@
 import {readStorage} from './browserStorage';
 import {applyBackup,exportBackupText,readBackupText} from './classBackupStore';
 import {noteBackedUp} from './backupMarkStore';
+import type {ClassBackup} from '../domain/classBackup';
 
 /**
  * 선생님 계정에 반 기록 보관(올리기·가져오기). 로그인한 선생님만 쓴다.
@@ -40,10 +41,10 @@ const toState=(r:Awaited<ReturnType<typeof call>>):CloudState=>typeof r==='strin
 
 export async function cloudState():Promise<CloudState>{return toState(await call());}
 /** 이 기기의 모든 반 기록을 계정에 올린다(계정에 있던 것은 덮어쓴다). */
-export async function saveToAccount():Promise<CloudState|{status:'too-big'}>{
+export async function saveToAccount(more:Pick<ClassBackup,'notesRemovedFrom'>={}):Promise<CloudState|{status:'too-big'}>{
  const text=exportBackupText();
  if(text.length>MAX_CLOUD_BYTES)return {status:'too-big'};
- const state=toState(await call({next_payload:JSON.parse(text)}));
+ const state=toState(await call({next_payload:{...JSON.parse(text) as ClassBackup,...more}}));
  if(state.status==='ready')noteBackedUp(true);
  return state;
 }

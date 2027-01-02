@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
 import {cleanRoomGroup,cleanRoomGroups} from '../src/domain/roomGroups';
 import {parseMatchClock,resumeClock,parseLessonProgress,SPORT_EVENTS} from '../src/domain/sportsClassroom';
 import {COURSES} from '../src/domain/courses/index';
 import {LESSON_GAME_CATALOG} from '../src/data/lessonGameCatalog';
+import {SOLO_PLAYS} from '../src/domain/solo/index';
 import type {RoomGroup} from '../src/domain/types';
 
 const read=(p:string)=>readFileSync(p,'utf8');
@@ -23,7 +26,17 @@ const medals=await import('../src/application/medalStore');
 const league=await import('../src/application/leagueStore');
 const {writeStorage}=await import('../src/application/browserStorage');
 const {accountCopy,hasNotes}=await import('../src/domain/classBackup');
-const {contentKey}=await import('../src/domain/cloudSync');
+const cloudSyncDomain=await import('../src/domain/cloudSync');
+const {contentKey}=cloudSyncDomain;
+/** 가짜 계정을 붙인 자동 보관. 저장소와 기록은 진짜 코드를 쓴다. */
+const server={payload:null as unknown,updatedAt:null as string|null,at:0};
+const sync=(()=>{
+ const code=ts.transpileModule(read('src/application/cloudAutoSync.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,out={} as Record<string,unknown>;
+ const cloud={readAccount:async()=>({payload:server.payload,updatedAt:server.updatedAt}),saveToAccount:async(more:object)=>{server.payload={...JSON.parse(backup.exportBackupText()),...more};server.updatedAt=`T${++server.at}`;return {status:'ready',savedAt:server.updatedAt};}};
+ const parts:Record<string,unknown>={react:{useSyncExternalStore:()=>null},browserStorage:{readStorage:()=>'가상 로그인'},classCloudStore:cloud,classBackupStore:backup,cloudSync:cloudSyncDomain,classBackup:{accountCopy,hasNotes}};
+ vm.runInNewContext(code,{exports:out,require:(id:string)=>parts[id.split('/').at(-1)!],window,JSON,Date});
+ return out as unknown as typeof import('../src/application/cloudAutoSync');
+})();
 const fresh=()=>{full=false;store.clear();listeners.get('physical-device-cleared')?.forEach(fn=>fn({}));};
 
 test('한 줄 메모는 계정에 올리지 않고 파일에만 담는다',()=>{
@@ -48,6 +61,26 @@ test('계정에서 가져와도 이 기기에 적어 둔 한 줄 메모는 남�
  assert.equal(contentKey(JSON.parse(backup.exportBackupText())),contentKey(JSON.parse(account)),'이어 둔 메모 때문에 계정과 다른 기록으로 보지 않는다');
  const parsed=await backup.readBackupFile(file);assert.ok(parsed&&parsed!=='offline');assert.equal(backup.applyBackup(parsed),true);
  assert.equal(JSON.parse(store.get(progress.CLASS_PROGRESS_KEY)!).reasons.length,1);
+});
+
+const entry=(play:string,note?:string)=>({id:'default',name:'우리 반',progress:{version:2,plays:[{id:'zigzag',at:5,play}],votes:[],reasons:[{id:'zigzag',at:6,play,reasons:['loved'],...(note?{note}:{})}]},journey:[]});
+const onServer=(play:string,note?:string)=>{server.payload={kind:'physical-class-backup',version:1,savedAt:'x',current:'default',classes:[entry(play,note)]};server.updatedAt=`S${++server.at}`;};
+test('자동 보관: 계정에 남은 예전 메모를 지우고, 그 때문에 다른 기기에 묻지 않는다',async()=>{
+ fresh();onServer('p1','옛 메모');const before=server.updatedAt,rec=JSON.stringify({key:contentKey({classes:[entry('p1','옛 메모')]} as never),serverAt:before,own:true}),mine=JSON.stringify(entry('p1','옛 메모').progress);
+ store.set(progress.CLASS_PROGRESS_KEY,mine);store.set(sync.SYNC_KEY,rec);
+ assert.equal(await sync.syncOnce(true),'uploaded');assert.doesNotMatch(JSON.stringify(server.payload),/옛 메모/);assert.match(store.get(progress.CLASS_PROGRESS_KEY)!,/옛 메모/,'이 기기의 메모는 그대로');
+ assert.equal(await sync.syncOnce(true),'same');
+ // 메모를 지우기 전까지 맞춰 두었던 다른 기기에 새 판이 있어도, 아무도 고치지 않았으니 그대로 올린다.
+ fresh();store.set(progress.CLASS_PROGRESS_KEY,mine);store.set(sync.SYNC_KEY,rec);progress.recordPlay('zigzag',50,'p2');
+ assert.equal(await sync.syncOnce(true),'uploaded');assert.equal((server.payload as {classes:{progress:{plays:object[]}}[]}).classes[0].progress.plays.length,2);
+});
+test('자동 보관: 가져오기를 되돌리면, 메모를 지우러 올린 뒤라도 다른 기기의 기록을 말없이 덮어쓰지 않는다',async()=>{
+ fresh();onServer('A-play','옛 메모');progress.recordPlay('zigzag',10,'B-play');
+ assert.equal(await sync.syncOnce(true),'asked');
+ const undo=backup.importBackup(backup.readBackupText(JSON.stringify(server.payload))!)!;
+ assert.equal(await sync.syncOnce(),'uploaded');assert.equal(backup.undoImport(undo),'ok');
+ assert.equal(await sync.syncOnce(),'asked');assert.match(JSON.stringify(server.payload),/A-play/);assert.doesNotMatch(JSON.stringify(server.payload),/B-play/);
+ assert.match(read('src/application/classCloudStore.ts'),/next_payload:\{\.\.\.JSON\.parse\(text\) as ClassBackup,\.\.\.more\}/);
 });
 
 test('저장 공간이 꽉 차 이 탭에만 있는 기록도 파일에 모두 담긴다',()=>{
@@ -96,8 +129,8 @@ test('학생 기기가 엉뚱한 값을 보내도 모둠 줄은 화면이 쓸 �
 });
 
 test('안전: 목에서 맥박을 재게 하거나 눈을 감고 한 발로 서게 하지 않는다',()=>{
- const texts=JSON.stringify([COURSES,LESSON_GAME_CATALOG,SPORT_EVENTS]);
- assert.doesNotMatch(texts,/손목이나 목|목 옆에서|(^|[^손])목의 맥박|눈 감고 한 발/);
+ const texts=JSON.stringify([COURSES,LESSON_GAME_CATALOG,SPORT_EVENTS,SOLO_PLAYS]);
+ assert.doesNotMatch(texts,/손목이나 목|목 옆에서|(^|[^손])목의 맥박|눈 감고 한 발|눈감기 도전|눈을 감고 서서/);
  for(const line of texts.match(/"[^"]*맥박[^"]*"/g)??[])assert.doesNotMatch(line,/맥박을 (\S+ )?세(요|고|어)|분당 맥박/,line);
  assert.match(read('src/presentation/Manual.tsx'),/맥박은 손목에서 가볍게 느끼고 목은 누르지 않아요/);
 });

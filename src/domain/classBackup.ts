@@ -20,7 +20,7 @@ export const MAX_BACKUP_BYTES=5*1024*1024;
 /** series: 종목 연속 차시에서 마친 차시. 하나도 없으면 적지 않는다(예전 보관 파일과 같은 모양). twist: 수업 끝에 고른 판 규칙. 고른 반에만 있다. animals: '우리 반 동물 발명'에서 만든 동물. 만든 반에만 있다. */
 export interface ClassBackupEntry {id:string;name:string;progress:ClassProgress;journey:JourneyStamp[];series?:SeriesProgress;twist?:ClassTwistPick;animals?:ClassAnimal[]}
 export interface ClassBackupData {progress:ClassProgress;journey:JourneyStamp[];series:SeriesProgress;twist?:ClassTwistPick;animals?:ClassAnimal[]}
-export interface ClassBackup {kind:typeof BACKUP_KIND;version:number;savedAt:string;current:string;classes:ClassBackupEntry[]}
+export interface ClassBackup {kind:typeof BACKUP_KIND;version:number;savedAt:string;current:string;classes:ClassBackupEntry[];/** 계정에서 한 줄 메모만 지우고 다시 올린 것이면, 지우기 전 기록이 저장된 시각(내용은 그때와 같다) */notesRemovedFrom?:string}
 
 export function buildBackup(roster:ClassRoster,read:(classId:string)=>{progress:unknown;journey:unknown;series?:unknown;twist?:unknown;animals?:unknown},savedAt:string):ClassBackup{
  return {kind:BACKUP_KIND,version:BACKUP_VERSION,savedAt,current:roster.current,classes:roster.classes.map(c=>{const data=read(c.id);const series=parseSeriesProgress(data.series),twist=parseClassTwist(data.twist),animals=parseClassAnimals(data.animals);return {id:c.id,name:c.name,progress:parseProgress(data.progress),journey:parseJourney(data.journey),...(Object.keys(series).length?{series}:{}),...(twist?{twist}:{}),...(animals.length?{animals}:{})};})};

@@ -237,7 +237,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
     movementSkills: ['균형', '평형성', '체중 이동'],
     learningKeywords: ['평형성', '균형 감각', '집중력'],
     safetyNotes: ['넘어질 때를 대비해 벽이나 책상 근처에서 실시한다.', '바닥이 미끄럽지 않은지 확인한다.'],
-    teachingTips: ['눈감기 도전으로 난이도를 높일 수 있다.', '짝이 자세를 관찰하고 기록한다.'],
+    teachingTips: ['두 팔 모양을 바꾸거나 시간을 조금씩 늘려 난이도를 높인다. 눈은 뜨고 한다.', '짝이 자세를 관찰하고 기록한다.'],
     noDeviceAlternative: '교사 신호에 맞춰 한 발 서기를 실시하고 짝이 시간을 측정한다.',
   },
   {
