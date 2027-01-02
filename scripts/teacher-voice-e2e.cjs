@@ -41,6 +41,9 @@ async function open(browser, viewport = { width: 1280, height: 900 }, init) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', r => { if ((r.postDataBuffer()?.length ?? 0) > 1000) sent.push(`${r.method()} ${r.url()}`); });
   await page.goto(`${base}/sound-check`, { waitUntil: 'networkidle' });
+  // 휴대폰에서는 녹음 칸이 접혀 있다. 제목을 눌러 편다.
+  await page.waitForSelector('[data-teacher-voice]', { state: 'attached' });
+  const fold = page.locator('details:has([data-teacher-voice]):not([open]) > summary'); if (await fold.count()) await fold.click();
   await page.waitForSelector('[data-teacher-voice]');
   return { context, page, errors, sent };
 }

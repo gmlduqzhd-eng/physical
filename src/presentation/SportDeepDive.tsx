@@ -17,7 +17,7 @@ export function SportDeepDive(){
  if(!dive||!sport)return <FlowShell utilities back="/sports"><section className="play-experiences"><h1>깊이 보기 자료가 아직 없어요</h1><Link className="primary" to="/sports">{SCREEN.sports}로</Link></section></FlowShell>;
  const s=dive.skills[skill],p=dive.positions[position],picked=dive.quiz.map((_,i)=>answers[i]??null),result=quizResult(dive,picked),done=picked.every(a=>a!==null);
  return <FlowShell utilities back={`/sports/${dive.sportId}`} backLabel={`${sport.name} 수업`}><section className="play-experiences sports-lesson deep-dive" aria-label={dive.title} data-tab={tab}>
-  <p className="eyebrow">종목 교실 · 깊이 보기</p><h1><span aria-hidden="true">{sport.icon}</span> {dive.title}</h1><p>{dive.lead}</p><p className="safety-rule">{dive.note}</p>
+  <p className="eyebrow">종목 교실 · 깊이 보기</p><h1 className="sky-head"><span aria-hidden="true">{sport.icon}</span> {dive.title}</h1><p>{dive.lead}</p><p className="safety-rule">{dive.note}</p>
   <nav className="sports-stages" aria-label="깊이 보기 갈래">{DEEP_TABS.map((t,i)=><button key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>setTab(t.id)}>{i+1}. {t.label}</button>)}</nav>
   <section className="recipe-card sports-stage">
    {tab==='learn'&&<><h2>꼭 알아 둘 규칙</h2><ul className="deep-cards">{dive.rules.map(r=><li key={r.id}><span className="deep-symbol" aria-hidden="true">{r.symbol}</span><div><strong>{r.name}</strong><p>{r.summary}</p><p className="sports-muted">{r.example}</p></div></li>)}</ul>

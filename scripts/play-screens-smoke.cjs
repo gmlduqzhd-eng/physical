@@ -124,6 +124,24 @@ const PLAY_SCREENS = [{ width: 360, height: 640 }, { width: 390, height: 664 }, 
     const back = await page.locator(`[data-course-card="${id}"]`).boundingBox();
     if (!back || back.y < 0 || back.y + back.height > height) failures.push(`${at} 단계별 활동: 돌아왔을 때 보던 활동이 보이지 않아요`);
   }
+  // 인쇄물·소리 미리듣기: 폰에서는 갈래를 접고, 주소가 가리키는 갈래와 방금 보던 갈래는 펴져 있다.
+  for (const [url, ready, limit] of [['/print', '.print-group', short ? 5 : 2], ['/checks?tab=sound', '.sound-check-kind', short ? 6 : 4]]) {
+    await page.goto(base + url); await page.locator(ready).first().waitFor({ timeout: 15000 });
+    const packs = await page.locator('details.pack-fold').count(), high = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+    if (phone && (!packs || high > limit)) failures.push(`${at} ${url}: 접히지 않아 ${high.toFixed(1)}화면이에요`);
+    if (!phone && packs) failures.push(`${at} ${url}: 넓은 화면에서 접혔어요`);
+  }
+  if (phone) {
+    await page.goto(base + '/print'); await page.locator('[data-print-group="sheets"] > summary').click();
+    await page.locator('[data-print-group="sheets"] a[href*="number-sheet"]').first().click(); await page.locator('.print-page').waitFor({ timeout: 15000 });
+    await page.locator('a.icon-toolbar-action[href="/print"]').click(); await page.locator('.print-group').first().waitFor({ timeout: 15000 });
+    if (!await page.locator('[data-print-group="sheets"][open]').count()) failures.push(`${at} 인쇄물: 돌아왔을 때 보던 갈래가 닫혀 있어요`);
+    await page.goto(base + '/print#print-work'); await page.locator('[data-print-group="work"]').waitFor({ timeout: 15000 });
+    if (!await page.locator('[data-print-group="work"][open]').count()) failures.push(`${at} 인쇄물: 주소가 가리킨 갈래가 닫혀 있어요`);
+    // 브라우저는 beforeprint가 끝나자마자 종이를 짜므로 기다리지 않고 바로 센다.
+    if (await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); return document.querySelectorAll('details.pack-fold:not([open])').length; })) failures.push(`${at} 인쇄물: 종이로 뽑을 때 접힌 갈래가 남아요`);
+    await page.goto(base + '/checks?tab=sound#teacher-voice-title'); await page.locator('[data-teacher-voice]').waitFor({ timeout: 15000 });
+  }
   // 학생 들어가기: 적는 칸이 한쪽으로 치우치지 않는다.
   await page.goto(base + '/lobby'); await page.locator('.student-entry-panel .card').waitFor({ timeout: 15000 });
   const lean = await page.locator('.student-entry-panel .card').evaluate(e => { const r = e.getBoundingClientRect(); return Math.round(Math.abs(r.left - (innerWidth - r.right))); });

@@ -22,7 +22,7 @@ export function LowHomeCards(){
  const toggle=(id:string)=>setPicked(list=>list.includes(id)?list.filter(x=>x!==id):[...list,id]);
  return <FlowShell back="/hub/low" backLabel="저학년 놀이터" className="home-cards">
   <section className="home-cards-tools">
-   <h1><span aria-hidden="true">🏠</span> 집에서 한 가지</h1>
+   <h1 className="sky-head"><span aria-hidden="true">🏠</span> 집에서 한 가지</h1>
    <p>준비물 없이 5분이면 되는 카드예요. 카드를 고르고 인쇄해 나눠 주세요. 숙제가 아니라서 안 해도 괜찮아요.</p>
    <ul aria-label="카드 고르기">{HOME_CARDS.map(c=><li key={c.id}><button type="button" aria-pressed={picked.includes(c.id)} onClick={()=>toggle(c.id)} data-home-pick={c.id}><span aria-hidden="true">{picked.includes(c.id)?'✓':c.emoji}</span> {c.name}</button></li>)}</ul>
    <div className="home-cards-actions">

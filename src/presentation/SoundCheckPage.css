@@ -16,6 +16,10 @@
 .sound-check-list li>div span{color:var(--sc-muted);font-size:max(14px,.85em)}
 .sound-check-list button{padding:4px 18px;font-size:var(--ui-text-2);white-space:nowrap}
 .sound-check-voice-name{font-weight:800}
-.sound-check-links{margin-top:32px}
+.sound-check-kind h3{margin:1.1em 0 .4em;font-size:var(--ui-text-4);font-weight:800}
+/* 휴대폰에서 접은 갈래(PackFold) */
+.sound-check-kind.pack-fold>ul{padding:0 10px 10px}
+.sound-check-part.pack-fold>:not(summary){margin-inline:16px}.sound-check-part.pack-fold[open]{padding-bottom:10px}
+.sound-check-links{margin-top:32px}.sound-check-links a{display:inline-flex;align-items:center;min-height:44px}
 /* 붙어 있는 위쪽 갈래 줄에 제목이 가리지 않게 한다. */
 #teacher-voice-title{scroll-margin-top:120px}

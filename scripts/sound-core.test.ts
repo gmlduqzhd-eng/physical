@@ -228,7 +228,7 @@ test('sounds that must be credited are credited in the app and in the ledger', (
  for(const f of readdirSync(new URL('../src/assets/sfx/',import.meta.url)))assert.equal(ledger.split(`| \`${f}\` |`).length,2,`${f} has one source`);
  for(const file of files)assert.match(tool.split('GUGAK = {')[1].split('\n}')[0],new RegExp(`'${file}'`),`${file} can be rebuilt`);
  // 화면의 출처: 기관 이름, 이용 조건, 누리집 주소(누르면 열리는 링크)
- const credit=page.slice(page.indexOf('id="sound-check-credit"'));
+ const credit=page.slice(page.indexOf('titleId="sound-check-credit"'));
  assert.match(credit,/국립국악원이 공공누리 제1유형\(출처표시\)/);assert.match(credit,/href=\{GUGAK_SOUNDS_URL\}/);assert.match(credit,/www\.gugak\.go\.kr/);
  assert.match(page,/GUGAK_SOUNDS_URL='https:\/\/www\.gugak\.go\.kr\//);
 });

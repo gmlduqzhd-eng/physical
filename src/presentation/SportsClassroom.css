@@ -5,7 +5,7 @@
 .play-experiences a.sports-card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--forest-line);border-radius:20px;background:var(--forest-paper);text-decoration:none;min-height:150px}.sports-card:hover,.sports-card:focus-visible{border-color:var(--forest-accent)}.sports-card strong{font-size:20px}.sports-card small{color:var(--forest-muted);margin-top:auto;line-height:1.5}.sports-icon{font-size:34px;line-height:1.2}
 /* 종목 이름은 줄이 모자라도 글자 사이에서 나뉘지 않는다('축/구'). 모자라면 설명이 아랫줄로 간다. */
 .sports-lesson h1 .sports-name{flex:none;max-width:100%}
-.sports-lesson h1{flex-wrap:wrap}
+.sports-lesson h1{flex-wrap:wrap}.sports-lesson h1.sky-head:not(:has(small)){flex-wrap:nowrap}
 .sports-lesson h1 small{flex:1 1 9em;min-width:0;display:block;font-size:.55em;font-weight:600;color:var(--forest-muted)}
 .sports-stages{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:18px 0}.sports-stages li{margin:0}
 .sports-stage h2{font-size:clamp(22px,3vw,30px);margin:0 0 12px}.sports-stage h3{font-size:18px;margin:22px 0 8px}
@@ -19,7 +19,7 @@
 .sports-nav{display:flex;justify-content:space-between;gap:12px;margin-top:8px}.sports-confirm{padding:14px;border-radius:14px;background:var(--forest-tint);margin:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sports-confirm p{width:100%;margin:0}
 @media print{.sports-nav,.sports-stages,.sports-timer .flagship-row{display:none}}
 .play-experiences a.sports-deep-link{display:inline-flex;padding:10px 16px;border:1px solid var(--forest-accent);border-radius:100px;background:var(--forest-tint);font-weight:700;text-decoration:none}
-.more-apps .sports-card em{font-style:normal;font-size:13px;color:var(--forest-muted)}.more-apps .more-inapp{margin:14px 0 10px 8px;font-size:15px;line-height:1.6;color:var(--forest-muted)}.more-apps .more-inapp a{font-weight:700}.more-apps ul.sports-grid{row-gap:22px}.more-apps li{list-style:none}.more-apps ul.sports-grid{padding:0}
+.more-apps .sports-card em{font-style:normal;font-size:13px;color:var(--forest-muted)}.more-apps .more-inapp{margin:14px 0 10px 8px;font-size:15px;line-height:1.6;color:var(--forest-muted)}.more-apps .more-inapp a{font-weight:700}.more-apps ul.sports-grid{row-gap:22px}.more-apps li{list-style:none}.more-apps ul.sports-grid{padding:0}.more-apps :is(.more-inapp a,.forest-text-link){display:inline-flex;align-items:center;min-height:44px}
 /* 팀 색: 글자로 써도 배경과 4.5:1 이상 대비가 나도록 테마마다 따로 둔다. */
 :root{--sports-team-0:#1d4ed8;--sports-team-1:#b91c1c;--sports-team-2:#a16207;--sports-team-3:#15803d}
 .dark-theme{--sports-team-0:#7cb3ff;--sports-team-1:#ff8a8a;--sports-team-2:#f2c94c;--sports-team-3:#5fd38d}

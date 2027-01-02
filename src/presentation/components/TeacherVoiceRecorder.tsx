@@ -40,7 +40,7 @@ export function TeacherVoiceRecorder(){
   setJob(null);setNote(null);setIncoming(null);setClearing(false);
  },[wiped]);
  // 누른 단추가 사라지거나 꺼지면 초점을 가까운 단추로 옮긴다. 그사이 다른 곳으로 옮겨 갔으면 그대로 둔다.
- const rootRef=useRef<HTMLElement>(null),focusNext=useRef<string|null>(null);
+ const rootRef=useRef<HTMLDivElement>(null),focusNext=useRef<string|null>(null);
  useEffect(()=>{
   const want=focusNext.current;if(!want||moving||incoming||clearing)return;focusNext.current=null;
   const now=document.activeElement;
@@ -110,8 +110,7 @@ export function TeacherVoiceRecorder(){
  };
 
  const button='ui-btn teacher-voice-btn';
- return <section ref={rootRef} className="teacher-voice" aria-labelledby="teacher-voice-title" data-teacher-voice data-busy={job?.step}>
-  <h2 id="teacher-voice-title">우리 선생님 목소리</h2>
+ return <div ref={rootRef} className="teacher-voice" data-teacher-voice data-busy={job?.step}>
   <p>자주 쓰는 짧은 말을 선생님 목소리로 녹음해 두면, 음성 안내가 그 말을 할 때 녹음한 목소리가 나와요. 몇 개만 녹음해도 돼요.</p>
   <ul className="teacher-voice-notes">
    <li>이 기기에만 저장돼요. 인터넷으로 보내지 않아요.</li>
@@ -158,5 +157,5 @@ export function TeacherVoiceRecorder(){
    <button type="button" className={`${button} ui-btn--danger`} data-voice-clear-ok onClick={()=>void removeAll()}>모두 지우기</button>
    <button type="button" className={button} autoFocus onClick={()=>{focusNext.current='[data-voice-clear]';setClearing(false);}}>그만두기</button>
   </div>}
- </section>;
+ </div>;
 }

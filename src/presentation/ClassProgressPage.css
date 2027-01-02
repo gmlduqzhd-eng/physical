@@ -6,7 +6,7 @@
 .cp-tabs{display:flex;gap:8px;flex-wrap:wrap}
 .cp-tabs button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:800;cursor:pointer}
 .cp-tabs button[aria-current=page]{background:#0891b2;border-color:#0891b2;color:#fff}
-.cp-empty{padding:16px;border-radius:14px;border:1px dashed currentColor}
+.cp-empty{padding:16px;border-radius:14px;border:1px dashed currentColor}.cp-empty a{display:inline-flex;align-items:center;min-height:44px}
 .cp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .cp-cards article{padding:14px;border-radius:16px;border:1px solid rgba(148,163,184,.5)}
 .cp-cards h2{margin:0 0 4px;font-size:1.05rem}

@@ -25,7 +25,7 @@
 .hub-pagination button{border:1px solid #334155;border-radius:8px;padding:8px 11px;font-size:12px;background:#0f172a;color:#cbd5e1}
 .hub-pagination button[aria-current=page]{background:#0891b2;color:white;border-color:#22d3ee}
 .hub-pagination button:disabled{opacity:.35;cursor:default}
-.hub-footer{max-width:960px;margin:28px auto 0;border-top:1px solid #1e293b;padding:22px 0;display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#64748b;flex-wrap:wrap}
+.hub-footer{max-width:960px;margin:28px auto 0;border-top:1px solid #1e293b;padding:22px 0;display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#64748b;flex-wrap:wrap}.hub-footer a{display:inline-flex;align-items:center;min-height:44px}
 .hub-page button:focus-visible,.hub-page summary:focus-visible,.hub-page select:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
 html:not(.dark) .hub-header{background:linear-gradient(110deg,#f0f9ff,#ecfeff,#f5f3ff)}
 html:not(.dark) .hub-brand{background-image:linear-gradient(90deg,#0891b2,#2563eb,#7c3aed)}

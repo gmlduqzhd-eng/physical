@@ -1,5 +1,5 @@
 /* 여러 차시 계획. 오늘 수업 화면의 모양(TodayLesson.css)을 그대로 쓰고 목록만 더한다. */
-.week-now{margin:0 0 4px;font-size:20px;font-weight:800}
+.week-now{margin:0 0 4px;font-size:20px;font-weight:800;text-wrap:balance}
 .week-lead{margin:0;font-size:16px;color:var(--ui-muted)}
 .week-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
 .week-lesson{display:grid;gap:6px;padding:16px 18px;border:1px solid var(--ui-line);border-radius:var(--ui-radius-2,14px);background:var(--ui-paper)}

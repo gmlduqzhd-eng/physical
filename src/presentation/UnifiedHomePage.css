@@ -21,7 +21,7 @@ html[data-design] .unified-home .brand .forest-brand-name{font-size:24px;font-we
 .unified-home footer p{font-size:12px}
 .unified-home footer a{display:inline-flex;min-height:44px;align-items:center}
 /* 엽쌤 앱 공통 하단 문구 */
-.unified-home footer .ys-credit{flex-basis:100%;font-size:12px}.unified-home footer .ys-credit a{display:inline;min-height:0;text-decoration:underline}
+.unified-home footer .ys-credit{flex-basis:100%;font-size:12px}.unified-home footer .ys-credit a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline}
 /* 하단 링크는 낱말 중간에서 줄이 바뀌지 않게: 링크 하나는 한 줄로, 자리가 모자라면 링크째 다음 줄로 넘긴다. */
 .unified-home footer nav{flex-wrap:wrap;column-gap:24px;row-gap:0}.unified-home footer nav a,.unified-home footer .ys-credit a{white-space:nowrap}
 /* 로그인한 선생님에게만 보이는 줄 */

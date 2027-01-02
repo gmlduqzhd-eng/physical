@@ -1,4 +1,5 @@
-import {Link,useSearchParams} from 'react-router-dom';
+import {useEffect,useRef,useState} from 'react';
+import {Link,useLocation,useNavigationType,useSearchParams} from 'react-router-dom';
 import {FlowShell} from './FlowShell';
 import {printSet,type PrintSet} from '../domain/printSets';
 import {PRINT_GROUPS,recordSheet,type PrintItem,type RecordSheet} from '../domain/printCatalog';
@@ -6,6 +7,9 @@ import {WORKSHEET_NOTE,worksheet} from '../domain/worksheets';
 import {safeReturnPath} from '../application/teacherLoginPrefs';
 import {SCREEN,screenNameFor} from '../domain/glossary';
 import {WorksheetPage} from './components/WorksheetPage';
+import {readStorage,removeStorage,writeStorage} from '../application/browserStorage';
+import {usePackFold} from '../application/usePackFold';
+import {PackFold} from './components/PackFold';
 import './PrintCards.css';
 
 /** 인쇄물 목록의 한 줄: 이름(누르면 열림) · 쓰임새 · 뽑는 법 · 쓰는 활동. 표식·카드 묶음의 설명은 묶음 자료의 것을 그대로 쓴다. */
@@ -17,13 +21,25 @@ function Item({item}:{item:PrintItem}){
   {item.activities.length>0&&<p className="print-acts"><span className="print-muted">쓰는 활동</span>{item.activities.map(a=><Link key={a.id} to={`/play/${a.id}`}>{a.name}</Link>)}</p>}
  </li>;
 }
+/** 휴대폰에서 마지막에 고른 인쇄물의 갈래. 돌아오면 그 갈래를 펴 둔다(이 탭에서만). */
+const LAST='physical_print_last';
+
 function PrintHome(){
+ const fold=usePackFold(),hash=useLocation().hash;
+ const [last]=useState(()=>readStorage(LAST,'session'));
+ // 브라우저의 뒤로 가기로 왔으면 주소의 갈래보다 보던 갈래가 먼저다. 이 화면에서 주소의 갈래가 바뀌면 그 갈래를 편다.
+ const back=useNavigationType()==='POP',[came]=useState({back,hash}),seen=last?`print-${last}`:'';
+ const first=came.back&&came.hash===hash&&seen||hash.slice(1)||seen;
+ // 휴대폰에서 갈래를 가리키는 주소(#print-work)로 들어오거나 인쇄물을 보고 돌아오면 그 갈래를 펴고 그 자리로 간다. 넓은 화면은 모두 펴져 있다.
+ // 돌아온 자리로는 한 번만 간다(기기를 돌릴 때는 움직이지 않는다).
+ const placed=useRef('');
+ useEffect(()=>{removeStorage(LAST,'session');if(!first||placed.current===first)return;placed.current=first;if(hash||fold)document.getElementById(first)?.scrollIntoView({block:'start'});},[first,hash,fold]);
  return <FlowShell utilities><section className="print-cards" aria-label={SCREEN.print}>
   <h1 className="sky-head">{SCREEN.print}</h1><p>이 앱에서 뽑을 수 있는 종이를 모두 모았어요. 수업 전날 한꺼번에 뽑아 두세요.</p>
-  <nav className="print-toc" aria-label="인쇄물 갈래">{PRINT_GROUPS.map(g=><a key={g.id} href={`#print-${g.id}`}>{g.title}</a>)}</nav>
-  {PRINT_GROUPS.map(g=><section key={g.id} className="print-group" id={`print-${g.id}`} aria-labelledby={`print-${g.id}-title`} data-print-group={g.id}>
-   <h2 id={`print-${g.id}-title`}>{g.title}</h2><p className="print-muted">{g.hint}</p>
-   <ul className="print-list">{g.items.map(item=><Item key={item.id} item={item}/>)}</ul></section>)}
+  {!fold&&<nav className="print-toc" aria-label="인쇄물 갈래">{PRINT_GROUPS.map(g=><a key={g.id} href={`#print-${g.id}`}>{g.title}</a>)}</nav>}
+  {PRINT_GROUPS.map(g=><PackFold key={g.id} className="print-group" id={`print-${g.id}`} titleId={`print-${g.id}-title`} title={g.title} count={`${g.items.length}가지`} fold={fold} start={first===`print-${g.id}`} data-print-group={g.id}>
+   <p className="print-muted">{g.hint}</p>
+   <ul className="print-list" onClick={()=>writeStorage(LAST,g.id,'session')}>{g.items.map(item=><Item key={item.id} item={item}/>)}</ul></PackFold>)}
  </section></FlowShell>;
 }
 
