@@ -26,15 +26,18 @@
         '글씨 크게'는 감싸는 칸에서 이미 키우므로(--play-zoom) 그만큼 나눠 두 번 커지지 않게 한다. */
 @media (min-width:1600px) and (min-height:900px){
   html body :is(.low-play[data-phase=intro],.solo-play[data-phase=intro],.course-play[data-phase=intro],.expedition-activity[data-phase=ready],.movement-quest[data-phase=intro],.stretch[data-stretch=ready],.activity-intro,.game-prepare-inner){zoom:calc(var(--start-zoom,1)/var(--play-zoom,1))}
-  .low-play,.expedition-activity,.movement-quest,.activity-intro{--start-zoom:1.35}
+  .low-play,.movement-quest,.activity-intro{--start-zoom:1.35}
+  .expedition-activity{--start-zoom:1.5}
   .solo-play{--start-zoom:1.5}
   .course-play,.stretch{--start-zoom:1.2}
   .movement-quest.safety-lesson,.game-prepare-inner{--start-zoom:1.1}
+  body:has(.today-bar) :is(.course-play,.game-prepare-inner){--start-zoom:1}
 }
 @media (min-width:1600px) and (min-height:1000px){
   /* TV 모드의 대표 게임 안내는 벌써 화면을 가득 채워 그대로 둔다. */
   html:not([data-tv-mode="on"]) body .fun-intro.fun-intro{zoom:calc(1.6/var(--play-zoom,1))}
-  .low-play,.expedition-activity,.movement-quest,.activity-intro{--start-zoom:1.5}
+  .low-play,.movement-quest,.activity-intro{--start-zoom:1.5}
+  .expedition-activity{--start-zoom:1.7}
   .solo-play{--start-zoom:1.7}
   .course-play,.stretch{--start-zoom:1.4}
   .movement-quest.safety-lesson,.game-prepare-inner{--start-zoom:1.25}
