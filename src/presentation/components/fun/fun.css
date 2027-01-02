@@ -502,7 +502,7 @@ html[data-tv-mode="on"] .fun-paused-note{font-size:clamp(20px,2.4vw,36px)}
 /* 넓은 화면(TV·노트북)의 시작 화면: 위쪽 게임 도구 막대(← + 제목)는 숨기고 카드 안의 '← 목록'을 쓴다.
    카드와 규칙 칸도 조금 촘촘하게 해, 1280×720~800에서도 '▶ 시작'이 스크롤 없이 화면 안에 다 보이게 한다. */
 @media (min-width:641px){
- body:has(main.fun-intro) .gameplay-toolbar{display:none}
+ body:has(.fun-intro) .gameplay-toolbar{display:none}
  .fun-intro-top .fun-exit{display:inline-block}
  body:not(:has(#fun-dock-host .fun-dock)) .fun-intro{margin-top:16px}
  .fun-intro{gap:10px;padding:clamp(16px,2.6vw,28px) clamp(18px,3.4vw,36px)}

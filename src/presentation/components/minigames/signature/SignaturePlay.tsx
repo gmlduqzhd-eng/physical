@@ -177,7 +177,7 @@ export function SignaturePlay({gameId,solo=false,pupil=false,groupId='standalone
  // 다음 키(스페이스·발표용 리모컨)는 채운 단추 하나만 누른다.
  const startNext=saved?undefined:'';
  // 선생님 화면에는 규칙과 '▶ 시작'만 둔다. 시작하면 시범 없이 연습 판으로 간다: 시범은 바로 위 규칙을 그림으로 되풀이하는 것이라 '더보기'에서 고를 때만 보여 준다.
- return <>{dock}<main className="fun-intro" data-game={game.id} data-short={teacher||undefined}>
+ return <>{dock}<div className="fun-intro" data-game={game.id} data-short={teacher||undefined}>
   {/* 나가는 버튼은 늘 왼쪽 위, TV 모드는 오른쪽 위. 보통 화면에서는 앱 도구 막대의 ←가 왼쪽 위에 있어, 이 버튼은 그 막대를 덮는 TV 모드에서만 보인다. */}
   <div className="fun-intro-top">
    <button type="button" className="fun-exit" aria-label={inLesson?'오늘 수업으로':'활동 목록으로'} onClick={onExit}>{inLesson?'← 오늘 수업':'← 목록'}</button>
@@ -209,7 +209,7 @@ export function SignaturePlay({gameId,solo=false,pupil=false,groupId='standalone
    {guide}
   </details>:<>{setupFields}
   <details className="fun-more"><summary>선생님 안내 · 단축키 · 안전</summary>{guide}</details></>}
- </main></>;
+ </div></>;
 }
 
 function SignatureArena({game,bus,setup,restore,lastSeed,solo,teacher,groupId,enqueueAction,onExit,onLeave,onReplay,onSeed}:{game:SignatureGameDef;bus:FunCommandBus;setup:FunSetup;restore:FunSession|null;lastSeed:number|null;solo:boolean;teacher:boolean;groupId:string;enqueueAction?:(a:unknown)=>void;onExit:()=>void;onLeave:()=>void;/** 켜 둔 점수판을 다음 판에도 이어 준다. */ onReplay:(scores:boolean)=>void;onSeed:(seed:number)=>void}){

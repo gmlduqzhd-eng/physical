@@ -1,6 +1,6 @@
 /* 팝스 도우미: 연습용 신호와 측정 순서 */
 .paps h2{margin:4px 0 12px;font-size:var(--ui-text-5,28px)}
-.paps h3{margin:20px 0 6px;font-size:var(--ui-text-3,18px)}
+.paps :is(h2,h3){margin:20px 0 6px;font-size:var(--ui-text-3,18px)}
 .paps small{font-size:var(--ui-text-1,14px);font-weight:500;color:var(--ui-muted)}
 .paps-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .play-experiences .paps-tabs button{min-height:52px;padding:8px 10px;justify-content:center;font-size:var(--ui-text-2,16px)}

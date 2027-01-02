@@ -110,6 +110,8 @@ export function downloadBytes(bytes:Uint8Array,name:string,type:string){
 export function printTable(t:ExportTable){
  const w=window.open('','_blank','noopener=no,width=820,height=900');if(!w)return false;
  const rows=t.rows.map(r=>`<tr>${r.map(v=>`<td>${xmlEsc(v)}</td>`).join('')}</tr>`).join('');
- w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${xmlEsc(t.title)}</title><style>body{font-family:system-ui,'Malgun Gothic',sans-serif;margin:32px;color:#222}h1{font-size:22px;margin:0 0 8px}p{margin:2px 0;color:#444}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{border:1px solid #bbb;padding:6px 8px;text-align:center}th{background:#e3eedc}@page{margin:16mm}</style></head><body><h1>${xmlEsc(t.title)}</h1>${t.meta.map(([k,v])=>`<p>${xmlEsc(k)}: ${xmlEsc(v)}</p>`).join('')}<table><thead><tr>${t.headers.map(h=>`<th>${xmlEsc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.print();}</script></body></html>`);
+ w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${xmlEsc(t.title)}</title><style>body{font-family:system-ui,'Malgun Gothic',sans-serif;margin:32px;color:#222}h1{font-size:22px;margin:0 0 8px}p{margin:2px 0;color:#444}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{border:1px solid #bbb;padding:6px 8px;text-align:center}th{background:#e3eedc}@page{margin:16mm}</style></head><body><h1>${xmlEsc(t.title)}</h1>${t.meta.map(([k,v])=>`<p>${xmlEsc(k)}: ${xmlEsc(v)}</p>`).join('')}<table><thead><tr>${t.headers.map(h=>`<th>${xmlEsc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></body></html>`);
+ // 새 창 안에 스크립트를 적지 않고 여기서 인쇄를 연다: 보안 정책(CSP)이 글로 적은 스크립트를 막는다.
+ w.onload=()=>w.print();
  w.document.close();return true;
 }

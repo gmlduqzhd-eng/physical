@@ -506,7 +506,7 @@ export const LessonPlanGeneratorV2 = () => {
                   <p className="text-sm font-bold text-slate-900 dark:text-white">{selectedGame.title}</p>
                   <p className="text-sm text-slate-600 dark:text-slate-400">{selectedGame.description}</p>
                 </div>
-                <button onClick={() => setSelectedGame(null)} className="text-sm text-slate-400 hover:text-red-500">✕</button>
+                <button type="button" aria-label="고른 활동 빼기" onClick={() => setSelectedGame(null)} className="min-w-11 min-h-11 text-sm text-slate-400 hover:text-red-500">✕</button>
               </div>
             )}
 

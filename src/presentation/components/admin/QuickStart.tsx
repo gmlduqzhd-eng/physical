@@ -78,7 +78,7 @@ export const QuickStart = ({ templates, onRoomCreated, onRefresh }: QuickStartPr
       {createdRoom && (
         <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl relative overflow-y-auto max-h-[90vh]" onClick={e => e.stopPropagation()}>
-            <button onClick={() => setCreatedRoom(null)} className="absolute top-4 right-4 p-2 hover:bg-slate-100 rounded-full transition-colors">
+            <button type="button" aria-label="닫기" onClick={() => setCreatedRoom(null)} className="absolute top-4 right-4 p-2 hover:bg-slate-100 rounded-full transition-colors">
               <X className="w-5 h-5 text-slate-500" />
             </button>
 

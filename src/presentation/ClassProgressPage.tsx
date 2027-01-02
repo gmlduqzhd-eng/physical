@@ -136,8 +136,8 @@ export function ClassProgressPage(){
    </>}
    <div className="cp-reset">
     {!confirm?<button type="button" onClick={()=>setConfirm(true)} disabled={!progress.plays.length&&!progress.votes.length}>기록 처음으로</button>
-     :<p role="alert">이 기기에 남은 반응과 활동 발자국을 모두 지울까요? 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요. <button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button> <button type="button" className="cp-danger" onClick={()=>{setUndo(clearProgress());setUndoNote('');setConfirm(false);}}>모두 지우기</button></p>}
-    {undo&&<UndoNotice key={undo.at} message="기록을 모두 지웠어요." onUndo={()=>setUndoNote(restoreProgress(undo)?'지운 기록을 되살렸어요.':'반을 바꿔서 되돌릴 수 없어요.')} onClose={()=>setUndo(null)}/>}
+     :<p role="alert">‘{className}’의 판 수·반응·활동 발자국을 모두 지울까요? 다른 반 기록과 {SCREEN.journey} 도장은 그대로 남아요. 지운 뒤 이 화면에서 {UNDO_SECONDS}초 안에는 되돌릴 수 있어요. <button type="button" onClick={()=>setConfirm(false)}>그대로 두기</button> <button type="button" className="cp-danger" onClick={()=>{setUndo(clearProgress());setUndoNote('');setConfirm(false);}}>모두 지우기</button></p>}
+    {undo&&<UndoNotice key={undo.at} message={`‘${className}’의 기록을 지웠어요.`} onUndo={()=>setUndoNote(restoreProgress(undo)?'지운 기록을 되살렸어요.':'반을 바꿔서 되돌릴 수 없어요.')} onClose={()=>setUndo(null)}/>}
     {undoNote&&<p role="status" data-undo-done>{undoNote}</p>}
    </div>
   </section>

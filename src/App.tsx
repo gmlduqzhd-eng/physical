@@ -248,7 +248,7 @@ const SupabaseRequired = () => {
 const NotFound = () => {
   // 주소별 탭 제목(RouteTitle)이 먼저 정한 뒤 이 화면이 덮어쓴다(형제 순서상 이 효과가 나중에 돈다).
   useEffect(() => { document.title = '페이지를 찾을 수 없어요 · 땀방울 원정대'; }, []);
-  return <div className="min-h-[100dvh] bg-[var(--ui-bg,var(--forest-bg,#f6f8fb))] text-[var(--ui-ink,var(--forest-ink,#14233b))] flex flex-col items-center justify-center gap-4 p-6 text-center font-sans">
+  return <main className="min-h-[100dvh] bg-[var(--ui-bg,var(--forest-bg,#f6f8fb))] text-[var(--ui-ink,var(--forest-ink,#14233b))] flex flex-col items-center justify-center gap-4 p-6 text-center font-sans">
     <div className="text-6xl" aria-hidden="true">🧭</div>
     <h1 className="text-[28px] font-black">페이지를 찾을 수 없어요</h1>
     <p className="text-lg">주소가 바뀌었거나 잘못 적혔어요. 처음 화면에서 다시 골라요.</p>
@@ -256,7 +256,7 @@ const NotFound = () => {
       <a href="/" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[22px] font-bold no-underline bg-[var(--ui-action,var(--forest-action,#2a68d6))] text-[var(--ui-on-action,var(--forest-on,#ffffff))]">처음으로</a>
       <a href="/hub" className="inline-flex items-center justify-center min-h-[64px] px-8 rounded-full text-[20px] font-bold no-underline border-2 border-[var(--ui-action,var(--forest-action,#2a68d6))] text-[var(--ui-ink,var(--forest-ink,#14233b))]">활동 찾기</a>
     </div>
-  </div>;
+  </main>;
 };
 
 export default App;

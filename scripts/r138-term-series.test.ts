@@ -16,7 +16,7 @@ test('term summary lists started sport series, on screen and in exports', () => 
   assert.deepEqual(termMeta(summary, '우리 반', id => id, '배드민턴 3차시 2/3차시').at(-1), ['종목 연속 차시', '배드민턴 3차시 2/3차시']);
   const tab = read('src/presentation/components/TermSummaryTab.tsx');
   assert.match(tab, /data-term-series/);
-  assert.match(tab, /termMeta\(summary,className,nameOf,seriesStatusText\(series\)\)/);
+  assert.match(tab, /termMeta\(summary,className,nameOf,seriesStatusText\(series\),term\?\.label\)/);
   assert.match(tab, /&&!seriesList\.length;/, 'series progress alone is worth showing');
 });
 

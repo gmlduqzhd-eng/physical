@@ -6,14 +6,19 @@ const num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0
 /* ── 점수판 ── */
 /** 점수를 이 탭에 적어 두는 자리. */
 export const SCORE_KEY='physical_class_screen_v1';
-/** 점수는 이 탭에만 둔다(새로고침해도 이어지고, 다른 활동을 띄우면 0부터). 다음 반 수업에 앞 반 점수가 나오지 않게 단계(stage)도 본다. 이상한 값이면 0:0. */
-export function parseScreenScores(raw:unknown,type:string,stage=0):[number,number]{
- if(!rec(raw)||raw.type!==type||(raw.stage??0)!==stage||!Array.isArray(raw.scores)||raw.scores.length!==2)return [0,0];
+/** 어느 반의 어느 날 점수인지. 수업 밖에서 점수판만 쓸 때 반을 바꾸거나 날이 바뀌면 0부터 센다. */
+export const scoreOwner=(cls:string,day:string)=>`${cls}|${day}`;
+/**
+ * 점수는 이 탭에만 둔다(새로고침해도 이어지고, 다른 활동을 띄우면 0부터). 다음 반 수업에 앞 반 점수가 나오지 않게
+ * 수업 중이면 단계(stage)를, 수업 밖이면 반과 날짜(owner)를 본다. 이상한 값이면 0:0.
+ */
+export function parseScreenScores(raw:unknown,type:string,stage=0,owner?:string):[number,number]{
+ if(!rec(raw)||raw.type!==type||(raw.stage??0)!==stage||(!stage&&raw.owner!==owner)||!Array.isArray(raw.scores)||raw.scores.length!==2)return [0,0];
  const [a,b]=raw.scores;
  return Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<1000&&b<1000?[a,b]:[0,0];
 }
 /** '더보기'에서 점수판을 열어 두었는지. 열고 닫은 적이 없으면 매기던 점수가 있을 때만 연다(새로고침에 점수가 숨지 않게). */
-export const boardOpened=(raw:unknown,type:string,stage=0):boolean=>rec(raw)&&raw.type===type&&(typeof raw.open==='boolean'?raw.open:parseScreenScores(raw,type,stage).some(Boolean));
+export const boardOpened=(raw:unknown,type:string,stage=0,owner?:string):boolean=>rec(raw)&&raw.type===type&&(typeof raw.open==='boolean'?raw.open:parseScreenScores(raw,type,stage,owner).some(Boolean));
 /** 점수판을 바로 보여 줄 활동 하나. 점수판은 활동마다 '수업 화면'에 붙어 있어, 아무것도 고르지 않아도 뜨는 화면이 따로 없다. */
 export const SCOREBOARD_SAMPLE={id:'target',name:'콩주머니 표적 던지기'} as const;
 /** '점수판 · 시간 재기' 바로가기 주소. score=1이면 어떤 활동이든 점수판을 처음부터 편다. */

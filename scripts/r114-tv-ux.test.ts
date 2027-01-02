@@ -66,7 +66,7 @@ test('보스전: 신호 도중 보스가 바뀌면 안내 줄과 아이콘은 �
 
 test('대표 게임: 넓은 화면 시작 화면은 위 막대를 숨기고, 끝내기는 차분한 점선 버튼', () => {
   const css = read('src/presentation/components/fun/fun.css');
-  assert.match(css, /@media \(min-width:641px\)\{\n body:has\(main\.fun-intro\) \.gameplay-toolbar\{display:none\}\n \.fun-intro-top \.fun-exit\{display:inline-block\}/);
+  assert.match(css, /@media \(min-width:641px\)\{\n body:has\(\.fun-intro\) \.gameplay-toolbar\{display:none\}\n \.fun-intro-top \.fun-exit\{display:inline-block\}/);
   assert.match(css, /\.fun-controls button\[data-command=end\]\{border-style:dashed;border-color:var\(--fun-line\);background:transparent;color:var\(--fun-muted\)\}/);
   const pp = read('src/presentation/components/minigames/common/PhonePlay.css');
   assert.match(pp, /html\[data-tv-mode="on"\] \.phone-play\[data-phase="intro"\]:not\(\.phone-class\)\{width:min\(90vw,1600px\)/);

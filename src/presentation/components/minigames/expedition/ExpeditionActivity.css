@@ -15,7 +15,7 @@
 /* 준비 화면: 3줄 규칙과 시작 버튼을 첫 화면에 */
 .expedition-rules li{font-size:clamp(17px,2.2vw,20px)}
 .expedition-demo{margin:18px 0;padding:14px 16px;border:1px solid var(--forest-line, #cdd8ea);border-radius:16px;background:var(--forest-tint, #f2f5eb)}
-.expedition-demo h3{margin:0 0 6px}.expedition-demo ol{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.expedition-demo h2{margin:0 0 6px;font-size:1.17em;font-weight:700}.expedition-demo ol{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}
 .expedition-demo li{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:10px;font-size:17px}
 .expedition-demo li>span{flex:none;width:1.6em;text-align:center;font-weight:700}
 .expedition-demo li[aria-current=step]{background:var(--forest-accent, #2a68d6);color:var(--forest-on, white)}

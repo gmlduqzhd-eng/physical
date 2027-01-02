@@ -98,7 +98,7 @@ html .today-page .class-feedback[data-tone=light] .class-feedback-chips button[a
 .today-page .today-quick .today-choice button{min-height:44px;padding:0 14px}
 .today-plan-row{gap:8px 14px}
 /* 아주 좁은 휴대폰: 두 단추를 같은 너비로 나란히 둔다(두 줄로 쌓이면 수업 순서가 첫 화면 밖으로 밀린다). */
-@media(max-width:380px){.today-plan-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}html[data-design] body .today-page .today-plan-row .today-secondary{padding:4px 6px;justify-content:center;text-align:center}.today-plan-row .today-plan-note{grid-column:1/-1}}
+@media(max-width:560px){.today-plan-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}html[data-design] body .today-page .today-plan-row .today-secondary{padding:4px 6px;justify-content:center;text-align:center}.today-plan-row .today-plan-note{grid-column:1/-1}}
 .today-plan-note{color:var(--muted,#57534e);font-size:15px}
 .today-settings summary small{font-weight:600;margin-left:6px;color:var(--muted,#57534e)}
 @media (max-width:480px){.today-page .today-quick .today-choice{gap:6px}.today-page .today-quick .today-choice button{padding:0 11px}}
