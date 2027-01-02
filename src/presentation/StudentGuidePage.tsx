@@ -24,7 +24,7 @@ const WAYS:readonly {id:'alone'|'class';title:string;to:string;go:string;steps:r
 
 /** 학생용 이용 안내. 예전의 예시 수업(학생 쪽)과 30초 체험 고르기 화면을 여기로 합쳤다. */
 export function StudentGuidePage(){
- return <FlowShell utilities studentMode className="manual-page student-guide"><div className="manual-content">
+ return <FlowShell utilities className="manual-page student-guide"><div className="manual-content">
   <section className="manual-intro"><h1>{SCREEN.studentManual}</h1><p className="muted">혼자 할 때와 선생님과 함께할 때, 세 가지씩만 알면 돼요.</p></section>
   <GuideSwitch now="student"/>
   {WAYS.map(way=><section key={way.id} className="manual-first" aria-labelledby={`student-guide-${way.id}`} data-student-way={way.id}>
@@ -39,7 +39,7 @@ export function StudentGuidePage(){
   <section className="manual-first" aria-labelledby="student-guide-try">
    <h2 id="student-guide-try">👆 30초만 눌러 보기</h2>
    <p>함께하는 큰 놀이가 어떤 것인지 미리 눌러 봐요. 기록은 남지 않아요.</p>
-   <div className="manual-first-links">{PRIMARY_EXPERIENCES.map(g=><Link key={g.id} to={`/try/${g.id}`} data-student-try={g.id}>{g.title}</Link>)}</div>
+   <div className="manual-first-links">{PRIMARY_EXPERIENCES.map(g=><Link key={g.id} to={`/try/${g.id}`} state={{student:true}} data-student-try={g.id}>{g.title}</Link>)}</div>
   </section>
  </div></FlowShell>;
 }

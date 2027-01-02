@@ -399,10 +399,11 @@ const GamePlaySession = () => {
   const participationCues = (readParticipationCues(hash, gameType || '')||(selectedVariant?readParticipationCues(hash,selectedVariant.id):null));
   const movementMeta=selectedVariant&&mergedMovementMeta(selectedVariant.id);
   const flagshipMeta=FLAGSHIP_GAMES.find(g=>g.type===gameType);
-  const activityPlan = flagshipMeta?{title:flagshipMeta.achievement.title,setup:flagshipMeta.equipment?.join(' · ')||'',safety:flagshipMeta.safetyTips?.[0]||''}:movementMeta?{title:movementMeta.name,setup:movementMeta.setup,safety:movementMeta.alternative}:getPhysicalActivityPlan(selectedVariant?.id||gameType||'', EXPRESSION_GAMES.some(game=>game.id===(selectedVariant?.id||gameType)));
+  const activityPlan = flagshipMeta?{title:flagshipMeta.achievement.title,setup:flagshipMeta.equipment?.join(' · ')||'',safety:flagshipMeta.safetyTips?.[0]||''}:getPhysicalActivityPlan(selectedVariant?.id||gameType||'', EXPRESSION_GAMES.some(game=>game.id===(selectedVariant?.id||gameType)));
   // 준비 화면의 규칙 세 줄과 안전 한 줄. 표현 활동은 활동마다 쓴 세 줄을, 원정의 표현 놀이는 startRules의 세 줄을 쓴다.
   const prepareId=selectedVariant?.id||gameType||'',ownRules=EXPRESSION_GAMES.find(e=>e.id===prepareId)?.rules3;
   const prepareRules:readonly string[]=ownRules??PREPARE_RULES[prepareId]??movementMeta?.rules??[GAMES.find(game=>game.type===prepareId)?.desc??activityPlan.title];
+  const prepareGear=ownRules?'':activityPlan.setup;
   const prepareNote=ownRules?'기기는 놓고, 서로 닿지 않는 자기 자리에서 해요. 앉거나 작은 동작으로 해도 돼요.':activityPlan.safety;
 
   // 게임 완료 시 모둠 점수 및 활동 기록 즉시 반영
@@ -618,7 +619,7 @@ const GamePlaySession = () => {
               </button>
             </div>
           )}
-          <button type="button" data-step-next className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button><p className="game-prepare-note"><strong>안전</strong> {prepareNote}</p>{hasBattle&&<p className="game-prepare-note">활동 결과를 제출해요. 교사 확인이 필요한 수업은 승인 후 점수가 반영돼요.</p>}
+          <button type="button" data-step-next className="game-prepare-start" onClick={handleStartGame}><StartLabel sub="바로 시작"/></button>{prepareGear&&<p className="game-prepare-note" data-prepare-gear><strong>준비물·공간</strong> {prepareGear}</p>}<p className="game-prepare-note"><strong>안전</strong> {prepareNote}</p>{movementMeta&&<p className="game-prepare-note"><strong>쉬운 방법</strong> {movementMeta.alternative}</p>}{hasBattle&&<p className="game-prepare-note">활동 결과를 제출해요. 교사 확인이 필요한 수업은 승인 후 점수가 반영돼요.</p>}
         </div></div>
       )}
 

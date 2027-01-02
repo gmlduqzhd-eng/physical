@@ -20,5 +20,5 @@ export function isStudentRoute(pathname: string, search = ''): boolean {
  */
 export function showsMoreLinks(pathname: string, search = ''): boolean {
   if (isStudentRoute(pathname, search)) return false;
-  return !/^\/(solo|play|records|kiosk|board|remote|fun-remote|hub\/screen|teacher\/room|sports\/[^/]+)(\/|$)/.test(pathname);
+  return !/^\/(solo|manual\/student|play|records|kiosk|board|remote|fun-remote|hub\/screen|teacher\/room|sports\/[^/]+)(\/|$)/.test(pathname);
 }

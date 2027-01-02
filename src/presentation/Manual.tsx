@@ -25,6 +25,7 @@ const GRADE_BANDS = [['1~2학년', '1~2학년군'], ['3~4학년군', '3~4학년�
 const MANUAL_SECTIONS: readonly (readonly [string, string])[] = [
   ['game', '🎮 대표 게임은 이렇게 해요'],
   ['moments', '🔔 이 세 순간에 써 보세요'],
+  ['room', '📱 모둠 폰으로 수업할 때'],
   ['records', '🗂 우리 반 기록과 여러 차시 계획'],
   ['helpers', '🧰 수업 중에 바로 쓰는 도구와 안내'],
   ['curriculum', '📚 교육과정 3대 영역과 활동 수'],
@@ -94,6 +95,18 @@ export const Manual = () => {
               <li data-moment="swap"><b>🔄 모둠이 자주 바뀌는 경기</b><span>교대 순서·시간·점수는 앱이 세요. 기다리는 모둠도 할 일이 화면에 보여요.</span><Link to="/tools?tool=role-swap">역할 교대 열기 →</Link></li>
               <li data-moment="end"><b>📝 끝 30초</b><span>끝 화면에서 👍·👎만 눌러도 쌓여서, 학기말에 정리 한 장이 돼요.</span><Link to="/class-progress?tab=term&sample=1" data-guide-term-sample>학기 정리 예시 보기 →</Link></li>
             </ol>
+          </div>
+          </ManualFold>
+          <ManualFold id="room" open={openIds.has('room')} onToggle={toggleFold}>
+          <div className="manual-room" data-guide-room>
+            <p>모둠마다 휴대폰이나 태블릿이 한 대씩 있을 때 써요. TV 한 대로 하는 수업에는 필요 없어요.</p>
+            <ol>
+              <li><b>활동 고르기</b><span>{SCREEN.teacher}에서 활동 카드를 골라요. 선생님 로그인이 필요해요.</span></li>
+              <li><b>모둠 수와 시간 정하기</b><span>안전 확인에 표시하고 ‘수업방 만들기’를 눌러요.</span></li>
+              <li><b>학생 들어오게 하기</b><span>모둠마다 제 QR이나 비밀번호를 보여 줘요. 이름은 받지 않고 번호로 들어와요.</span></li>
+              <li><b>시작하고 마치기</b><span>모두 들어오면 ‘수업 시작’을 눌러요. 모둠마다 마친 활동과 점수가 보이고, 끝나면 함께 돌아봐요.</span></li>
+            </ol>
+            <p><Link className="manual-print-link" to="/teacher/setup">📱 {SCREEN.teacher} 열기</Link></p>
           </div>
           </ManualFold>
           <ManualFold id="records" open={openIds.has('records')} onToggle={toggleFold}>
@@ -386,7 +399,7 @@ export const Manual = () => {
           </ManualFold>
 
           <ManualFold id="ready" open={openIds.has('ready')} onToggle={toggleFold}>
-          <ul className="today-guide-links"><li><Link to="/sound-check">🔈 소리 미리듣기</Link></li><li><Link to="/display-check">👀 뒤에서 보여요?</Link></li></ul>
+          <ul className="manual-check-links"><li><Link to="/sound-check">🔈 소리 미리듣기</Link></li><li><Link to="/display-check">👀 뒤에서 보여요?</Link></li></ul>
           </ManualFold>
 
           <aside className="manual-ai-link" aria-label="AI 수업 준비 안내"><div><strong>AI로 수업을 준비하고 싶다면</strong><p>기존 지도안 생성기는 조건과 문구를 조합하는 일반 도구입니다. 생성형 AI는 별도의 수업 준비실에서 사용합니다.</p></div><button className="primary" onClick={() => navigate('/teacher-ai')}>✦ 수업 준비실 열기</button></aside>

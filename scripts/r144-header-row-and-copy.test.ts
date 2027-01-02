@@ -16,7 +16,7 @@ test('phone header row: the four buttons share equal cells and even gaps', () =>
 });
 
 test('a page whose back button already goes to the guide has no second "이용 안내" button', () => {
-  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && <Link className="icon-toolbar-action" to=\{guide\}/);
+  assert.match(read('src/presentation/FlowShell.tsx'), /\{!studentMode && back !== '\/manual' && pathname !== '\/manual\/student' && <Link className="icon-toolbar-action" to=\{guide\}/);
   // 이름은 적지 않아도 용어 사전의 '이용 안내'가 나온다.
   assert.equal(screenNameFor('/manual'), '이용 안내');
 });

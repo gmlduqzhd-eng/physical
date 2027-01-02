@@ -70,3 +70,8 @@ html[data-design=forest] .flow.manual-page button.lesson-game-option,
 .student-guide-safe{display:grid;gap:8px;margin:0;padding-left:22px;font-size:17px}
 @media(max-width:520px){.student-guide-icon{font-size:30px}.flow.manual-page .manual-first>.manual-first-links{flex-direction:column}}
 @media print{.manual-page :is(.guide-switch,.manual-first-links){display:none!important}}
+/* 수업 전 확인 화면 둘로 가는 단추, 모둠 폰 수업의 차례. */
+.manual-check-links{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.manual-check-links a{display:flex;align-items:center;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--ui-line);background:var(--ui-paper);color:var(--ui-ink);font-weight:700;text-decoration:none}
+.manual-room ol{display:grid;gap:10px;margin:12px 0;padding-left:1.4em;list-style:decimal}
+.manual-room li>b{display:block}

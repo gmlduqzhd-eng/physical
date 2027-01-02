@@ -929,7 +929,7 @@ async function scene(browser, name, viewport, run) {
         for (let i = 0; i < names.length + 2; i++) { await p.keyboard.press('Tab'); order.push(await on()); const at = await p.evaluate(() => { const a = document.activeElement.getBoundingClientRect(), b = document.querySelector('.header-more-popover').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom + 1; }); assert.ok(at, `${order.at(-1)} is in sight`); }
         assert.deepEqual(order, [...names, '링크 공유', '앱 설치']);
         await p.keyboard.press('Escape'); await panel.waitFor({ state: 'detached' }); assert.ok(await trigger.evaluate(b => b === document.activeElement), 'focus goes back to 더보기');
-        await p.keyboard.press('Enter'); await panel.waitFor(); await links.filter({ hasText: names[2] }).focus(); await p.keyboard.press('Enter'); await p.waitForURL(/\/week$/); await panel.waitFor({ state: 'detached' }); await p.waitForLoadState('networkidle'); await p.locator('.eyebrow', { hasText: names[2] }).waitFor();
+        await p.keyboard.press('Enter'); await panel.waitFor(); await links.filter({ hasText: names[2] }).focus(); await p.keyboard.press('Enter'); await p.waitForURL(/\/week$/); await panel.waitFor({ state: 'detached' }); await p.waitForLoadState('networkidle'); await p.locator('h1', { hasText: names[2] }).waitFor();
         // 지금 화면은 알려 주고, 눌러도 닫히기만 한다. 뒤로 가도 저절로 열리지 않는다.
         await trigger.click(); await panel.waitFor(); assert.deepEqual((await panel.locator('[aria-current="page"]').allInnerTexts()).map(t => t.trim()), [names[2]]); await panel.locator('[aria-current="page"]').click(); await panel.waitFor({ state: 'detached' });
         await p.goBack(); await p.waitForURL(/\/hub$/); assert.equal(await panel.count(), 0);

@@ -29,6 +29,7 @@
 /* 처음 화면: 흐름 + 큰 시작 버튼을 맨 위에. */
 .flagship-start{margin:8px 0 18px;padding:16px;border:2px solid var(--forest-line,#b6c4da);border-radius:18px;background:var(--forest-bg,#f7f5ed)}
 .flagship-start-promise{font-size:17px;margin:8px 0}
+.flagship-start .start-rules{font-size:clamp(18px,1.7vw,32px)}
 .flagship .flagship-start-button{width:100%;min-height:72px;font-size:clamp(20px,2.4vw,28px)}
 /* 시작한 뒤: 지금 할 일을 맨 위에 크게 한 줄. */
 .flagship-now{margin:8px 0 16px;padding:16px 18px;border-radius:18px;background:var(--forest-tint,#f2f5eb);border:2px solid var(--forest-accent,#2f6ac9)}
