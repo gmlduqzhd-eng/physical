@@ -36,7 +36,7 @@ import {SCREEN} from '../domain/glossary';
 import './GamePlayPage.css';
 import './GameTheme.css';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { readParticipationCues } from '../domain/participationCues';
+import { readParticipationCues } from '../domain/participationCuesRead';
 import { HeaderToolbar } from './components/HeaderToolbar';
 import { BackLabel } from './components/BackLabel';
 import { CircleHelp } from 'lucide-react';

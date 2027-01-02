@@ -25,6 +25,7 @@ import {
  type LeftOverReason,type MainKind,type PlannedLesson,type StageOutcome,type TodayPlan,type TodayRun,type TodaySettings,type TodayStage,
 } from '../domain/todayLesson';
 import {ClassSwitcher} from './components/ClassSwitcher';
+import {ActivitiesOffline} from './components/ActivitiesOffline';
 import {OfflineReady} from './components/OfflineReady';
 import {UNDO_SECONDS,UndoNotice} from './components/UndoNotice';
 import {FollowUpQr} from './components/FollowUpQr';
@@ -335,6 +336,7 @@ function TodaySetup({openGuide,onBack,finished}:{openGuide:()=>void;onBack:()=>v
   <div className="today-row today-plan-row"><button type="button" className="today-secondary" onClick={reshuffle}>🔀 다른 활동으로</button><Link className="today-secondary today-linkbtn" to="/teacher/setup" state={{from}} data-today-room>📱 모둠 폰으로 하기</Link>{planned&&<span className="today-plan-note">계획표와 똑같은 수업이에요</span>}</div>
   <StageList plan={plan}/>
   {low&&<LowGear plan={plan}/>}
+  <ActivitiesOffline/>
   {/* 시작하는 데 꼭 필요하지 않은 것은 모두 여기 접어 둔다. 고르면 위의 계획이 바로 바뀐다. */}
   <details className="today-settings" data-today-change>
    <summary>바꾸기 <small>준비물 · 시간 · 팀 수 · 본게임</small></summary>

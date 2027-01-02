@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {activityRoomPaused} from '../domain/fourthGameRules';
-import {supabase} from '../data/supabase';
+import {openServer} from './serverLink';
+import type {supabase as Supabase} from '../data/supabase';
 /** held: 선생님이 '모두 멈춤'을 눌렀다. event: 보스 레이드·타임어택처럼 참여 화면에서 함께 하는 이벤트가 열렸다. gone: 방이 없어졌거나 이 기기의 참여가 끝났다. */
 export type ActivityRoomStatus='checking'|'playing'|'waiting'|'paused'|'finished'|'unavailable'|'held'|'event'|'gone';
 /** 원터치 휘슬: 방 상태는 그대로 두고 공지 칸에 이 글자만 넣는다(모둠 폰 화면과 같은 약속). */
@@ -18,10 +19,12 @@ export const ACTIVITY_STATUS_POLL_LIVE_MS=15000;
 // still rejects submissions that are not allowed, and results wait in the sync queue.
 export const ACTIVITY_STATUS_GRACE_CHECKS=6;
 
-export function useClassroomActivityStatus(roomId:string|null){
- const [state,setState]=useState<{room:string|null;status:ActivityRoomStatus;announcement?:string|null}>({room:roomId,status:roomId?'checking':'playing'});
- useEffect(()=>{
-  if(!roomId)return;
+type RoomState={room:string|null;status:ActivityRoomStatus;announcement?:string|null};
+/** 연결 파일을 못 받았을 때 다시 받아 보는 간격. */
+const LINK_RETRY_MS=5000;
+
+/** 방의 상태를 지켜보기 시작한다. 돌려준 함수를 부르면 멈춘다. */
+function watchRoom(supabase:typeof Supabase,roomId:string,setState:(next:RoomState)=>void){
   let alive=true,pending=false,again=false,revision=0,misses=0,confirmed:ActivityRoomStatus|null=null;let controller:AbortController|null=null;
   const missed=()=>{misses++;if(alive&&(confirmed!=='playing'||misses>=ACTIVITY_STATUS_GRACE_CHECKS))setState({room:roomId,status:'unavailable'});};
   const refresh=async()=>{
@@ -49,6 +52,17 @@ export function useClassroomActivityStatus(roomId:string|null){
   });
   window.addEventListener('offline',offline);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',visibility);
   return()=>{alive=false;controller?.abort();if(timer!==null)clearTimeout(timer);void supabase.removeChannel(channel);window.removeEventListener('offline',offline);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',visibility);};
+}
+
+export function useClassroomActivityStatus(roomId:string|null){
+ const [state,setState]=useState<RoomState>({room:roomId,status:roomId?'checking':'playing'});
+ useEffect(()=>{
+  if(!roomId)return;
+  let alive=true,stop:(()=>void)|null=null,timer:ReturnType<typeof setTimeout>|null=null;
+  const link=()=>{void openServer().then(({supabase})=>{if(alive)stop=watchRoom(supabase,roomId,setState);})
+   .catch(()=>{if(!alive)return;setState({room:roomId,status:'unavailable'});timer=setTimeout(link,LINK_RETRY_MS);});};
+  link();
+  return()=>{alive=false;if(timer!==null)clearTimeout(timer);stop?.();};
  },[roomId]);
  const status=!roomId?'playing':state.room===roomId?state.status:'checking';
  const announcement=state.room===roomId?state.announcement:undefined,whistle=status==='playing'&&announcement===WHISTLE;

@@ -10,6 +10,11 @@ const FONTS_URL = '/__sw-fonts.json';
 const PRECACHE_LIST_URL = '/sw-precache.json';
 // Every screen of this deployment. Fetched only after the teacher presses "인터넷 없이 쓰기 준비".
 const ALL_LIST_URL = '/sw-all.json';
+// The activity screens. Fetched in the background once the teacher opens today's lesson or an activity list,
+// so an activity opened for the first time still starts when the gym Wi-Fi drops.
+const PLAYS_LIST_URL = '/sw-plays.json';
+// Marks that this device keeps the activity screens. A new deployment then fetches its own on install.
+const OFFLINE_PLAYS_URL = '/__sw-offline-plays';
 // Marks that the teacher asked for every screen. A new deployment then fetches its whole list on install,
 // so the gym keeps working offline after an update.
 const OFFLINE_ALL_URL = '/__sw-offline-all';
@@ -67,9 +72,10 @@ self.addEventListener('install', (event) => {
       }
     };
     await Promise.all(assets.map(cacheAsset));
-    if (await cache.match(OFFLINE_ALL_URL)) {
+    const kept = await cache.match(OFFLINE_ALL_URL) ? ALL_LIST_URL : await cache.match(OFFLINE_PLAYS_URL) ? PLAYS_LIST_URL : null;
+    if (kept) {
       try {
-        const list = await fetch(ALL_LIST_URL, { cache: 'no-cache' });
+        const list = await fetch(kept, { cache: 'no-cache' });
         if (list.ok && list.headers.get('Content-Type')?.includes('json')) {
           const files = (await list.json()).filter(file => typeof file === 'string').map(file => new URL(file, self.location.origin));
           for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(url => cacheAsset(url).catch(() => {})));
@@ -113,9 +119,10 @@ self.addEventListener('activate', (event) => {
 // The page that registered this worker loaded its files before the worker was in control. The page sends
 // their names once the worker is ready, so the screen the teacher or student opened first also works offline.
 // "인터넷 없이 쓰기 준비": fetch every screen of this deployment and report progress to the page that asked.
-async function cacheEverything(reply) {
+// The same work with the shorter list keeps only the activity screens ("cache-plays").
+async function cacheEverything(reply, listUrl = ALL_LIST_URL, markUrl = OFFLINE_ALL_URL, name = 'cache-all') {
   const cache = await caches.open(CACHE_NAME);
-  const list = await fetch(ALL_LIST_URL, { cache: 'no-cache' });
+  const list = await fetch(listUrl, { cache: 'no-cache' });
   if (!list.ok || !list.headers.get('Content-Type')?.includes('json')) throw new Error('No list');
   const files = (await list.json()).filter(file => typeof file === 'string' && file.startsWith('/assets/'));
   const manifest = await cache.match(MANIFEST_URL);
@@ -132,20 +139,21 @@ async function cacheEverything(reply) {
       known.add(url.href);
     } catch { failed += 1; }
     done += 1;
-    reply({ type: 'cache-all-progress', done, total: files.length });
+    reply({ type: `${name}-progress`, done, total: files.length });
   };
   for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(one));
   await cache.put(MANIFEST_URL, new Response(JSON.stringify([...known]), { headers: { 'Content-Type': 'application/json' } }));
-  if (!failed) await cache.put(OFFLINE_ALL_URL, new Response(new Date().toISOString(), { headers: { 'Content-Type': 'text/plain' } }));
-  reply({ type: 'cache-all-done', total: files.length, failed });
+  if (!failed) await cache.put(markUrl, new Response(new Date().toISOString(), { headers: { 'Content-Type': 'text/plain' } }));
+  reply({ type: `${name}-done`, total: files.length, failed });
 }
 
 self.addEventListener('message', (event) => {
   const data = event.data;
-  if (data && data.type === 'cache-all') {
+  if (data && (data.type === 'cache-all' || data.type === 'cache-plays')) {
     const port = event.ports && event.ports[0];
     const reply = message => { try { port ? port.postMessage(message) : event.source?.postMessage(message); } catch { /* The page closed. */ } };
-    const task = cacheEverything(reply).catch(() => reply({ type: 'cache-all-done', total: 0, failed: 1 }));
+    const work = data.type === 'cache-all' ? cacheEverything(reply) : cacheEverything(reply, PLAYS_LIST_URL, OFFLINE_PLAYS_URL, 'cache-plays');
+    const task = work.catch(() => reply({ type: `${data.type}-done`, total: 0, failed: 1 }));
     if (typeof event.waitUntil === 'function') event.waitUntil(task);
     return;
   }

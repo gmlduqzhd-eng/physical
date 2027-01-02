@@ -188,3 +188,4 @@ html[data-design] body .today-page .today-settings .offline-ready .primary{borde
  html:is([data-text-scale="large"],[data-text-scale="xlarge"]) .today-stages li>.today-stage-min .today-kind{display:inline-block;margin:0 8px 0 0;vertical-align:middle}
 }
 @media(max-width:400px){.today-stages li>.today-stage-min .today-kind{display:block;width:fit-content;margin:2px 0}}
+.today-offline{margin:8px 0 0;font-size:var(--ui-text-1,14px);color:var(--ui-muted)}.today-offline:empty{display:none}

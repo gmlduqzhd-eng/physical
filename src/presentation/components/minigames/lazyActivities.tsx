@@ -20,7 +20,7 @@ export const RetiredGameNotice = lazyWithRetry(() => import('./common/RetiredGam
 
 /** 활동 파일을 받는 동안 보이는 화면. 아이들이 기다리는 줄 알 수 있게 큰 글씨로 보여 준다. */
 export function ActivityLoading({ children }: { children?: ReactNode }) {
-  return <div className="activity-loading" role="status" aria-live="polite" style={{ minHeight: '40vh', display: 'grid', placeItems: 'center', padding: 24, fontSize: '1.25rem', fontWeight: 800, textAlign: 'center' }}>
+  return <div className="activity-loading loading-text" role="status" aria-live="polite" style={{ minHeight: '40vh', display: 'grid', placeItems: 'center', padding: 24, fontSize: '1.25rem', fontWeight: 800, textAlign: 'center' }}>
     {children ?? '활동을 준비하고 있어요…'}
   </div>;
 }

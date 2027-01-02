@@ -1,9 +1,12 @@
 import { cleanClassroomStorage, isFreshClassroomRecord } from './storageRetention';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ScoreRepository } from '../data/scoreRepository';
+import { retryableLoad } from './lazyWithRetry';
 import { readStorage, readJsonStorage, writeStorage, removeStorage, deviceStorageGeneration } from './browserStorage';
 import { SYNC_WARNING, canEnqueue, dueAction, isSentNotice, parseSyncQueue, settleSyncAction, splitExpired, type SyncAction } from './syncQueueLogic';
 export { parseSyncQueue, type SyncAction } from './syncQueueLogic';
+
+// 수업방에서 점수를 보낼 때만 받는다(선생님 화면과 혼자 하기에서는 쓰지 않는다). 한 번 못 받아도 다음에 보낼 때 새로 받는다.
+const repository = retryableLoad(() => import('../data/scoreRepository'), module => module.ScoreRepository);
 
 const LEGACY_KEY = 'bomb_defusal_sync_queue';
 const PREFIX = 'physical_sync_action_';
@@ -54,6 +57,8 @@ export const useSyncQueue = (enabled = true) => {
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const queueRef = useRef(queue);
   queueRef.current = queue;
+  // 수업방이면 보낼 것이 생기기 전에 미리 받아 둔다. 활동 중에 와이파이가 끊겨도 다시 이어지면 바로 보낸다.
+  useEffect(() => { if (enabled) void repository.load().catch(() => {}); }, [enabled]);
   const updateQueue = useCallback((next: SyncAction[]) => { queueRef.current = next; setQueue(next); }, []);
 
   useEffect(() => {
@@ -93,7 +98,7 @@ export const useSyncQueue = (enabled = true) => {
       inFlight.add(action.id); setIsSyncing(true);
       try {
         const execute = async () => {
-          const outcome = await settleSyncAction(action, item => ScoreRepository.saveScoreAction(item.payload.id, item.payload.amount, item.id, typeof item.payload.activityId === 'string' ? item.payload.activityId : 'classroom-extra'));
+          const outcome = await settleSyncAction(action, async item => (repository.prepareRetry(), await repository.load()).saveScoreAction(item.payload.id, item.payload.amount, item.id, typeof item.payload.activityId === 'string' ? item.payload.activityId : 'classroom-extra'));
           if (!outcome.done) {
             if (generation!==deviceStorageGeneration()) return;
             // 잠깐 쉬는 까닭을 알리고, 그 뒤 연결이 끊기면 그 안내는 거둔다.

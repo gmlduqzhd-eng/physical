@@ -30,7 +30,7 @@ test('자주 여는 주소는 그 화면의 파일을 미리 받는 HTML로 이�
   assert.equal(rewrites.at(-1)!.destination, '/index.html');
   // 어떤 주소가 어떤 HTML로 가는지. 신체 놀이(sig-)는 신체 놀이 파일까지 미리 받는다.
   const goes = (path: string) => rewrites.find(rule => new RegExp(`^${rule.source.replace(/:\w+/g, '[^/]+')}$`).test(path))?.destination;
-  for (const [path, file] of [['/today', 'today'], ['/hub', 'hub'], ['/hub/low', 'low'], ['/play/sig-move-bingo', 'play-sig'], ['/play/low-animal-parade', 'play'], ['/lobby', 'lobby'], ['/join', 'join'], ['/hub/extras', 'index'], ['/records', 'index']]) assert.equal(goes(path), `/${file}.html`, path);
+  for (const [path, file] of [['/today', 'today'], ['/hub', 'hub'], ['/hub/low', 'low'], ['/play/sig-move-bingo', 'play-sig'], ['/play/low-animal-parade', 'play-low'], ['/play/course-out-target', 'play-course'], ['/play/phone-play-001', 'play-phone'], ['/solo/play/solo-sound-explore', 'play-solo'], ['/play/jump', 'play'], ['/hub/courses', 'courses'], ['/solo', 'solo'], ['/lobby', 'lobby'], ['/join', 'join'], ['/hub/extras', 'index'], ['/records', 'index']]) assert.equal(goes(path), `/${file}.html`, path);
   assert.equal(goes('/api/health'), undefined);
   for (const page of OPEN_PAGES) for (const screen of page.screens) assert.ok(existsSync(`src/presentation/${screen}.tsx`), screen);
 });
