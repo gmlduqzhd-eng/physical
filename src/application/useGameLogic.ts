@@ -1,6 +1,7 @@
 import { koreanError } from '../domain/koreanError';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { classroomLoginSaved, supabase } from '../data/supabase';
+import { cleanRoomGroups } from '../domain/roomGroups';
 import type { RoomGroup, GameRoom, MissionTemplate } from '../domain/types';
 
 // 실시간 연결이 살아 있으면 바뀐 내용이 바로 오므로, 다시 읽기는 가끔만 한다(학교 여러 곳이 동시에 써도 서버가 버티게).
@@ -124,7 +125,7 @@ export const useGameLogic = (roomId?: string) => {
         if (!active) return;
         // 새 소식이 쉬지 않고 와도(보스 대결, 여러 모둠이 한꺼번에) 읽은 것은 그때마다 보여 준다. 답이 왔다는 것이 이어져 있다는 증거다.
         loaded = true; calm(); setGone(false);
-        setScores(groups.data || []); setGameRoom({ ...room.data, ...heard }); setTemplate(nextTemplate); setError(null);
+        setScores(cleanRoomGroups(groups.data)); setGameRoom({ ...room.data, ...heard }); setTemplate(nextTemplate); setError(null);
       } catch (cause) {
         if (!active) return;
         failed = true; failures++;

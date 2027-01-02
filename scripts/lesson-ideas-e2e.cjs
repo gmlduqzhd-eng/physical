@@ -980,7 +980,7 @@ async function scene(browser, name, viewport, run) {
     });
     await scene(browser, 'medals that could not be saved are not given twice after a retry', { width: 1280, height: 900 }, async p => {
       await p.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (window.__full && this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
-      const lesson = { sport: 'soccer', stage: 4, teams: 2, level: 'basic', scores: [2, 1, null, null], awarded: false };
+      const lesson = { sport: 'soccer', day: new Date().toLocaleDateString('sv-SE'), stage: 4, teams: 2, level: 'basic', scores: [2, 1, null, null], awarded: false };
       await p.goto(base + '/sports', { waitUntil: 'networkidle' }); await p.evaluate(v => sessionStorage.setItem('physical_sport_lesson_v1', JSON.stringify(v)), lesson); await p.goto(base + '/sports/soccer', { waitUntil: 'networkidle' });
       await p.evaluate(() => { window.__full = true; }); await p.getByRole('button', { name: '시상하고 우리 반 메달에 더하기' }).click(); await p.getByRole('button', { name: /아직 저장 전/ }).waitFor();
       // 새로고침 없이 종목 목록에 다녀온다.
@@ -990,6 +990,29 @@ async function scene(browser, name, viewport, run) {
       await away(); await p.evaluate(() => { window.__full = false; }); await p.locator('[data-save-retry]').first().click(); await p.waitForFunction(() => /"gold":1/.test(localStorage.getItem('physical_class_medals_v1') || '')); await back();
       const given = p.getByRole('button', { name: '우리 반 메달에 더했어요' }); await given.waitFor(); await given.click({ force: true }); await p.reload({ waitUntil: 'networkidle' }); await given.waitFor();
       assert.doesNotMatch(await p.evaluate(() => localStorage.getItem('physical_class_medals_v1')), /"gold":2/);
+    });
+    await scene(browser, 'sport lesson clock, medals and progress: refresh keeps the race, classes never mix', { width: 1280, height: 900 }, async p => {
+      await p.goto(base + '/sports', { waitUntil: 'networkidle' });
+      await p.evaluate(() => localStorage.setItem('physical_classes_v1', JSON.stringify({ classes: [{ id: 'default', name: '가상 1반' }, { id: 'two', name: '가상 2반' }], current: 'default' })));
+      const clock = () => p.locator('.sports-timer strong').innerText().then(t => { const m = /(?:(\d+)분 )?([\d.]+)초/.exec(t); return Number(m[1] || 0) * 60 + Number(m[2]); });
+      const pickClass = id => p.evaluate(v => { const r = JSON.parse(localStorage.getItem('physical_classes_v1')); localStorage.setItem('physical_classes_v1', JSON.stringify({ ...r, current: v })); }, id);
+      await p.goto(base + '/sports/relay', { waitUntil: 'networkidle' }); assert.equal(await p.locator('[data-sport-resume]').count(), 0);
+      await p.getByRole('button', { name: /^4\. / }).click(); await p.getByRole('button', { name: '출발!' }).click(); await p.waitForTimeout(1200);
+      const first = await clock(); assert(first >= 1, 'clock runs');
+      // 다른 단계를 보고 와도, 새로고침해도 달리던 시계가 이어진다.
+      await p.getByRole('button', { name: /^3\. / }).click(); await p.getByRole('button', { name: /^4\. / }).click(); assert(await clock() >= first, 'stage change keeps the race clock');
+      await p.reload({ waitUntil: 'networkidle' }); await p.locator('[data-sport-resume]').waitFor(); const second = await clock(); assert(second >= first, `reload keeps the race clock: ${first} -> ${second}`);
+      await p.getByRole('button', { name: '도착!' }).first().click(); await p.getByRole('button', { name: '도착!' }).first().click(); const done = await clock(); assert.equal(await p.locator('[data-sport-resume]').count(), 0);
+      await p.reload({ waitUntil: 'networkidle' }); assert(Math.abs(await clock() - done) < .3, 'finished race stays');
+      await p.getByRole('button', { name: /^5\. / }).click(); await p.getByRole('button', { name: '시상하고 우리 반 메달에 더하기' }).click(); await p.getByRole('button', { name: '우리 반 메달에 더했어요' }).waitFor();
+      assert.match(await p.locator('.sports-medals caption').innerText(), /가상 1반/);
+      // 다음 반: 앞 반의 단계·점수·메달을 이어받지 않는다.
+      await pickClass('two'); await p.reload({ waitUntil: 'networkidle' }); assert.match(await p.locator('.sports-progress-label').innerText(), /1단계/); assert.equal(await p.locator('[data-sport-resume]').count(), 0);
+      await p.getByRole('button', { name: /^5\. / }).click(); assert.equal(await p.locator('.sports-medals').count(), 0);
+      // 앞 반으로 돌아오면 그대로 있고, '처음부터 새로'를 누르면 첫 단계부터 새로 한다(모은 메달은 남는다).
+      await pickClass('default'); await p.reload({ waitUntil: 'networkidle' }); await p.locator('.sports-medals').waitFor(); await p.locator('[data-sport-resume]').getByRole('button', { name: '처음부터 새로' }).click();
+      assert.match(await p.locator('.sports-progress-label').innerText(), /1단계/); await p.getByRole('button', { name: /^4\. / }).click(); assert.equal(await clock(), 0); assert.equal(await p.locator('.sports-score').first().innerText(), '대기');
+      assert.match(await p.evaluate(() => localStorage.getItem('physical_class_medals_v1') || ''), /"gold":1/); assert.equal(await p.evaluate(() => localStorage.getItem('physical_class_medals_v1::two')), null);
     });
     console.log(JSON.stringify({ passed }));
   } finally { await browser.close(); }

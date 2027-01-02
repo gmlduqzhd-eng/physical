@@ -3,7 +3,7 @@ import {readStorage} from './browserStorage';
 import {readAccount,saveToAccount} from './classCloudStore';
 import {SYNC_KEY,exportBackupText} from './classBackupStore';
 import {EMPTY_SYNC,contentKey,decideSync,isEmptyBackup,parseSyncRecord,type SyncRecord} from '../domain/cloudSync';
-import type {ClassBackup} from '../domain/classBackup';
+import {accountCopy,hasNotes,type ClassBackup} from '../domain/classBackup';
 
 /**
  * 계정 자동 보관. 로그인한 선생님이면 기록이 바뀔 때 계정에 조용히 한 벌 올린다.
@@ -40,25 +40,31 @@ export async function syncOnce(force=false):Promise<SyncResult>{
  const still=localBackup();
  if(!still||contentKey(still)!==key||JSON.stringify(readSyncRecord())!==JSON.stringify(rec))return 'skipped';
  const serverBackup=server.payload&&typeof server.payload==='object'&&Array.isArray((server.payload as ClassBackup).classes)?server.payload as ClassBackup:null;
- const decision=decideSync(rec,{key,empty:isEmptyBackup(local)},{key:serverBackup?contentKey(serverBackup):null,at:server.updatedAt});
- if(decision==='same'){writeSyncRecord({...rec,key,serverAt:server.updatedAt,dismissedAt:null,own:rec.key===key&&rec.serverAt===server.updatedAt?rec.own:undefined});setPrompt(null);return 'same';}
+ // 다른 기기가 한 줄 메모만 지우고 다시 올린 것이면 내용은 그대로라, 그 뒤에 아무도 올리지 않은 것으로 본다.
+ const at=serverBackup?.notesRemovedFrom&&serverBackup.notesRemovedFrom===rec.serverAt?rec.serverAt:server.updatedAt;
+ const decision=decideSync(rec,{key,empty:isEmptyBackup(local)},{key:serverBackup?contentKey(accountCopy(serverBackup)):null,at});
+ // 예전에 계정에 함께 올라간 한 줄 메모가 남아 있으면, 메모를 뺀 같은 기록으로 바꿔 올려 계정에서 지운다.
+ if(decision==='same'&&!(serverBackup&&hasNotes(serverBackup)&&!isEmptyBackup(local))){writeSyncRecord({...rec,key,serverAt:server.updatedAt,dismissedAt:null,own:rec.key===key&&rec.serverAt===server.updatedAt?rec.own:undefined});setPrompt(null);return 'same';}
  if(decision==='skip-empty')return 'skipped';
  if(decision==='conflict'||decision==='offer-load'){
   // '나중에'를 고른 그 서버 기록이면 다시 묻지 않는다(자동 보관은 멈춘 채).
   setPrompt(rec.dismissedAt===server.updatedAt?null:{kind:decision,serverAt:server.updatedAt});
   return 'asked';
  }
- const saved=await uploadNow();
+ const saved=await (decision==='same'?uploadNow(server.updatedAt??undefined):uploadNow());
  return saved.status==='ready'?'uploaded':saved.status==='signed-out'?'signed-out':'unavailable';
 }
 
 function setPrompt(next:SyncPrompt|null){if(JSON.stringify(next)!==JSON.stringify(prompt)){prompt=next;emit();}}
 /** '나중에': 이 서버 기록으로는 다시 묻지 않는다. */
 export function dismissPrompt(){const rec=readSyncRecord();writeSyncRecord({...rec,dismissedAt:prompt?.serverAt??null});setPrompt(null);}
-/** 이 기기 기록을 계정에 올리고, 이 기기가 올린 것으로 적어 둔다(다른 기기에서 올린 것을 덮어쓴다). */
-export async function uploadNow(){
- const local=localBackup(),saved=await saveToAccount();
- if(local&&saved.status==='ready'){writeSyncRecord({...readSyncRecord(),key:contentKey(local),serverAt:saved.savedAt,dismissedAt:null,own:true});setPrompt(null);}
+/**
+ * 이 기기 기록을 계정에 올리고, 이 기기가 올린 것으로 적어 둔다(다른 기기에서 올린 것을 덮어쓴다).
+ * notesRemovedFrom: 계정과 같은 기록에서 메모만 지우러 올릴 때, 지우기 전 기록의 저장 시각. 새로 올린 기록이 아니므로 이 기기 것이라고 적지 않는다(가져오기를 되돌리면 다시 묻게).
+ */
+export async function uploadNow(notesRemovedFrom?:string){
+ const local=localBackup(),saved=await saveToAccount(notesRemovedFrom?{notesRemovedFrom}:{});
+ if(local&&saved.status==='ready'){writeSyncRecord({...readSyncRecord(),key:contentKey(local),serverAt:saved.savedAt,dismissedAt:null,own:notesRemovedFrom?undefined:true});setPrompt(null);}
  return saved;
 }
 export const keepThisDevice=async():Promise<boolean>=>(await uploadNow()).status==='ready';

@@ -2529,7 +2529,7 @@ export const SPORT_EVENT_DATA: SportEvent[] = [
   "easyTip": "트릭은 1개만, 테이프 보드를 넓게 그려요.",
   "hard": [
    "트릭 5개를 이어서!",
-   "눈 감고 한 발 서기 3초",
+   "두 팔 벌려 한 발 서기 5초",
    "반 바퀴 대신 한 바퀴 돌기"
   ],
   "safety": [

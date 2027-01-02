@@ -1,3 +1,4 @@
+import {cleanRoomGroups} from '../domain/roomGroups';
 import './Operations.css';
 import { AVAILABLE_GAMES } from '../domain/gamesData';
 import { activityFingerprint } from '../domain/activityReview';
@@ -28,10 +29,11 @@ export function ClassroomOperations(){
   setBusy(true);setSaved({id,text:'결과를 모으고 있어요…'});
   try{
    const [room,groups]=await Promise.all([supabase.from('game_rooms').select('*').eq('id',id).maybeSingle(),supabase.from('room_groups').select('*').eq('room_id',id).order('score',{ascending:false})]);
+   const rows=cleanRoomGroups(groups.data);
    const template=room.data?.template_id?await supabase.from('mission_templates').select('buttons').eq('id',room.data.template_id).maybeSingle():null;
    if(room.error||groups.error||template?.error||!room.data||!groups.data)throw Error();
-   const day=new Date(lessonTime(room.data,groups.data)??Date.now()).toLocaleDateString('sv-SE'),link=document.createElement('a');
-   link.href=URL.createObjectURL(new Blob([buildComprehensiveReportText(room.data,groups.data,undefined,undefined,template?.data?.buttons)],{type:'text/plain;charset=utf-8'}));
+   const day=new Date(lessonTime(room.data,rows)??Date.now()).toLocaleDateString('sv-SE'),link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([buildComprehensiveReportText(room.data,rows,undefined,undefined,template?.data?.buttons)],{type:'text/plain;charset=utf-8'}));
    link.download=`수업결과_${day}_${room.data.name}.txt`;link.click();window.setTimeout(()=>URL.revokeObjectURL(link.href),1000);
    setSaved({id,text:'글 파일로 내려받았어요. 받은 파일을 열어 확인해 주세요.'});
   }catch{setSaved({id,text:'결과를 내려받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'});}finally{setBusy(false);}

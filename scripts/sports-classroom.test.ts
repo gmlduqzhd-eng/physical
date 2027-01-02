@@ -48,11 +48,12 @@ test('medals wait until every team has a result, and an unplayed golf team canno
  for(const c of TEAM_COLORS)assert.match(c,/^var\(--sports-team-\d\)$/,'team colours come from theme-aware CSS variables');
 });
 test('lesson progress survives a refresh only for the same sport and only when it is valid',()=>{
- const ok={sport:'archery',stage:3,teams:3,level:'hard',scores:[2,null,5,null],awarded:true};
- assert.deepEqual(parseLessonProgress(ok,'archery'),ok);
- assert.equal(parseLessonProgress(ok,'golf'),null);
- for(const bad of [{...ok,stage:9},{...ok,teams:5},{...ok,level:'x'},{...ok,scores:[1,2]},{...ok,scores:[1,'a',null,null]},null,'x'])assert.equal(parseLessonProgress(bad,'archery'),null);
- assert.equal(parseLessonProgress({...ok,awarded:'yes'},'archery')!.awarded,false);
+ const day='2027-01-04',ok={sport:'archery',day,stage:3,teams:3,level:'hard',scores:[2,null,5,null],awarded:true};
+ assert.deepEqual(parseLessonProgress(ok,'archery',day),ok);
+ assert.equal(parseLessonProgress(ok,'golf',day),null);
+ assert.equal(parseLessonProgress(ok,'archery','2027-01-05'),null,'날이 바뀌면 잇지 않는다');assert.equal(parseLessonProgress({...ok,day:undefined},'archery',day),null);
+ for(const bad of [{...ok,stage:9},{...ok,teams:5},{...ok,level:'x'},{...ok,scores:[1,2]},{...ok,scores:[1,'a',null,null]},null,'x'])assert.equal(parseLessonProgress(bad,'archery',day),null);
+ assert.equal(parseLessonProgress({...ok,awarded:'yes'},'archery',day)!.awarded,false);
 });
 
 test('starting a match records 0:0 without an undo entry, so a 0:0 game can still be awarded',()=>{

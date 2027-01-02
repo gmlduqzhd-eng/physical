@@ -21,7 +21,9 @@ import {OfflineReady} from './components/OfflineReady';
 import {softDisabled} from './softDisabled';
 import {SaveFailed} from './components/SaveFailed';
 import {useStorageWatch} from '../application/storageSync';
-import {LEAGUE_KEY,readLeague,undoLeagueStep,writeLeague,type LeagueState,type LeagueStep} from '../application/leagueStore';
+import {useClassRoster} from '../application/classRosterStore';
+import {ClassSwitcher} from './components/ClassSwitcher';
+import {leagueKey,readLeague,undoLeagueStep,writeLeague,type LeagueState,type LeagueStep} from '../application/leagueStore';
 
 // 번호 뽑기·모둠·레이스는 이 탭에만 적어 둔다(새로고침·자동 새로고침에도 이어지고, 탭을 닫으면 사라진다).
 const SWAP_KEY='physical_tools_swap_v1',BEAT_KEY='physical_tools_beat_v1',ROPE_KEY='physical_tools_rope_v1',DRAW_KEY='physical_tools_draw_v1',GROUPS_KEY='physical_tools_groups_v1',RACE_KEY='physical_tools_race_v1',COUNTDOWN_KEY='physical_tools_countdown_v1';
@@ -44,7 +46,9 @@ function Resume({message,onKeep,onFresh}:{message:string;onKeep:()=>void;onFresh
 }
 
 /* ── 리그 대진표 ── */
-function League(){
+/** 반마다 대진표가 따로 있다. 반을 바꾸면 그 반의 대진표를 새로 연다(되돌리기 목록도 비운다). */
+function League(){const classId=useClassRoster().current;return <><ClassSwitcher manage={false}/><LeagueBoard key={classId}/></>;}
+function LeagueBoard(){
  const [state,setState]=useState<LeagueState>(readLeague),[confirm,setConfirm]=useState(false),[pendingTeams,setPendingTeams]=useState<number|null>(null);
  // 되돌리기: 이 화면을 연 뒤의 점수 변경을 최근 30개까지 기억한다. 기록 목록은 최근 5개만 보여 준다.
  const [history,setHistory]=useState<(LeagueStep&{label:string})[]>([]);
@@ -53,7 +57,7 @@ function League(){
  // 점수를 바꾸기 직전에 저장된 대진표를 다시 읽는다. 다른 탭에서 팀 수를 바꿨거나 기록을 지웠으면 되돌릴 목록도 비운다.
  const adopt=(next:LeagueState)=>{setState(next);if(next.teams!==state.teams||!Object.keys(next.scores).length)setHistory([]);};
  const save=(next:LeagueState)=>{setState(next);writeLeague(next);};
- useStorageWatch(LEAGUE_KEY,()=>adopt(readLeague()));
+ useStorageWatch(leagueKey(),()=>adopt(readLeague()));
  const undo=()=>{const last=history.at(-1);if(!last)return;setHistory(h=>h.slice(0,-1));save(undoLeagueStep(readLeague(),last));};
  const played=rounds.flatMap(r=>r.matches).filter(m=>state.scores[matchKey(m)]).length;
  const bump=(m:{home:number;away:number},side:0|1,amount:number)=>{const cur=readLeague();if(cur.teams!==state.teams){adopt(cur);return;}const key=matchKey(m),team=side?m.away:m.home,before=cur.scores[key],after=bumpScore(m,before??null,side,amount),label=amount===0?`${m.home+1}팀 대 ${m.away+1}팀 0 : 0 기록`:`${team+1}팀 ${amount>0?'+':''}${amount}점 (${m.home+1}팀 대 ${m.away+1}팀)`;setHistory(h=>[...h.slice(-29),{match:m,side,amount,before,after,label}]);save({...cur,scores:{...cur.scores,[key]:after}});};
@@ -66,7 +70,7 @@ function League(){
   {history.length>0&&<details className="tools-log"><summary>최근 점수 기록 ({history.length})</summary><ol reversed>{history.slice(-5).reverse().map((h,i)=><li key={history.length-i}>{h.label}</li>)}</ol></details>}
   {confirm&&<Confirm message="대진표의 경기 기록을 모두 지울까요?" yes="모두 지우기" onNo={()=>setConfirm(false)} onYes={()=>{save({teams:state.teams,scores:{}});setHistory([]);setConfirm(false);}}/>}
   {pendingTeams!==null&&<Confirm message={`팀 수를 ${pendingTeams}팀으로 바꾸면 기록한 ${played}경기가 모두 지워져요. 바꿀까요?`} yes="지우고 바꾸기" onNo={()=>setPendingTeams(null)} onYes={()=>{save({teams:pendingTeams,scores:{}});setHistory([]);setPendingTeams(null);}}/>}
-  <SaveFailed keys={[LEAGUE_KEY]} what="경기 점수를"/>
+  <SaveFailed keys={[leagueKey()]} what="경기 점수를"/>
   <div className="tools-rounds">{rounds.map(round=><section key={round.round} className="tools-round" aria-label={`${round.round}라운드`}><h3>{round.round}라운드{round.rest!==null&&<small> · {name(round.rest)} 쉼(심판·기록)</small>}</h3>
    {round.matches.map(m=>{const s=scoreOf(m);return <div key={matchKey(m)} className="tools-match" data-played={s?'yes':'no'}>
     {([0,1] as const).map(side=>{const team=side?m.away:m.home;return <div key={side} className="tools-side"><strong>{name(team)}</strong>
@@ -76,7 +80,7 @@ function League(){
   <table className="sports-medals tools-table" ref={tableRef} tabIndex={-1}><caption>순위표 · 승 3점, 무 1점</caption><thead><tr><th scope="col">순위</th><th scope="col">팀</th><th scope="col">경기</th><th scope="col">승</th><th scope="col">무</th><th scope="col">패</th><th scope="col">득실</th><th scope="col">승점</th></tr></thead>
    <tbody>{table.map(r=><tr key={r.team}><td>{r.played?r.rank:'-'}</td><th scope="row">{name(r.team)}</th><td>{r.played}</td><td>{r.win}</td><td>{r.draw}</td><td>{r.loss}</td><td>{r.scored-r.conceded>0?'+':''}{r.scored-r.conceded}</td><td><strong>{r.points}</strong></td></tr>)}</tbody></table>
   <ExportMenu disabled={!played} table={():ExportTable=>({title:'리그 순위표',fileBase:'리그순위표',meta:[['팀 수',`${state.teams}팀`],['경기 기록',`${leagueMatchCount(state.teams)}경기 중 ${played}경기`],['저장한 때',today()],['순위 규칙','승 3점·무 1점 → 득실차 → 득점']],headers:['순위','팀','경기','승','무','패','득실','승점'],rows:table.map(r=>[r.played?r.rank:'-',name(r.team),r.played,r.win,r.draw,r.loss,`${r.scored-r.conceded>0?'+':''}${r.scored-r.conceded}`,r.points])})}/>
-  <p className="sports-muted">기록은 이 기기에만 팀 번호로 저장돼요. 새로고침해도 이어져요. 승점이 같으면 득실차, 득점 순으로 가리고 모두 같으면 같은 순위예요.</p>
+  <p className="sports-muted">기록은 이 기기에만, 반마다 팀 번호로 저장돼요. 새로고침해도 이어져요. 승점이 같으면 득실차, 득점 순으로 가리고 모두 같으면 같은 순위예요.</p>
  </>;
 }
 

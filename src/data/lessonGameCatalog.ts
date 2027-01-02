@@ -237,7 +237,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
     movementSkills: ['균형', '평형성', '체중 이동'],
     learningKeywords: ['평형성', '균형 감각', '집중력'],
     safetyNotes: ['넘어질 때를 대비해 벽이나 책상 근처에서 실시한다.', '바닥이 미끄럽지 않은지 확인한다.'],
-    teachingTips: ['눈감기 도전으로 난이도를 높일 수 있다.', '짝이 자세를 관찰하고 기록한다.'],
+    teachingTips: ['두 팔 모양을 바꾸거나 시간을 조금씩 늘려 난이도를 높인다. 눈은 뜨고 한다.', '짝이 자세를 관찰하고 기록한다.'],
     noDeviceAlternative: '교사 신호에 맞춰 한 발 서기를 실시하고 짝이 시간을 측정한다.',
   },
   {
@@ -548,7 +548,7 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
   },
   {
     id: 'pulse-detective', title: '심박 탐정단', emoji: '🔍', route: '/play/pulse-detective',
-    description: '안정 시, 운동 직후, 회복 후 15초 맥박 변화를 탐색',
+    description: '쉴 때, 움직인 뒤, 다시 쉴 때 맥박과 숨의 느낌을 견주어 살피기',
     domain: '운동', subCategory: '건강 체력 (심폐지구력·신체변화)',
     achievementCode: '연계 확인 필요',
     grades: ['5~6학년군'],
@@ -557,11 +557,11 @@ const BASE_LESSON_GAME_CATALOG: LessonGameMeta[] = [
     deviceMode: ['학생 1인 1기기', '모둠별 1대'],
     recommendedPlayers: { min: 1, max: 40 },
     intensity: '보통',
-    movementSkills: ['맥박 측정', '심폐 변화 관찰'],
-    learningKeywords: ['심박수', '운동 전후 변화', '자기 관찰'],
-    safetyNotes: ['과격한 운동 직후 바로 측정하면 오차가 클 수 있으므로 30초 안정 후 측정한다.'],
+    movementSkills: ['맥박 느끼기', '심폐 변화 관찰'],
+    learningKeywords: ['맥박', '운동 전후 변화', '자기 관찰'],
+    safetyNotes: ['맥박은 손목에서 가볍게 느끼고 목은 누르지 않는다. 숨을 참지 않는다.'],
     teachingTips: ['제자리 달리기 게임 전후로 활용하면 과학적 탐구와 연결된다.'],
-    noDeviceAlternative: '손목이나 목에서 직접 맥박을 15초간 세고 4를 곱하여 분당 맥박수를 계산한다.',
+    noDeviceAlternative: '손목 안쪽에 두 손가락을 가볍게 대고 쉴 때와 움직인 뒤의 맥박이 느린지 빠른지 견준다. 숫자는 세지 않는다.',
   },
   {
     id: 'posture-guardian', title: '자세 수호 로봇', emoji: '🤖', route: '/play/posture-guardian',
