@@ -27,8 +27,9 @@ const LAST='physical_print_last';
 function PrintHome(){
  const fold=usePackFold(),hash=useLocation().hash;
  const [last]=useState(()=>readStorage(LAST,'session'));
- const back=useNavigationType()==='POP',seen=last?`print-${last}`:'';
- const first=back&&seen||hash.slice(1)||seen;
+ // 브라우저의 뒤로 가기로 왔으면 주소의 갈래보다 보던 갈래가 먼저다. 이 화면에서 주소의 갈래가 바뀌면 그 갈래를 편다.
+ const back=useNavigationType()==='POP',[came]=useState({back,hash}),seen=last?`print-${last}`:'';
+ const first=came.back&&came.hash===hash&&seen||hash.slice(1)||seen;
  // 휴대폰에서 갈래를 가리키는 주소(#print-work)로 들어오거나 인쇄물을 보고 돌아오면 그 갈래를 펴고 그 자리로 간다. 넓은 화면은 모두 펴져 있다.
  // 돌아온 자리로는 한 번만 간다(기기를 돌릴 때는 움직이지 않는다).
  const placed=useRef('');
